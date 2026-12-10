@@ -131,7 +131,7 @@ jobs:
 
           # Point Android Gradle Plugin to the separately installed CMake 4.0.0.
           touch local.properties
-          grep -v '^cmake\.dir=' local.properties > "$RUNNER_TEMP/local.properties"
+          grep -v '^cmake\.dir=' local.properties > "$RUNNER_TEMP/local.properties" || true
           mv "$RUNNER_TEMP/local.properties" local.properties
           echo "cmake.dir=$CMAKE_ROOT" >> local.properties
 
