@@ -123,15 +123,15 @@ jobs:
           # Install the exact CMake version required by TMessagesProj/build.gradle.
           CMAKE_ROOT="$ANDROID_HOME/cmake/4.0.0"
           mkdir -p "$CMAKE_ROOT"
-          curl -fL --retry 3 --retry-delay 2 \\
-            "https://github.com/Kitware/CMake/releases/download/v4.0.0/cmake-4.0.0-linux-x86_64.tar.gz" \\
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://github.com/Kitware/CMake/releases/download/v4.0.0/cmake-4.0.0-linux-x86_64.tar.gz" \
             -o "$RUNNER_TEMP/cmake-4.0.0-linux-x86_64.tar.gz"
           tar -xzf "$RUNNER_TEMP/cmake-4.0.0-linux-x86_64.tar.gz" --strip-components=1 -C "$CMAKE_ROOT"
           "$CMAKE_ROOT/bin/cmake" --version
 
           # Point Android Gradle Plugin to the separately installed CMake 4.0.0.
           touch local.properties
-          grep -v '^cmake\\.dir=' local.properties > "$RUNNER_TEMP/local.properties"
+          grep -v '^cmake\.dir=' local.properties > "$RUNNER_TEMP/local.properties"
           mv "$RUNNER_TEMP/local.properties" local.properties
           echo "cmake.dir=$CMAKE_ROOT" >> local.properties
 
@@ -145,7 +145,7 @@ jobs:
             /usr/local/lib/android/sdk/ndk
             /usr/local/lib/android/sdk/cmake
             /usr/local/lib/android/sdk/platform-tools
-          key: ${{ runner.os }}-asteragram-android-sdk-api37-bt36-ndk29-cmake4-v2
+          key: ${{ runner.os }}-asteragram-android-sdk-api37-bt36-ndk29-cmake4-v3
 
       - name: Validate required secrets
         shell: bash
