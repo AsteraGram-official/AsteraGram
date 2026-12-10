@@ -88,7 +88,7 @@ jobs:
             /usr/local/lib/android/sdk/ndk
             /usr/local/lib/android/sdk/cmake
             /usr/local/lib/android/sdk/platform-tools
-          key: ${{ runner.os }}-asteragram-android-sdk-api37-bt36-ndk29-cmake4-v2
+          key: ${{ runner.os }}-asteragram-android-sdk-api37-bt36-ndk29-cmake4-v3
 
       - name: Configure Android SDK and install toolchains
         shell: bash
@@ -111,13 +111,29 @@ jobs:
 
           echo "Using sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null || true
-          "$SDKMANAGER" --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.0.0"
+          "$SDKMANAGER" --channel=3 "platform-tools" "platforms;android-37.0" "build-tools;36.0.0" "ndk;29.0.14206865"
 
           if [[ -d "$ANDROID_HOME/platforms/android-37.0" && ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
             ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"
           fi
           test -d "$ANDROID_HOME/platforms/android-37"
           ls -la "$ANDROID_HOME/platforms"
+
+          # Android SDK Manager does not publish CMake 4.x as an SDK package.
+          # Install the exact CMake version required by TMessagesProj/build.gradle.
+          CMAKE_ROOT="$ANDROID_HOME/cmake/4.0.0"
+          mkdir -p "$CMAKE_ROOT"
+          curl -fL --retry 3 --retry-delay 2 \\
+            "https://github.com/Kitware/CMake/releases/download/v4.0.0/cmake-4.0.0-linux-x86_64.tar.gz" \\
+            -o "$RUNNER_TEMP/cmake-4.0.0-linux-x86_64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/cmake-4.0.0-linux-x86_64.tar.gz" --strip-components=1 -C "$CMAKE_ROOT"
+          "$CMAKE_ROOT/bin/cmake" --version
+
+          # Point Android Gradle Plugin to the separately installed CMake 4.0.0.
+          touch local.properties
+          grep -v '^cmake\\.dir=' local.properties > "$RUNNER_TEMP/local.properties"
+          mv "$RUNNER_TEMP/local.properties" local.properties
+          echo "cmake.dir=$CMAKE_ROOT" >> local.properties
 
       - name: Save Android SDK, NDK and CMake cache
         if: steps.android-sdk-cache.outputs.cache-hit != 'true'
