@@ -95,6 +95,16 @@ android {
         localProperties.load(project.rootProject.file('API_KEYS').newDataInputStream())
     }
 
+    // Prefer GitHub Actions secrets / environment variables; keep API_KEYS
+    // support for local development. Never print these values to build logs.
+    def telegramApiId = System.getenv("TELEGRAM_API_ID") ?: localProperties.getProperty("APP_ID")
+    def telegramApiHash = System.getenv("TELEGRAM_API_HASH") ?: localProperties.getProperty("APP_HASH")
+    if (!telegramApiId?.trim() || !telegramApiHash?.trim()) {
+        throw new GradleException("Telegram API credentials are missing. Set TELEGRAM_API_ID and TELEGRAM_API_HASH as environment variables, or provide APP_ID and APP_HASH in the ignored API_KEYS file.")
+    }
+    telegramApiId = telegramApiId.trim()
+    telegramApiHash = telegramApiHash.trim().replaceAll(/^["']|["']$/, "")
+
     defaultConfig {
         applicationId = APP_PACKAGE
         versionCode = Integer.parseInt(APP_VERSION_CODE)
@@ -107,8 +117,8 @@ android {
         }
 
         // Obtain your own keys at: https://core.telegram.org/api/obtaining_api_id
-        buildConfigField 'int', 'APP_ID', localProperties.getProperty("APP_ID")
-        buildConfigField 'String', 'APP_HASH', localProperties.getProperty("APP_HASH")
+        buildConfigField 'int', 'APP_ID', telegramApiId
+        buildConfigField 'String', 'APP_HASH', '"\\"' + telegramApiHash + '"\\"'
         buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
 
         // Google Console: https://console.cloud.google.com/google/maps-apis/credentials
