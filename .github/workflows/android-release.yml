@@ -19,7 +19,7 @@ jobs:
       SIGNING_KEY_STORE_PASSWORD: ${{ secrets.SIGNING_KEY_STORE_PASSWORD }}
       SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
       SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-      ANDROID_KEYSTORE_PATH: TMessagesProj/config/exteraGram.jks
+      ANDROID_KEYSTORE_PATH: config/exteraGram.jks
 
     steps:
       - name: Checkout repository
