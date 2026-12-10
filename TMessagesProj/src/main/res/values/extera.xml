@@ -13,7 +13,7 @@
 
 <resources>
     <string name="exteraAppName" translatable="false">AsteraGram</string>
-    <string name="Preferences">exteraGram Preferences</string>
+    <string name="Preferences">AsteraGram Preferences</string>
 
     <!-- Main Menu -->
     <string name="Links">Links</string>
@@ -21,10 +21,10 @@
     <string name="Website">Website</string>
     <string name="SourceCode">Source Code</string>
     <string name="Categories">Categories</string>
-    <string name="Developer">**%1$s** is a member of the **exteraGram** development team.</string>
+    <string name="Developer">**%1$s** is a member of the **AsteraGram** development team.</string>
     <string name="DeveloperCompact">Member of the **exteraGram** development team.</string>
-    <string name="Supporter">**%1$s** supported the development of **exteraGram** and received an unique badge.</string>
-    <string name="OfficialChannel">**%1$s** is the official resource of **exteraGram**.</string>
+    <string name="Supporter">**%1$s** supported the development of **AsteraGram** and received an unique badge.</string>
+    <string name="OfficialChannel">**%1$s** is the official resource of **AsteraGram**.</string>
     <string name="NoSuchSetting">It seems that such a setting does not exist.</string>
     <string name="SettingLinkToSavedMessages">Setting link sent to **Saved Messages**.</string>
     <string name="SettingLinkToUser">Setting link sent to **%1$s**.</string>
@@ -45,7 +45,7 @@
     <string name="WeatherPill">Weather</string>
     <string name="WeatherSettingsInfo">Choose how to determine the location for the weather display in search.</string>
     <string name="WeatherLocation">Location Detection</string>
-    <string name="WeatherLocationPermissionNo">exteraGram needs access to your location to display the current weather.</string>
+    <string name="WeatherLocationPermissionNo">AsteraGram needs access to your location to display the current weather.</string>
     <string name="WeatherLocationPermissionGrant">Grant Permission</string>
     <string name="WeatherLocationServicesEnable">Enable Location</string>
     <string name="WeatherPillTopInfo">Weather widget settings for Pill Stack.</string>
