@@ -375,5 +375,15 @@ target_link_options(${NATIVE_LIB} PRIVATE
 #            c)
 #endif()
 
-include(AndroidNdkModules)
-android_ndk_import_module_cpufeatures()
+# The legacy AndroidNdkModules.cmake helper is not shipped with current
+# Android NDK packages. Import cpufeatures directly from the selected NDK.
+if (ANDROID)
+    set(ANDROID_CPU_FEATURES_DIR "${ANDROID_NDK}/sources/android/cpufeatures")
+    if (EXISTS "${ANDROID_CPU_FEATURES_DIR}/cpu-features.c")
+        add_library(cpufeatures STATIC "${ANDROID_CPU_FEATURES_DIR}/cpu-features.c")
+        target_include_directories(cpufeatures PUBLIC "${ANDROID_CPU_FEATURES_DIR}")
+        target_link_libraries(cpufeatures PUBLIC dl)
+    else()
+        message(FATAL_ERROR "Android NDK cpufeatures source was not found: ${ANDROID_CPU_FEATURES_DIR}")
+    endif()
+endif()
