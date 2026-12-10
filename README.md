@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="exteraGram">
+  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="AsteraGram">
 </p>
 
-<h1 align="center">exteraGram</h1>
+<h1 align="center">AsteraGram</h1>
 
 <p align="center">
-  A third-party Telegram client for Android, built on the
+  An independent Android client based on the
   <a href="https://github.com/DrKLO/Telegram">official sources</a>.
 </p>
 
@@ -34,7 +34,7 @@ Releases are published in [@exteraReleases](https://t.me/exteraReleases).
 | `lite` | The same client without Python, plugins and method hooking  | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` |
 
 The second flavor dimension picks the ABI: `armv7`, `arm64`, `x86`, `x64`, or `afat` for a universal
-ARM build. `beta` is a universal ARM build with beta naming.
+ARM build. `beta` is an internal universal ARM build flavor; the app name remains AsteraGram.
 
 ## Building
 
