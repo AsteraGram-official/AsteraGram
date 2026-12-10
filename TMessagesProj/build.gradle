@@ -80,7 +80,7 @@ apply from: "$projectDir/gradle/extera-appicons.gradle"
 android {
     compileSdkVersion 37
     buildToolsVersion "36.0.0"
-    ndkVersion = "29.0.14206865"
+    ndkVersion = "26.3.11579264"
     namespace = 'org.telegram.messenger'
 
     baselineProfile {
