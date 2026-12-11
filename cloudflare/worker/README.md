@@ -1,35 +1,49 @@
 # AsteraGram Cloudflare API
 
-This folder contains the Worker API and additive D1 schema for the existing Android `ApiService`.
+This folder contains the Cloudflare Worker API and D1 schema for the Android client.
 
-## Important safety notes
+## Security
 
-- Never put `ADMIN_TOKEN`, a Telegram bot token, API hash, or keystore password in the APK or Git repository.
-- Set `ADMIN_TOKEN` in Cloudflare Worker Settings → Variables and Secrets as a **Secret**, not a plain variable.
-- The admin route rejects requests when the secret is missing and requires `Authorization: Bearer <token>`.
-- Public GET routes only expose the profile fields already consumed by the app. Do not store private data in those fields.
-- Do not enable writes from the app until the admin token and server-side authorization flow are ready.
-- Keep the existing app's local cache: a server outage should not erase local profile data.
+- Keep `ADMIN_TOKEN` as a Cloudflare Worker **Secret**. Never put it in the APK, GitHub, or chat.
+- The admin endpoint requires `Authorization: Bearer <token>`.
+- Public profile endpoints expose only the fields used by the app. Do not place private information in them.
+- The app should retain its local cache so a temporary API outage does not erase locally cached profile data.
+- The Android app must never receive the administrator token.
 
-## Deploy through the existing Cloudflare dashboard
+## Existing Cloudflare setup
 
-1. Open the existing Worker that serves `https://api.asteragram-admin.workers.dev/`.
-2. Confirm Settings → Bindings contains D1 binding `DB` connected to `asteragram-db`.
-3. In the Worker editor, replace the test Hello World source with `src/index.js`, then save and deploy.
-4. In the D1 database `asteragram-db` → Console, run the SQL in `migrations/0001_api_schema.sql`. It only creates new tables and indexes; it does not drop the tables created earlier.
-5. In Worker Settings → Variables and Secrets, create `ADMIN_TOKEN` as a Secret. Generate a long random value privately; never send it in chat or commit it to GitHub.
-6. Deploy again if Cloudflare asks you to apply changed settings.
+Worker URL: `https://api.asteragram-admin.workers.dev/`
 
-## Read-only compatibility endpoints
+Required D1 binding:
+- Variable name: `DB`
+- Database: `asteragram-db`
 
+Required Worker secret:
+- `ADMIN_TOKEN`
+
+## Deploy
+
+1. Open the existing Worker in Cloudflare Dashboard → Workers & Pages.
+2. Confirm Settings → Bindings has the D1 binding `DB` connected to `asteragram-db`.
+3. Open the Worker editor and replace the test source with the complete contents of `src/index.js`.
+4. Save and deploy.
+5. Confirm the Worker has the `ADMIN_TOKEN` secret configured. Do not reveal its value.
+
+The D1 tables and the two profile columns required by this Worker have already been created in the current database. **Do not rerun the full migration against that database**; it is a reference schema and contains `CREATE TABLE` statements for initial setup.
+
+## API endpoints
+
+Public read endpoints:
 - `GET /api/v1/profiles`
 - `GET /api/v1/profiles/updates?since=<ISO-8601>`
 - `GET /api/v1/profiles/{telegramId}`
 - `GET /api/v1/profiles/{telegramId}/now-playing`
-- `GET /api/v1/boosty-subscribers`
 
-The admin profile update endpoint is `PUT /api/v1/admin/profiles/{telegramId}` and requires the secret header. It is not intended to be called directly from an APK.
+Administrator endpoint:
+- `PUT /api/v1/admin/profiles/{telegramId}`
 
-## Current limitations
+The administrator endpoint is intended for a trusted server-side admin tool or bot. Never call it from the APK with the secret embedded in the app.
 
-This foundation does not yet import Boosty subscriber data, populate track details, connect a Telegram admin bot, or change the Android app's API base URL. Those steps must be completed and tested separately. The current public read endpoints return empty lists / 404 for records that have not been added yet.
+## Current scope
+
+This version handles profile reads and protected profile updates, plus read access to now-playing track records. It does not yet provide a Telegram admin bot, badge catalog management endpoints, or automatic track ingestion. Boosty integration is intentionally excluded.
