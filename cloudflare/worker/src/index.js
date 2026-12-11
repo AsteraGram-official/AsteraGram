@@ -23,21 +23,34 @@ function errorResponse(status, message) {
   return responseJson({ error: message }, status);
 }
 
-function profileFromRow(row) {
-  return {
-    id: Number(row.id),
-    type: row.type,
-    status: row.status,
-    badge: row.badge_document_id == null
-      ? null
-      : { documentId: Number(row.badge_document_id), text: row.badge_text ?? null },
-    nowPlaying: row.now_playing_service_type == null
-      ? null
-      : { serviceType: row.now_playing_service_type, username: row.now_playing_username ?? null },
-    deleted: Boolean(row.deleted),
-    canChangeBadge: Boolean(row.can_change_badge),
+function validInt64String(value) {
+  return typeof value === "string" && /^[0-9]{1,19}$/.test(value) &&
+    BigInt(value) > 0n && BigInt(value) <= 9223372036854775807n;
+}
+
+function profileJson(row) {
+  const profile = {
+    id: 0, type: row.type, status: row.status,
+    badge: row.badge_document_id == null ? null : { documentId: 0, text: row.badge_text ?? null },
+    nowPlaying: row.now_playing_service_type == null ? null : { serviceType: row.now_playing_service_type, username: row.now_playing_username ?? null },
+    deleted: Boolean(row.deleted), canChangeBadge: Boolean(row.can_change_badge),
     number: row.number == null ? null : Number(row.number),
   };
+  let json = JSON.stringify(profile).replace('"id":0', '"id":' + String(row.id));
+  if (row.badge_document_id != null) json = json.replace('"documentId":0', '"documentId":' + String(row.badge_document_id));
+  return json;
+}
+function responseRawJson(raw, status = 200, headers = {}) {
+  return new Response(raw, { status, headers: {
+    "content-type": "application/json; charset=utf-8", "cache-control": "no-store",
+    "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", ...headers,
+  }});
+}
+function profilesResponse(rows, status = 200, headers = {}) {
+  return responseRawJson("[" + rows.map(profileJson).join(",") + "]", status, headers);
+}
+function profileResponse(row, status = 200, headers = {}) {
+  return responseRawJson(profileJson(row), status, headers);
 }
 
 async function getProfiles(db, where = "", binds = []) {
@@ -113,7 +126,7 @@ function validProfileInput(body) {
       (!Number.isInteger(body.number) || body.number < 0 || body.number > 2147483647)) return false;
   if (body.badge !== undefined && body.badge !== null) {
     if (typeof body.badge !== "object" || Array.isArray(body.badge)) return false;
-    if (!Number.isSafeInteger(body.badge.documentId) || body.badge.documentId <= 0) return false;
+    if (typeof body.badge.documentId !== "string" || !validInt64String(body.badge.documentId)) return false;
     if (body.badge.text !== undefined && body.badge.text !== null &&
         (typeof body.badge.text !== "string" || body.badge.text.length > 120)) return false;
     if (Object.keys(body.badge).some(k => !["documentId", "text"].includes(k))) return false;
@@ -139,7 +152,7 @@ export default {
         const etag = makeEtag(rows, "profiles");
         const headers = { "etag": etag, "x-sync-timestamp": syncTimestamp(rows) };
         if (etagMatches(request, etag)) return new Response(null, { status: 304, headers });
-        return responseJson(rows.map(profileFromRow), 200, headers);
+        return profilesResponse(rows, 200, headers);
       }
 
       if (method === "GET" && path === "/profiles/updates") {
@@ -147,28 +160,29 @@ export default {
         const sinceMs = since ? Date.parse(since) : NaN;
         if (!Number.isFinite(sinceMs)) return errorResponse(400, "Invalid since timestamp");
         const sinceSeconds = Math.floor(sinceMs / 1000);
-        const rows = await getProfiles(env.DB, "WHERE updated_at > ?", [sinceSeconds]);
+        const rows = await getProfiles(env.DB, "WHERE updated_at >= ?", [sinceSeconds]);
         const etag = makeEtag(rows, "updates-" + sinceSeconds);
         const headers = { "etag": etag, "x-sync-timestamp": new Date(Math.max(
           Math.floor(Date.now() / 1000),
           ...rows.map(r => Number(r.updated_at || 0))
         ) * 1000).toISOString() };
         if (etagMatches(request, etag)) return new Response(null, { status: 304, headers });
-        return responseJson(rows.map(profileFromRow), 200, headers);
+        return profilesResponse(rows, 200, headers);
       }
 
       const profileMatch = path.match(/^\/profiles\/(\d+)$/);
       if (method === "GET" && profileMatch) {
-        const id = Number(profileMatch[1]);
-        if (!Number.isSafeInteger(id)) return errorResponse(400, "Invalid profile id");
+        const id = profileMatch[1];
+        if (!validInt64String(id)) return errorResponse(400, "Invalid profile id");
         const rows = await getProfiles(env.DB, "WHERE id = ?", [id]);
         if (!rows.length || rows[0].deleted) return errorResponse(404, "Profile not found");
-        return responseJson(profileFromRow(rows[0]));
+        return profileResponse(rows[0]);
       }
 
       const trackMatch = path.match(/^\/profiles\/(\d+)\/now-playing$/);
       if (method === "GET" && trackMatch) {
-        const id = Number(trackMatch[1]);
+        const id = trackMatch[1];
+        if (!validInt64String(id)) return errorResponse(400, "Invalid profile id");
         const row = await env.DB.prepare(`
           SELECT track_name, artists_json, album_name, cover_url, preview_url,
                  song_url, is_playing, device_name, platform, duration
@@ -196,12 +210,16 @@ export default {
           SELECT id, name, total_amount_rub, total_amount_usd
           FROM boosty_subscribers ORDER BY total_amount_rub DESC
         `).all();
-        return responseJson((result.results ?? []).map(row => ({
-          id: Number(row.id),
-          name: row.name,
-          totalAmountRub: Number(row.total_amount_rub),
-          totalAmountUsd: Number(row.total_amount_usd),
-        })));
+        const items = (result.results ?? []).map(row => {
+          const rub = String(row.total_amount_rub);
+          const usd = String(row.total_amount_usd);
+          if (!/^[0-9]+(?:\\.[0-9]+)?$/.test(rub) || !/^[0-9]+(?:\\.[0-9]+)?$/.test(usd)) throw new Error("Invalid stored amount");
+          return JSON.stringify({ id: 0, name: row.name, totalAmountRub: 0, totalAmountUsd: 0 })
+            .replace('"id":0', '"id":' + String(row.id))
+            .replace('"totalAmountRub":0', '"totalAmountRub":' + rub)
+            .replace('"totalAmountUsd":0', '"totalAmountUsd":' + usd);
+        });
+        return responseRawJson("[" + items.join(",") + "]");
       }
 
       const adminMatch = path.match(/^\/admin\/profiles\/(\d+)$/);
@@ -209,8 +227,8 @@ export default {
         const auth = await requireAdmin(request, env);
         if (!auth.ok) return errorResponse(auth.status, auth.message);
 
-        const id = Number(adminMatch[1]);
-        if (!Number.isSafeInteger(id) || id <= 0) return errorResponse(400, "Invalid profile id");
+        const id = adminMatch[1];
+        if (!validInt64String(id)) return errorResponse(400, "Invalid profile id");
 
         let body;
         try { body = await readJson(request); }
@@ -243,7 +261,7 @@ export default {
         ).run();
 
         const saved = await getProfiles(env.DB, "WHERE id = ?", [id]);
-        return responseJson(profileFromRow(saved[0]));
+        return profileResponse(saved[0]);
       }
 
       return errorResponse(404, "Not found");
