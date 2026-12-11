@@ -22,6 +22,20 @@ jobs:
       ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/TMessagesProj/config/asteragram-release.jks
 
     steps:
+      - name: Free disk space on GitHub runner
+        shell: bash
+        run: |
+          echo "Disk usage before cleanup:"
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/share/boost /usr/local/share/powershell \\
+            /usr/share/swift /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \\
+            /usr/local/lib/android/sdk/system-images /usr/local/lib/android/sdk/emulator || true
+          sudo docker system prune --all --force || true
+          sudo apt-get clean
+          sudo rm -rf /var/lib/apt/lists/*
+          echo "Disk usage after cleanup:"
+          df -h
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
@@ -143,7 +157,7 @@ jobs:
           echo "Keystore restored at: $ANDROID_KEYSTORE_PATH"
 
       - name: Build signed release APKs
-        run: ./gradlew --no-daemon --stacktrace --build-cache --parallel assembleLiteAndFullAfatRelease
+        run: ./gradlew --no-daemon --stacktrace --max-workers=2 assembleLiteAndFullAfatRelease
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
