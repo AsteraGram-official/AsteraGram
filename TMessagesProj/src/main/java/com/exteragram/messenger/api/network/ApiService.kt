@@ -14,7 +14,6 @@
 
 package com.exteragram.messenger.api.network
 
-import com.exteragram.messenger.api.dto.BoostySubscriberDTO
 import com.exteragram.messenger.api.dto.NowPlayingDTO
 import com.exteragram.messenger.api.dto.ProfileDTO
 import retrofit2.Response
@@ -39,7 +38,4 @@ interface ApiService {
 
     @GET("profiles/{userId}/now-playing")
     suspend fun getCurrentPlayingTrack(@Path("userId") userId: Long): Response<NowPlayingDTO>
-
-    @GET("boosty-subscribers")
-    suspend fun getBoostySubscribers(): Response<List<BoostySubscriberDTO>>
 }
