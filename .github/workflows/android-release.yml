@@ -51,49 +51,17 @@ jobs:
           fetch-depth: 1
           persist-credentials: true
 
-      - name: Calculate submodule cache key
-        id: submodule-key
-        shell: bash
-        run: |
-          HASH="$(git ls-tree -r HEAD | awk '$1 == "160000" {print $3}' | sha256sum | cut -d' ' -f1)"
-          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
-
-      - name: Restore Git submodule cache
-        id: submodule-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: .git/modules
-          key: ${{ runner.os }}-asteragram-submodules-${{ steps.submodule-key.outputs.hash }}
-          restore-keys: |
-            ${{ runner.os }}-asteragram-submodules-
-
-      - name: Checkout Git submodules
-        shell: bash
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          AUTH_HEADER="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
-          git config --global http.https://github.com/.extraheader "AUTHORIZATION: basic $AUTH_HEADER"
-          git submodule sync --recursive
-          git submodule update --init --recursive --jobs 4
-
-      - name: Save Git submodule cache
-        if: steps.submodule-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: .git/modules
-          key: ${{ runner.os }}-asteragram-submodules-${{ steps.submodule-key.outputs.hash }}
-
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Configure Gradle cache
+      - name: Configure Gradle without restoring old cache
         uses: gradle/actions/setup-gradle@v4
         with:
           validate-wrappers: false
+          cache-disabled: true
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
