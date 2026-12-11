@@ -36,10 +36,3 @@ CREATE TABLE IF NOT EXISTS now_playing_tracks (
   updated_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
 
-CREATE TABLE IF NOT EXISTS boosty_subscribers (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  total_amount_rub TEXT NOT NULL DEFAULT '0',
-  total_amount_usd TEXT NOT NULL DEFAULT '0',
-  updated_at INTEGER NOT NULL DEFAULT (unixepoch())
-);
