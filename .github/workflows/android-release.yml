@@ -1,4 +1,5 @@
 name: AsteraGram Android Release
+# Rebuild after AsteraGram settings link updates.
 
 on:
   workflow_dispatch:
