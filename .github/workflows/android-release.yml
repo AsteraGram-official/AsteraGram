@@ -27,9 +27,17 @@ jobs:
         run: |
           echo "Disk usage before cleanup:"
           df -h
-          sudo rm -rf /usr/share/dotnet /usr/local/share/boost /usr/local/share/powershell \\
-            /usr/share/swift /usr/local/.ghcup /opt/hostedtoolcache/CodeQL \\
-            /usr/local/lib/android/sdk/system-images /usr/local/lib/android/sdk/emulator || true
+          REMOVE_PATHS=(
+            /usr/share/dotnet
+            /usr/local/share/boost
+            /usr/local/share/powershell
+            /usr/share/swift
+            /usr/local/.ghcup
+            /opt/hostedtoolcache/CodeQL
+            /usr/local/lib/android/sdk/system-images
+            /usr/local/lib/android/sdk/emulator
+          )
+          sudo rm -rf "${REMOVE_PATHS[@]}" || true
           sudo docker system prune --all --force || true
           sudo apt-get clean
           sudo rm -rf /var/lib/apt/lists/*
