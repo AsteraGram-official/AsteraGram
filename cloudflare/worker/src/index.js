@@ -212,24 +212,6 @@ export default {
         });
       }
 
-      if (method === "GET" && path === "/boosty-subscribers") {
-        const result = await env.DB.prepare(`
-          SELECT id, name, total_amount_rub, total_amount_usd
-          FROM boosty_subscribers ORDER BY CAST(total_amount_rub AS REAL) DESC
-        `).all();
-        const items = (result.results ?? []).map(row => {
-          if (!validInt64String(String(row.id))) throw new Error("Invalid stored subscriber id");
-          const rub = String(row.total_amount_rub);
-          const usd = String(row.total_amount_usd);
-          if (!/^[0-9]+(?:\\.[0-9]+)?$/.test(rub) || !/^[0-9]+(?:\\.[0-9]+)?$/.test(usd)) throw new Error("Invalid stored amount");
-          return JSON.stringify({ id: 0, name: row.name, totalAmountRub: 0, totalAmountUsd: 0 })
-            .replace('"id":0', '"id":' + String(row.id))
-            .replace('"totalAmountRub":0', '"totalAmountRub":' + rub)
-            .replace('"totalAmountUsd":0', '"totalAmountUsd":' + usd);
-        });
-        return responseRawJson("[" + items.join(",") + "]");
-      }
-
       const adminMatch = path.match(/^\/admin\/profiles\/(\d+)$/);
       if (method === "PUT" && adminMatch) {
         const auth = await requireAdmin(request, env);
