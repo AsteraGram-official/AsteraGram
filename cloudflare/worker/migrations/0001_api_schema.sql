@@ -3,10 +3,10 @@
 -- are intentionally preserved.
 
 CREATE TABLE IF NOT EXISTS profiles (
-  id INTEGER PRIMARY KEY,
+  id TEXT PRIMARY KEY,
   type TEXT NOT NULL DEFAULT 'USER' CHECK (type IN ('USER', 'CHAT')),
   status TEXT NOT NULL DEFAULT 'DEFAULT' CHECK (status IN ('DEFAULT', 'DEVELOPER', 'SUPPORTER')),
-  badge_document_id INTEGER,
+  badge_document_id TEXT,
   badge_text TEXT,
   now_playing_service_type TEXT CHECK (
     now_playing_service_type IS NULL OR now_playing_service_type IN ('NONE', 'LAST_FM', 'STATS_FM')
@@ -22,7 +22,7 @@ CREATE INDEX IF NOT EXISTS idx_profiles_updated_at ON profiles(updated_at);
 CREATE INDEX IF NOT EXISTS idx_profiles_status ON profiles(status);
 
 CREATE TABLE IF NOT EXISTS now_playing_tracks (
-  profile_id INTEGER PRIMARY KEY,
+  profile_id TEXT PRIMARY KEY,
   track_name TEXT NOT NULL,
   artists_json TEXT,
   album_name TEXT,
@@ -37,9 +37,9 @@ CREATE TABLE IF NOT EXISTS now_playing_tracks (
 );
 
 CREATE TABLE IF NOT EXISTS boosty_subscribers (
-  id INTEGER PRIMARY KEY,
+  id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
-  total_amount_rub REAL NOT NULL DEFAULT 0,
-  total_amount_usd REAL NOT NULL DEFAULT 0,
+  total_amount_rub TEXT NOT NULL DEFAULT '0',
+  total_amount_usd TEXT NOT NULL DEFAULT '0',
   updated_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
