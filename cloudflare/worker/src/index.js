@@ -1,0 +1,255 @@
+/**
+ * AsteraGram API — Cloudflare Worker + D1
+ * Public read endpoints are compatible with the existing Android ApiService.
+ * Administrative writes require the ADMIN_TOKEN Worker secret.
+ */
+
+const API_PREFIX = "/api/v1";
+
+function responseJson(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      ...headers,
+    },
+  });
+}
+
+function errorResponse(status, message) {
+  return responseJson({ error: message }, status);
+}
+
+function profileFromRow(row) {
+  return {
+    id: Number(row.id),
+    type: row.type,
+    status: row.status,
+    badge: row.badge_document_id == null
+      ? null
+      : { documentId: Number(row.badge_document_id), text: row.badge_text ?? null },
+    nowPlaying: row.now_playing_service_type == null
+      ? null
+      : { serviceType: row.now_playing_service_type, username: row.now_playing_username ?? null },
+    deleted: Boolean(row.deleted),
+    canChangeBadge: Boolean(row.can_change_badge),
+    number: row.number == null ? null : Number(row.number),
+  };
+}
+
+async function getProfiles(db, where = "", binds = []) {
+  const query = `
+    SELECT id, type, status, badge_document_id, badge_text,
+           now_playing_service_type, now_playing_username,
+           deleted, can_change_badge, number, updated_at
+    FROM profiles ${where}
+    ORDER BY id ASC
+  `;
+  const result = await db.prepare(query).bind(...binds).all();
+  return result.results ?? [];
+}
+
+function makeEtag(rows, routeKey) {
+  const stamp = rows.reduce((m, row) => Math.max(m, Number(row.updated_at || 0)), 0);
+  return '"' + routeKey + "-" + rows.length + "-" + stamp + '"';
+}
+
+function syncTimestamp(rows) {
+  const stamp = rows.reduce((m, row) => Math.max(m, Number(row.updated_at || 0)), 0);
+  return new Date((stamp || Math.floor(Date.now() / 1000)) * 1000).toISOString();
+}
+
+function etagMatches(request, etag) {
+  const incoming = request.headers.get("if-none-match");
+  return incoming != null && incoming.split(",").map(v => v.trim()).includes(etag);
+}
+
+async function secureEquals(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([
+    crypto.subtle.digest("SHA-256", enc.encode(a)),
+    crypto.subtle.digest("SHA-256", enc.encode(b)),
+  ]);
+  const aa = new Uint8Array(x);
+  const bb = new Uint8Array(y);
+  let diff = 0;
+  for (let i = 0; i < aa.length; i++) diff |= aa[i] ^ bb[i];
+  return diff === 0;
+}
+
+async function requireAdmin(request, env) {
+  const configured = env.ADMIN_TOKEN;
+  if (!configured) return { ok: false, status: 503, message: "Admin access is not configured" };
+  const auth = request.headers.get("authorization") || "";
+  if (!auth.startsWith("Bearer ")) return { ok: false, status: 401, message: "Unauthorized" };
+  const supplied = auth.slice(7);
+  if (!(await secureEquals(supplied, configured))) {
+    return { ok: false, status: 401, message: "Unauthorized" };
+  }
+  return { ok: true };
+}
+
+async function readJson(request, maxBytes = 4096) {
+  const length = Number(request.headers.get("content-length") || 0);
+  if (length > maxBytes) throw new Error("Request body too large");
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > maxBytes) throw new Error("Request body too large");
+  return JSON.parse(text);
+}
+
+function validProfileInput(body) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return false;
+  const allowed = ["type", "status", "badge", "canChangeBadge", "number", "deleted"];
+  if (Object.keys(body).some(k => !allowed.includes(k))) return false;
+  if (body.type !== undefined && !["USER", "CHAT"].includes(body.type)) return false;
+  if (body.status !== undefined && !["DEFAULT", "DEVELOPER", "SUPPORTER"].includes(body.status)) return false;
+  if (body.canChangeBadge !== undefined && typeof body.canChangeBadge !== "boolean") return false;
+  if (body.deleted !== undefined && typeof body.deleted !== "boolean") return false;
+  if (body.number !== undefined && body.number !== null &&
+      (!Number.isInteger(body.number) || body.number < 0 || body.number > 2147483647)) return false;
+  if (body.badge !== undefined && body.badge !== null) {
+    if (typeof body.badge !== "object" || Array.isArray(body.badge)) return false;
+    if (!Number.isSafeInteger(body.badge.documentId) || body.badge.documentId <= 0) return false;
+    if (body.badge.text !== undefined && body.badge.text !== null &&
+        (typeof body.badge.text !== "string" || body.badge.text.length > 120)) return false;
+    if (Object.keys(body.badge).some(k => !["documentId", "text"].includes(k))) return false;
+  }
+  return true;
+}
+
+export default {
+  async fetch(request, env) {
+    try {
+      if (!env.DB) return errorResponse(503, "Database binding is not configured");
+
+      const url = new URL(request.url);
+      if (!url.pathname.startsWith(API_PREFIX + "/") && url.pathname !== API_PREFIX) {
+        return errorResponse(404, "Not found");
+      }
+
+      const path = url.pathname.slice(API_PREFIX.length) || "/";
+      const method = request.method.toUpperCase();
+
+      if (method === "GET" && path === "/profiles") {
+        const rows = await getProfiles(env.DB);
+        const etag = makeEtag(rows, "profiles");
+        const headers = { "etag": etag, "x-sync-timestamp": syncTimestamp(rows) };
+        if (etagMatches(request, etag)) return new Response(null, { status: 304, headers });
+        return responseJson(rows.map(profileFromRow), 200, headers);
+      }
+
+      if (method === "GET" && path === "/profiles/updates") {
+        const since = url.searchParams.get("since");
+        const sinceMs = since ? Date.parse(since) : NaN;
+        if (!Number.isFinite(sinceMs)) return errorResponse(400, "Invalid since timestamp");
+        const sinceSeconds = Math.floor(sinceMs / 1000);
+        const rows = await getProfiles(env.DB, "WHERE updated_at > ?", [sinceSeconds]);
+        const etag = makeEtag(rows, "updates-" + sinceSeconds);
+        const headers = { "etag": etag, "x-sync-timestamp": new Date(Math.max(
+          Math.floor(Date.now() / 1000),
+          ...rows.map(r => Number(r.updated_at || 0))
+        ) * 1000).toISOString() };
+        if (etagMatches(request, etag)) return new Response(null, { status: 304, headers });
+        return responseJson(rows.map(profileFromRow), 200, headers);
+      }
+
+      const profileMatch = path.match(/^\/profiles\/(\d+)$/);
+      if (method === "GET" && profileMatch) {
+        const id = Number(profileMatch[1]);
+        if (!Number.isSafeInteger(id)) return errorResponse(400, "Invalid profile id");
+        const rows = await getProfiles(env.DB, "WHERE id = ?", [id]);
+        if (!rows.length || rows[0].deleted) return errorResponse(404, "Profile not found");
+        return responseJson(profileFromRow(rows[0]));
+      }
+
+      const trackMatch = path.match(/^\/profiles\/(\d+)\/now-playing$/);
+      if (method === "GET" && trackMatch) {
+        const id = Number(trackMatch[1]);
+        const row = await env.DB.prepare(`
+          SELECT track_name, artists_json, album_name, cover_url, preview_url,
+                 song_url, is_playing, device_name, platform, duration
+          FROM now_playing_tracks WHERE profile_id = ?
+        `).bind(id).first();
+        if (!row) return errorResponse(404, "Now playing not found");
+        let artists = null;
+        try { artists = row.artists_json == null ? null : JSON.parse(row.artists_json); } catch {}
+        return responseJson({
+          trackName: row.track_name,
+          artists,
+          albumName: row.album_name,
+          coverUrl: row.cover_url,
+          previewUrl: row.preview_url,
+          songUrl: row.song_url,
+          isPlaying: Boolean(row.is_playing),
+          deviceName: row.device_name,
+          platform: row.platform,
+          duration: row.duration == null ? null : Number(row.duration),
+        });
+      }
+
+      if (method === "GET" && path === "/boosty-subscribers") {
+        const result = await env.DB.prepare(`
+          SELECT id, name, total_amount_rub, total_amount_usd
+          FROM boosty_subscribers ORDER BY total_amount_rub DESC
+        `).all();
+        return responseJson((result.results ?? []).map(row => ({
+          id: Number(row.id),
+          name: row.name,
+          totalAmountRub: Number(row.total_amount_rub),
+          totalAmountUsd: Number(row.total_amount_usd),
+        })));
+      }
+
+      const adminMatch = path.match(/^\/admin\/profiles\/(\d+)$/);
+      if (method === "PUT" && adminMatch) {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) return errorResponse(auth.status, auth.message);
+
+        const id = Number(adminMatch[1]);
+        if (!Number.isSafeInteger(id) || id <= 0) return errorResponse(400, "Invalid profile id");
+
+        let body;
+        try { body = await readJson(request); }
+        catch { return errorResponse(400, "Invalid or oversized JSON body"); }
+        if (!validProfileInput(body)) return errorResponse(400, "Invalid profile fields");
+
+        const current = await env.DB.prepare("SELECT * FROM profiles WHERE id = ?").bind(id).first();
+        const merged = {
+          type: body.type ?? current?.type ?? "USER",
+          status: body.status ?? current?.status ?? "DEFAULT",
+          badge_document_id: body.badge === undefined ? current?.badge_document_id ?? null : body.badge?.documentId ?? null,
+          badge_text: body.badge === undefined ? current?.badge_text ?? null : body.badge?.text ?? null,
+          can_change_badge: body.canChangeBadge === undefined ? Number(current?.can_change_badge ?? 0) : Number(body.canChangeBadge),
+          number: body.number === undefined ? current?.number ?? null : body.number,
+          deleted: body.deleted === undefined ? Number(current?.deleted ?? 0) : Number(body.deleted),
+        };
+
+        await env.DB.prepare(`
+          INSERT INTO profiles
+            (id, type, status, badge_document_id, badge_text, can_change_badge, number, deleted, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, unixepoch())
+          ON CONFLICT(id) DO UPDATE SET
+            type=excluded.type, status=excluded.status,
+            badge_document_id=excluded.badge_document_id, badge_text=excluded.badge_text,
+            can_change_badge=excluded.can_change_badge, number=excluded.number,
+            deleted=excluded.deleted, updated_at=unixepoch()
+        `).bind(
+          id, merged.type, merged.status, merged.badge_document_id, merged.badge_text,
+          merged.can_change_badge, merged.number, merged.deleted
+        ).run();
+
+        const saved = await getProfiles(env.DB, "WHERE id = ?", [id]);
+        return responseJson(profileFromRow(saved[0]));
+      }
+
+      return errorResponse(404, "Not found");
+    } catch (error) {
+      // Do not expose SQL, credentials, or stack traces to callers.
+      return errorResponse(500, "Internal server error");
+    }
+  },
+};
