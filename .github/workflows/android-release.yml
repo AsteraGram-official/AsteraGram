@@ -78,18 +78,9 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Restore Android SDK, NDK and CMake cache
-        id: android-sdk-cache
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            /usr/local/lib/android/sdk/platforms
-            /usr/local/lib/android/sdk/build-tools
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/cmake
-            /usr/local/lib/android/sdk/platform-tools
-          key: ${{ runner.os }}-asteragram-android-sdk-api37-bt36-ndk29-cmake4-v5
-
+      # Do not cache /usr/local/lib/android/sdk: restoring system-owned SDK files
+      # causes tar permission/utime warnings and can interrupt the hosted runner.
+      # Install the exact Android toolchain on each fresh runner instead.
       - name: Configure Android SDK and install toolchains
         shell: bash
         run: |
@@ -119,8 +110,6 @@ jobs:
           test -d "$ANDROID_HOME/platforms/android-37"
           ls -la "$ANDROID_HOME/platforms"
 
-          # Android SDK Manager does not publish CMake 4.x as an SDK package.
-          # Install the exact CMake version required by TMessagesProj/build.gradle.
           CMAKE_ROOT="$ANDROID_HOME/cmake/4.0.0"
           mkdir -p "$CMAKE_ROOT"
           curl -fL --retry 3 --retry-delay 2 \
@@ -129,23 +118,10 @@ jobs:
           tar -xzf "$RUNNER_TEMP/cmake-4.0.0-linux-x86_64.tar.gz" --strip-components=1 -C "$CMAKE_ROOT"
           "$CMAKE_ROOT/bin/cmake" --version
 
-          # Point Android Gradle Plugin to the separately installed CMake 4.0.0.
           touch local.properties
-          grep -v '^cmake\.dir=' local.properties > "$RUNNER_TEMP/local.properties" || true
+          grep -v '^cmake\\.dir=' local.properties > "$RUNNER_TEMP/local.properties" || true
           mv "$RUNNER_TEMP/local.properties" local.properties
           echo "cmake.dir=$CMAKE_ROOT" >> local.properties
-
-      - name: Save Android SDK, NDK and CMake cache
-        if: steps.android-sdk-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            /usr/local/lib/android/sdk/platforms
-            /usr/local/lib/android/sdk/build-tools
-            /usr/local/lib/android/sdk/ndk
-            /usr/local/lib/android/sdk/cmake
-            /usr/local/lib/android/sdk/platform-tools
-          key: ${{ runner.os }}-asteragram-android-sdk-api37-bt36-ndk29-cmake4-v5
 
       - name: Validate required secrets
         shell: bash
@@ -160,7 +136,6 @@ jobs:
       - name: Restore release keystore
         shell: bash
         run: |
-          # ANDROID_KEYSTORE_PATH is an absolute workspace path; do not prefix it again.
           mkdir -p "$(dirname "$ANDROID_KEYSTORE_PATH")"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           test -s "$ANDROID_KEYSTORE_PATH"
