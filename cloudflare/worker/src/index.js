@@ -116,10 +116,17 @@ async function readJson(request, maxBytes = 4096) {
 
 function validProfileInput(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return false;
-  const allowed = ["type", "status", "badge", "canChangeBadge", "number", "deleted"];
+  const allowed = ["type", "status", "badge", "nowPlaying", "canChangeBadge", "number", "deleted"];
   if (Object.keys(body).some(k => !allowed.includes(k))) return false;
   if (body.type !== undefined && !["USER", "CHAT"].includes(body.type)) return false;
   if (body.status !== undefined && !["DEFAULT", "DEVELOPER", "SUPPORTER"].includes(body.status)) return false;
+  if (body.nowPlaying !== undefined && body.nowPlaying !== null) {
+    if (typeof body.nowPlaying !== "object" || Array.isArray(body.nowPlaying)) return false;
+    if (!["NONE", "LAST_FM", "STATS_FM"].includes(body.nowPlaying.serviceType)) return false;
+    if (body.nowPlaying.username !== undefined && body.nowPlaying.username !== null &&
+        (typeof body.nowPlaying.username !== "string" || body.nowPlaying.username.length > 120)) return false;
+    if (Object.keys(body.nowPlaying).some(k => !["serviceType", "username"].includes(k))) return false;
+  }
   if (body.canChangeBadge !== undefined && typeof body.canChangeBadge !== "boolean") return false;
   if (body.deleted !== undefined && typeof body.deleted !== "boolean") return false;
   if (body.number !== undefined && body.number !== null &&
@@ -208,9 +215,10 @@ export default {
       if (method === "GET" && path === "/boosty-subscribers") {
         const result = await env.DB.prepare(`
           SELECT id, name, total_amount_rub, total_amount_usd
-          FROM boosty_subscribers ORDER BY total_amount_rub DESC
+          FROM boosty_subscribers ORDER BY CAST(total_amount_rub AS REAL) DESC
         `).all();
         const items = (result.results ?? []).map(row => {
+          if (!validInt64String(String(row.id))) throw new Error("Invalid stored subscriber id");
           const rub = String(row.total_amount_rub);
           const usd = String(row.total_amount_usd);
           if (!/^[0-9]+(?:\\.[0-9]+)?$/.test(rub) || !/^[0-9]+(?:\\.[0-9]+)?$/.test(usd)) throw new Error("Invalid stored amount");
@@ -241,6 +249,8 @@ export default {
           status: body.status ?? current?.status ?? "DEFAULT",
           badge_document_id: body.badge === undefined ? current?.badge_document_id ?? null : body.badge?.documentId ?? null,
           badge_text: body.badge === undefined ? current?.badge_text ?? null : body.badge?.text ?? null,
+          now_playing_service_type: body.nowPlaying === undefined ? current?.now_playing_service_type ?? null : body.nowPlaying?.serviceType ?? null,
+          now_playing_username: body.nowPlaying === undefined ? current?.now_playing_username ?? null : body.nowPlaying?.username ?? null,
           can_change_badge: body.canChangeBadge === undefined ? Number(current?.can_change_badge ?? 0) : Number(body.canChangeBadge),
           number: body.number === undefined ? current?.number ?? null : body.number,
           deleted: body.deleted === undefined ? Number(current?.deleted ?? 0) : Number(body.deleted),
@@ -248,15 +258,17 @@ export default {
 
         await env.DB.prepare(`
           INSERT INTO profiles
-            (id, type, status, badge_document_id, badge_text, can_change_badge, number, deleted, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, unixepoch())
+            (id, type, status, badge_document_id, badge_text, now_playing_service_type, now_playing_username, can_change_badge, number, deleted, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, unixepoch())
           ON CONFLICT(id) DO UPDATE SET
             type=excluded.type, status=excluded.status,
             badge_document_id=excluded.badge_document_id, badge_text=excluded.badge_text,
+            now_playing_service_type=excluded.now_playing_service_type, now_playing_username=excluded.now_playing_username,
             can_change_badge=excluded.can_change_badge, number=excluded.number,
             deleted=excluded.deleted, updated_at=unixepoch()
         `).bind(
           id, merged.type, merged.status, merged.badge_document_id, merged.badge_text,
+          merged.now_playing_service_type, merged.now_playing_username,
           merged.can_change_badge, merged.number, merged.deleted
         ).run();
 
