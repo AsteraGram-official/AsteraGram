@@ -145,6 +145,17 @@ jobs:
       - name: Build signed release APKs
         run: ./gradlew --no-daemon --stacktrace --max-workers=2 assembleLiteAndFullAfatRelease
 
+      - name: Rename APK files to AsteraGram
+        shell: bash
+        run: |
+          find TMessagesProj/build/outputs/apk -type f -name '*.apk' -print0 | while IFS= read -r -d '' apk; do
+            directory="$(dirname "$apk")"
+            filename="$(basename "$apk")"
+            if [[ "$filename" != AsteraGram-* ]]; then
+              mv "$apk" "$directory/AsteraGram-$filename"
+            fi
+          done
+
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
         with:
