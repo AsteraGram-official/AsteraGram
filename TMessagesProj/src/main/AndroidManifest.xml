@@ -105,7 +105,7 @@
         android:name=".ApplicationLoader"
         android:icon="@drawable/ic_asteragram_launcher"
         android:roundIcon="@drawable/ic_asteragram_launcher"
-        android:label="@string/exteraAppName"
+        android:label="@string/AppName"
         android:allowBackup="true"
         android:restoreAnyVersion="true"
         android:backupAgent=".BackupAgent"
