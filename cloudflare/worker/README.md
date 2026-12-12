@@ -65,3 +65,34 @@ Protected endpoints for the future Telegram admin bot (send
 - `DELETE /api/v1/admin/users/{telegramId}/badges/{badgeId}` — revoke a badge.
 
 The bot must run server-side and must never put `ADMIN_TOKEN` in the Android app. Badge issue requires the target Telegram ID to exist in `users`; normal AsteraGram startup now creates that directory entry automatically.\n\nThe registration endpoint intentionally accepts only the client-reported ID and public profile fields. Do not treat it as proof that the caller owns that Telegram account; it exists to maintain the badge directory, while badge writes remain protected by `ADMIN_TOKEN`.
+
+
+## Telegram badge administration bot
+
+The Worker now includes a webhook-based Telegram admin bot in `src/telegram-bot.js`.
+It uses the existing D1 tables `admins`, `users`, `badges`, `user_badges`, and `profiles`.
+The administrator ID already present in the database is `6455623432`.
+
+### One-time setup
+
+1. In Cloudflare → Workers & Pages → the `api` Worker → Settings → Variables and Secrets, add these as **Secrets**:
+   - `TELEGRAM_BOT_TOKEN` — token from the bot's BotFather setup.
+   - `TELEGRAM_WEBHOOK_SECRET` — a private random string containing only letters, numbers, underscores, and hyphens (at least 32 characters is recommended).
+2. In D1 → `asteragram-db` → Console, run `migrations/0003_telegram_bot_sessions.sql` once. It creates only the bot's temporary conversation-state table.
+3. Deploy the updated Worker source (`src/index.js` and `src/telegram-bot.js`).
+4. Register Telegram's webhook by sending a POST request to `/api/v1/admin/telegram/set-webhook` with header `Authorization: Bearer <ADMIN_TOKEN>`. This endpoint registers `/telegram/webhook` and configures Telegram's secret-token header.
+
+Do not put either Telegram secret in GitHub, the APK, or chat. Do not send the bot token to the assistant.
+
+### Bot controls
+
+- `/start` or `/menu` — open the admin menu.
+- `/give TELEGRAM_ID` — choose and issue a badge.
+- `/revoke TELEGRAM_ID` — choose and remove a badge.
+- `/cancel` — cancel an in-progress action.
+
+The inline menu provides the same issue/revoke actions and the badge catalog. Only Telegram accounts listed in D1 `admins` can use it. A target user must already exist in `users`; the AsteraGram app registers a client-reported account ID on startup.
+
+### Archive inspection
+
+The uploaded `badge.zip` was inspected through the repository's Actions artifact. It contains six animations (`early.webm`, `moderator.webm`, `support.webm`, `supporter.webm`, `official.webm`, `developer.webm`) and five WebP preview images. The Telegram bot selects badges from the D1 catalog; the app renders the custom Telegram emoji using the existing document IDs, so the bot does not need to upload these archive files to Telegram.
