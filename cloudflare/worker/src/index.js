@@ -1,3 +1,5 @@
+import { handleTelegramUpdate } from "./telegram-bot.js";
+
 /**
  * AsteraGram API — Cloudflare Worker + D1
  * Public read endpoints are compatible with the existing Android ApiService.
@@ -147,6 +149,14 @@ export default {
       if (!env.DB) return errorResponse(503, "Database binding is not configured");
 
       const url = new URL(request.url);
+      if (request.method === "POST" && url.pathname === "/telegram/webhook") {
+        const supplied = request.headers.get("x-telegram-bot-api-secret-token") || "";
+        if (!(await secureEquals(supplied, env.TELEGRAM_WEBHOOK_SECRET || ""))) return errorResponse(401, "Unauthorized");
+        let update;
+        try { update = await readJson(request, 65536); } catch { return errorResponse(400, "Invalid update"); }
+        await handleTelegramUpdate(update, env);
+        return responseJson({ ok: true });
+      }
       if (!url.pathname.startsWith(API_PREFIX + "/") && url.pathname !== API_PREFIX) {
   
       return errorResponse(404, "Not found");
@@ -249,6 +259,20 @@ export default {
           platform: row.platform,
           duration: row.duration == null ? null : Number(row.duration),
         });
+      }
+
+      if (method === "POST" && path === "/admin/telegram/set-webhook") {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) return errorResponse(auth.status, auth.message);
+        if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_WEBHOOK_SECRET) return errorResponse(503, "Telegram bot secrets are not configured");
+        const webhookUrl = new URL("/telegram/webhook", url.origin).toString();
+        const r = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/setWebhook`, {
+          method: "POST", headers: {"content-type":"application/json"},
+          body: JSON.stringify({url:webhookUrl,secret_token:env.TELEGRAM_WEBHOOK_SECRET,allowed_updates:["message","callback_query"],drop_pending_updates:true})
+        });
+        const j = await r.json().catch(()=>null);
+        if(!r.ok||!j?.ok) return errorResponse(502,"Telegram webhook setup failed");
+        return responseJson({ok:true,webhook:webhookUrl});
       }
 
       const adminMatch = path.match(/^\/admin\/profiles\/(\d+)$/);
