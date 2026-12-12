@@ -150,8 +150,9 @@ export default {
 
       const url = new URL(request.url);
       if (request.method === "POST" && url.pathname === "/telegram/webhook") {
+        if (!env.TELEGRAM_WEBHOOK_SECRET) return errorResponse(503, "Telegram webhook is not configured");
         const supplied = request.headers.get("x-telegram-bot-api-secret-token") || "";
-        if (!(await secureEquals(supplied, env.TELEGRAM_WEBHOOK_SECRET || ""))) return errorResponse(401, "Unauthorized");
+        if (!(await secureEquals(supplied, env.TELEGRAM_WEBHOOK_SECRET))) return errorResponse(401, "Unauthorized");
         let update;
         try { update = await readJson(request, 65536); } catch { return errorResponse(400, "Invalid update"); }
         await handleTelegramUpdate(update, env);
