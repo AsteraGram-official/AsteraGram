@@ -96,3 +96,12 @@ The inline menu provides the same issue/revoke actions and the badge catalog. On
 ### Archive inspection
 
 The uploaded `badge.zip` was inspected through the repository's Actions artifact. It contains six animations (`early.webm`, `moderator.webm`, `support.webm`, `supporter.webm`, `official.webm`, `developer.webm`) and five WebP preview images. The Telegram bot selects badges from the D1 catalog; the app renders the custom Telegram emoji using the existing document IDs, so the bot does not need to upload these archive files to Telegram.
+
+Webhook registration request (run from Termux after setting the Worker secrets; keep the token value in your own shell, never paste it into chat):
+
+```bash
+curl -X POST "https://api.asteragram-admin.workers.dev/api/v1/admin/telegram/set-webhook" \
+  -H "Authorization: Bearer $ADMIN_TOKEN"
+```
+
+The request body is empty. A successful response contains `{"ok":true,...}`.
