@@ -33,7 +33,7 @@ The D1 tables and the two profile columns required by this Worker have already b
 
 ## API endpoints
 
-Public read endpoints:
+Public endpoints:\n- `POST /api/v1/users/register` — registers/updates the current client-reported Telegram ID and creates its default profile row. This is a directory record, not identity verification.\n\nPublic read endpoints:
 - `GET /api/v1/profiles`
 - `GET /api/v1/profiles/updates?since=<ISO-8601>`
 - `GET /api/v1/profiles/{telegramId}`
@@ -64,4 +64,4 @@ Protected endpoints for the future Telegram admin bot (send
 - `POST /api/v1/admin/users/{telegramId}/badges/{badgeId}` — issue a badge.
 - `DELETE /api/v1/admin/users/{telegramId}/badges/{badgeId}` — revoke a badge.
 
-The bot must run server-side and must never put `ADMIN_TOKEN` in the Android app.
+The bot must run server-side and must never put `ADMIN_TOKEN` in the Android app. Badge issue requires the target Telegram ID to exist in `users`; normal AsteraGram startup now creates that directory entry automatically.\n\nThe registration endpoint intentionally accepts only the client-reported ID and public profile fields. Do not treat it as proof that the caller owns that Telegram account; it exists to maintain the badge directory, while badge writes remain protected by `ADMIN_TOKEN`.
