@@ -323,6 +323,14 @@ object BadgesController {
     }
 
     private fun formatBadgeText(badge: BadgeDTO, name: String?, fallbackText: CharSequence): CharSequence {
-        return badge.text?.let { formatBadgeCaption(it, name) } ?: fallbackText
+        val customText = when (badge.documentId) {
+            5255861147810181680L -> "{name} является официальным источником AsteraGram"
+            5254000177135534807L -> "{name} является разработчиком AsteraGram"
+            5253746061100492865L -> "{name} представляет техническую поддержку AsteraGram"
+            5255911776884664742L -> "{name} является модератором AsteraGram"
+            5253648561047910389L -> "{name} является тестировщиком AsteraGram"
+            else -> null
+        }
+        return (badge.text ?: customText)?.let { formatBadgeCaption(it, name) } ?: fallbackText
     }
 }
