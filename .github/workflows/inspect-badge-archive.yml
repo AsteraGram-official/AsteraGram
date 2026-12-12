@@ -1,0 +1,39 @@
+name: Inspect badge archive
+on:
+  push:
+    paths:
+      - "badge.zip"
+      - ".github/workflows/inspect-badge-archive.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect archive without modifying it
+        run: |
+          python - <<'PY'
+          import zipfile, json, os
+          path = "badge.zip"
+          with zipfile.ZipFile(path) as z:
+              rows = []
+              for i in z.infolist():
+                  if i.is_dir():
+                      continue
+                  name = i.filename
+                  ext = os.path.splitext(name)[1].lower()
+                  rows.append({"path": name, "size": i.file_size, "extension": ext})
+              with open("badge-archive-manifest.json", "w", encoding="utf-8") as f:
+                  json.dump(rows, f, ensure_ascii=False, indent=2)
+              print("FILES:", len(rows))
+              for row in rows:
+                  print(f'{row["path"]}\t{row["size"]}\t{row["extension"]}')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: badge-archive-manifest
+          path: badge-archive-manifest.json
+          retention-days: 3
