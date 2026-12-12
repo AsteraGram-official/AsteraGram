@@ -148,7 +148,79 @@ export default {
 
       const url = new URL(request.url);
       if (!url.pathname.startsWith(API_PREFIX + "/") && url.pathname !== API_PREFIX) {
-        return errorResponse(404, "Not found");
+  
+      // Public badge catalog used by AsteraGram clients.
+      if (method === "GET" && path === "/badges") {
+        const result = await env.DB.prepare(`
+          SELECT badge_id, name, description, document_id
+          FROM badges
+          WHERE document_id IS NOT NULL
+          ORDER BY CASE badge_id
+            WHEN 'tester' THEN 1
+            WHEN 'moderator' THEN 2
+            WHEN 'technical_support' THEN 3
+            WHEN 'supporter' THEN 4
+            WHEN 'official' THEN 5
+            WHEN 'developer' THEN 6
+            ELSE 100
+          END, name ASC
+        `).all();
+        return responseJson((result.results ?? []).map(row => ({
+          id: row.badge_id,
+          name: row.name,
+          description: row.description,
+          documentId: String(row.document_id),
+        })));
+      }
+
+      // Protected assignment endpoint for the future Telegram admin bot.
+      const userBadgeMatch = path.match(/^\\/admin\\/users\\/(\\d+)\\/badges\\/([a-z0-9_]+)$/);
+      if ((method === "POST" || method === "DELETE") && userBadgeMatch) {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) return errorResponse(auth.status, auth.message);
+
+        const telegramId = userBadgeMatch[1];
+        const badgeId = userBadgeMatch[2];
+        if (!validInt64String(telegramId)) return errorResponse(400, "Invalid Telegram id");
+
+        const badge = await env.DB.prepare(
+          "SELECT badge_id, name, document_id FROM badges WHERE badge_id = ?"
+        ).bind(badgeId).first();
+        if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
+
+        if (method === "POST") {
+          await env.DB.prepare(`
+            INSERT INTO user_badges (telegram_id, badge_id, issued_by)
+            VALUES (?, ?, 'admin-api')
+            ON CONFLICT(telegram_id, badge_id) DO NOTHING
+          `).bind(telegramId, badgeId).run();
+
+          await env.DB.prepare(`
+            INSERT INTO profiles (id, type, status, badge_document_id, badge_text, updated_at)
+            VALUES (?, 'USER', 'DEFAULT', ?, NULL, unixepoch())
+            ON CONFLICT(id) DO UPDATE SET
+              badge_document_id = excluded.badge_document_id,
+              badge_text = NULL,
+              updated_at = unixepoch()
+          `).bind(telegramId, String(badge.document_id)).run();
+
+          return responseJson({ ok: true, telegramId, badgeId, documentId: String(badge.document_id) });
+        }
+
+        await env.DB.prepare(
+          "DELETE FROM user_badges WHERE telegram_id = ? AND badge_id = ?"
+        ).bind(telegramId, badgeId).run();
+
+        await env.DB.prepare(`
+          UPDATE profiles
+          SET badge_document_id = NULL, badge_text = NULL, updated_at = unixepoch()
+          WHERE id = ? AND badge_document_id = ?
+        `).bind(telegramId, String(badge.document_id)).run();
+
+        return responseJson({ ok: true, telegramId, badgeId, revoked: true });
+      }
+
+      return errorResponse(404, "Not found");
       }
 
       const path = url.pathname.slice(API_PREFIX.length) || "/";
