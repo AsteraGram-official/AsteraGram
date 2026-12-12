@@ -1,39 +1,55 @@
 name: Inspect badge archive
+
 on:
   push:
     paths:
       - "badge.zip"
       - ".github/workflows/inspect-badge-archive.yml"
   workflow_dispatch:
+
 permissions:
   contents: read
-actions: read
+
 jobs:
   inspect:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect archive without modifying it
+      - name: Build manifest and extract safe badge assets
+        shell: bash
         run: |
-          python - <<'PY'
-          import zipfile, json, os
-          path = "badge.zip"
-          with zipfile.ZipFile(path) as z:
+          python3 - <<'PY'
+          import json, os, zipfile
+          from pathlib import PurePosixPath
+          archive = "badge.zip"
+          out = "badge-assets"
+          os.makedirs(out, exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
               rows = []
-              for i in z.infolist():
-                  if i.is_dir():
+              for item in z.infolist():
+                  if item.is_dir():
                       continue
-                  name = i.filename
-                  ext = os.path.splitext(name)[1].lower()
-                  rows.append({"path": name, "size": i.file_size, "extension": ext})
+                  name = item.filename
+                  p = PurePosixPath(name)
+                  if p.is_absolute() or ".." in p.parts:
+                      raise SystemExit(f"Unsafe archive path: {name}")
+                  ext = p.suffix.lower()
+                  rows.append({"path": name, "size": item.file_size, "extension": ext,
+                               "is_image": ext in {".png", ".webp", ".jpg", ".jpeg", ".gif", ".svg", ".avif"}})
+                  if ext in {".png", ".webp", ".jpg", ".jpeg", ".gif", ".svg", ".avif"}:
+                      target = os.path.join(out, os.path.basename(name))
+                      with z.open(item) as src, open(target, "wb") as dst:
+                          dst.write(src.read())
               with open("badge-archive-manifest.json", "w", encoding="utf-8") as f:
                   json.dump(rows, f, ensure_ascii=False, indent=2)
-              print("FILES:", len(rows))
+              print(f"Files: {len(rows)}; images: {sum(1 for r in rows if r['is_image'])}")
               for row in rows:
-                  print(f'{row["path"]}\t{row["size"]}\t{row["extension"]}')
+                  print(f"{row['path']}\t{row['size']}\t{row['extension']}")
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: badge-archive-manifest
-          path: badge-archive-manifest.json
+          name: badge-archive-inspection
+          path: |
+            badge-archive-manifest.json
+            badge-assets/
           retention-days: 3
