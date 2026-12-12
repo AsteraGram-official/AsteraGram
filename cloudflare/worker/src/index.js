@@ -284,7 +284,7 @@ export default {
       }
 
       // Protected assignment endpoint for the future Telegram admin bot.
-      const userBadgeMatch = path.match(/^\\/admin\\/users\\/(\\d+)\\/badges\\/([a-z0-9_]+)$/);
+      const userBadgeMatch = path.match(/^\/admin\/users\/(\d+)\/badges\/([a-z0-9_]+)$/);
       if ((method === "POST" || method === "DELETE") && userBadgeMatch) {
         const auth = await requireAdmin(request, env);
         if (!auth.ok) return errorResponse(auth.status, auth.message);
