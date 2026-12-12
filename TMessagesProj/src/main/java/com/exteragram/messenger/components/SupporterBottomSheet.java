@@ -60,6 +60,9 @@ public class SupporterBottomSheet extends SupporterSheet {
             }
             addHowToGet(baseFragment, true);
             button.setText(getString(R.string.MakeDonation), false);
+            button.setNeutral();
+            button.setEnabled(false);
+            button.setOnClickListener(null);
             button.setOnClickListener(v -> openDonations(baseFragment, true));
             commit();
             return;
@@ -88,6 +91,9 @@ public class SupporterBottomSheet extends SupporterSheet {
         } else {
             addHowToGet(baseFragment, false);
             button.setText(getString(R.string.MakeDonation), false);
+            button.setNeutral();
+            button.setEnabled(false);
+            button.setOnClickListener(null);
             button.setOnClickListener(v -> openDonations(baseFragment, false));
         }
         commit();
