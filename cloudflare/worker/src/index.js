@@ -155,6 +155,44 @@ export default {
       const path = url.pathname.slice(API_PREFIX.length) || "/";
       const method = request.method.toUpperCase();
 
+      // Register the currently logged-in client account in the user directory.
+      // The submitted Telegram ID is client-reported metadata, not proof of identity.
+      if (method === "POST" && path === "/users/register") {
+        let body;
+        try { body = await readJson(request, 2048); }
+        catch { return errorResponse(400, "Invalid or oversized JSON body"); }
+
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            Object.keys(body).some(k => !["telegramId", "username", "firstName"].includes(k)) ||
+            !validInt64String(body.telegramId)) {
+          return errorResponse(400, "Invalid registration fields");
+        }
+        const username = body.username == null ? null : body.username;
+        const firstName = body.firstName == null ? null : body.firstName;
+        if ((username !== null && (typeof username !== "string" || username.length > 64)) ||
+            (firstName !== null && (typeof firstName !== "string" || firstName.length > 128))) {
+          return errorResponse(400, "Invalid registration fields");
+        }
+
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO users (telegram_id, username, first_name)
+            VALUES (?, ?, ?)
+            ON CONFLICT(telegram_id) DO UPDATE SET
+              username = excluded.username,
+              first_name = excluded.first_name
+          `).bind(body.telegramId, username, firstName),
+          env.DB.prepare(`
+            INSERT INTO profiles (id, type, status, deleted, can_change_badge, updated_at)
+            VALUES (?, 'USER', 'DEFAULT', 0, 0, unixepoch())
+            ON CONFLICT(id) DO UPDATE SET
+              deleted = 0,
+              updated_at = unixepoch()
+          `).bind(body.telegramId),
+        ]);
+        return responseJson({ ok: true, telegramId: body.telegramId });
+      }
+
       if (method === "GET" && path === "/profiles") {
         const rows = await getProfiles(env.DB);
         const etag = makeEtag(rows, "profiles");
@@ -298,6 +336,11 @@ export default {
         ).bind(badgeId).first();
         if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
 
+        const user = await env.DB.prepare(
+          "SELECT telegram_id FROM users WHERE telegram_id = ?"
+        ).bind(telegramId).first();
+        if (!user) return errorResponse(404, "User is not registered yet");
+
         if (method === "POST") {
           await env.DB.prepare(`
             INSERT INTO user_badges (telegram_id, badge_id, issued_by)
@@ -321,11 +364,20 @@ export default {
           "DELETE FROM user_badges WHERE telegram_id = ? AND badge_id = ?"
         ).bind(telegramId, badgeId).run();
 
+        const remaining = await env.DB.prepare(`
+          SELECT b.document_id
+          FROM user_badges ub
+          JOIN badges b ON b.badge_id = ub.badge_id
+          WHERE ub.telegram_id = ? AND b.document_id IS NOT NULL
+          ORDER BY ub.issued_at DESC
+          LIMIT 1
+        `).bind(telegramId).first();
+
         await env.DB.prepare(`
           UPDATE profiles
-          SET badge_document_id = NULL, badge_text = NULL, updated_at = unixepoch()
-          WHERE id = ? AND badge_document_id = ?
-        `).bind(telegramId, String(badge.document_id)).run();
+          SET badge_document_id = ?, badge_text = NULL, updated_at = unixepoch()
+          WHERE id = ?
+        `).bind(remaining?.document_id == null ? null : String(remaining.document_id), telegramId).run();
 
         return responseJson({ ok: true, telegramId, badgeId, revoked: true });
       }
