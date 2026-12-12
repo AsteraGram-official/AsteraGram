@@ -47,3 +47,21 @@ The administrator endpoint is intended for a trusted server-side admin tool or b
 ## Current scope
 
 This version handles profile reads and protected profile updates, plus read access to now-playing track records. It does not yet provide a Telegram admin bot, badge catalog management endpoints, or automatic track ingestion. Boosty integration is intentionally excluded.
+
+## Badge catalog (new)
+
+Before deploying the updated Worker, run `migrations/0002_badge_catalog.sql` once in
+Cloudflare Dashboard → D1 → `asteragram-db` → Console. This is an additive migration:
+it adds `badges.document_id` and inserts the six AsteraGram custom emoji badges.
+Do not run it a second time because SQLite does not support adding the same column twice.
+
+New public endpoint:
+- `GET /api/v1/badges` — returns the badge catalog with `id`, `name`,
+  `description`, and `documentId`.
+
+Protected endpoints for the future Telegram admin bot (send
+`Authorization: Bearer <ADMIN_TOKEN>` from the bot server only):
+- `POST /api/v1/admin/users/{telegramId}/badges/{badgeId}` — issue a badge.
+- `DELETE /api/v1/admin/users/{telegramId}/badges/{badgeId}` — revoke a badge.
+
+The bot must run server-side and must never put `ADMIN_TOKEN` in the Android app.
