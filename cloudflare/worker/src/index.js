@@ -148,11 +148,50 @@ export default {
 
       const url = new URL(request.url);
       if (!url.pathname.startsWith(API_PREFIX + "/") && url.pathname !== API_PREFIX) {
-        return errorResponse(404, "Not found");
+  
+      return errorResponse(404, "Not found");
       }
 
       const path = url.pathname.slice(API_PREFIX.length) || "/";
       const method = request.method.toUpperCase();
+
+      // Register the currently logged-in client account in the user directory.
+      // The submitted Telegram ID is client-reported metadata, not proof of identity.
+      if (method === "POST" && path === "/users/register") {
+        let body;
+        try { body = await readJson(request, 2048); }
+        catch { return errorResponse(400, "Invalid or oversized JSON body"); }
+
+        if (!body || typeof body !== "object" || Array.isArray(body) ||
+            Object.keys(body).some(k => !["telegramId", "username", "firstName"].includes(k)) ||
+            !validInt64String(body.telegramId)) {
+          return errorResponse(400, "Invalid registration fields");
+        }
+        const username = body.username == null ? null : body.username;
+        const firstName = body.firstName == null ? null : body.firstName;
+        if ((username !== null && (typeof username !== "string" || username.length > 64)) ||
+            (firstName !== null && (typeof firstName !== "string" || firstName.length > 128))) {
+          return errorResponse(400, "Invalid registration fields");
+        }
+
+        await env.DB.batch([
+          env.DB.prepare(`
+            INSERT INTO users (telegram_id, username, first_name)
+            VALUES (?, ?, ?)
+            ON CONFLICT(telegram_id) DO UPDATE SET
+              username = excluded.username,
+              first_name = excluded.first_name
+          `).bind(body.telegramId, username, firstName),
+          env.DB.prepare(`
+            INSERT INTO profiles (id, type, status, deleted, can_change_badge, updated_at)
+            VALUES (?, 'USER', 'DEFAULT', 0, 0, unixepoch())
+            ON CONFLICT(id) DO UPDATE SET
+              deleted = 0,
+              updated_at = unixepoch()
+          `).bind(body.telegramId),
+        ]);
+        return responseJson({ ok: true, telegramId: body.telegramId });
+      }
 
       if (method === "GET" && path === "/profiles") {
         const rows = await getProfiles(env.DB);
@@ -256,6 +295,91 @@ export default {
 
         const saved = await getProfiles(env.DB, "WHERE id = ?", [id]);
         return profileResponse(saved[0]);
+      }
+
+      // Public badge catalog used by AsteraGram clients.
+      if (method === "GET" && path === "/badges") {
+        const result = await env.DB.prepare(`
+          SELECT badge_id, name, description, document_id
+          FROM badges
+          WHERE document_id IS NOT NULL
+          ORDER BY CASE badge_id
+            WHEN 'tester' THEN 1
+            WHEN 'moderator' THEN 2
+            WHEN 'technical_support' THEN 3
+            WHEN 'supporter' THEN 4
+            WHEN 'official' THEN 5
+            WHEN 'developer' THEN 6
+            ELSE 100
+          END, name ASC
+        `).all();
+        return responseJson((result.results ?? []).map(row => ({
+          id: row.badge_id,
+          name: row.name,
+          description: row.description,
+          documentId: String(row.document_id),
+        })));
+      }
+
+      // Protected assignment endpoint for the future Telegram admin bot.
+      const userBadgeMatch = path.match(/^\/admin\/users\/(\d+)\/badges\/([a-z0-9_]+)$/);
+      if ((method === "POST" || method === "DELETE") && userBadgeMatch) {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) return errorResponse(auth.status, auth.message);
+
+        const telegramId = userBadgeMatch[1];
+        const badgeId = userBadgeMatch[2];
+        if (!validInt64String(telegramId)) return errorResponse(400, "Invalid Telegram id");
+
+        const badge = await env.DB.prepare(
+          "SELECT badge_id, name, document_id FROM badges WHERE badge_id = ?"
+        ).bind(badgeId).first();
+        if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
+
+        const user = await env.DB.prepare(
+          "SELECT telegram_id FROM users WHERE telegram_id = ?"
+        ).bind(telegramId).first();
+        if (!user) return errorResponse(404, "User is not registered yet");
+
+        if (method === "POST") {
+          await env.DB.prepare(`
+            INSERT INTO user_badges (telegram_id, badge_id, issued_by)
+            VALUES (?, ?, 'admin-api')
+            ON CONFLICT(telegram_id, badge_id) DO NOTHING
+          `).bind(telegramId, badgeId).run();
+
+          await env.DB.prepare(`
+            INSERT INTO profiles (id, type, status, badge_document_id, badge_text, updated_at)
+            VALUES (?, 'USER', 'DEFAULT', ?, NULL, unixepoch())
+            ON CONFLICT(id) DO UPDATE SET
+              badge_document_id = excluded.badge_document_id,
+              badge_text = NULL,
+              updated_at = unixepoch()
+          `).bind(telegramId, String(badge.document_id)).run();
+
+          return responseJson({ ok: true, telegramId, badgeId, documentId: String(badge.document_id) });
+        }
+
+        await env.DB.prepare(
+          "DELETE FROM user_badges WHERE telegram_id = ? AND badge_id = ?"
+        ).bind(telegramId, badgeId).run();
+
+        const remaining = await env.DB.prepare(`
+          SELECT b.document_id
+          FROM user_badges ub
+          JOIN badges b ON b.badge_id = ub.badge_id
+          WHERE ub.telegram_id = ? AND b.document_id IS NOT NULL
+          ORDER BY ub.issued_at DESC
+          LIMIT 1
+        `).bind(telegramId).first();
+
+        await env.DB.prepare(`
+          UPDATE profiles
+          SET badge_document_id = ?, badge_text = NULL, updated_at = unixepoch()
+          WHERE id = ?
+        `).bind(remaining?.document_id == null ? null : String(remaining.document_id), telegramId).run();
+
+        return responseJson({ ok: true, telegramId, badgeId, revoked: true });
       }
 
       return errorResponse(404, "Not found");

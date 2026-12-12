@@ -26,6 +26,7 @@ import com.exteragram.messenger.preferences
 import com.exteragram.messenger.api.db.DatabaseHelper
 import com.exteragram.messenger.api.db.ExteraDatabase
 import com.exteragram.messenger.api.dto.ProfileDTO
+import com.exteragram.messenger.api.network.UserRegistrationDTO
 import com.exteragram.messenger.api.model.ProfileStatus
 import com.exteragram.messenger.api.model.ProfileType
 import com.exteragram.messenger.api.network.ApiClient
@@ -40,6 +41,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLog
+import org.telegram.messenger.UserConfig
 import org.telegram.ui.Components.ForegroundDetector
 import retrofit2.Response
 import java.time.Duration
@@ -70,15 +72,44 @@ object ApiController {
     @JvmStatic
     fun init() {
         if (!started.compareAndSet(false, true)) return
+        registerCurrentUser()
         sync()
         scheduleWorker()
         ForegroundDetector.getInstance().addListener(object : ForegroundDetector.Listener {
             override fun onBecameForeground() {
+                registerCurrentUser()
                 sync()
             }
 
             override fun onBecameBackground() {}
         })
+    }
+
+    private fun registerCurrentUser() {
+        if (!ApiClient.requestsEnabled) return
+        val account = UserConfig.getInstance(UserConfig.selectedAccount)
+        if (!account.isClientActivated) return
+        val user = account.currentUser ?: return
+        if (user.id <= 0L) return
+
+        scope.launch {
+            try {
+                val response = ApiClient.apiService.registerUser(
+                    UserRegistrationDTO(
+                        telegramId = user.id.toString(),
+                        username = user.username,
+                        firstName = user.first_name
+                    )
+                )
+                if (!response.isSuccessful) {
+                    FileLog.d("AsteraGram user registration failed: HTTP ${response.code()}")
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                FileLog.e(t)
+            }
+        }
     }
 
     @JvmStatic

@@ -16,13 +16,26 @@ package com.exteragram.messenger.api.network
 
 import com.exteragram.messenger.api.dto.NowPlayingDTO
 import com.exteragram.messenger.api.dto.ProfileDTO
+import retrofit2.http.Body
+import retrofit2.http.POST
 import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.Path
 import retrofit2.http.Query
 
+data class RegistrationResponseDTO(val ok: Boolean, val telegramId: String)
+
+data class UserRegistrationDTO(
+    val telegramId: String,
+    val username: String?,
+    val firstName: String?
+)
+
 interface ApiService {
+
+    @POST("users/register")
+    suspend fun registerUser(@Body body: UserRegistrationDTO): Response<RegistrationResponseDTO>
 
     @GET("profiles")
     suspend fun getAllProfiles(@Header("If-None-Match") etag: String? = null): Response<List<ProfileDTO>>
