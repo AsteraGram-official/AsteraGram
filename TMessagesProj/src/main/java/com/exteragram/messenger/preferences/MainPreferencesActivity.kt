@@ -21,7 +21,6 @@ import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.plugins.ui.PluginsActivity
 import com.exteragram.messenger.preferences.appearance.AppearancePreferencesActivity
 import com.exteragram.messenger.preferences.chats.ChatsPreferencesActivity
-import com.exteragram.messenger.preferences.components.CommunityCardCell
 import com.exteragram.messenger.preferences.components.HeaderSettingsCell
 import com.exteragram.messenger.useSystemIconShape
 import com.exteragram.messenger.utils.addIf
@@ -32,7 +31,6 @@ import org.telegram.messenger.LocaleController.formatPluralString
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
-import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.Components.ItemOptions
@@ -78,7 +76,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         headerSettingsCell = HeaderSettingsCell(context)
         fragmentView = super.createView(context)
         if (parentLayout?.isRightLayout == true) actionBar.setBackButtonImage(R.drawable.ic_ab_close)
-        requestCommunity()
+        if (findChannel()?.min != false) {
+            messagesController.userNameResolver.resolve(CHANNEL_USERNAME) { }
+        }
         return fragmentView
     }
 
@@ -99,7 +99,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
                 PreferenceItem.CHANNEL,
                 "AsteraGram",
                 R.drawable.msg_channel,
-                "https://t.me/astera_gram",
                 showDivider = false,
                 linkAlias = "channel"
             )
@@ -117,9 +116,10 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.OTHER_CATEGORY -> presentFragment(OtherPreferencesActivity())
-            PreferenceItem.CHANNEL -> Browser.openUrl(parentActivity, "https://t.me/astera_gram")
+            PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {
+                requestCommunity()
                 val community = findCommunity()
                 if (community != null) {
                     showDialog(CommunitySheet(this, community.id))
@@ -176,11 +176,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     private fun requestCommunity() {
         if (communityRequested) return
         communityRequested = true
-        if (findChannel() == null) {
-            messagesController.userNameResolver.resolve(CHANNEL_USERNAME) { _ ->
-                if (findChannel() != null) listView.adapter?.update(true)
-            }
-        }
         val source = findChat(COMMUNITY_SOURCE_USERNAME)
         if (source != null) {
             requestCommunity(source)
@@ -213,7 +208,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         topInset + ActionBar.getCurrentActionBarHeight() - AndroidUtilities.dp(20f)
 
     private companion object {
-        const val CHANNEL_USERNAME = "exteraGram"
+        const val CHANNEL_USERNAME = "astera_gram"
         const val FORUM_USERNAME = "exteraForum"
         const val COMMUNITY_SOURCE_USERNAME = "exteraDevLog"
     }
