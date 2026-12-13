@@ -55,6 +55,7 @@ object BadgesController {
 
     private const val NAME_PLACEHOLDER = "{name}"
     private const val BOT_API_CHANNEL_ID_OFFSET = 1_000_000_000_000L
+    private const val ASTERA_SUPPORTER_DOCUMENT_ID = 5253879175021898470L
 
     val DEV_BADGE = BadgeDTO(5359407509327085568L, null)
     val SUPPORTER_BADGE = BadgeDTO(5391059537102927631L, null)
@@ -241,19 +242,21 @@ object BadgesController {
     ) {
         user ?: return
         val isDev = isDeveloper(user)
-        if (!isDev && user.id == UserConfig.getInstance(fragment.currentAccount).clientUserId && isSupporter(user.id)) {
-            SupporterBottomSheet.showAlert(fragment, null, resourcesProvider, enterFrom)
-        } else if (isDev || hasCustomBadge(user)) {
-            val badge = getBadge(user) ?: return
-            val fallbackText = LocaleController.formatString(if (isDev) R.string.Developer else R.string.Supporter, user.first_name)
-            showBadgeBulletin(fragment, badge, formatBadgeText(badge, UserObject.getUserName(user), fallbackText), resourcesProvider, fragment.currentAccount, null, if (isDev) {
-                null
-            } else {
-                Runnable { SupporterBottomSheet.showAlert(fragment, user, resourcesProvider) }
-            })
-        } else {
-            SupporterBottomSheet.showAlert(fragment, user, resourcesProvider, enterFrom)
+        val isOwnProfile = user.id == UserConfig.getInstance(fragment.currentAccount).clientUserId
+        val supporterTarget = if (isOwnProfile && !isDev && isSupporter(user.id)) null else user
+        val badge = getBadge(user)
+        if (badge == null) {
+            if (!isDev && isSupporter(user.id)) {
+                SupporterBottomSheet.showAlert(fragment, supporterTarget, resourcesProvider, enterFrom)
+            }
+            return
         }
+
+        val fallbackText = LocaleController.formatString(if (isDev) R.string.Developer else R.string.Supporter, user.first_name)
+        val onDetails = Runnable {
+            SupporterBottomSheet.showAlert(fragment, supporterTarget, resourcesProvider, enterFrom)
+        }
+        showBadgeBulletin(fragment, badge, formatBadgeText(badge, UserObject.getUserName(user), fallbackText), resourcesProvider, fragment.currentAccount, null, onDetails)
     }
 
     @JvmOverloads
@@ -291,8 +294,7 @@ object BadgesController {
             LocaleController.formatString(R.string.Supporter, chat.title)
         }
         val text = formatBadgeText(badge, chat.title, fallbackText)
-        val btn = showButton ?: !(isExtera || isTrusted)
-        showBadgeBulletin(fragment, badge, text, resourcesProvider, account, containerLayout, if (btn) {
+        showBadgeBulletin(fragment, badge, text, resourcesProvider, account, containerLayout, if (showButton != false) {
             Runnable { SupporterBottomSheet.showAlert(fragment, chat, resourcesProvider) }
         } else {
             null
@@ -313,13 +315,16 @@ object BadgesController {
         } else {
             BulletinFactory.of(fragment)
         }
+        val detailsAction = onButton?.takeIf {
+            badge.documentId == ASTERA_SUPPORTER_DOCUMENT_ID || badge.documentId == SUPPORTER_BADGE.documentId
+        }
         val bulletin = bulletinFactory.createEmojiBulletin(
             AnimatedEmojiDrawable.findDocument(account, badge.documentId),
             text,
-            if (onButton != null) LocaleController.getString(R.string.FragmentUsernameOpen) else null,
-            onButton
+            if (detailsAction != null) LocaleController.getString(R.string.FragmentUsernameOpen) else null,
+            detailsAction
         )
-        if (onButton == null) {
+        if (detailsAction == null) {
             bulletin.wrapContent()
         }
         bulletin.show()
@@ -335,7 +340,7 @@ object BadgesController {
             5255861147810181680L -> "{name} является официальным источником AsteraGram"
             5254000177135534807L -> "{name} является разработчиком AsteraGram"
             5253746061100492865L -> "{name} представляет техническую поддержку AsteraGram"
-            5253879175021898470L -> "{name} поддержал разработку AsteraGram"
+            ASTERA_SUPPORTER_DOCUMENT_ID -> "{name} поддержал разработку AsteraGram"
             5255911776884664742L -> "{name} является модератором AsteraGram"
             5253648561047910389L -> "{name} является тестировщиком AsteraGram"
             else -> null
