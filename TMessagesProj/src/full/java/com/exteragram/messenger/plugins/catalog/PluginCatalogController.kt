@@ -38,7 +38,6 @@ import org.telegram.messenger.UserConfig
 import org.telegram.tgnet.ConnectionsManager
 import org.telegram.tgnet.SerializedData
 import org.telegram.tgnet.TLRPC
-import org.telegram.tgnet.tl.TL_chatlists
 import java.io.File
 import java.util.concurrent.Executors
 import androidx.core.content.edit
@@ -60,7 +59,6 @@ class PluginCatalogController private constructor(private val account: Int) :
     private val syncCallbacks = HashMap<Long, ArrayList<(Int?) -> Unit>>()
     private val pendingForcedSyncs = HashSet<Long>()
     private val metadataRequests = HashSet<Long>()
-    private var resolvingFolder = false
 
     private val downloads = HashMap<String, PendingDownload>()
     private var observingDownloads = false
@@ -82,7 +80,7 @@ class PluginCatalogController private constructor(private val account: Int) :
 
     fun loadRepositories(callback: (List<PluginRepositoryEntity>) -> Unit) {
         catalogQueue.postRunnable {
-            val repositories = dao.getRepositories()
+            val repositories = dao.getRepositories().filter { it.source == PluginRepositoryEntity.SOURCE_USER }
             val missing = repositories.filter { !it.isGit }.map { it.repositoryId }.filter { messagesController.getChat(it) == null }
             if (missing.isEmpty()) {
                 AndroidUtilities.runOnUIThread { callback(repositories) }
@@ -101,9 +99,13 @@ class PluginCatalogController private constructor(private val account: Int) :
 
     fun loadCatalog(repositoryId: Long, callback: (List<CatalogPlugin>) -> Unit) {
         catalogQueue.postRunnable {
+            val repository = dao.getRepository(repositoryId)?.takeIf { it.source == PluginRepositoryEntity.SOURCE_USER }
+            if (repository == null) {
+                AndroidUtilities.runOnUIThread { callback(emptyList()) }
+                return@postRunnable
+            }
             val plugins = getVisiblePlugins(repositoryId)
-            val repository = dao.getRepository(repositoryId)
-            val countChanged = repository != null && repository.syncedAt != 0L && repository.pluginsCount != plugins.size
+            val countChanged = repository.syncedAt != 0L && repository.pluginsCount != plugins.size
             if (countChanged) {
                 dao.updatePluginsCount(repositoryId, plugins.size)
             }
@@ -125,85 +127,7 @@ class PluginCatalogController private constructor(private val account: Int) :
 
     fun isSyncing(repositoryId: Long): Boolean = syncingRepositories.contains(repositoryId)
 
-    fun isResolvingFolder(): Boolean = resolvingFolder
-
     fun isMetadataAvailable(): Boolean = pluginsEngine && !metadataUnavailable
-
-    fun refreshFolderRepositories(force: Boolean) {
-        if (resolvingFolder) {
-            return
-        }
-        if (!force && System.currentTimeMillis() - preferences.getLong(KEY_FOLDER_RESOLVED_AT, 0) < FOLDER_REFRESH_INTERVAL) {
-            return
-        }
-        resolvingFolder = true
-        postUpdate(ALL_REPOSITORIES)
-
-        val req = TL_chatlists.TL_chatlists_checkChatlistInvite()
-        req.slug = TRUSTED_FOLDER_SLUG
-        ConnectionsManager.getInstance(account).sendRequest(req) { response, error ->
-            AndroidUtilities.runOnUIThread {
-                val peers: List<TLRPC.Peer>
-                val chats: ArrayList<TLRPC.Chat>
-                val users: ArrayList<TLRPC.User>
-                when (response) {
-                    is TL_chatlists.TL_chatlists_chatlistInvite -> {
-                        peers = response.peers
-                        chats = response.chats
-                        users = response.users
-                    }
-
-                    is TL_chatlists.TL_chatlists_chatlistInviteAlready -> {
-                        peers = response.already_peers + response.missing_peers
-                        chats = response.chats
-                        users = response.users
-                    }
-
-                    else -> {
-                        FileLog.e("PluginCatalog: failed to resolve folder: ${error?.text}")
-                        resolvingFolder = false
-                        postUpdate(ALL_REPOSITORIES)
-                        return@runOnUIThread
-                    }
-                }
-
-                messagesController.putChats(chats, false)
-                messagesController.putUsers(users, false)
-                MessagesStorage.getInstance(account).putUsersAndChats(users, chats, true, true)
-
-                val chatsById = chats.associateBy { it.id }
-                val folderChats = peers.mapNotNull { peer ->
-                    chatsById[peer.channel_id]?.takeIf { peer.channel_id != 0L && ChatObject.isChannel(it) }
-                }
-                catalogQueue.postRunnable {
-                    val existing = dao.getRepositories().associateBy { it.repositoryId }
-                    val now = System.currentTimeMillis()
-                    val repositories = folderChats.mapIndexedNotNull { index, chat ->
-                        val current = existing[chat.id]
-                        if (current?.source == PluginRepositoryEntity.SOURCE_USER) {
-                            return@mapIndexedNotNull null
-                        }
-                        PluginRepositoryEntity(
-                            repositoryId = chat.id,
-                            username = ChatObject.getPublicUsername(chat),
-                            title = chat.title,
-                            source = PluginRepositoryEntity.SOURCE_FOLDER,
-                            sortOrder = index,
-                            addedAt = current?.addedAt ?: now,
-                            syncedAt = current?.syncedAt ?: 0,
-                            pluginsCount = current?.pluginsCount ?: 0,
-                        )
-                    }
-                    dao.replaceFolderRepositories(repositories)
-                    preferences.edit { putLong(KEY_FOLDER_RESOLVED_AT, now) }
-                    AndroidUtilities.runOnUIThread {
-                        resolvingFolder = false
-                        postUpdate(ALL_REPOSITORIES)
-                    }
-                }
-            }
-        }
-    }
 
     fun addRepository(chat: TLRPC.Chat, callback: ((Boolean) -> Unit)? = null) {
         if (!ChatObject.isChannel(chat)) {
@@ -214,23 +138,28 @@ class PluginCatalogController private constructor(private val account: Int) :
         val username = ChatObject.getPublicUsername(chat)
         val title = chat.title
         catalogQueue.postRunnable {
-            if (dao.getRepository(chat.id) != null) {
+            val existing = dao.getRepository(chat.id)
+            if (existing?.source == PluginRepositoryEntity.SOURCE_USER) {
                 AndroidUtilities.runOnUIThread { callback?.invoke(false) }
                 return@postRunnable
             }
             val sortOrder = dao.getRepositories().count { it.source == PluginRepositoryEntity.SOURCE_USER }
-            dao.upsertRepositories(
-                listOf(
-                    PluginRepositoryEntity(
-                        repositoryId = chat.id,
-                        username = username,
-                        title = title,
-                        source = PluginRepositoryEntity.SOURCE_USER,
-                        sortOrder = sortOrder,
-                        addedAt = System.currentTimeMillis(),
-                    )
-                )
+            val now = System.currentTimeMillis()
+            val repository = existing?.copy(
+                username = username,
+                title = title,
+                source = PluginRepositoryEntity.SOURCE_USER,
+                sortOrder = sortOrder,
+                addedAt = now,
+            ) ?: PluginRepositoryEntity(
+                repositoryId = chat.id,
+                username = username,
+                title = title,
+                source = PluginRepositoryEntity.SOURCE_USER,
+                sortOrder = sortOrder,
+                addedAt = now,
             )
+            dao.upsertRepositories(listOf(repository))
             AndroidUtilities.runOnUIThread {
                 callback?.invoke(true)
                 postUpdate(ALL_REPOSITORIES)
@@ -313,7 +242,7 @@ class PluginCatalogController private constructor(private val account: Int) :
         postUpdate(repositoryId)
         val topMessage = getTopMessage(repositoryId)
         catalogQueue.postRunnable {
-            val repository = dao.getRepository(repositoryId)
+            val repository = dao.getRepository(repositoryId)?.takeIf { it.source == PluginRepositoryEntity.SOURCE_USER }
             val hasNewPosts = topMessage > preferences.getInt(syncedTopMessageKey(repositoryId), 0)
             if (repository == null || !force && !hasNewPosts && System.currentTimeMillis() - repository.syncedAt < SYNC_INTERVAL) {
                 AndroidUtilities.runOnUIThread {
@@ -876,7 +805,6 @@ class PluginCatalogController private constructor(private val account: Int) :
     }
 
     companion object {
-        const val TRUSTED_FOLDER_SLUG = "pPhOtEq00KhjYTc6"
         const val ALL_REPOSITORIES = 0L
 
         const val ADD_OK = 0
@@ -894,9 +822,7 @@ class PluginCatalogController private constructor(private val account: Int) :
         private const val MAX_METADATA_FILE_SIZE = 2L * 1024 * 1024
         private const val MAX_ARCHIVE_METADATA_FILE_SIZE = 10L * 1024 * 1024
         private const val SYNC_INTERVAL = 10 * 60 * 1000L
-        private const val FOLDER_REFRESH_INTERVAL = 5 * 60 * 1000L
         private const val UPDATE_DEBOUNCE_MS = 100L
-        private const val KEY_FOLDER_RESOLVED_AT = "folderResolvedAt"
         private const val KEY_SORT_ORDER = "sortOrder"
         private const val KEY_LAST_GIT_REPOSITORY_ID = "lastGitRepositoryId"
         private const val NETWORK_THREADS = 3

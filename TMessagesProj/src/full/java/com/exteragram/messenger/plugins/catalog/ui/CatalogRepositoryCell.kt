@@ -85,11 +85,7 @@ class CatalogRepositoryCell(
             avatarView.setImageDrawable(avatarDrawable)
         }
         titleView.setText(Emoji.replaceEmoji(chat?.title ?: repository.title ?: repository.username ?: "", titleView.paint.fontMetricsInt, false))
-        val badgeDocumentId = if (chat != null) {
-            BadgesController.getBadge(chat)?.documentId
-        } else {
-            BadgesController.TRUSTED_BADGE.documentId.takeIf { BadgesController.isTrusted(repository.repositoryId) }
-        }
+        val badgeDocumentId = chat?.let { BadgesController.getBadge(it)?.documentId }
         if (badgeDocumentId != null) {
             badge.set(badgeDocumentId, false)
             badge.color = Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider)

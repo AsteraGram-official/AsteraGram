@@ -25,7 +25,6 @@ import com.exteragram.messenger.components.SupporterBottomSheet
 import com.exteragram.messenger.components.supporter.SupporterEnterFrom
 import com.exteragram.messenger.utils.backgroundScope
 import com.exteragram.messenger.utils.chats.ChatUtils
-import com.exteragram.messenger.utils.network.RemoteUtils
 import com.exteragram.messenger.utils.text.LocaleUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -51,7 +50,6 @@ object BadgesController {
     private val scope = backgroundScope()
     private val apiBadgeSource: ApiBadgeSource
 
-    private val trustedPluginsCache = CachedRemoteSet(RemoteUtils.TRUSTED_PLUGINS, setOf(2562664432L))
 
     private const val NAME_PLACEHOLDER = "{name}"
     private const val BOT_API_CHANNEL_ID_OFFSET = 1_000_000_000_000L
@@ -59,7 +57,6 @@ object BadgesController {
 
     val DEV_BADGE = BadgeDTO(5359407509327085568L, null)
     val SUPPORTER_BADGE = BadgeDTO(5391059537102927631L, null)
-    val TRUSTED_BADGE = BadgeDTO(5452008215409629764L, null) // TODO: update emoji
 
     init {
         val profileDao = ExteraDatabase.getInstance().profileDao()
@@ -105,9 +102,6 @@ object BadgesController {
                 is TLRPC.Chat -> obj.id to false
                 else -> return null
             }
-            if (!isUser && isTrusted(id)) {
-                return TRUSTED_BADGE
-            }
             // Worker profiles use Bot API dialog IDs, not the positive MTProto chat ID.
             val profileId = when {
                 isUser -> id
@@ -147,10 +141,6 @@ object BadgesController {
     @JvmStatic
     fun formatNumber(number: Int): String {
         return "#$number"
-    }
-
-    fun isTrusted(id: Long): Boolean {
-        return trustedPluginsCache.contains(id)
     }
 
     fun isExtera(id: Long): Boolean {
@@ -285,11 +275,8 @@ object BadgesController {
     ) {
         chat ?: return
         val isExtera = isExtera(chat)
-        val isTrusted = isTrusted(chat.id)
         val fallbackText = if (isExtera) {
             LocaleController.formatString(R.string.OfficialChannel, chat.title)
-        } else if (isTrusted) {
-            LocaleController.getString(R.string.PluginSourceTrustedInfo)
         } else {
             LocaleController.formatString(R.string.Supporter, chat.title)
         }

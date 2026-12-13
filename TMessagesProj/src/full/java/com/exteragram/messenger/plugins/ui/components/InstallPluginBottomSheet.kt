@@ -1430,7 +1430,7 @@ class InstallPluginBottomSheet(
                 } else {
                     return false
                 }
-                return BadgesController.isTrusted(channelId) || BadgesController.isExtera(channelId)
+                return BadgesController.isExtera(channelId)
             }
 
             private fun isMessageFile(messageObject: MessageObject, filePath: String?): Boolean {

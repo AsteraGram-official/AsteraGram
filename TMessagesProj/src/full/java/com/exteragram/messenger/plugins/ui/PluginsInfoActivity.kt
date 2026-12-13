@@ -24,7 +24,6 @@ import com.exteragram.messenger.plugins.PythonPluginsEngine
 import com.exteragram.messenger.plugins.analyzer.AnalyzerUpdate
 import com.exteragram.messenger.plugins.analyzer.AnalyzerUpdater
 import com.exteragram.messenger.plugins.analyzer.PluginAnalyzer
-import com.exteragram.messenger.plugins.catalog.PluginCatalogController
 import com.exteragram.messenger.plugins.ui.components.UnknownSourcesBottomSheet
 import com.exteragram.messenger.pluginsCompactView
 import com.exteragram.messenger.pluginsDevMode
@@ -60,7 +59,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
         CHECK_SDK_UPDATES,
         RESTORE_SDK_FROM_APK,
         DOCUMENTATION,
-        TRUSTED_PLUGINS,
         PLUGINS_DISABLE_ART_OPTS,
         SDK_HEADER,
         UNKNOWN_SOURCES,
@@ -308,16 +306,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
                 .setIcon(R.drawable.menu_intro)
                 .setLinkAlias("pluginsDocumentation", this),
         )
-        items.add(
-            UItem.asButton(
-                PreferenceItem.TRUSTED_PLUGINS.getId(),
-                getString(R.string.PluginsTrusted)
-            )
-                .accent()
-                .setIcon(R.drawable.msg2_policy)
-                .setSearchable(this)
-                .setLinkAlias("trustedPlugins", this),
-        )
 
         val htmlParsed: Spannable = SpannableString(
             Html.fromHtml(
@@ -399,11 +387,8 @@ class PluginsInfoActivity : BasePreferencesActivity(),
 
                 else -> Unit
             }
-        } else if (clickedItem == PreferenceItem.DOCUMENTATION || clickedItem == PreferenceItem.TRUSTED_PLUGINS) {
-            Browser.openUrl(
-                parentActivity,
-                if (clickedItem == PreferenceItem.DOCUMENTATION) "https://plugins.exteragram.app/" else "https://t.me/addlist/${PluginCatalogController.TRUSTED_FOLDER_SLUG}",
-            )
+        } else if (clickedItem == PreferenceItem.DOCUMENTATION) {
+            Browser.openUrl(parentActivity, "https://plugins.exteragram.app/")
         } else if (clickedItem == PreferenceItem.CHECK_SDK_UPDATES) {
             if (AnalyzerUpdater.status != AnalyzerUpdater.Status.CHECKING) {
                 PythonPluginsEngine.Updater.checkUpdates(true, this)

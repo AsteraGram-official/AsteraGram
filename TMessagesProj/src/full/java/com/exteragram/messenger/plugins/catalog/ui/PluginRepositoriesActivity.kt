@@ -40,7 +40,6 @@ import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.EditTextBoldCursor
-import org.telegram.ui.Components.FlickerLoadingView
 import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
@@ -50,7 +49,6 @@ import org.telegram.ui.DialogsActivity
 class PluginRepositoriesActivity : BasePreferencesActivity(), NotificationCenter.NotificationCenterDelegate {
     private var addDrawable: AddButtonDrawable? = null
     private var repositories: List<PluginRepositoryEntity> = emptyList()
-    private var loaded = false
     private val syncRequested = HashSet<Long>()
 
     private val controller: PluginCatalogController
@@ -62,7 +60,6 @@ class PluginRepositoriesActivity : BasePreferencesActivity(), NotificationCenter
 
     override fun onFragmentCreate(): Boolean {
         notificationCenter.addObserver(this, NotificationCenter.pluginCatalogUpdated)
-        controller.refreshFolderRepositories(false)
         reloadRepositories()
         return super.onFragmentCreate()
     }
@@ -86,7 +83,6 @@ class PluginRepositoriesActivity : BasePreferencesActivity(), NotificationCenter
     private fun reloadRepositories() {
         controller.loadRepositories { result ->
             repositories = result
-            loaded = true
             for (repository in result) {
                 if (syncRequested.add(repository.repositoryId)) {
                     controller.syncRepository(repository.repositoryId,
@@ -106,27 +102,12 @@ class PluginRepositoriesActivity : BasePreferencesActivity(), NotificationCenter
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        val folderRepositories = repositories.filter {
-            it.source == PluginRepositoryEntity.SOURCE_FOLDER && (it.syncedAt == 0L || it.pluginsCount > 0)
-        }.sortedByDescending { it.pluginsCount }
         val userRepositories = repositories
             .filter { it.source == PluginRepositoryEntity.SOURCE_USER }
             .sortedByDescending { it.pluginsCount }
 
         items.add(UItem.asTopView(getTitle(), getString(R.string.PluginCatalogInfo), PLACEHOLDERS, HEADER_EMOJI))
         items.add(UItem.asShadow())
-
-        if (folderRepositories.isNotEmpty() || !loaded || controller.isResolvingFolder()) {
-            items.add(UItem.asHeader(getString(R.string.PluginCatalogVerified)))
-            if (folderRepositories.isEmpty()) {
-                for (i in 0 until 3) {
-                    items.add(UItem.asFlicker(FLICKER_ID_START + i, FlickerLoadingView.USERS_TYPE))
-                }
-            } else {
-                folderRepositories.forEach { items.add(CatalogRepositoryCell.Factory.of(it, getSubtitle(it))) }
-            }
-            items.add(UItem.asShadow())
-        }
 
         items.add(UItem.asHeader(getString(R.string.PluginCatalogYourRepositories)))
         userRepositories.forEach { items.add(CatalogRepositoryCell.Factory.of(it, getSubtitle(it))) }
@@ -378,7 +359,6 @@ class PluginRepositoriesActivity : BasePreferencesActivity(), NotificationCenter
     companion object {
         private const val ADD_REPOSITORY_ID = 1
         private const val HEADER_EMOJI = "\uD83D\uDED2"
-        private const val FLICKER_ID_START = 100
         private val USERNAME_PATTERN = Regex("^[a-zA-Z][a-zA-Z0-9_]{3,31}$")
     }
 }
