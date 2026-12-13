@@ -159,7 +159,6 @@ import com.exteragram.messenger.plugins.ui.components.PluginsMenuWrapper;
 import com.exteragram.messenger.plugins.utils.MenuContextBuilder;
 import com.exteragram.messenger.profilecolor.ProfileColorTheme;
 import com.exteragram.messenger.profilecolor.ProfilePhotoFade;
-import com.exteragram.messenger.regdate.RegDateController;
 import com.exteragram.messenger.preferences.MainPreferencesActivity;
 import com.exteragram.messenger.preferences.utils.SettingsRegistry;
 import com.exteragram.messenger.utils.AppUtils;
@@ -284,7 +283,6 @@ import org.telegram.ui.Components.CanvasButton;
 import org.telegram.ui.Components.ChatActivityInterface;
 import org.telegram.ui.Components.ChatAvatarContainer;
 import org.telegram.ui.Components.ChatNotificationsPopupWrapper;
-import org.telegram.ui.Components.CircularProgressDrawable;
 import org.telegram.ui.Components.ColoredImageSpan;
 import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.CrossfadeDrawable;
@@ -327,7 +325,6 @@ import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ScaleStateListAnimator;
-import org.telegram.ui.Components.ReplaceableIconDrawable;
 import org.telegram.ui.Components.ScamDrawable;
 import org.telegram.ui.Components.ShareAlert;
 import org.telegram.ui.Components.SharedMediaLayout;
@@ -559,9 +556,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuSubItem pluginsMenuItem;
     private PluginsMenuWrapper pluginsMenuWrapper;
     private MenuContextBuilder profileMenuContextData;
-    private HintView2 creationDateHint;
-    private ReplaceableIconDrawable creationDateIcon;
-    private CircularProgressDrawable loadingDrawable;
 
     private boolean scrolling;
 
@@ -747,7 +741,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int userInfoRow;
     private int channelInfoRow;
     private int usernameRow;
-    private int idDcRow;
     private int notificationsDividerRow;
     private int notificationsRow;
     private int bizHoursRow;
@@ -4612,9 +4605,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             listView.stopScroll();
-            if (creationDateHint != null && creationDateHint.isShown()) {
-                creationDateHint.hide();
-            }
             if (position == affiliateRow) {
                 TLRPC.User user = getMessagesController().getUser(userId);
                 if (userInfo != null && userInfo.starref_program != null) {
@@ -4958,9 +4948,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             @Override
             public boolean onItemClick(View view, int position) {
-                if (creationDateHint != null && creationDateHint.isShown()) {
-                    creationDateHint.hide();
-                }
                 if (position == versionRow) {
                     pressCount++;
                     if (pressCount >= 2 || BuildVars.DEBUG_PRIVATE_VERSION) {
@@ -5348,7 +5335,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     return true;
                 } else {
                     if (editRow(view, position)) return true;
-                    return processOnClickOrPress(position, view, view.getWidth() / 2f, (int) (view.getHeight() * .75f), position == idDcRow && did != 0 || position == usernameRow);
+                    return processOnClickOrPress(position, view, view.getWidth() / 2f, (int) (view.getHeight() * .75f), position == usernameRow);
                 }
             }
         });
@@ -6144,10 +6131,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 checkListViewScroll();
                 if (participantsMap != null && !usersEndReached && layoutManager.findLastVisibleItemPosition() > membersEndRow - 8) {
                     getChannelParticipants(false);
-                }
-                if (dy != 0 && creationDateHint != null && creationDateHint.isShown()) {
-                    creationDateHint.setTranslationY(Math.max(0, creationDateHint.getTranslationY() - dy));
-                    creationDateHint.hide();
                 }
                 sharedMediaLayout.setPinnedToTop(sharedMediaLayout.getY() <= 0);
                 updateBottomButtonY();
@@ -8023,25 +8006,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     FileLog.e(e);
                 }
             }
-            return true;
-        } else if (position == idDcRow && view instanceof TextDetailCell && ((TextDetailCell) view).getText() != null) {
-            String id = ((TextDetailCell) view).getText();
-            try {
-                BulletinFactory.of(ProfileActivity.this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), getResourceProvider()).show();
-                String value;
-                if (longPress) {
-                    if (userId != 0) {
-                        value = "tg://user?id=" + userId;
-                    } else if (chatId != 0) {
-                        value = "tg://chat?id=" + chatId;
-                    } else {
-                        value = String.valueOf(id);
-                    }
-                } else {
-                    value = String.valueOf(id);
-                }
-                AndroidUtilities.addToClipboard(value);
-            } catch (Exception ignore) {}
             return true;
         } else if (position == noteRow) {
 
@@ -10365,9 +10329,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (undoView != null) {
             undoView.hide(true, 0);
         }
-        if (creationDateHint != null && creationDateHint.isShown()) {
-            creationDateHint.hide();
-        }
 
         nowPlayingHandler.removeCallbacks(nowPlayingRunnable);
 
@@ -10450,9 +10411,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onBecomeFullyHidden() {
         if (undoView != null) {
             undoView.hide(true, 0);
-        }
-        if (creationDateHint != null && creationDateHint.isShown()) {
-            creationDateHint.hide();
         }
         super.onBecomeFullyHidden();
         fullyVisible = false;
@@ -11351,7 +11309,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         numberRow = -1;
         birthdayRow = -1;
         setUsernameRow = -1;
-        idDcRow = -1;
         bioRow = -1;
         channelRow = -1;
         channelDividerRow = -1;
@@ -11522,7 +11479,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 numberSectionRow = rowCount++;
                 numberRow = rowCount++;
                 setUsernameRow = rowCount++;
-                if (ExteraConfig.getShowIdAndDc() != 0) idDcRow = rowCount++;
                 bioRow = rowCount++;
 
                 settingsSectionRow = rowCount++;
@@ -11617,7 +11573,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (user != null && username != null) {
                     usernameRow = rowCount++;
                 }
-                if (ExteraConfig.getShowIdAndDc() != 0) idDcRow = rowCount++;
                 if (userInfo != null) {
                     if (userInfo.birthday != null) {
                         birthdayRow = rowCount++;
@@ -11753,7 +11708,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 sharedMediaRow = rowCount++;
             }
         } else if (chatId != 0) {
-            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat) || ExteraConfig.getShowIdAndDc() != 0) {
+            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLRPC.TL_channelLocation) || ChatObject.isPublic(currentChat)) {
                 if (emptyRow < 0 && emptyRow2 < 0) {
                     if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
                         emptyRow2 = rowCount++;
@@ -11775,9 +11730,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (ChatObject.isPublic(currentChat)) {
                     usernameRow = rowCount++;
-                }
-                if (ExteraConfig.getShowIdAndDc() != 0) {
-                    idDcRow = rowCount++;
                 }
             }
             if (emptyRow < 0 && emptyRow2 < 0) {
@@ -14417,7 +14369,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_TEXT_DETAIL_MULTILINE_2:
                 case VIEW_TYPE_TEXT_DETAIL:
                     TextDetailCell detailCell = (TextDetailCell) holder.itemView;
-                    boolean containsRegistrationDate = false;
                     boolean containsQr = false;
                     boolean containsGift = false;
                     if (position == birthdayRow) {
@@ -14463,28 +14414,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
                         detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), needsDivider);
-                    } else if (position == idDcRow) {
-                        long id = 0;
-                        String dc = "";
-                        if (userId != 0) {
-                            TLRPC.User user = getMessagesController().getUser(userId);
-                            id = userId;
-                            dc = ChatUtils.getInstance().getDC(user);
-                        } else if (chatId != 0) {
-                            TLRPC.Chat chat = getMessagesController().getChat(chatId);
-                            if (ExteraConfig.getShowIdAndDc() == 2) {
-                                if (ChatObject.isChannel(chat)) {
-                                    id = -1000000000000L - chat.id;
-                                } else {
-                                    id = -chat.id;
-                                }
-                            } else {
-                                id = chatId;
-                            }
-                            dc = ChatUtils.getInstance().getDC(chat);
-                        }
-                        detailCell.setTextAndValue(id + "", dc == null ? "ID" : dc, needsDivider);
-                        containsRegistrationDate = (userId != getUserConfig().getClientUserId() || myProfile) && !isBot && !UserObject.isService(userId);
                     } else if (position == noteRow) {
                         final TLRPC.UserFull userInfo = getMessagesController().getUserFull(userId);
                         if (userInfo == null) return;
@@ -14629,14 +14558,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         qrRowIconDrawable = drawable;
                         detailCell.setImage(drawable, LocaleController.getString(R.string.GetQRCode));
                         detailCell.setImageClickListener(ProfileActivity.this::onTextDetailCellImageClicked);
-                    } else if (containsRegistrationDate) {
-                        var color = dontApplyPeerColor(getThemedColor(Theme.key_switch2TrackChecked), false, null);
-                        detailCell.setImage(creationDateIcon = new ReplaceableIconDrawable(detailCell.getContext()), "Registration Date");
-                        creationDateIcon.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
-                        creationDateIcon.setIcon(R.drawable.msg_calendar2, false);
-                        detailCell.setImageClickListener(ProfileActivity.this::onTextDetailCellImageClicked);
-
-                        loadingDrawable = new CircularProgressDrawable(color);
                     } else {
                         detailCell.setImage(null);
                         detailCell.setImageClickListener(null);
@@ -15291,7 +15212,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (notificationRow != -1) {
                 int position = holder.getAdapterPosition();
                 return position == notificationRow || position == numberRow || position == privacyRow ||
-                        position == languageRow || position == setUsernameRow || position == idDcRow || position == bioRow ||
+                        position == languageRow || position == setUsernameRow || position == bioRow ||
                         position == versionRow || position == dataRow || position == chatRow ||
                         position == questionRow || position == devicesRow || position == filtersRow || position == stickersRow ||
                         position == policyRow || position == sendLogsRow || position == sendLastLogsRow || position == exteraRow ||
@@ -15326,7 +15247,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == idDcRow || position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
@@ -16471,78 +16392,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             showDialog(new GiftSheet(getContext(), currentAccount, userId, null, null));
-        } else if (parent.getTag() != null && ((int) parent.getTag()) == idDcRow && !isLoadingIconSet) {
-            String s;
-            if (userId != 0) {
-                AndroidUtilities.runOnUIThread(setLoadingIcon, 250);
-                RegDateController.getInstance(currentAccount).fetchRegistrationDate(userId, regDateDTO -> {
-                    if (!isLoadingIconSet) {
-                        AndroidUtilities.cancelRunOnUIThread(setLoadingIcon);
-                    } else {
-                        creationDateIcon.setIcon(R.drawable.msg_calendar2, true);
-                        isLoadingIconSet = false;
-                    }
-                    if (regDateDTO == null) {
-                        return;
-                    }
-                    String text = RegDateController.getInstance(currentAccount).formatRegistrationDate(userId, regDateDTO);
-                    AndroidUtilities.runOnUIThread(() -> showCreationDateHint(view, text));
-                });
-                return;
-            } else if (currentChat != null && (!ChatObject.isMegagroup(currentChat) && !ChatObject.isChannel(currentChat) || !ChatObject.isInChat(currentChat)) && currentChat.date != 0) {
-                s = LocaleController.formatString(R.string.CreationDateChat, ContactsController.formatName(currentChat), LocaleController.formatDateChat(currentChat.date));
-            } else if ((ChatObject.isMegagroup(currentChat) || ChatObject.isChannel(currentChat)) && currentChat.date != 0) {
-                s = LocaleController.formatString(R.string.JoinDateChat, ContactsController.formatName(currentChat), LocaleController.formatDateChat(currentChat.date));
-            } else {
-                return;
-            }
-
-            final String textToShow = s;
-            AndroidUtilities.runOnUIThread(() -> showCreationDateHint(view, textToShow));
         }
-    }
-
-    private boolean isLoadingIconSet = false;
-    private final Runnable setLoadingIcon = () -> {
-        isLoadingIconSet = true;
-        creationDateIcon.setIcon(loadingDrawable, true);
-    };
-
-    private void showCreationDateHint(View view, String s) {
-        if (getContext() == null || view == null) {
-            return;
-        }
-        if (creationDateHint != null) {
-            var hint = creationDateHint;
-            hint.setOnHiddenListener(() -> contentView.removeView(hint));
-            hint.hide();
-            creationDateHint = null;
-        }
-        creationDateHint = new HintView2(getContext(), HintView2.DIRECTION_TOP)
-                .setMultilineText(true)
-                .setDuration(3000)
-                .setBgColor(getThemedColor(Theme.key_undo_background))
-                .setTextColor(getThemedColor(Theme.key_undo_infoColor))
-                .setRounding(12);
-
-        creationDateHint.setText(AndroidUtilities.replaceTags(s));
-        creationDateHint.setMaxWidthPx(HintView2.cutInFancyHalf(creationDateHint.getText(), creationDateHint.getTextPaint()));
-        contentView.addView(creationDateHint, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 120, Gravity.TOP | Gravity.FILL_HORIZONTAL, 16, 0, 16, 0));
-        contentView.post(() -> {
-            float x = 0;
-            float y = 0;
-            View v = view;
-
-            while (v != contentView && v != null) {
-                x += v.getX();
-                y += v.getY();
-                v = (View) v.getParent();
-            }
-
-            creationDateHint.setTranslationY(y + view.getHeight());
-            creationDateHint.setJointPx(0, -AndroidUtilities.dp(16) + x + view.getWidth() / 2f);
-            creationDateHint.show();
-        });
     }
 
     private boolean fullyVisible;
@@ -16750,7 +16600,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, userInfoRow, sparseIntArray);
             put(++pointer, channelInfoRow, sparseIntArray);
             put(++pointer, usernameRow, sparseIntArray);
-            put(++pointer, idDcRow, sparseIntArray);
             //put(++pointer, notificationsDividerRow, sparseIntArray);
             put(++pointer, reportDividerRow, sparseIntArray);
             put(++pointer, notificationsRow, sparseIntArray);
