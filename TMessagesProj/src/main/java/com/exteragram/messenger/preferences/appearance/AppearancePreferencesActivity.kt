@@ -100,6 +100,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     }
 
     private lateinit var titles: Array<CharSequence>
+    private val titleTextValues = intArrayOf(TITLE_TEXT_APP_NAME, TITLE_TEXT_CHATS)
+    private val titleTextOption: Int
+        get() = titleTextValues.indexOf(titleText).coerceAtLeast(0)
     private lateinit var tabIconsOptions: Array<CharSequence>
     private lateinit var tabCounterModes: Array<CharSequence>
     private lateinit var dividerStyles: Array<CharSequence>
@@ -136,8 +139,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     override fun initializeOptionStrings() {
         titles = arrayOf(
             getString(R.string.exteraAppName),
-            getString(R.string.Username),
-            getString(R.string.ActionBarTitleName),
             getString(R.string.FilterChats)
         )
         tabIconsOptions = arrayOf(
@@ -188,7 +189,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(AppearanceItem.HIDE_FLOATING_BUTTON, getString(R.string.HideFloatingButton), hideFloatingButton, linkAlias = "hideFloatingButton"))
         items.add(uCheck(AppearanceItem.HIDE_DIALOGS_SEARCH_BAR, getString(R.string.HideDialogsSearchBar), hideDialogsSearchBar, linkAlias = "hideDialogsSearchBar"))
         items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.SenderMiniAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
-        items.add(uButton(AppearanceItem.ACTION_BAR_TITLE, getString(R.string.ActionBarTitle), value = titles[titleText], linkAlias = "actionBarTitle"))
+        items.add(uButton(AppearanceItem.ACTION_BAR_TITLE, getString(R.string.ActionBarTitle), value = titles[titleTextOption], linkAlias = "actionBarTitle"))
         items.add(UItem.asShadow(getString(R.string.ListOfChatsInfo)))
 
         items.add(UItem.asHeader(getString(R.string.Filters)))
@@ -247,8 +248,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 parentLayout.rebuildFragments(0)
             }
             AppearanceItem.ACTION_BAR_TITLE ->
-                showListDialog(item, titles, getString(R.string.ActionBarTitle), titleText) { i ->
-                    titleText = i
+                showListDialog(item, titles, getString(R.string.ActionBarTitle), titleTextOption) { i ->
+                    titleText = titleTextValues[i]
                     handleActionBarTitleClick()
                 }
             AppearanceItem.PILL_STACK -> presentFragment(PillStackPreferencesActivity())

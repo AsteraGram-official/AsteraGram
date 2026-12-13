@@ -250,7 +250,12 @@ var hideStories by BooleanPref(false)
 var hideFloatingButton by BooleanPref(false)
 var hideDialogsSearchBar by BooleanPref(false)
 var senderMiniAvatars by BooleanPref(true)
-var titleText by IntegerPref(0)
+// Keep the stored value for "Chats" so existing selections and backups still work.
+const val TITLE_TEXT_APP_NAME = 0
+const val TITLE_TEXT_CHATS = 3
+var titleText by SanitizedIntegerPref(TITLE_TEXT_APP_NAME) { value ->
+    if (value == TITLE_TEXT_CHATS) TITLE_TEXT_CHATS else TITLE_TEXT_APP_NAME
+}
 var tabIcons by EnumPref(TITLES_ONLY)
 var tabCounterMode by EnumPref(TabCounterMode.ALL)
 var hideAllChats by BooleanPref(false)

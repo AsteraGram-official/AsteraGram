@@ -50,7 +50,6 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
@@ -106,17 +105,9 @@ public class LocaleUtils {
     }
 
     public static String getActionBarTitle(int account) {
-        String title;
-        int actionBarTitle = ExteraConfig.getTitleText();
-        switch (actionBarTitle) {
-            case 0 -> title = LocaleController.getString(R.string.exteraAppName);
-            case 3 -> title = LocaleController.getString(R.string.FilterChats);
-            default -> {
-                TLRPC.User user = UserConfig.getInstance(account).getCurrentUser();
-                title = actionBarTitle == 1 && !TextUtils.isEmpty(UserObject.getPublicUsername(user)) ? UserObject.getPublicUsername(user) : UserObject.getFirstName(user);
-            }
-        }
-        return title;
+        return LocaleController.getString(ExteraConfig.getTitleText() == ExteraConfig.TITLE_TEXT_CHATS
+                ? R.string.FilterChats
+                : R.string.exteraAppName);
     }
 
     public static CharSequence formatWithUsernames(CharSequence text) {
