@@ -1612,9 +1612,6 @@ public class LocaleController {
         if (value == null) {
             return "LOC_ERR:" + key;
         }
-        if (res == R.string.AppUpdate || "AppUpdate".equals(key)) {
-            value = value.replaceAll("Telegram", "exteraGram");
-        }
         return value;
     }
 
@@ -5052,8 +5049,44 @@ public class LocaleController {
         return localizationInternal.getByResName(key);
     }
 
+    // Only rebrand the affected UI templates. Do not rewrite links, account handles or messages.
+    private static final java.util.regex.Pattern LEGACY_DISPLAY_BRAND = java.util.regex.Pattern.compile(
+            "(?i)(?<![a-z0-9_@/.:])exteragram(?![a-z0-9_@/:]|\\.[a-z0-9])");
+    private static final java.util.Set<String> ASTERAGRAM_DISPLAY_TEMPLATES = java.util.Set.of(
+            "AppUpdate", "BoostyInfo", "Developer", "DeveloperCompact", "Links",
+            "LocalPremiumEmojiHint", "OfficialChannel", "PageBlockedDescription", "PauseOnMinimizeInfo",
+            "PluginCatalogGitUnsupported", "PluginsNotSupported", "Preferences", "ResetPreferences",
+            "ResetPreferencesInfo", "SupportDevelopment", "Supporter", "SupporterOtherTitle",
+            "SupporterPerkBadgeInfo", "WeatherLocationPermissionNo");
+
     @Nullable
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
+        String value = getUnbrandedStringV2(key, stringRes, fallback);
+        if (value == null) {
+            return null;
+        }
+        if (stringRes == R.string.AppUpdate || "AppUpdate".equals(key)) {
+            value = value.replace("Telegram", LocaleUtils.getAppName());
+        }
+        var matcher = LEGACY_DISPLAY_BRAND.matcher(value);
+        if (!matcher.find()) {
+            return value;
+        }
+        String resName = key;
+        if ((resName == null || !ASTERAGRAM_DISPLAY_TEMPLATES.contains(resName)) && stringRes != 0) {
+            try {
+                resName = ApplicationLoader.applicationContext.getResources().getResourceEntryName(stringRes);
+            } catch (Exception ignore) {
+                // A missing resource must not change the resolved text.
+            }
+        }
+        return resName != null && ASTERAGRAM_DISPLAY_TEMPLATES.contains(resName)
+                ? matcher.replaceAll(java.util.regex.Matcher.quoteReplacement(LocaleUtils.getAppName()))
+                : value;
+    }
+
+    @Nullable
+    private String getUnbrandedStringV2(String key, @StringRes int stringRes, String fallback) {
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
