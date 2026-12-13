@@ -195,7 +195,7 @@ public final class ProfileColorDebugData {
             final TLRPC.TL_userFull full = new TLRPC.TL_userFull();
             full.id = id;
             full.user = user;
-            full.about = bot ? "Paints every profile it can reach. Try @souic or https://exteragram.app" : "Keep calm and send telegrams. Find me at @helloapple, write to hello@example.com or visit https://telegram.org";
+            full.about = bot ? "Paints every profile it can reach." : "Keep calm and send telegrams. Find me at @helloapple, write to hello@example.com or visit https://telegram.org";
             full.flags |= 2;
             full.phone_calls_available = !bot;
             full.video_calls_available = !bot;
@@ -253,7 +253,7 @@ public final class ProfileColorDebugData {
 
             final TLRPC.TL_channelFull full = new TLRPC.TL_channelFull();
             full.id = id;
-            full.about = group ? "A place to argue about colors. Rules: be kind, read https://telegram.org/faq before asking." : "Daily notes about interface colors. Contact @souic, more at https://exteragram.app";
+            full.about = group ? "A place to argue about colors. Rules: be kind, read https://telegram.org/faq before asking." : "Daily notes about interface colors.";
             full.participants_count = chat.participants_count;
             full.admins_count = 2;
             full.online_count = 3;

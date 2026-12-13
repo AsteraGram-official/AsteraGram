@@ -118,7 +118,7 @@ final class ProfileColorDebugMedia {
     }
 
     private static final String[] FILES = {"Design brief.pdf", "palette.zip", "Quarterly report.xlsx", "notes.txt", "build-release.apk", "Contract (signed).docx"};
-    private static final String[] LINKS = {"https://telegram.org/blog", "https://exteragram.app/changelog", "https://m3.material.io/styles/color", "https://oklch.com"};
+    private static final String[] LINKS = {"https://telegram.org/blog", "https://telegram.org/faq", "https://m3.material.io/styles/color", "https://oklch.com"};
     private static final String[] TRACKS = {"Chroma", "Hue Shift", "Tonal Spot", "Gamut", "Lightness"};
 
     private static TLRPC.MessageMedia photo(int id) {

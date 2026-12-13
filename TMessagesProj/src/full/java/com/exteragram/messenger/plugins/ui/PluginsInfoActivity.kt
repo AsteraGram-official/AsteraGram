@@ -42,7 +42,6 @@ import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
-import org.telegram.messenger.browser.Browser
 import org.telegram.ui.Cells.TextCheckCell
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.UItem
@@ -58,7 +57,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
         SDK_BETA_VERSIONS,
         CHECK_SDK_UPDATES,
         RESTORE_SDK_FROM_APK,
-        DOCUMENTATION,
         PLUGINS_DISABLE_ART_OPTS,
         SDK_HEADER,
         UNKNOWN_SOURCES,
@@ -296,17 +294,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
         }
         items.add(UItem.asShadow())
 
-        items.add(UItem.asHeader(getString(R.string.Links)))
-        items.add(
-            UItem.asButton(
-                PreferenceItem.DOCUMENTATION.getId(),
-                getString(R.string.PluginsDocumentation)
-            )
-                .setSearchable(this)
-                .setIcon(R.drawable.menu_intro)
-                .setLinkAlias("pluginsDocumentation", this),
-        )
-
         val htmlParsed: Spannable = SpannableString(
             Html.fromHtml(
                 getString(R.string.PluginsPoweredBy),
@@ -387,8 +374,6 @@ class PluginsInfoActivity : BasePreferencesActivity(),
 
                 else -> Unit
             }
-        } else if (clickedItem == PreferenceItem.DOCUMENTATION) {
-            Browser.openUrl(parentActivity, "https://plugins.exteragram.app/")
         } else if (clickedItem == PreferenceItem.CHECK_SDK_UPDATES) {
             if (AnalyzerUpdater.status != AnalyzerUpdater.Status.CHECKING) {
                 PythonPluginsEngine.Updater.checkUpdates(true, this)
