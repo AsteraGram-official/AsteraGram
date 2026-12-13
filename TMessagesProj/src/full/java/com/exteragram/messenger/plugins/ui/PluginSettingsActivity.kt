@@ -508,13 +508,6 @@ class PluginSettingsActivity : BasePreferencesActivity,
             return true
         }
 
-        if (!settingItem.linkAlias.isNullOrEmpty()) {
-            settingItem.getLink(plugin.getId(), settingsLinkPrefix)?.let { link ->
-                showCopyLinkOptions(view, link)
-                return true
-            }
-        }
-
         if (settingItem is CustomSetting) {
             settingItem.factory?.let { factory ->
                 try {

@@ -58,7 +58,6 @@ public class SettingsRegistry {
 
     private final ConcurrentHashMap<Integer, Entry> preparedEntries = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, Entry> entriesStringAlias = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Integer, String> primaryAliases = new ConcurrentHashMap<>();
     private static final Map<Class<? extends BaseFragment>, Integer> categoriesIcons = Map.ofEntries(
             Map.entry(MainPreferencesActivity.class, R.drawable.extera_outline),
             Map.entry(GeneralPreferencesActivity.class, R.drawable.msg_media),
@@ -190,7 +189,6 @@ public class SettingsRegistry {
 
         FileLog.d(String.format("[Extera] Added link alias %s for an entry %s", alias, entry));
         entriesStringAlias.put(alias, entry);
-        primaryAliases.putIfAbsent(entry.guid, alias);
     }
 
     public void handleLink(String alias, String pluginId) {
@@ -219,13 +217,6 @@ public class SettingsRegistry {
 
     public void onSettingNotFound(BaseFragment fragment) {
         BulletinFactory.of(fragment).createEmojiBulletin(SHRUG_MAN, LocaleController.getString(R.string.NoSuchSetting)).show();
-    }
-
-    public String getFirstSettingLink(Class<? extends BaseFragment> fragmentClass, UItem item) {
-        var alias = primaryAliases.get(generateGUIDForUItem(fragmentClass, item));
-        if (alias == null)
-            return null;
-        return "https://t.me/" + deeplinkPrefix + "?" + deeplinkSettingQueryKey + "=" + alias;
     }
 
     public SearchAdapter.SearchResult[] getSearchResults(SearchAdapter searchAdapter) {

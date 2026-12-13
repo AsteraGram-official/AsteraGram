@@ -46,7 +46,6 @@ import org.telegram.ui.Cells.TextCheckCell
 import org.telegram.ui.Components.Bulletin
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.CubicBezierInterpolator
-import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.ShareAlert
 import org.telegram.ui.Components.UItem
@@ -281,28 +280,7 @@ abstract class BasePreferencesActivity : BaseFragment() {
 
     protected open fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {}
 
-    protected open fun onLongClick(item: UItem, view: View, position: Int, x: Float, y: Float): Boolean {
-        SettingsRegistry.getInstance().getFirstSettingLink(this.javaClass, item)?.let {
-            showCopyLinkOptions(view, it)
-            return true
-        }
-        return false
-    }
-
-    protected fun showCopyLinkOptions(view: View, settingLink: String) {
-        ItemOptions.makeOptions(this, view).apply {
-            add(R.drawable.msg_copy, getString(R.string.CopyLink)) {
-                if (AndroidUtilities.addToClipboard(settingLink))
-                    BulletinFactory.of(this@BasePreferencesActivity).createCopyBulletin(getString(R.string.LinkCopied)).show()
-            }
-
-            add(R.drawable.msg_share, getString(R.string.ShareLink)) { showShareLinkAlert(settingLink) }
-
-            setScrimViewBackground(listView.getClipBackground(view))
-            setDismissOnMoveOutside(true)
-            show()
-        }
-    }
+    protected open fun onLongClick(item: UItem, view: View, position: Int, x: Float, y: Float): Boolean = false
 
     protected fun showShareLinkAlert(
         link: String,
