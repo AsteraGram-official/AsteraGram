@@ -6,5 +6,5 @@
             <solid android:color="@android:color/transparent" />
         </shape>
     </item>
-    <item android:width="172dp" android:height="172dp" android:gravity="center" android:drawable="@drawable/asteragram_mark" />
+    <item android:width="144dp" android:height="144dp" android:gravity="center" android:drawable="@drawable/asteragram_rounded" />
 </layer-list>
