@@ -30,6 +30,7 @@ import com.exteragram.messenger.utils.text.LocaleUtils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.ChatObject
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MessagesController
@@ -53,6 +54,7 @@ object BadgesController {
     private val trustedPluginsCache = CachedRemoteSet(RemoteUtils.TRUSTED_PLUGINS, setOf(2562664432L))
 
     private const val NAME_PLACEHOLDER = "{name}"
+    private const val BOT_API_CHANNEL_ID_OFFSET = 1_000_000_000_000L
 
     val DEV_BADGE = BadgeDTO(5359407509327085568L, null)
     val SUPPORTER_BADGE = BadgeDTO(5391059537102927631L, null)
@@ -105,7 +107,13 @@ object BadgesController {
             if (!isUser && isTrusted(id)) {
                 return TRUSTED_BADGE
             }
-            val apiBadge = apiBadgeSource.getBadge(id, isUser)
+            // Worker profiles use Bot API dialog IDs, not the positive MTProto chat ID.
+            val profileId = when {
+                isUser -> id
+                obj is TLRPC.Chat && ChatObject.isChannel(obj) -> -(BOT_API_CHANNEL_ID_OFFSET + id)
+                else -> -id
+            }
+            val apiBadge = apiBadgeSource.getBadge(profileId, isUser)
             if (apiBadge != null) {
                 return apiBadge
             }

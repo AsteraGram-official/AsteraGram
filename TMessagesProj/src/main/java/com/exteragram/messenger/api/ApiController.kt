@@ -36,9 +36,11 @@ import com.exteragram.messenger.utils.backgroundScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.UserConfig
@@ -49,6 +51,7 @@ import java.time.Instant
 import java.time.format.DateTimeParseException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.random.Random
 
 object ApiController {
     private val scope = backgroundScope()
@@ -60,13 +63,18 @@ object ApiController {
     private const val PROFILES_SYNC_TIME_KEY = "lastProfilesSyncTime"
     private const val SYNC_FAILURE_TIME_KEY = "lastSyncFailureTime"
     private const val PROFILES_SCHEMA_KEY = "profilesSchema"
-    private const val PROFILES_SCHEMA = 1
+    // Reload once so profiles skipped by an older sync cursor are recovered.
+    private const val PROFILES_SCHEMA = 2
+    private const val UPDATES_LOOKBACK_SECONDS = 5L
 
-    private val PROFILES_SYNC_INTERVAL = Duration.ofMinutes(10).toMillis()
+    private val PROFILES_SYNC_INTERVAL = Duration.ofSeconds(45).toMillis()
+    private val FOREGROUND_SYNC_JITTER = Duration.ofSeconds(15).toMillis()
     private val FAILURE_BACKOFF = Duration.ofMinutes(5).toMillis()
     private val DONATION_WATCH_INTERVAL = Duration.ofSeconds(10).toMillis()
     private val DONATION_WATCH_DURATION = Duration.ofMinutes(15).toMillis()
 
+    // The foreground job is owned by the UI thread, like ForegroundDetector.
+    private var foregroundSyncJob: Job? = null
     private var donationWatch: Job? = null
 
     @JvmStatic
@@ -75,14 +83,35 @@ object ApiController {
         registerCurrentUser()
         sync()
         scheduleWorker()
-        ForegroundDetector.getInstance().addListener(object : ForegroundDetector.Listener {
-            override fun onBecameForeground() {
-                registerCurrentUser()
-                sync()
-            }
+        AndroidUtilities.runOnUIThread {
+            val foregroundDetector = ForegroundDetector.getInstance()
+            foregroundDetector.addListener(object : ForegroundDetector.Listener {
+                override fun onBecameForeground() {
+                    registerCurrentUser()
+                    sync()
+                    startForegroundSync()
+                }
 
-            override fun onBecameBackground() {}
-        })
+                override fun onBecameBackground() {
+                    foregroundSyncJob?.cancel()
+                    foregroundSyncJob = null
+                }
+            })
+            if (foregroundDetector.isForeground()) {
+                startForegroundSync()
+            }
+        }
+    }
+
+    private fun startForegroundSync() {
+        if (foregroundSyncJob?.isActive == true) return
+        foregroundSyncJob = scope.launch {
+            while (isActive) {
+                // Spread requests across active clients and reuse the normal sync/backoff.
+                delay(PROFILES_SYNC_INTERVAL + Random.nextLong(FOREGROUND_SYNC_JITTER + 1))
+                performSync()
+            }
+        }
     }
 
     private fun registerCurrentUser() {
@@ -156,13 +185,22 @@ object ApiController {
             attempted = true
             try {
                 val lastSyncTimestamp = if (fullProfilesSync) null else prefs.getString("lastSyncTimestamp", null)
-                val profilesEtag = if (fullProfilesSync) null else prefs.getString("profilesEtag", null)
+                val updatesSince = lastSyncTimestamp?.let {
+                    try {
+                        Instant.parse(it).minusSeconds(UPDATES_LOOKBACK_SECONDS).toString()
+                    } catch (e: DateTimeParseException) {
+                        FileLog.e(e)
+                        null
+                    }
+                }
                 val apiService = ApiClient.apiService
 
-                val response = if (lastSyncTimestamp == null) {
-                    apiService.getAllProfiles(profilesEtag)
+                val response = if (updatesSince == null) {
+                    apiService.getAllProfiles()
                 } else {
-                    apiService.getUpdates(lastSyncTimestamp, profilesEtag)
+                    // Re-read the boundary around the server's second-resolution timestamp.
+                    // A count/timestamp ETag can miss a change within that same second.
+                    apiService.getUpdates(updatesSince)
                 }
 
                 if (response.code() == 304) {
@@ -176,8 +214,7 @@ object ApiController {
                     if (stored) {
                         prefs.edit {
                             putString("lastSyncTimestamp", syncWatermark(response))
-                            val etag = response.headers()["ETag"]
-                            if (etag != null) putString("profilesEtag", etag) else remove("profilesEtag")
+                            remove("profilesEtag")
                             putLong(PROFILES_SYNC_TIME_KEY, now)
                             putInt(PROFILES_SCHEMA_KEY, PROFILES_SCHEMA)
                         }
