@@ -14,6 +14,7 @@
 package com.asteragram.messenger.api
 
 import android.content.SharedPreferences
+import android.os.SystemClock
 import androidx.core.content.edit
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -42,6 +43,7 @@ import kotlinx.coroutines.sync.withLock
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLog
+import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.UserConfig
 import org.telegram.ui.Components.ForegroundDetector
 import retrofit2.Response
@@ -56,6 +58,10 @@ object ApiController {
     private val scope = backgroundScope()
     private val started = AtomicBoolean(false)
     private val syncMutex = Mutex()
+    private val registrationLock = Any()
+    private val registrationsInFlight = mutableSetOf<Long>()
+    private val recentRegistrations = mutableMapOf<Int, Pair<Long, Long>>()
+    private const val REGISTRATION_COOLDOWN_MS = 60_000L
 
     private const val SYNC_TIMESTAMP_HEADER = "X-Sync-Timestamp"
 
@@ -83,6 +89,10 @@ object ApiController {
         sync()
         scheduleWorker()
         AndroidUtilities.runOnUIThread {
+            NotificationCenter.getGlobalInstance().addObserver(
+                { _, _, args -> (args.firstOrNull() as? Int)?.let(::registerAccount) },
+                NotificationCenter.activeAccountChanged
+            )
             val foregroundDetector = ForegroundDetector.getInstance()
             foregroundDetector.addListener(object : ForegroundDetector.Listener {
                 override fun onBecameForeground() {
@@ -113,23 +123,40 @@ object ApiController {
         }
     }
 
-    private fun registerCurrentUser() {
-        if (!ApiClient.requestsEnabled) return
-        val account = UserConfig.getInstance(UserConfig.selectedAccount)
-        if (!account.isClientActivated) return
-        val user = account.currentUser ?: return
-        if (user.id <= 0L) return
+    private fun registerCurrentUser() = registerAccount(UserConfig.selectedAccount)
 
-        scope.launch {
+    @JvmStatic
+    fun registerAccount(accountIndex: Int) {
+        if (!ApiClient.requestsEnabled || !UserConfig.isValidAccount(accountIndex)) return
+        val user = UserConfig.getInstance(accountIndex).currentUser ?: return
+        val userId = user.id
+        if (userId <= 0L) return
+
+        synchronized(registrationLock) {
+            val recent = recentRegistrations[accountIndex]
+            if (recent != null && recent.first == userId &&
+                SystemClock.elapsedRealtime() - recent.second < REGISTRATION_COOLDOWN_MS
+            ) return
+            if (!registrationsInFlight.add(userId)) return
+        }
+
+        val registration = UserRegistrationDTO(
+            telegramId = userId.toString(),
+            username = user.username,
+            firstName = user.first_name
+        )
+
+        val job = scope.launch {
             try {
-                val response = ApiClient.apiService.registerUser(
-                    UserRegistrationDTO(
-                        telegramId = user.id.toString(),
-                        username = user.username,
-                        firstName = user.first_name
-                    )
-                )
-                if (!response.isSuccessful) {
+                if (!ApiClient.requestsEnabled ||
+                    UserConfig.getInstance(accountIndex).currentUser?.id != userId
+                ) return@launch
+                val response = ApiClient.apiService.registerUser(registration)
+                if (response.isSuccessful) {
+                    synchronized(registrationLock) {
+                        recentRegistrations[accountIndex] = userId to SystemClock.elapsedRealtime()
+                    }
+                } else {
                     FileLog.d("AsteraGram user registration failed: HTTP ${response.code()}")
                 }
             } catch (e: CancellationException) {
@@ -137,6 +164,9 @@ object ApiController {
             } catch (t: Throwable) {
                 FileLog.e(t)
             }
+        }
+        job.invokeOnCompletion {
+            synchronized(registrationLock) { registrationsInFlight.remove(userId) }
         }
     }
 

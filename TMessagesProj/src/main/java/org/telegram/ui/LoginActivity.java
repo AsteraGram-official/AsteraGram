@@ -107,6 +107,7 @@ import com.android.billingclient.api.ProductDetails;
 import com.android.billingclient.api.Purchase;
 import com.android.billingclient.api.QueryProductDetailsParams;
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.api.ApiController;
 import com.asteragram.messenger.components.QrCodeLoginView;
 import com.asteragram.messenger.utils.AppUtils;
 import com.asteragram.messenger.utils.ui.FabUiHelper;
@@ -1738,6 +1739,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         UserConfig.getInstance(currentAccount).syncContacts = syncContacts;
         UserConfig.getInstance(currentAccount).setCurrentUser(res.user);
         UserConfig.getInstance(currentAccount).saveConfig(true);
+        ApiController.registerAccount(currentAccount);
         MessagesStorage.getInstance(currentAccount).cleanup(true);
         ArrayList<TLRPC.User> users = new ArrayList<>();
         users.add(res.user);
