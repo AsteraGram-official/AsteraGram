@@ -149,6 +149,90 @@ export default {
       const url = new URL(request.url);
       if (!url.pathname.startsWith(API_PREFIX + "/") && url.pathname !== API_PREFIX) {
   
+      // Assign/revoke badges for Telegram bots. Bots are represented as USER profiles,
+      // but do not need to exist in the users registration table.
+      const botBadgeMatch = path.match(/^\/admin\/bots\/(\d+)\/badges\/([a-z0-9_]+)$/);
+      if ((method === "POST" || method === "DELETE") && botBadgeMatch) {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) return errorResponse(auth.status, auth.message);
+
+        const botId = botBadgeMatch[1];
+        const badgeId = botBadgeMatch[2];
+        if (!validInt64String(botId)) return errorResponse(400, "Invalid bot id");
+
+        const badge = await env.DB.prepare(
+          "SELECT badge_id, document_id FROM badges WHERE badge_id = ?"
+        ).bind(badgeId).first();
+        if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
+
+        if (method === "POST") {
+          await env.DB.prepare(`
+            INSERT INTO profiles (id, type, status, badge_document_id, badge_text, deleted, updated_at)
+            VALUES (?, 'USER', 'DEFAULT', ?, NULL, 0, unixepoch())
+            ON CONFLICT(id) DO UPDATE SET
+              type = 'USER',
+              badge_document_id = excluded.badge_document_id,
+              badge_text = NULL,
+              deleted = 0,
+              updated_at = unixepoch()
+          `).bind(botId, String(badge.document_id)).run();
+
+          return responseJson({ ok: true, botId, badgeId, documentId: String(badge.document_id) });
+        }
+
+        await env.DB.prepare(`
+          UPDATE profiles
+          SET badge_document_id = NULL, badge_text = NULL, updated_at = unixepoch()
+          WHERE id = ? AND type = 'USER' AND badge_document_id = ?
+        `).bind(botId, String(badge.document_id)).run();
+
+        return responseJson({ ok: true, botId, badgeId, revoked: true });
+      }
+
+      // Assign/revoke badges for Telegram groups and channels.
+      // Telegram chat IDs are negative signed 64-bit integers.
+      const chatBadgeMatch = path.match(/^\/admin\/chats\/( -?\\d+)\/badges\/([a-z0-9_]+)$/);
+      if ((method === "POST" || method === "DELETE") && chatBadgeMatch) {
+        const auth = await requireAdmin(request, env);
+        if (!auth.ok) return errorResponse(auth.status, auth.message);
+
+        const chatId = chatBadgeMatch[1];
+        const badgeId = chatBadgeMatch[2];
+        let numericChatId;
+        try { numericChatId = BigInt(chatId); } catch { return errorResponse(400, "Invalid chat id"); }
+        if (numericChatId >= 0n || numericChatId < -9223372036854775808n) {
+          return errorResponse(400, "Invalid chat id");
+        }
+
+        const badge = await env.DB.prepare(
+          "SELECT badge_id, document_id FROM badges WHERE badge_id = ?"
+        ).bind(badgeId).first();
+        if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
+
+        if (method === "POST") {
+          await env.DB.prepare(`
+            INSERT INTO profiles (id, type, status, badge_document_id, badge_text, deleted, updated_at)
+            VALUES (?, 'CHAT', 'DEFAULT', ?, NULL, 0, unixepoch())
+            ON CONFLICT(id) DO UPDATE SET
+              type = 'CHAT',
+              badge_document_id = excluded.badge_document_id,
+              badge_text = NULL,
+              deleted = 0,
+              updated_at = unixepoch()
+          `).bind(chatId, String(badge.document_id)).run();
+
+          return responseJson({ ok: true, chatId, badgeId, documentId: String(badge.document_id) });
+        }
+
+        await env.DB.prepare(`
+          UPDATE profiles
+          SET badge_document_id = NULL, badge_text = NULL, updated_at = unixepoch()
+          WHERE id = ? AND type = 'CHAT' AND badge_document_id = ?
+        `).bind(chatId, String(badge.document_id)).run();
+
+        return responseJson({ ok: true, chatId, badgeId, revoked: true });
+      }
+
       return errorResponse(404, "Not found");
       }
 
