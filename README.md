@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="TMessagesProj/src/main/res-appicons/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="AsteraGram">
+  <img src="branding/asteragram-logo-purple.png" width="96" alt="AsteraGram">
 </p>
 
 <h1 align="center">AsteraGram</h1>

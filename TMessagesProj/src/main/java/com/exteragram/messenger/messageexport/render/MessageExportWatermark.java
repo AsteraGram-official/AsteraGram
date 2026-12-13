@@ -18,6 +18,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
@@ -27,6 +28,7 @@ import androidx.core.content.ContextCompat;
 
 import com.exteragram.messenger.ExteraConfig;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 
@@ -41,11 +43,16 @@ public final class MessageExportWatermark {
     private static final int CONTENT_PADDING = 8;
 
     private final Drawable mark;
+    private final String appName;
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF pill = new RectF();
     private int lastColor;
 
     public MessageExportWatermark(Context context) {
-        mark = ContextCompat.getDrawable(context, R.drawable.extera_watermark).mutate();
+        mark = ContextCompat.getDrawable(context, R.drawable.extera_outline).mutate();
+        appName = context.getString(R.string.AppName);
+        labelPaint.setTypeface(AndroidUtilities.bold());
+        labelPaint.setTextSize(dp(12));
     }
 
     public static boolean isEnabled() {
@@ -80,16 +87,18 @@ public final class MessageExportWatermark {
         if (color != lastColor) {
             lastColor = color;
             mark.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            labelPaint.setColor(color);
         }
         int pillHeight = getPillHeight();
         pill.set(left, top, left + getPillWidth(), top + pillHeight);
         canvas.drawRoundRect(pill, pillHeight / 2f, pillHeight / 2f, Theme.getThemePaint(Theme.key_paint_chatActionBackground, provider));
-        int markWidth = getMarkWidth();
         int markHeight = dp(MARK_HEIGHT);
         int markLeft = Math.round(pill.left + dp(PILL_PADDING));
         int markTop = Math.round(pill.centerY() - markHeight / 2f);
-        mark.setBounds(markLeft, markTop, markLeft + markWidth, markTop + markHeight);
+        mark.setBounds(markLeft, markTop, markLeft + markHeight, markTop + markHeight);
         mark.draw(canvas);
+        float baseline = pill.centerY() - (labelPaint.ascent() + labelPaint.descent()) / 2f;
+        canvas.drawText(appName, markLeft + markHeight + dp(3), baseline, labelPaint);
     }
 
     public RectF getBounds() {
@@ -105,6 +114,6 @@ public final class MessageExportWatermark {
     }
 
     private int getMarkWidth() {
-        return Math.round(dp(MARK_HEIGHT) * mark.getIntrinsicWidth() / (float) mark.getIntrinsicHeight());
+        return dp(MARK_HEIGHT + 3) + (int) Math.ceil(labelPaint.measureText(appName));
     }
 }

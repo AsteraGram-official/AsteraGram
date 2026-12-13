@@ -115,7 +115,12 @@ internal object AppIconsSpec {
         }
 
         val owner = (json.author?.trim().takeUnless { it.isNullOrEmpty() } ?: "exteragram").lowercase()
-        val dir = File(File(sourceDir, owner), id)
+        val declaredDir = File(File(sourceDir, owner), id)
+        val dir = if (owner == "asteragram" && !declaredDir.isDirectory) {
+            File(File(sourceDir, "exteragram"), id)
+        } else {
+            declaredDir
+        }
 
         val resource = json.resource?.trim().takeUnless { it.isNullOrEmpty() } ?: "ic_launcher_$id"
         if (!RESOURCE_NAME.matches(resource)) {
