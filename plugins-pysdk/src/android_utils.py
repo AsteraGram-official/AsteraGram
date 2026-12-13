@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 import _sdk_version
 _sdk_version.Z.c()
@@ -17,8 +16,8 @@ from typing import Any
 from android.view import View
 from com.android.dx import TypeId
 from com.chaquo.python import PyObject
-from com.exteragram.messenger.plugins.utils import ClassProxy as CP
-from com.exteragram.messenger.utils import AppUtils
+from com.asteragram.messenger.plugins.utils import ClassProxy as CP
+from com.asteragram.messenger.utils import AppUtils
 from java import dynamic_proxy, jarray
 from extera_utils.classes import Base, java_subclass, jclassbuilder, jfield, jsetmethod
 from java.lang import Runnable, Object

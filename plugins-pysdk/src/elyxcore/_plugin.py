@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 from __future__ import annotations
 
@@ -26,13 +25,13 @@ from zipfile import ZipFile, ZipInfo
 import yaml
 from androidx.core.content import ContextCompat
 from com.chaquo.python import PyException
-from com.exteragram.messenger.plugins import Plugin, PluginsController
-from com.exteragram.messenger.plugins.hooks import PluginsHooks
-from com.exteragram.messenger.plugins.models import CustomSetting, DividerSetting, EditTextSetting, HeaderSetting, \
+from com.asteragram.messenger.plugins import Plugin, PluginsController
+from com.asteragram.messenger.plugins.hooks import PluginsHooks
+from com.asteragram.messenger.plugins.models import CustomSetting, DividerSetting, EditTextSetting, HeaderSetting, \
     InputSetting, SelectorSetting, SwitchSetting, TextSetting
-from com.exteragram.messenger.plugins.pip import PipController
-from com.exteragram.messenger.plugins.ui import PluginSettingsActivity, PluginsActivity
-from com.exteragram.messenger.plugins.ui.components import InstallPluginBottomSheet, PluginCellDelegate, \
+from com.asteragram.messenger.plugins.pip import PipController
+from com.asteragram.messenger.plugins.ui import PluginSettingsActivity, PluginsActivity
+from com.asteragram.messenger.plugins.ui.components import InstallPluginBottomSheet, PluginCellDelegate, \
     PluginRequirementsView
 from de.robv.android.xposed import XposedBridge
 from org.mvel2 import MVEL

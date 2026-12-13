@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 import _sdk_version
 _sdk_version.Z.c()
@@ -39,7 +38,7 @@ from org.telegram.messenger import (
 from org.telegram.tgnet import RequestDelegate, TLObject, TLRPC
 from org.telegram.ui import LaunchActivity
 
-from com.exteragram.messenger.plugins import PluginsController
+from com.asteragram.messenger.plugins import PluginsController
 from android_utils import R as Runnable
 from android_utils import log, run_on_ui_thread
 from java import dynamic_proxy, jarray, jbyte

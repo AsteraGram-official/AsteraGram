@@ -29,9 +29,9 @@ import android.util.SparseIntArray;
 import androidx.annotation.UiThread;
 import androidx.collection.LongSparseArray;
 
-import com.exteragram.messenger.feed.FeedController;
-import com.exteragram.messenger.utils.folders.FolderCounters;
-import com.exteragram.messenger.utils.text.LocaleUtils;
+import com.asteragram.messenger.feed.FeedController;
+import com.asteragram.messenger.utils.folders.FolderCounters;
+import com.asteragram.messenger.utils.text.LocaleUtils;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.SQLite.SQLiteCursor;

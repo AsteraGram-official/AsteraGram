@@ -25,7 +25,7 @@ pub struct BlockResult {
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_createFilterSet(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_createFilterSet(
     mut env: JNIEnv,
     _: JClass,
     filters_array: JObjectArray,
@@ -48,7 +48,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_addFilters(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_addFilters(
     mut env: JNIEnv,
     _: JClass,
     filter_set_ptr: jlong,
@@ -111,7 +111,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
     }
 
     let metadata_class = env
-        .find_class("com/exteragram/messenger/adblock/data/FilterListMetadata")
+        .find_class("com/asteragram/messenger/adblock/data/FilterListMetadata")
         .unwrap();
     let metadata_obj = env
         .new_object(
@@ -130,7 +130,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_destroyFilterSet(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_destroyFilterSet(
     _env: JNIEnv,
     _: JClass,
     filter_set_ptr: jlong,
@@ -141,7 +141,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_useResources(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_useResources(
     mut env: JNIEnv,
     _: JClass,
     engine_ptr: jlong,
@@ -206,7 +206,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_getCosmeticResources(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_getCosmeticResources(
     mut env: JNIEnv,
     _: JClass,
     engine_ptr: jlong,
@@ -267,7 +267,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
     }
 
     let class = env
-        .find_class("com/exteragram/messenger/adblock/data/UrlCosmeticResources")
+        .find_class("com/asteragram/messenger/adblock/data/UrlCosmeticResources")
         .expect("Failed to find UrlCosmeticResources class");
 
     let cosmetic = env
@@ -288,7 +288,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_getHiddenSelectors(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_getHiddenSelectors(
     mut env: JNIEnv,
     _: JClass,
     engine_ptr: jlong,
@@ -347,7 +347,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_createEngine(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_createEngine(
     _env: JNIEnv,
     _: JClass,
     filter_set_ptr: jlong,
@@ -358,7 +358,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_shouldBlock(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_shouldBlock(
     mut env: JNIEnv,
     _: JClass,
     engine_ptr: jlong,
@@ -387,7 +387,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
         .into_owned();
 
     let class = env
-        .find_class("com/exteragram/messenger/adblock/data/BlockResult")
+        .find_class("com/asteragram/messenger/adblock/data/BlockResult")
         .expect("Failed to find BlockResult class");
 
     if let Ok(request) = Request::new(&url, &source_url, &resource_type) {
@@ -424,7 +424,7 @@ pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlo
 }
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_exteragram_messenger_adblock_interop_NativeAdBlock_destroyEngine(
+pub extern "system" fn Java_com_asteragram_messenger_adblock_interop_NativeAdBlock_destroyEngine(
     _env: JNIEnv,
     _: JClass,
     engine_ptr: jlong,

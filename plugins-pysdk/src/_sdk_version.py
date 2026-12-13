@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 __version__ = "1.4.6.5"
 version = (1, 4, 6, 5)
@@ -116,7 +115,7 @@ def _reset_state():
     SafeModeImporter.E = False
 
 def check_safemode():
-    from com.exteragram.messenger import ExteraConfig
+    from com.asteragram.messenger import ExteraConfig
     from org.telegram.messenger import BuildVars
 
     if BuildVars.BUILD_VERSION < 65819:
@@ -136,13 +135,13 @@ def setup_hooks():
     unhooks = []
 
     try:
-        from com.exteragram.messenger.plugins import PluginsController
+        from com.asteragram.messenger.plugins import PluginsController
         from java.lang import String
         from de.robv.android.xposed import XposedBridge
-        from com.exteragram.messenger.plugins.xposed import PyMethodHook
+        from com.asteragram.messenger.plugins.xposed import PyMethodHook
 
         if BuildVars.BUILD_VERSION < 66999:
-            from com.exteragram.messenger.plugins import PythonPluginsEngine
+            from com.asteragram.messenger.plugins import PythonPluginsEngine
             from com.chaquo.python import PyObject
             from extera_utils.classes import Base, java_subclass, jmvelmethod
             from java.lang import Object
@@ -208,7 +207,7 @@ def __start__():
         return True
     except:
         import traceback
-        from com.exteragram.messenger.utils import AppUtils
+        from com.asteragram.messenger.utils import AppUtils
 
         AppUtils.log("[Plugins-PySdk] Failed to initialize sdk: " + traceback.format_exc())
         return False

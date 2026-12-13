@@ -148,7 +148,7 @@ def report(result, args, label):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--package", default="com.exteragram.messenger")
+    parser.add_argument("--package", default="com.asteragram.messenger")
     parser.add_argument("--seconds", type=int, default=20, help="window length")
     parser.add_argument("--repeat", type=int, default=1, help="windows to run back to back, then average")
     parser.add_argument("--top", type=int, default=8, help="threads and processes to list")

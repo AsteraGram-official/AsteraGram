@@ -41,10 +41,10 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.ProxyDisableCondition;
-import com.exteragram.messenger.proxy.ProxyController;
-import com.exteragram.messenger.utils.ui.PopupUtils;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.ProxyDisableCondition;
+import com.asteragram.messenger.proxy.ProxyController;
+import com.asteragram.messenger.utils.ui.PopupUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;

@@ -1,7 +1,7 @@
 import os
 import re
 
-BASE_ICON_PACKS_PATH = 'TMessagesProj/src/main/java/com/exteragram/messenger/icons/BaseIconPacks.kt'
+BASE_ICON_PACKS_PATH = 'TMessagesProj/src/main/java/com/asteragram/messenger/icons/BaseIconPacks.kt'
 RES_REMIX_PATH = 'TMessagesProj/src/main/res-remix/drawable'
 RES_SOLAR_PATH = 'TMessagesProj/src/main/res-solar/drawable'
 

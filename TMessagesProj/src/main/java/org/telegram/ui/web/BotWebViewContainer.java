@@ -81,9 +81,9 @@ import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
-import com.exteragram.messenger.adblock.WebAdBlocker;
-import com.exteragram.messenger.export.ui.ExportBrowser;
-import com.exteragram.messenger.utils.ui.WebAppSectionStyle;
+import com.asteragram.messenger.adblock.WebAdBlocker;
+import com.asteragram.messenger.export.ui.ExportBrowser;
+import com.asteragram.messenger.utils.ui.WebAppSectionStyle;
 
 import org.json.JSONArray;
 import org.json.JSONException;

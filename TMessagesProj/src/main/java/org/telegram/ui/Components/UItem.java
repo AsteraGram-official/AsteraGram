@@ -6,10 +6,10 @@ import android.text.TextUtils;
 import android.util.LongSparseArray;
 import android.view.View;
 
-import com.exteragram.messenger.plugins.models.SettingItem;
-import com.exteragram.messenger.preferences.BasePreferencesActivity;
-import com.exteragram.messenger.preferences.utils.SettingsRegistry;
-import com.exteragram.messenger.preferences.components.CustomPreferenceCell;
+import com.asteragram.messenger.plugins.models.SettingItem;
+import com.asteragram.messenger.preferences.BasePreferencesActivity;
+import com.asteragram.messenger.preferences.utils.SettingsRegistry;
+import com.asteragram.messenger.preferences.components.CustomPreferenceCell;
 
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.Utilities;

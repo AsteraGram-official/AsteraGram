@@ -89,11 +89,11 @@ import androidx.dynamicanimation.animation.SpringForce;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.components.TranslateBeforeSendWrapper;
-import com.exteragram.messenger.utils.system.SystemUtils;
-import com.exteragram.messenger.utils.text.LocaleUtils;
-import com.exteragram.messenger.translator.TranslatorUtils;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
+import com.asteragram.messenger.utils.system.SystemUtils;
+import com.asteragram.messenger.utils.text.LocaleUtils;
+import com.asteragram.messenger.translator.TranslatorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;

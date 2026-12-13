@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 import _sdk_version
 _sdk_version.Z.c()
@@ -18,8 +17,8 @@ from typing import List, Callable, Any, Optional
 
 from android.view import View
 from org.telegram.ui.Components import UItem
-from com.exteragram.messenger.plugins import PluginsConstants
-from com.exteragram.messenger.plugins.models import CustomSetting
+from com.asteragram.messenger.plugins import PluginsConstants
+from com.asteragram.messenger.plugins.models import CustomSetting
 
 from extera_utils.classes import Base, java_subclass, joverride, jfield, jgetmethod, jclassbuilder, PyObj, jsetmethod
 from com.android.dx import TypeId, Label, Comparison
@@ -27,7 +26,7 @@ from java import jarray
 from java.lang.reflect import Modifier
 from java.lang import Object
 from com.chaquo.python import PyObject
-from com.exteragram.messenger.plugins.utils import ClassProxy as CP
+from com.asteragram.messenger.plugins.utils import ClassProxy as CP
 
 
 @dataclass

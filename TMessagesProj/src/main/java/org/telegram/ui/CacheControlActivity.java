@@ -50,9 +50,9 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.exteragram.messenger.pillstack.core.PillStackConfig;
-import com.exteragram.messenger.pillstack.core.PillType;
-import com.exteragram.messenger.utils.ui.GlassUiHelper;
+import com.asteragram.messenger.pillstack.core.PillStackConfig;
+import com.asteragram.messenger.pillstack.core.PillType;
+import com.asteragram.messenger.utils.ui.GlassUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;

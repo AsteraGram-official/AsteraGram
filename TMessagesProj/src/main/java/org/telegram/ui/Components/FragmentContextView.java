@@ -58,10 +58,10 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.player.PlayerLauncher;
-import com.exteragram.messenger.player.mini.MiniPlayerUiHelper;
-import com.exteragram.messenger.player.ui.SpeedPitchMenuItem;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.player.PlayerLauncher;
+import com.asteragram.messenger.player.mini.MiniPlayerUiHelper;
+import com.asteragram.messenger.player.ui.SpeedPitchMenuItem;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;

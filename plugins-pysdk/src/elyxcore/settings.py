@@ -5,13 +5,12 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 ############### Settings PART ################
 
 import plugin_settings
-from com.exteragram.messenger.plugins import PluginsController  # noqa
+from com.asteragram.messenger.plugins import PluginsController  # noqa
 
 
 class SettingsController:

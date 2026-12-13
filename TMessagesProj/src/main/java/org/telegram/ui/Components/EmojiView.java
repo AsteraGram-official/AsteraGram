@@ -90,10 +90,10 @@ import androidx.recyclerview.widget.SimpleItemAnimator;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.api.dto.BadgeDTO;
-import com.exteragram.messenger.badges.BadgesController;
-import com.exteragram.messenger.utils.system.VibratorUtils;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.BadgesController;
+import com.asteragram.messenger.utils.system.VibratorUtils;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;

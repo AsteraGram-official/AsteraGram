@@ -46,9 +46,9 @@ import androidx.collection.LongSparseArray;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.exteragram.messenger.utils.chats.ChatUtils;
-import com.exteragram.messenger.utils.folders.FolderRoles;
-import com.exteragram.messenger.utils.folders.FolderUiHelper;
+import com.asteragram.messenger.utils.chats.ChatUtils;
+import com.asteragram.messenger.utils.folders.FolderRoles;
+import com.asteragram.messenger.utils.folders.FolderUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;

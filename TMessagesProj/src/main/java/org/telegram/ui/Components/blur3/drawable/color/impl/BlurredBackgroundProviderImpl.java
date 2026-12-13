@@ -7,9 +7,9 @@ import android.graphics.Color;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
-import com.exteragram.messenger.utils.ui.ChatHeaderUiHelper;
-import com.exteragram.messenger.utils.ui.FabUiHelper;
-import com.exteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
+import com.asteragram.messenger.utils.ui.ChatHeaderUiHelper;
+import com.asteragram.messenger.utils.ui.FabUiHelper;
+import com.asteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
 
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessagesController;

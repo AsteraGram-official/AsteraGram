@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 import _sdk_version
 _sdk_version.Z.c()
@@ -957,7 +956,7 @@ class IntentsManager:
             return
 
         from de.robv.android.xposed import XposedBridge
-        from com.exteragram.messenger.utils import IntentsController
+        from com.asteragram.messenger.utils import IntentsController
 
         hook = cls.__ghc()
         cls.__hooks.append(

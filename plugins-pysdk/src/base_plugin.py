@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 import functools
 import inspect
@@ -32,9 +31,9 @@ if TYPE_CHECKING:
 import plugin_settings
 from android_utils import log
 from log_utils import Logger, _plugin_logger, _reset_plugin_logger
-from com.exteragram.messenger.plugins import PluginsController, PluginsConstants
-from com.exteragram.messenger.plugins.hooks import HookFilter as JavaHookFilter
-from com.exteragram.messenger.plugins.xposed import PyMethodHook, PyMethodReplacement
+from com.asteragram.messenger.plugins import PluginsController, PluginsConstants
+from com.asteragram.messenger.plugins.hooks import HookFilter as JavaHookFilter
+from com.asteragram.messenger.plugins.xposed import PyMethodHook, PyMethodReplacement
 
 
 @dataclass

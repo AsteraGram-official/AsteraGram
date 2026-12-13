@@ -16,8 +16,8 @@ cd "$(dirname "$0")/.."
 
 export JAVA_HOME="${JAVA_HOME:-/Library/Java/JavaVirtualMachines/jdk-17.jdk/Contents/Home}"
 
-APP_ID="com.exteragram.messenger"
-TEST_ID="com.exteragram.messenger.baselineprofile"
+APP_ID="com.asteragram.messenger"
+TEST_ID="com.asteragram.messenger.baselineprofile"
 RUNNER="androidx.test.runner.AndroidJUnitRunner"
 DEVICE_OUT="/sdcard/Android/media/$TEST_ID"
 

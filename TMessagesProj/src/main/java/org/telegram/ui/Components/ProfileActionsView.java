@@ -41,13 +41,13 @@ import androidx.core.math.MathUtils;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
 
-import com.exteragram.messenger.DividerStyle;
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.IconPackType;
-import com.exteragram.messenger.icons.IconManager;
-import com.exteragram.messenger.utils.system.VibratorUtils;
-import com.exteragram.messenger.utils.ui.MonetUtils;
-import com.exteragram.messenger.utils.ui.ProfileUiHelper;
+import com.asteragram.messenger.DividerStyle;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.IconPackType;
+import com.asteragram.messenger.icons.IconManager;
+import com.asteragram.messenger.utils.system.VibratorUtils;
+import com.asteragram.messenger.utils.ui.MonetUtils;
+import com.asteragram.messenger.utils.ui.ProfileUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;

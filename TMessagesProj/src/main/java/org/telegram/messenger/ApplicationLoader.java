@@ -36,22 +36,22 @@ import androidx.annotation.NonNull;
 import androidx.work.Configuration.Builder;
 import androidx.work.Configuration.Provider;
 
-import com.exteragram.messenger.appicons.AppIconController;
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.ProxyDisableCondition;
-import com.exteragram.messenger.debug.FreezeMonitor;
-import com.exteragram.messenger.debug.HeapMonitor;
-import com.exteragram.messenger.debug.LoadMonitor;
-import com.exteragram.messenger.icons.IconManager;
-import com.exteragram.messenger.plugins.utils.NativeCrashHandler;
-import com.exteragram.messenger.plugins.PluginsController;
-import com.exteragram.messenger.security.SensitiveRequestConfirmation;
-import com.exteragram.messenger.security.SensitiveRequestSwitch;
-import com.exteragram.messenger.updater.UpdateAppAlertDialog;
-import com.exteragram.messenger.updater.UpdateLayout;
-import com.exteragram.messenger.updater.UpdaterUtils;
-import com.exteragram.messenger.utils.network.RemoteUtils;
-import com.exteragram.messenger.utils.system.AppProcess;
+import com.asteragram.messenger.appicons.AppIconController;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.ProxyDisableCondition;
+import com.asteragram.messenger.debug.FreezeMonitor;
+import com.asteragram.messenger.debug.HeapMonitor;
+import com.asteragram.messenger.debug.LoadMonitor;
+import com.asteragram.messenger.icons.IconManager;
+import com.asteragram.messenger.plugins.utils.NativeCrashHandler;
+import com.asteragram.messenger.plugins.PluginsController;
+import com.asteragram.messenger.security.SensitiveRequestConfirmation;
+import com.asteragram.messenger.security.SensitiveRequestSwitch;
+import com.asteragram.messenger.updater.UpdateAppAlertDialog;
+import com.asteragram.messenger.updater.UpdateLayout;
+import com.asteragram.messenger.updater.UpdaterUtils;
+import com.asteragram.messenger.utils.network.RemoteUtils;
+import com.asteragram.messenger.utils.system.AppProcess;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GooglePlayServicesUtil;
 
@@ -175,7 +175,7 @@ public class ApplicationLoader extends Application implements Provider {
         } catch (Exception e) {
             FileLog.e(e);
         }
-        return new File("/data/data/com.exteragram.messenger/files");
+        return new File("/data/data/com.asteragram.messenger/files");
     }
 
     public static File getFilesDirFixed(String child) {

@@ -16,8 +16,8 @@ import android.view.View;
 
 import androidx.core.graphics.ColorUtils;
 
-import com.exteragram.messenger.DividerStyle;
-import com.exteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.DividerStyle;
+import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;

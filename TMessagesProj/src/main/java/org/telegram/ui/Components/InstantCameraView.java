@@ -8,7 +8,7 @@
 
 package org.telegram.ui.Components;
 
-import static com.exteragram.messenger.debug.DebugConfig.getDebugCameraMetrics;
+import static com.asteragram.messenger.debug.DebugConfig.getDebugCameraMetrics;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -60,17 +60,17 @@ import androidx.camera.core.Preview;
 import androidx.core.graphics.ColorUtils;
 import androidx.media3.exoplayer.ExoPlayer;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.camera.CameraDebugUtils;
-import com.exteragram.messenger.camera.CameraXSession;
-import com.exteragram.messenger.camera.InstantCameraZoomSlider;
-import com.exteragram.messenger.camera.RoundVideoEncoder;
-import com.exteragram.messenger.camera.RoundVideoUiHelper;
-import com.exteragram.messenger.CameraType;
-import com.exteragram.messenger.VideoMessagesCamera;
-import com.exteragram.messenger.debug.DebugOverlayView;
-import com.exteragram.messenger.debug.DebugConfig;
-import com.exteragram.messenger.utils.system.SystemUtils;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.camera.CameraDebugUtils;
+import com.asteragram.messenger.camera.CameraXSession;
+import com.asteragram.messenger.camera.InstantCameraZoomSlider;
+import com.asteragram.messenger.camera.RoundVideoEncoder;
+import com.asteragram.messenger.camera.RoundVideoUiHelper;
+import com.asteragram.messenger.CameraType;
+import com.asteragram.messenger.VideoMessagesCamera;
+import com.asteragram.messenger.debug.DebugOverlayView;
+import com.asteragram.messenger.debug.DebugConfig;
+import com.asteragram.messenger.utils.system.SystemUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;

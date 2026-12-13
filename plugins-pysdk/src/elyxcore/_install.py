@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 from __future__ import annotations
 
@@ -17,8 +16,8 @@ from contextlib import suppress
 from typing import Dict
 from zipfile import ZipFile
 
-from com.exteragram.messenger.plugins import PluginsController
-from com.exteragram.messenger.plugins.ui.components import InstallPluginBottomSheet, RequiredPluginInfo
+from com.asteragram.messenger.plugins import PluginsController
+from com.asteragram.messenger.plugins.ui.components import InstallPluginBottomSheet, RequiredPluginInfo
 
 from elyxcore.utils import gen, gen2, resize_image
 from android.content import DialogInterface

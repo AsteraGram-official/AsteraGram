@@ -81,8 +81,8 @@ import androidx.media3.exoplayer.audio.AudioCapabilities;
 import androidx.media3.exoplayer.source.MergingMediaSource;
 import androidx.media3.exoplayer.source.SingleSampleMediaSource;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.player.rhythm.RhythmTap;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.player.rhythm.RhythmTap;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;

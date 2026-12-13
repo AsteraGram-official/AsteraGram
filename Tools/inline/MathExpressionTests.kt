@@ -1,9 +1,9 @@
-import com.exteragram.messenger.inline.math.MathExpression
-import com.exteragram.messenger.inline.math.MathFormat
-import com.exteragram.messenger.inline.math.MathOptions
-import com.exteragram.messenger.inline.docs.InlineExamples
-import com.exteragram.messenger.inline.rates.CurrencyRates
-import com.exteragram.messenger.inline.time.TimeZoneOptions
+import com.asteragram.messenger.inline.math.MathExpression
+import com.asteragram.messenger.inline.math.MathFormat
+import com.asteragram.messenger.inline.math.MathOptions
+import com.asteragram.messenger.inline.docs.InlineExamples
+import com.asteragram.messenger.inline.rates.CurrencyRates
+import com.asteragram.messenger.inline.time.TimeZoneOptions
 import java.time.ZoneId
 import java.time.ZonedDateTime
 

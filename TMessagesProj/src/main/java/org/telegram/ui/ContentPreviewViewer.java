@@ -52,10 +52,10 @@ import androidx.core.view.ViewCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.badges.BadgesController;
-import com.exteragram.messenger.utils.chats.ChatUtils;
-import com.exteragram.messenger.utils.system.VibratorUtils;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.badges.BadgesController;
+import com.asteragram.messenger.utils.chats.ChatUtils;
+import com.asteragram.messenger.utils.system.VibratorUtils;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;

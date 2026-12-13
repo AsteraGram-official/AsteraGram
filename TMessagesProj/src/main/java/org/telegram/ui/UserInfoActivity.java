@@ -20,11 +20,11 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.exteragram.messenger.ExteraConfig;
-import com.exteragram.messenger.api.model.NowPlayingServiceType;
-import com.exteragram.messenger.badges.BadgesController;
-import com.exteragram.messenger.nowplaying.NowPlayingController;
-import com.exteragram.messenger.nowplaying.ui.SetupNowPlayingActivity;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.api.model.NowPlayingServiceType;
+import com.asteragram.messenger.badges.BadgesController;
+import com.asteragram.messenger.nowplaying.NowPlayingController;
+import com.asteragram.messenger.nowplaying.ui.SetupNowPlayingActivity;
 
 import androidx.annotation.Keep;
 

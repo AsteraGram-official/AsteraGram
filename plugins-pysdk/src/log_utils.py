@@ -5,8 +5,7 @@
 #
 # Copyright @exteraGram, 2022-2026
 #
-# Licensed under the GNU GPL v. 3 or later, with the additional terms
-# in ADDITIONAL_TERMS.md at the root of the repository.
+# Licensed under the GNU GPL v. 3 or later.
 
 import _sdk_version
 _sdk_version.Z.c()
@@ -79,7 +78,7 @@ _handler_state = threading.local()
 
 def _read_dev_mode() -> bool:
     try:
-        from com.exteragram.messenger import ExteraConfig
+        from com.asteragram.messenger import ExteraConfig
         return bool(ExteraConfig.pluginsDevMode)
     except Exception:
         return False
