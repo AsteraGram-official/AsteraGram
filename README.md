@@ -68,4 +68,4 @@ Telegram-provided strings use the official Telegram translations. AsteraGram-spe
 
 ## License
 
-[GNU General Public License v3.0 or later](LICENSE). See [ADDITIONAL_TERMS.md](ADDITIONAL_TERMS.md) for the applicable attribution and licensing requirements.
+[GNU General Public License v3.0 or later](LICENSE). Third-party components retain their own licenses and notices.
