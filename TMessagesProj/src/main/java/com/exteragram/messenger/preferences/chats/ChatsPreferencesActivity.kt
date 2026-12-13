@@ -341,24 +341,11 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asCustom(ChatsItem.STICKER_SIZE.id, stickerSizeCell).setLinkAlias("stickerSize", this))
-        items.add(uButton(ChatsItem.STICKER_TIME, getString(R.string.StickerTimeMode), value = stickerTimeModes[stickerTimeMode.ordinal], linkAlias = "stickerTime"))
-        replyElements.fill(items)
-        items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(getString(R.string.StickerShape)))
-        items.add(UItem.asCustom(ChatsItem.STICKER_SHAPE.id, stickerShapeCell).setLinkAlias("stickerShape", this))
-        items.add(UItem.asShadow())
-
+        items.add(UItem.asHeader(getString(R.string.AsteraSettingsChatTools)))
+        items.add(uButton(ChatsItem.CHAT_SETTINGS, getString(R.string.ChatSettings), R.drawable.msg_discussion, subtext = getString(R.string.ChatSettingsInfo), searchable = false, linkAlias = "chatSettings"))
         items.add(uButton(ChatsItem.AI, getString(R.string.AIChat), R.drawable.ai_chat, subtext = getString(R.string.AIChatInfo), linkAlias = "aiChat"))
         items.add(uButton(ChatsItem.INLINE_MATH_RESULT, getString(R.string.InlineMathResult), R.drawable.msg_calculator, subtext = getString(R.string.InlineMathResultInfo), linkAlias = "inlineMathResult"))
-        items.add(uButton(ChatsItem.CHAT_SETTINGS, getString(R.string.ChatSettings), R.drawable.msg_discussion, subtext = getString(R.string.ChatSettingsInfo), searchable = false, linkAlias = "chatSettings"))
         items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(getString(R.string.StickersName)))
-        items.add(uCheck(ChatsItem.UNLIMITED_RECENT_STICKERS, getString(R.string.UnlimitedRecentStickers), unlimitedRecentStickers, linkAlias = "unlimitedRecentStickers"))
-        hideReactions.fill(items)
-        items.add(UItem.asShadow(getString(R.string.HideReactionsInfo)))
 
         items.add(UItem.asHeader(getString(R.string.Gestures)))
         items.add(UItem.asCustom(ChatsItem.DOUBLE_TAP.id, doubleTapCell))
@@ -366,6 +353,27 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(ChatsItem.DOUBLE_TAP_ACTION_OUT_OWNER, getString(R.string.DoubleTapOutgoing), value = DoubleTapUtils.getDoubleTapActionLabel(doubleTapActionOutOwner, true), linkAlias = "doubleTapOutgoing"))
         items.add(uButton(ChatsItem.SWIPE_ACTIONS, getString(R.string.SwipeActions), value = swipeActionsValue(), linkAlias = "swipeActions"))
         items.add(UItem.asShadow(getString(R.string.DoubleTapInfo)))
+
+        items.add(UItem.asHeader(getString(R.string.MessagesChartTitle)))
+        items.add(UItem.asCustom(ChatsItem.MESSAGES_PREVIEW.id, messagesPreviewCell))
+        items.add(uCheck(ChatsItem.REMOVE_MESSAGE_TAIL, getString(R.string.RemoveMessageTail), removeMessageTail, linkAlias = "removeMessageTail"))
+        items.add(uCheck(ChatsItem.REPLACE_EDITED_WITH_ICON, LocaleController.formatString(R.string.ReplaceEditedWithIcon, getString(R.string.EditedMessage)), replaceEditedWithIcon, linkAlias = "replaceEditedWithIcon"))
+        items.add(uCheck(ChatsItem.SHOW_ONLINE_STATUS, getString(R.string.ShowOnlineStatus), showOnlineStatus, linkAlias = "showOnlineStatus"))
+        items.add(uCheck(ChatsItem.SHOW_FORWARDS_COUNT, getString(R.string.ShowForwardsCount), showForwardsCount, linkAlias = "showForwardsCount"))
+        items.add(uCheck(ChatsItem.HIDE_SHARE_BUTTON, LocaleController.formatString(R.string.HideShareButton, getString(R.string.ShareFile)), hideShareButton, linkAlias = "hideShareButton"))
+        items.add(uCheck(ChatsItem.SHOW_RESULTS_BEFORE_VOTING, getString(R.string.ShowPollResultsBeforeVoting), showResultsBeforeVoting, getString(R.string.ShowPollResultsBeforeVotingHint), linkAlias = "showResultsBeforeVoting"))
+        replyElements.fill(items)
+        messageMenu.fill(items)
+        items.add(uCheck(ChatsItem.GROUP_MESSAGE_MENU, getString(R.string.GroupMessageMenu), groupMessageMenu, linkAlias = "groupMessageMenu"))
+        items.add(UItem.asShadow(getString(R.string.GroupMessageMenuInfo)))
+
+        items.add(UItem.asHeader(getString(R.string.StickersName)))
+        items.add(UItem.asCustom(ChatsItem.STICKER_SIZE.id, stickerSizeCell).setLinkAlias("stickerSize", this))
+        items.add(uButton(ChatsItem.STICKER_TIME, getString(R.string.StickerTimeMode), value = stickerTimeModes[stickerTimeMode.ordinal], linkAlias = "stickerTime"))
+        items.add(UItem.asCustom(ChatsItem.STICKER_SHAPE.id, stickerShapeCell).setLinkAlias("stickerShape", this))
+        items.add(uCheck(ChatsItem.UNLIMITED_RECENT_STICKERS, getString(R.string.UnlimitedRecentStickers), unlimitedRecentStickers, linkAlias = "unlimitedRecentStickers"))
+        hideReactions.fill(items)
+        items.add(UItem.asShadow(getString(R.string.HideReactionsInfo)))
 
         items.add(UItem.asHeader(getString(R.string.MainTabsChats)))
         items.add(uButton(ChatsItem.BOTTOM_BUTTON, getString(R.string.BottomButton), value = bottomButtonOptions[bottomButton], linkAlias = "bottomButton"))
@@ -379,18 +387,6 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(ChatsItem.ADD_COMMA_AFTER_MENTION, getString(R.string.AddCommaAfterMention), addCommaAfterMention, linkAlias = "addCommaAfterMention"))
         items.add(uCheck(ChatsItem.HIDE_SEND_AS_PEER, getString(R.string.HideSendAsPeer), hideSendAsPeer, linkAlias = "hideSendAsPeer"))
         items.add(UItem.asShadow(getString(R.string.HideSendAsPeerInfo)))
-
-        items.add(UItem.asHeader(getString(R.string.MessagesChartTitle)))
-        items.add(UItem.asCustom(ChatsItem.MESSAGES_PREVIEW.id, messagesPreviewCell))
-        items.add(uCheck(ChatsItem.REMOVE_MESSAGE_TAIL, getString(R.string.RemoveMessageTail), removeMessageTail, linkAlias = "removeMessageTail"))
-        items.add(uCheck(ChatsItem.REPLACE_EDITED_WITH_ICON, LocaleController.formatString(R.string.ReplaceEditedWithIcon, getString(R.string.EditedMessage)), replaceEditedWithIcon, linkAlias = "replaceEditedWithIcon"))
-        items.add(uCheck(ChatsItem.SHOW_ONLINE_STATUS, getString(R.string.ShowOnlineStatus), showOnlineStatus, linkAlias = "showOnlineStatus"))
-        items.add(uCheck(ChatsItem.SHOW_FORWARDS_COUNT, getString(R.string.ShowForwardsCount), showForwardsCount, linkAlias = "showForwardsCount"))
-        items.add(uCheck(ChatsItem.HIDE_SHARE_BUTTON, LocaleController.formatString(R.string.HideShareButton, getString(R.string.ShareFile)), hideShareButton, linkAlias = "hideShareButton"))
-        items.add(uCheck(ChatsItem.SHOW_RESULTS_BEFORE_VOTING, getString(R.string.ShowPollResultsBeforeVoting), showResultsBeforeVoting, getString(R.string.ShowPollResultsBeforeVotingHint), linkAlias = "showResultsBeforeVoting"))
-        messageMenu.fill(items)
-        items.add(uCheck(ChatsItem.GROUP_MESSAGE_MENU, getString(R.string.GroupMessageMenu), groupMessageMenu, linkAlias = "groupMessageMenu"))
-        items.add(UItem.asShadow(getString(R.string.GroupMessageMenuInfo)))
 
         items.add(UItem.asHeader(getString(R.string.PremiumPreviewVoiceToText)))
         items.add(uButton(ChatsItem.SPEECH_RECOGNITION_LANGUAGE, getString(R.string.RecognitionLanguage), value = TranslatorUtils.getLanguageTitleSystem(recognitionLanguage), linkAlias = "recognitionLanguage"))

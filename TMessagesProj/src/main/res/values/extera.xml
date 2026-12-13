@@ -12,6 +12,22 @@
 -->
 
 <resources>
+    <string name="AsteraSettingsInterface">Interface</string>
+    <string name="AsteraSettingsApp">App</string>
+    <string name="AsteraSettingsCommunity">Community</string>
+    <string name="AsteraSettingsAppearanceSummary">Header, folders and style</string>
+    <string name="AsteraSettingsChatsSummary">Gestures, messages and media</string>
+    <string name="AsteraSettingsGeneralSummary">Notifications, translation and storage</string>
+    <string name="AsteraSettingsPluginsSummary">Installed plugins and catalog</string>
+    <string name="AsteraSettingsOfficialChannel">AsteraGram Channel</string>
+    <string name="AsteraSettingsAvatars">Avatars</string>
+    <string name="AsteraSettingsAppStyle">App customization</string>
+    <string name="AsteraSettingsTextFormat">Text and formatting</string>
+    <string name="AsteraSettingsNotifications">Notifications</string>
+    <string name="AsteraSettingsChatTools">Chat tools</string>
+    <string name="AsteraSettingsPinnedPlugins">Pinned</string>
+    <string name="AsteraSettingsInstalledPlugins">Installed</string>
+
     <string name="exteraAppName" translatable="false">AsteraGram</string>
     <string name="Preferences">AsteraGram Preferences</string>
 

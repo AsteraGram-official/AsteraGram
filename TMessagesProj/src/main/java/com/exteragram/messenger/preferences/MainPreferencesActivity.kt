@@ -34,6 +34,7 @@ import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.Components.ItemOptions
+import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.LaunchActivity
@@ -82,20 +83,23 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asCustomShadow(headerSettingsCell, 198).setId(PreferenceItem.HEADER_CELL.id))
+        items.add(UItem.asCustomShadow(headerSettingsCell, LayoutHelper.WRAP_CONTENT).setId(PreferenceItem.HEADER_CELL.id))
 
-        items.add(UItem.asHeader(getString(R.string.Categories)))
-        items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, linkAlias = "general"))
-        items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, linkAlias = "appearance"))
-        items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, linkAlias = "chats"))
-        items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.PLUGINS_CATEGORY, getString(R.string.Plugins), R.drawable.msg_plugins, linkAlias = "plugins"))
+        items.add(UItem.asHeader(getString(R.string.AsteraSettingsInterface)))
+        items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, subtext = getString(R.string.AsteraSettingsAppearanceSummary), linkAlias = "appearance"))
+        items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, subtext = getString(R.string.AsteraSettingsChatsSummary), linkAlias = "chats"))
         items.add(UItem.asShadow())
 
-        items.add(UItem.asHeader(getString(R.string.Links)))
+        items.add(UItem.asHeader(getString(R.string.AsteraSettingsApp)))
+        items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, subtext = getString(R.string.AsteraSettingsGeneralSummary), linkAlias = "general"))
+        items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.PLUGINS_CATEGORY, getString(R.string.Plugins), R.drawable.msg_plugins, subtext = getString(R.string.AsteraSettingsPluginsSummary), linkAlias = "plugins"))
+        items.add(UItem.asShadow())
+
+        items.add(UItem.asHeader(getString(R.string.AsteraSettingsCommunity)))
         items.add(
             uButton(
                 PreferenceItem.CHANNEL,
-                "AsteraGram",
+                getString(R.string.AsteraSettingsOfficialChannel),
                 R.drawable.msg_channel,
                 showDivider = false,
                 linkAlias = "channel"

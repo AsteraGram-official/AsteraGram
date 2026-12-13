@@ -19,10 +19,7 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Path;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
-import android.graphics.drawable.Drawable;
-import android.os.Build;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.widget.ImageView;
@@ -31,11 +28,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
 import androidx.core.content.pm.PackageInfoCompat;
 
 import com.exteragram.messenger.preferences.utils.IconShapeHelper;
-import com.exteragram.messenger.utils.ui.MonetUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -52,23 +47,15 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
     public final TextView titleTextView;
     public final TextView subtitleTextView;
 
+    private static final int ICON_SIZE_DP = 56;
     private Path shapePath;
 
     public HeaderSettingsCell(Context context) {
         super(context);
 
-        setOrientation(VERTICAL);
-        setGravity(Gravity.CENTER);
-
-        Drawable arrow = ContextCompat.getDrawable(context, R.drawable.ic_foreground).mutate();
-        Theme.ThemeInfo theme = Theme.getActiveTheme();
-        int color = ContextCompat.getColor(context, R.color.ic_background);
-
-        if (theme.isMonet() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            color = MonetUtils.getColor(theme.isDark() ? "a2_800" : "a1_100");
-            arrow = ContextCompat.getDrawable(context, R.drawable.ic_foreground_solid).mutate();
-            arrow.setColorFilter(new PorterDuffColorFilter(MonetUtils.getColor(theme.isDark() ? "a1_200" : "a1_700"), PorterDuff.Mode.MULTIPLY));
-        }
+        setOrientation(HORIZONTAL);
+        setGravity(Gravity.CENTER_VERTICAL);
+        setPaddingRelative(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(14));
 
         imageView = new RLottieImageView(context) {
             @Override
@@ -79,10 +66,15 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
                 canvas.restore();
             }
         };
-        imageView.setBackgroundColor(color);
-        imageView.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        imageView.setImageDrawable(arrow);
-        addView(imageView, LayoutHelper.createLinear(72, 72, Gravity.CENTER | Gravity.TOP, 0, 28, 0, 0));
+        imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        imageView.setImageResource(R.drawable.asteragram_rounded);
+        addView(imageView, LayoutHelper.createLinear(ICON_SIZE_DP, ICON_SIZE_DP));
+
+        LinearLayout labels = new LinearLayout(context);
+        labels.setOrientation(VERTICAL);
+        labels.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        labels.setPaddingRelative(AndroidUtilities.dp(14), 0, 0, 0);
+        addView(labels, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
         titleTextView = new TextView(context);
         titleTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
@@ -93,13 +85,14 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
         titleTextView.setMaxLines(1);
         titleTextView.setSingleLine(true);
         titleTextView.setPadding(0, 0, 0, 0);
-        titleTextView.setGravity(Gravity.CENTER);
-        addView(titleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER | Gravity.TOP, 50, 16, 50, 0));
+        titleTextView.setGravity(Gravity.START);
+        titleTextView.setEllipsize(TextUtils.TruncateAt.END);
+        labels.addView(titleTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         subtitleTextView = new TextView(context);
         subtitleTextView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
-        subtitleTextView.setTypeface(AndroidUtilities.bold());
-        subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        subtitleTextView.setTypeface(AndroidUtilities.regular());
+        subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
         subtitleTextView.setLineSpacing(AndroidUtilities.dp(2), 1f);
         PackageInfo info;
         try {
@@ -112,17 +105,15 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
             sb.append(" (").append(PackageInfoCompat.getLongVersionCode(info)).append(")");
         }
         subtitleTextView.setText(sb);
-        subtitleTextView.setGravity(Gravity.CENTER);
-        subtitleTextView.setLines(0);
-        subtitleTextView.setMaxLines(0);
-        subtitleTextView.setSingleLine(false);
-        subtitleTextView.setPadding(0, 0, 0, 0);
-        addView(subtitleTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER | Gravity.TOP, 60, 2, 60, 28));
+        subtitleTextView.setGravity(Gravity.START);
+        subtitleTextView.setSingleLine(true);
+        subtitleTextView.setEllipsize(TextUtils.TruncateAt.END);
+        labels.addView(subtitleTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.START, 0, 2, 0, 0));
     }
 
     private Path getPath() {
         if (shapePath == null) {
-            shapePath = IconShapeHelper.INSTANCE.getFinalIconShapePath(72, 72, 18);
+            shapePath = IconShapeHelper.INSTANCE.getFinalIconShapePath(ICON_SIZE_DP, ICON_SIZE_DP, 14);
         }
         return shapePath;
     }
@@ -130,7 +121,9 @@ public class HeaderSettingsCell extends LinearLayout implements CustomPreference
     @Override
     public void invalidate() {
         shapePath = null;
-        imageView.invalidate();
+        if (imageView != null) {
+            imageView.invalidate();
+        }
         super.invalidate();
     }
 
