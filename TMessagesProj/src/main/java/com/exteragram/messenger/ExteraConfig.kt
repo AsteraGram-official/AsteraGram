@@ -405,8 +405,6 @@ var messageExportAuthors by BooleanPref(false)
 var messageExportTime by BooleanPref(true)
 
 // Other
-var useGoogleCrashlytics by BooleanPref(BuildVars.isBetaApp())
-var useGoogleAnalytics by BooleanPref(false)
 var enableAdBlock by BooleanPref(true)
 
 // Data export

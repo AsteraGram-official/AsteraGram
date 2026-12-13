@@ -16,24 +16,17 @@ package com.exteragram.messenger.components;
 
 import static org.telegram.messenger.LocaleController.getString;
 
-import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 
 import com.exteragram.messenger.api.dto.BadgeDTO;
 import com.exteragram.messenger.badges.BadgesController;
-import com.exteragram.messenger.badges.DonationLauncher;
-import com.exteragram.messenger.components.supporter.SupporterFeatureCell;
 import com.exteragram.messenger.components.supporter.SupporterEnterFrom;
 import com.exteragram.messenger.components.supporter.SupporterPerks;
 import com.exteragram.messenger.components.supporter.SupporterSheet;
-import com.exteragram.messenger.preferences.OtherPreferencesActivity;
-import com.exteragram.messenger.utils.network.ExchangeRates;
-import com.exteragram.messenger.utils.network.RemoteUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLObject;
@@ -58,12 +51,7 @@ public class SupporterBottomSheet extends SupporterSheet {
             if (!TextUtils.isEmpty(badgeText)) {
                 addCaptionBubble(BadgesController.formatBadgeCaption(badgeText, DialogObject.getName(previewPeer), baseFragment, this::dismiss));
             }
-            addHowToGet(baseFragment, true);
-            button.setText(getString(R.string.MakeDonation), false);
-            button.setNeutral();
-            button.setEnabled(false);
-            button.setOnClickListener(null);
-            button.setOnClickListener(v -> openDonations(baseFragment, true));
+            setDismissButton();
             commit();
             return;
         }
@@ -74,7 +62,7 @@ public class SupporterBottomSheet extends SupporterSheet {
         final String badgeText = badge != null ? badge.getText() : null;
         final boolean hasBadgeText = !TextUtils.isEmpty(badgeText);
 
-        setContent(self ? getString(R.string.SupportDevelopment) : formatOtherTitle(peer), getString(R.string.SupporterOtherSubtitle));
+        setContent(self ? getString(R.string.exteraAppName) : formatOtherTitle(peer), getString(R.string.SupporterOtherSubtitle));
         if (hasBadgeText) {
             addCaptionBubble(BadgesController.formatBadgeCaption(badgeText, DialogObject.getName(peer), baseFragment, this::dismiss));
         }
@@ -85,17 +73,7 @@ public class SupporterBottomSheet extends SupporterSheet {
         }
         SupporterPerks.addTo(context, this::addView, resourcesProvider, null, null, null);
 
-        if (!self && BadgesController.INSTANCE.isSupporter(UserConfig.getInstance(currentAccount).getClientUserId())) {
-            button.setText(getString(R.string.GotIt), false);
-            button.setOnClickListener(v -> dismiss());
-        } else {
-            addHowToGet(baseFragment, false);
-            button.setText(getString(R.string.MakeDonation), false);
-            button.setNeutral();
-            button.setEnabled(false);
-            button.setOnClickListener(null);
-            button.setOnClickListener(v -> openDonations(baseFragment, false));
-        }
+        setDismissButton();
         commit();
     }
 
@@ -103,30 +81,9 @@ public class SupporterBottomSheet extends SupporterSheet {
         return AndroidUtilities.replaceSingleLink(LocaleController.formatString(R.string.SupporterOtherTitle, DialogObject.getName(peer)), getThemedColor(Theme.key_featuredStickers_addButton));
     }
 
-    private void openDonations(BaseFragment baseFragment, boolean customBadge) {
-        dismiss();
-        if (DonationLauncher.isEnabled()) {
-            DonationLauncher.open(baseFragment, customBadge);
-        } else if (!(baseFragment instanceof OtherPreferencesActivity)) {
-            baseFragment.presentFragment(new OtherPreferencesActivity());
-        }
-    }
-
-    private void addHowToGet(BaseFragment baseFragment, boolean customBadge) {
-        var context = getContext();
-
-        addHeader(getString(R.string.SupporterHowToGet));
-
-        float usdValue = customBadge ? RemoteUtils.getFloatConfigValue(RemoteUtils.DONATES_CUSTOM_BADGE_AMOUNT_USD, 50f) : RemoteUtils.getFloatConfigValue(RemoteUtils.DONATES_AMOUNT_USD, 5f);
-        String donationAmountUsd = "$" + ExchangeRates.State.formatter.format(usdValue);
-
-        addView(new SupporterFeatureCell(context, R.drawable.msg_payment_card, getString(R.string.MakeDonation), LocaleController.formatString(R.string.DonateAppInfo, donationAmountUsd), resourcesProvider));
-        addView(new SupporterFeatureCell(context, R.drawable.menu_feature_reactions, getString(customBadge ? R.string.SupporterCustomBadgeChoose : R.string.ReceiveBadge), getString(customBadge ? R.string.SupporterCustomBadgeChooseInstantInfo : R.string.ReceiveBadgeInstantInfo), resourcesProvider));
-        SpannableStringBuilder issuesDescription = AndroidUtilities.replaceSingleTag(getString(R.string.DonationIssuesInfo), Theme.key_chat_messageLinkIn, 0, () -> {
-            dismiss();
-            MessagesController.getInstance(currentAccount).openByUserName("exteraOwner", baseFragment, 1);
-        });
-        addView(new SupporterFeatureCell(context, R.drawable.msg_psa, getString(R.string.DonationIssues), issuesDescription, resourcesProvider));
+    private void setDismissButton() {
+        button.setText(getString(R.string.GotIt), false);
+        button.setOnClickListener(v -> dismiss());
     }
 
     public static BottomSheet showAlert(BaseFragment fragment) {

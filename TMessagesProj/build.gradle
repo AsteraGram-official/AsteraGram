@@ -6,7 +6,6 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.serialization'
     id 'com.google.devtools.ksp'
     id 'com.google.gms.google-services'
-    id 'com.google.firebase.crashlytics'
     id 'androidx.baselineprofile'
     id 'idea'
     id 'org.telegram.build-plugin'
@@ -49,7 +48,6 @@ configurations.implementation {
 }
 
 apply plugin: 'com.google.gms.google-services'
-apply plugin: 'com.google.firebase.crashlytics'
 apply plugin: 'androidx.baselineprofile'
 
 def isPmBuild = "false"
@@ -363,9 +361,7 @@ dependencies {
     implementation 'com.googlecode.mp4parser:isoparser:1.0.6'
 
     implementation platform('com.google.firebase:firebase-bom:34.19.0')
-    implementation 'com.google.firebase:firebase-crashlytics'
     implementation 'com.google.firebase:firebase-pnv'
-    implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-messaging:25.1.2'
     implementation 'com.google.firebase:firebase-config:23.1.0'
     implementation 'com.google.firebase:firebase-appindexing:20.0.0'

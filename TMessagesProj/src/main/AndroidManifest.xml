@@ -121,6 +121,9 @@
         android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true">
 
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="firebase_crashlytics_collection_enabled" android:value="false" />
+
         <meta-data
             android:name="com.google.android.maps.v2.API_KEY"
             android:value="@string/MAPS_V2_API" />

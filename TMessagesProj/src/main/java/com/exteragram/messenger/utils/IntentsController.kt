@@ -20,14 +20,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
 import com.exteragram.messenger.ExteraFileHandler
-import com.exteragram.messenger.backup.PreferencesUtils
 import com.exteragram.messenger.components.SupporterBottomSheet
 import com.exteragram.messenger.feed.ui.FeedActivity
 import com.exteragram.messenger.plugins.PluginsController
 import com.exteragram.messenger.pluginsEngine
 import com.exteragram.messenger.pluginsSafeMode
 import com.exteragram.messenger.preferences.MainPreferencesActivity
-import com.exteragram.messenger.preferences.OtherPreferencesActivity
 import com.exteragram.messenger.preferences.utils.SettingsRegistry
 import com.exteragram.messenger.utils.chats.ChatUtils
 import org.telegram.messenger.AndroidUtilities
@@ -62,11 +60,6 @@ object IntentsController {
                 LaunchActivity.instance.presentFragment(MainPreferencesActivity())
             }
         },
-        "export" to {
-            getSafeLastFragment()?.let { fragment ->
-                PreferencesUtils.getInstance().exportSettings(fragment)
-            }
-        },
         "feed" to {
             AndroidUtilities.runOnUIThread {
                 FeedActivity.presentFeed(getSafeLastFragment())
@@ -75,11 +68,6 @@ object IntentsController {
         "support" to {
             getSafeLastFragment()?.let { fragment ->
                 fragment.showDialog(SupporterBottomSheet(fragment, null, fragment.resourceProvider))
-            }
-        },
-        "donate" to {
-            AndroidUtilities.runOnUIThread {
-                LaunchActivity.instance.presentFragment(OtherPreferencesActivity())
             }
         },
         "emoji" to { uri ->
