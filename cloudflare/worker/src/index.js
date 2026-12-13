@@ -191,7 +191,7 @@ export default {
 
       // Assign/revoke badges for Telegram groups and channels.
       // Telegram chat IDs are negative signed 64-bit integers.
-      const chatBadgeMatch = path.match(/^\/admin\/chats\/( -?\\d+)\/badges\/([a-z0-9_]+)$/);
+      const chatBadgeMatch = path.match(/^\/admin\/chats\/(\-\d+)\/badges\/([a-z0-9_]+)$/);
       if ((method === "POST" || method === "DELETE") && chatBadgeMatch) {
         const auth = await requireAdmin(request, env);
         if (!auth.ok) return errorResponse(auth.status, auth.message);
