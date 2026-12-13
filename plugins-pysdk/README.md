@@ -19,8 +19,7 @@ Until version 1.4.6.5 the SDK lived in the `exteraSquad/plugins-pysdk` repositor
 earlier history (this tree continues from commit `0b5d8d0`). The plugin analyzer and the
 documentation site for plugin authors are still developed there.
 
-The SDK is part of exteraGram and is covered by the same license: GPL v3 or later with the
-[additional terms](../ADDITIONAL_TERMS.md).
+The SDK bundled with AsteraGram is licensed under [GNU GPL v3 or later](../LICENSE).
 
 ## Build
 
