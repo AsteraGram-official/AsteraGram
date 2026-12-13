@@ -13,7 +13,7 @@
 #include <stdbool.h>
 #include <time.h>
 
-#ifdef EXTERA_HOOK_EMBEDDED
+#ifdef PLUGIN_HOOK_RUNTIME_EMBEDDED
 #include "exterahook.h"
 #endif
 
@@ -30,7 +30,7 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
 		return -1;
 	}
 
-#ifdef EXTERA_HOOK_EMBEDDED
+#ifdef PLUGIN_HOOK_RUNTIME_EMBEDDED
     if (ExteraHookJniOnLoad(vm) != JNI_VERSION_1_6) {
         return -1;
     }
@@ -54,7 +54,7 @@ jint JNI_OnLoad(JavaVM *vm, void *reserved) {
 }
 
 void JNI_OnUnload(JavaVM *vm, void *reserved) {
-#ifdef EXTERA_HOOK_EMBEDDED
+#ifdef PLUGIN_HOOK_RUNTIME_EMBEDDED
     ExteraHookJniOnUnload(vm);
 #endif
 }

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-set(EXTERA_HOOK_EMBEDDED OFF CACHE BOOL "Embed exteraHook sources into tmessages")
+set(PLUGIN_HOOK_RUNTIME_EMBEDDED OFF CACHE BOOL "Embed the plugin hook runtime into tmessages")
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -219,7 +219,7 @@ target_include_directories(breakpad PUBLIC
 #voip
 include(${CMAKE_HOME_DIRECTORY}/voip/CMakeLists.txt)
 
-if (EXTERA_HOOK_EMBEDDED)
+if (PLUGIN_HOOK_RUNTIME_EMBEDDED)
     find_package(lsplant REQUIRED CONFIG)
     find_package(shadowhook REQUIRED CONFIG)
     find_package(exterahook REQUIRED CONFIG)
@@ -253,8 +253,8 @@ add_library(${NATIVE_LIB} SHARED
         tests.cpp
 )
 
-if (EXTERA_HOOK_EMBEDDED)
-    target_compile_definitions(${NATIVE_LIB} PRIVATE EXTERA_HOOK_EMBEDDED=1)
+if (PLUGIN_HOOK_RUNTIME_EMBEDDED)
+    target_compile_definitions(${NATIVE_LIB} PRIVATE PLUGIN_HOOK_RUNTIME_EMBEDDED=1)
 endif()
 
 # HTML widgets are libtwidget.so, apart from the client library: the isolated engine process loads only it
@@ -354,7 +354,7 @@ target_link_libraries(${NATIVE_LIB}
         cpufeatures
         breakpad)
 
-if (EXTERA_HOOK_EMBEDDED)
+if (PLUGIN_HOOK_RUNTIME_EMBEDDED)
     target_link_libraries(${NATIVE_LIB}
             exterahook::exterahook
             lsplant::lsplant

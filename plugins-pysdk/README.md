@@ -1,6 +1,6 @@
-# exteraGram plugins SDK
+# AsteraGram plugins SDK
 
-The Python SDK for exteraGram plugins: the modules a plugin imports (`base_plugin`, `hook_utils`,
+The Python SDK for AsteraGram plugins: the modules a plugin imports (`base_plugin`, `hook_utils`,
 `client_utils`, `ui`, ...) and ElyxCore, the engine behind `.elyx` plugins. The `full` flavor of the
 app ships it next to the embedded Python runtime, and it is built from this directory on every app
 build.
@@ -59,7 +59,7 @@ The channel is not stored in the tree. `build_sdk.py --channel` writes `__beta__
 `stable` for every other one. The `__beta__` literal in the source only applies when the modules are
 imported straight from `src/`, as the tests and the stub generator do.
 
-The SDK refuses to start on app builds older than exteraGram 12.5.1 and asks the user to update.
+The SDK checks the app version and asks the user to update if the build is too old.
 
 ## Changing the engine interface
 
@@ -85,7 +85,7 @@ extera-pysdk|<version>|<abi>|<sha256 of the archive>
 ```
 
 signed with a P-256 key. The public half is pinned in the app
-(`TMessagesProj/src/full/java/com/exteragram/messenger/plugins/utils/SdkSignature.kt`); the private
+(`TMessagesProj/src/full/java/com/asteragram/messenger/plugins/utils/SdkSignature.kt`); the private
 half never enters this repository.
 
 Build the archives for the channel, then sign each one:

@@ -85,7 +85,7 @@ public class ApplicationLoader extends Application implements Provider {
     private static long lastNetworkCheckTypeTime;
     private static int lastKnownNetworkType = -1;
     private static final String PREF_PROXY_AUTO_DISABLED = "proxy_auto_disabled_by_vpn";
-    private static volatile boolean exteraHookEmbeddedConfigured = false;
+    private static volatile boolean pluginHookRuntimeConfigured = false;
 
     public static long startTime;
 
@@ -354,7 +354,7 @@ public class ApplicationLoader extends Application implements Provider {
             throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
         SensitiveRequestSwitch.init(applicationContext);
-        configureEmbeddedExteraHook();
+        configureEmbeddedPluginHookRuntime();
         PluginsController.applyArtOpts();
         new ForegroundDetector(this) {
             @Override
@@ -430,21 +430,21 @@ public class ApplicationLoader extends Application implements Provider {
         //}
     }
 
-    private static void configureEmbeddedExteraHook() {
-        if (!BuildConfig.EXTERA_HOOK_EMBEDDED || exteraHookEmbeddedConfigured) {
+    private static void configureEmbeddedPluginHookRuntime() {
+        if (!BuildConfig.PLUGIN_HOOK_RUNTIME_EMBEDDED || pluginHookRuntimeConfigured) {
             return;
         }
 
         synchronized (ApplicationLoader.class) {
-            if (exteraHookEmbeddedConfigured) {
+            if (pluginHookRuntimeConfigured) {
                 return;
             }
 
             try {
                 Class.forName("com.exteragram.hook.ExteraHook").getMethod("useEmbeddedRuntime").invoke(null);
-                exteraHookEmbeddedConfigured = true;
+                pluginHookRuntimeConfigured = true;
             } catch (Throwable t) {
-                throw new RuntimeException("Failed to configure embedded exteraHook runtime", t);
+                throw new RuntimeException("Failed to configure embedded plugin hook runtime", t);
             }
         }
     }

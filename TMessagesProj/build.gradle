@@ -230,10 +230,10 @@ android {
         lite {
             dimension "appType"
             proguardFiles 'proguard-rules-lite.pro'
-            buildConfigField "boolean", "EXTERA_HOOK_EMBEDDED", "false"
+            buildConfigField "boolean", "PLUGIN_HOOK_RUNTIME_EMBEDDED", "false"
             externalNativeBuild {
                 cmake {
-                    arguments "-DANDROID_STL=c++_static", "-DEXTERA_HOOK_EMBEDDED=OFF"
+                    arguments "-DANDROID_STL=c++_static", "-DPLUGIN_HOOK_RUNTIME_EMBEDDED=OFF"
                 }
             }
         }
@@ -241,11 +241,11 @@ android {
         full {
             dimension "appType"
             proguardFiles 'proguard-rules-full.pro'
-            buildConfigField "boolean", "EXTERA_HOOK_EMBEDDED", "true"
+            buildConfigField "boolean", "PLUGIN_HOOK_RUNTIME_EMBEDDED", "true"
             buildConfigField "int", "EXTERA_ANALYZER_APP_VERSION_CODE", APP_VERSION_CODE
             externalNativeBuild {
                 cmake {
-                    arguments "-DANDROID_STL=c++_shared", "-DEXTERA_HOOK_EMBEDDED=ON"
+                    arguments "-DANDROID_STL=c++_shared", "-DPLUGIN_HOOK_RUNTIME_EMBEDDED=ON"
                 }
             }
         }
