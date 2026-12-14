@@ -5,6 +5,9 @@ import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.text.InputFilter;
 import android.text.TextUtils;
@@ -12,7 +15,9 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -43,6 +48,7 @@ import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.Forum.ForumUtilities;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 
 import java.util.ArrayList;
@@ -54,7 +60,7 @@ import java.util.UUID;
 public final class ArchiveFoldersActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private static final int ARCHIVE = 1;
     private static final int LIST = 0, VIEW = 1, EDIT = 2;
-    private static final int ADD = 1, SAVE = 2, EDIT_FOLDER = 3, DELETE_FOLDER = 4;
+    private static final int ADD = 1, EDIT_FOLDER = 3, DELETE_FOLDER = 4;
     private static final int FOLDER_ROW = 0, CHAT_ROW = 1, LOAD_ROW = 2;
     private static final int MAX_NAME_LENGTH = 32;
 
@@ -211,8 +217,6 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
                     close();
                 } else if (id == ADD) {
                     presentFragment(screen(EDIT, null));
-                } else if (id == SAVE) {
-                    save();
                 } else if (id == EDIT_FOLDER) {
                     presentFragment(screen(EDIT, folderId));
                 } else if (id == DELETE_FOLDER) {
@@ -246,9 +250,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         }
         if (mode == LIST) {
             simpleActionBar.createMenu().addItem(ADD, R.drawable.msg_addfolder).setContentDescription(getString(R.string.AstArchiveFolderCreate));
-        } else if (mode == EDIT) {
-            simpleActionBar.createMenu().addItem(SAVE, R.drawable.ic_ab_done).setContentDescription(getString(R.string.Done));
-        } else {
+        } else if (mode == VIEW) {
             var menu = simpleActionBar.createMenu().addItem(0, R.drawable.ic_ab_other);
             menu.addSubItem(EDIT_FOLDER, R.drawable.msg_edit, getString(R.string.AstArchiveFolderEdit));
             menu.addSubItem(DELETE_FOLDER, R.drawable.msg_delete, getString(R.string.AstArchiveFolderDelete));
@@ -257,8 +259,22 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setFocusableInTouchMode(true);
-        root.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        fragmentView = root;
+        final FrameLayout.LayoutParams contentParams = LayoutHelper.createFrame(
+                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT);
+        FrameLayout frame = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                // The glass bar owns the status-bar space. Give the body only the space below it.
+                measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
+                contentParams.topMargin = simpleActionBar.getMeasuredHeight();
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
+        frame.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        fragmentView = frame;
+        frame.addView(root, contentParams);
+        // SimpleActionBar is not attached by ActionBarLayout; give it the normal glass host.
+        getBaseSimpleGlass().setViews(frame, simpleActionBar, getResourceProvider());
 
         if (mode == EDIT) {
             nameInput = new EditTextBoldCursor(context);
@@ -303,6 +319,9 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         emptyText.setPadding(dp(24), dp(12), dp(24), dp(12));
         root.addView(emptyText, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         list.setEmptyView(emptyText);
+        if (mode == EDIT) {
+            addSaveButton(root, context);
+        }
         list.setOnItemClickListener((view, position) -> {
             if (!isOwnerActive() || position < 0 || position >= adapter.getItemCount()) {
                 return;
@@ -328,6 +347,31 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         });
         refresh();
         return fragmentView;
+    }
+
+    private void addSaveButton(LinearLayout content, Context context) {
+        Button button = new Button(context);
+        button.setAllCaps(false);
+        button.setStateListAnimator(null);
+        button.setText(getString(folderId == null ? R.string.Create : R.string.Save));
+        button.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
+        button.setTypeface(AndroidUtilities.bold());
+        button.setTextSize(16);
+        button.setSingleLine(true);
+        button.setEllipsize(TextUtils.TruncateAt.END);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(16), 0, dp(16), 0);
+
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(getThemedColor(Theme.key_featuredStickers_addButton));
+        pill.setCornerRadius(dp(24));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(
+                Theme.multAlpha(getThemedColor(Theme.key_featuredStickers_buttonText), .18f)), pill, null));
+        button.setOnClickListener(view -> save());
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        params.setMargins(dp(16), dp(8), dp(16), dp(12));
+        content.addView(button, params);
     }
 
     @Override
