@@ -66,8 +66,8 @@
     <string name="DisableNotificationDelay">Xabarnomalar kechikishini o‘chirish</string>
     <string name="AccountNotificationsInfo">Boshqa hisobdan foydalanayotganingizda belgilanmagan hisoblar bildirishnomalarni ko‘rsatmaydi.</string>
     <string name="AccountNotificationsCurrent">Joriy hisobdan kelgan bildirishnomalar har doim ko‘rsatiladi.</string>
-    <string name="FilterZalgo">Zalgo filtri</string>
-    <string name="FilterZalgoInfo">Ismlar va xabarlardagi \"%1$s\" belgilarini olib tashlaydi.</string>
+
+
     <!-- Message Formatting -->
     <string name="CodeBlock">Kod</string>
     <string name="CreateCode">Kod blokini yaratish</string>

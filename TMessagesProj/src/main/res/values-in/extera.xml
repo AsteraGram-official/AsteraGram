@@ -65,7 +65,7 @@
     <string name="FormatTimeWithSeconds">Format Waktu dengan Detik</string>
     <string name="RelativeLastSeen">Terakhir Dilihat Relatif</string>
     <string name="InAppVibration">Getaran Dalam Aplikasi</string>
-    <string name="FilterZalgoInfo">Menghapus simbol \"%1$s\" pada nama dan pesan.</string>
+
     <string name="RestartRequired">Mulai ulang aplikasi agar perubahan berlaku.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Kode</string>

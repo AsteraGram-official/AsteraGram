@@ -67,8 +67,8 @@
     <string name="RelativeLastSeen">相対的な最終オンライン</string>
     <string name="InAppVibration">アプリ内振動</string>
     <string name="DisableNotificationDelay">通知遅延を無効にする</string>
-    <string name="FilterZalgo">「Zalgo」をフィルター</string>
-    <string name="FilterZalgoInfo">名前とメッセージの「%1$s」記号を削除します。</string>
+
+
     <string name="RestartRequired">変更を有効にするには、アプリを再起動してください。</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">コード</string>

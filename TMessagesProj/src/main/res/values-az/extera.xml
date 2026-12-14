@@ -44,8 +44,8 @@
     <string name="DisableNumberRounding">Nömrələrin yuvarlaqlaşdırılmasını bağla</string>
     <string name="FormatTimeWithSeconds">Vaxtı Saniyələrlə Formatlaşdırın</string>
     <string name="InAppVibration">Tətbiqdaxili Vibrasiya</string>
-    <string name="FilterZalgo">\"Zalgo\" filtri</string>
-    <string name="FilterZalgoInfo">Adlar və mesajlardakı \"%1$s\" simvollarını silir.</string>
+
+
     <string name="TabletMode">Planşet rejimi</string>
     <string name="DownloadSpeedBoost">Endirmə sürətini artırmaq</string>
     <string name="UploadSpeedBoost">Yükləmə sürətini artırmaq</string>

@@ -270,8 +270,8 @@
     <string name="DisableNotificationDelay">Disable Notification Delay</string>
     <string name="AccountNotificationsInfo">Unchecked accounts don\'t show notifications while you\'re using another account.</string>
     <string name="AccountNotificationsCurrent">Notifications from the current account are always shown.</string>
-    <string name="FilterZalgo">Filter \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Removes \"%1$s\" symbols in names and messages.</string>
+
+
     <string name="RestartRequired">Restart the app for changes to take effect.</string>
 
     <!-- Message Formatting -->

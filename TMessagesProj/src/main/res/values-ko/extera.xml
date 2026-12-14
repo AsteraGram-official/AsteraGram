@@ -64,8 +64,8 @@
     <string name="FormatTimeWithSeconds">시간을 초 단위로 표시</string>
     <string name="RelativeLastSeen">상대적 마지막 접속</string>
     <string name="InAppVibration">앱 내 진동</string>
-    <string name="FilterZalgo">\"Zalgo\" 필터링</string>
-    <string name="FilterZalgoInfo">이름과 메시지에서 \"%1$s\" 기호를 제거합니다.</string>
+
+
     <string name="RestartRequired">변경 사항을 적용하려면 앱을 다시 시작하세요.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">코드</string>

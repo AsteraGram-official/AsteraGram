@@ -212,7 +212,6 @@ var formatTimeWithSeconds by BooleanPref(false)
 var relativeLastSeen by BooleanPref(false)
 var inAppVibration by BooleanPref(true)
 var disableNotificationDelay by BooleanPref(false)
-var filterZalgo by BooleanPref(true)
 var downloadSpeedBoost by IntegerPref(0)
 var uploadSpeedBoost by BooleanPref(false)
 var hidePhoneNumber by BooleanPref(false)
@@ -229,7 +228,8 @@ fun setProxyDisabledOn(condition: ProxyDisableCondition, disable: Boolean) {
     doNotUseProxy = if (disable) doNotUseProxy or condition.flag else doNotUseProxy and condition.flag.inv()
 }
 
-var customSavePath by StringPref("exteraGram")
+private const val DEFAULT_SAVE_FOLDER = "AsteraGram"
+var customSavePath by StringPref(DEFAULT_SAVE_FOLDER)
 
 var doNotMarkAsNew = ArrayList<String>()
 var newFeaturesShowedAt = HashMap<String, Long>()
@@ -503,6 +503,9 @@ private fun migrateTabCounterMode() {
 fun loadConfig() {
     synchronized(sync) {
         if (configLoaded) return
+
+        // Rename only the previous default. Keep other folder choices and existing files.
+        if (customSavePath == "exteraGram") customSavePath = DEFAULT_SAVE_FOLDER
 
         setMode(preferences.getInt("bottomNavigationBarMode", SHOW))
 

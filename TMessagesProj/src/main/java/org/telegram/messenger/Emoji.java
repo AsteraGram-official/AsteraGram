@@ -30,7 +30,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
-import com.asteragram.messenger.utils.text.ZalgoFilter;
 import com.asteragram.messenger.utils.ui.FontUtils;
 
 import org.telegram.tgnet.TLRPC;
@@ -614,7 +613,7 @@ public class Emoji {
         }
         ArrayList<EmojiSpanRange> emojis = parseEmojis(s, emojiOnly);
         if (emojis.isEmpty()) {
-            return ZalgoFilter.filterSpannable(cs);
+            return cs;
         }
 
         AnimatedEmojiSpan[] animatedEmojiSpans = s.getSpans(0, s.length(), AnimatedEmojiSpan.class);
@@ -664,7 +663,7 @@ public class Emoji {
                 break;
             }
         }
-        return ZalgoFilter.filterSpannable(s);
+        return s;
     }
 
     public static CharSequence replaceWithRestrictedEmoji(CharSequence cs, TextView textView, Runnable update) {

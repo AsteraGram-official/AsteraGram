@@ -65,8 +65,8 @@
     <string name="FormatTimeWithSeconds">Formatera tid med sekunder</string>
     <string name="RelativeLastSeen">Relativ senast sedd</string>
     <string name="InAppVibration">Vibration i appen</string>
-    <string name="FilterZalgo">Filtrera \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Tar bort \"%1$s\"-symboler i namn och meddelanden.</string>
+
+
     <string name="RestartRequired">Starta om appen för att ändringarna ska träda i kraft.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Kod</string>

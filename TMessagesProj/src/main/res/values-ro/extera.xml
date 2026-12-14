@@ -66,8 +66,8 @@
     <string name="FormatTimeWithSeconds">Formatează timpul cu secunde</string>
     <string name="RelativeLastSeen">Ultima vizită relativă</string>
     <string name="InAppVibration">Vibrație în aplicație</string>
-    <string name="FilterZalgo">Filtrează ”Zalgo”</string>
-    <string name="FilterZalgoInfo">Elimină simbolurile \"%1$s\" în nume și mesaje.</string>
+
+
     <string name="RestartRequired">Reporniți aplicația pentru ca modificările să aibă efect.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Cod</string>

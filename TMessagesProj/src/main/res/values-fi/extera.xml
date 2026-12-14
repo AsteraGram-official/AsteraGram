@@ -67,8 +67,8 @@
     <string name="FormatTimeWithSeconds">Muotoile aika sekunnilla</string>
     <string name="RelativeLastSeen">Suhteellinen Viimeksi Nähty</string>
     <string name="InAppVibration">Värinä Sovelluksessa</string>
-    <string name="FilterZalgo">Suodatin \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Poistaa \"%1$s\" symbolit nimissä ja viesteissä.</string>
+
+
     <string name="RestartRequired">Käynnistä sovellus uudelleen, jotta muutokset tulevat voimaan.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Koodi</string>

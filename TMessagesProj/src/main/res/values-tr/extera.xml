@@ -71,8 +71,8 @@
     <string name="DisableNotificationDelay">Bildirim Gecikmesini Önle</string>
     <string name="AccountNotificationsInfo">İşaretlenmeyen hesaplar, siz diğer bir hesaptayken bildirim göndermez.</string>
     <string name="AccountNotificationsCurrent">Kullanmakta olduğunuz hesabın bildirimleri her zaman gösterilir.</string>
-    <string name="FilterZalgo">\"Zalgo\" Metinlerini Filtrele</string>
-    <string name="FilterZalgoInfo">İsimlerde ve mesajlardaki bozuk \"%1$s\" sembollerini temizler.</string>
+
+
     <string name="RestartRequired">Değişikliklerin geçerli olması için uygulamayı yeniden başlatın.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Kod</string>

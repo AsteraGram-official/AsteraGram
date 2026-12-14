@@ -65,8 +65,8 @@
     <string name="FormatTimeWithSeconds">Format de l\'hora amb segons</string>
     <string name="RelativeLastSeen">Última connexió relativa</string>
     <string name="InAppVibration">Vibració a l\'aplicació</string>
-    <string name="FilterZalgo">Filtra \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Elimina els símbols \"%1$s\" als noms i missatges.</string>
+
+
     <string name="RestartRequired">Reinicia l\'aplicació perquè els canvis tinguin efecte.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Codi</string>

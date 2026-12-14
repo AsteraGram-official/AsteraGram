@@ -67,8 +67,8 @@
     <string name="FormatTimeWithSeconds">Formát času s sekundami</string>
     <string name="RelativeLastSeen">Relatívne naposledy videný</string>
     <string name="InAppVibration">Vibrácie v aplikácii</string>
-    <string name="FilterZalgo">Filter „Zalgo“</string>
-    <string name="FilterZalgoInfo">Odstráni symboly „%1$s“ v názvoch a správach.</string>
+
+
     <string name="RestartRequired">Aby sa zmeny uplatnili, reštartujte aplikáciu.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Kód</string>

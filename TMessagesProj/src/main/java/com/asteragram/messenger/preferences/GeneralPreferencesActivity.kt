@@ -22,7 +22,6 @@ import com.asteragram.messenger.*
 import com.asteragram.messenger.translator.TranslationProviders
 import com.asteragram.messenger.translator.TranslatorUtils
 import com.asteragram.messenger.utils.addIf
-import com.asteragram.messenger.utils.text.ZalgoFilter
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
@@ -56,7 +55,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         FORMAT_TIME_WITH_SECONDS,
         RELATIVE_LAST_SEEN,
         IN_APP_VIBRATION,
-        FILTER_ZALGO,
         DOWNLOAD_SPEED_BOOST,
         UPLOAD_SPEED_BOOST,
         CUSTOM_SAVE_PATH,
@@ -137,8 +135,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsTextFormat)))
         items.add(uCheck(GeneralItem.DISABLE_NUMBER_ROUNDING, getString(R.string.DisableNumberRounding), disableNumberRounding, "1.23K -> 1,234", linkAlias = "disableNumberRounding", multiline = false))
         items.add(uCheck(GeneralItem.FORMAT_TIME_WITH_SECONDS, getString(R.string.FormatTimeWithSeconds), formatTimeWithSeconds, "12:34 -> 12:34:56", linkAlias = "formatTimeWithSeconds", multiline = false))
-        items.add(uCheck(GeneralItem.FILTER_ZALGO, getString(R.string.FilterZalgo), filterZalgo, linkAlias = "filterZalgo"))
-        items.add(UItem.asShadow(LocaleController.formatString(R.string.FilterZalgoInfo, ZalgoFilter.filter("Z̷͍͌ā̸̜l̸̞̂g̷͍̝o̶̩̓"))))
 
         items.add(UItem.asHeader(getString(R.string.ArchivedChats)))
         items.add(uCheck(GeneralItem.HIDE_ARCHIVE_FOLDER, getString(R.string.HideArchiveFolder), hideArchiveFolder, linkAlias = "hideArchiveFolder"))
@@ -175,7 +171,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
             GeneralItem.RELATIVE_LAST_SEEN -> toggleBooleanSettingAndRefresh(item) { relativeLastSeen = it }
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
-            GeneralItem.FILTER_ZALGO -> toggleBooleanSettingAndRefresh(item) { filterZalgo = it }
             GeneralItem.UPLOAD_SPEED_BOOST -> toggleBooleanSettingAndRefresh(item) { uploadSpeedBoost = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()
             GeneralItem.HIDE_PHONE_NUMBER -> {

@@ -66,8 +66,8 @@
     <string name="FormatTimeWithSeconds">Idő formázása másodpercekkel</string>
     <string name="RelativeLastSeen">Relatív utolsó látogatás</string>
     <string name="InAppVibration">Alkalmazáson belüli rezgés</string>
-    <string name="FilterZalgo">\"Zalgo\" szűrése</string>
-    <string name="FilterZalgoInfo">Eltávolítja a \"%1$s\" szimbólumokat a nevekből és üzenetekből.</string>
+
+
     <string name="RestartRequired">Indítsd újra az alkalmazást a változtatások érvénybe lépéséhez.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Kód</string>

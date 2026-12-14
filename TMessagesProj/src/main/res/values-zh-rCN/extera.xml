@@ -223,8 +223,8 @@
     <string name="DisableNotificationDelay">关闭通知延迟</string>
     <string name="AccountNotificationsInfo">未选中的帐户在您使用其他帐户时不显示通知。</string>
     <string name="AccountNotificationsCurrent">始终显示来自当前帐户的通知。</string>
-    <string name="FilterZalgo">\"Zalgo\" 过滤</string>
-    <string name="FilterZalgoInfo">移除昵称和消息中的 %1$s 符号。</string>
+
+
     <string name="RestartRequired">重启应用以使设置生效。</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">代码</string>

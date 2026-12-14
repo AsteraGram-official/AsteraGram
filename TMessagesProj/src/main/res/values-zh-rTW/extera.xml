@@ -44,8 +44,8 @@
     <string name="DisableNumberRounding">停用四捨五入</string>
     <string name="FormatTimeWithSeconds">格式化為帶秒數的時間</string>
     <string name="InAppVibration">應用程式內震動</string>
-    <string name="FilterZalgo">隱藏亂碼文字</string>
-    <string name="FilterZalgoInfo">將他人名字及訊息中的「%1$s」符號移除。</string>
+
+
     <string name="TabletMode">平板模式</string>
     <string name="DownloadSpeedBoost">下載速度加速</string>
     <string name="UploadSpeedBoost">上傳速度加速</string>

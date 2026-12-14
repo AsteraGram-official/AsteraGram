@@ -227,8 +227,8 @@
     <string name="DisableNotificationDelay">Адключыць затрымку апавяшчэнняў</string>
     <string name="AccountNotificationsInfo">Для неадзначаных акаўнтаў апавяшчэнні не паказваюцца, пакуль вы карыстаецеся іншым акаўнтам.</string>
     <string name="AccountNotificationsCurrent">Апавяшчэнні з бягучага акаўнта паказваюцца заўсёды.</string>
-    <string name="FilterZalgo">Фільтр \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Выдаляе сімвалы \"%1$s \" у імёнах і паведамленнях.</string>
+
+
     <string name="RestartRequired">Перазапусціце праграму, каб змены ўступілі ў сілу.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Код</string>

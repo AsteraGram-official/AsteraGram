@@ -65,8 +65,8 @@
     <string name="FormatTimeWithSeconds">Formater l\'heure avec les secondes</string>
     <string name="RelativeLastSeen">Dernière visite relative</string>
     <string name="InAppVibration">Vibrations dans l\'app</string>
-    <string name="FilterZalgo">Filtre \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Supprime les symboles «%1$s» dans les noms et les messages.</string>
+
+
     <string name="RestartRequired">Redémarrez l\'application pour que les changements soient pris en compte.</string>
     <!-- Message Formatting -->
     <string name="CreateCode">Créer un bloc de code</string>

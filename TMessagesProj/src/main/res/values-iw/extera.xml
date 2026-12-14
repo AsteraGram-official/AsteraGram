@@ -71,8 +71,8 @@
     <string name="DisableNotificationDelay">בטל את השהיית ההתראות</string>
     <string name="AccountNotificationsInfo">חשבונות שלא נבדקו אינם מציגים התראות בזמן שאתה משתמש בחשבון אחר.</string>
     <string name="AccountNotificationsCurrent">התראות מהחשבון הנוכחי מוצגות תמיד.</string>
-    <string name="FilterZalgo">פילטר \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">מסיר את הסמלים \"%1$s\" משמות והודעות.</string>
+
+
     <string name="RestartRequired">הפעל מחדש את האפליקציה כדי שהשינויים ייכנסו לתוקף.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">קוד</string>

@@ -409,8 +409,8 @@
     <string name="DisableNotificationDelay">Отключить задержку уведомлений</string>
     <string name="AccountNotificationsInfo">Уведомления от неотмеченных аккаунтов не приходят, пока вы пользуетесь другим аккаунтом.</string>
     <string name="AccountNotificationsCurrent">Уведомления текущего аккаунта показываются всегда.</string>
-    <string name="FilterZalgo">Фильтр \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Убирает искажающие текст символы \"%1$s\" в именах и сообщениях.</string>
+
+
     <string name="RestartRequired">Перезапустите приложение, чтобы изменения вступили в силу.</string>
 
     <!-- Форматирование сообщений -->

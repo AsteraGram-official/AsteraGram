@@ -63,8 +63,8 @@
     <string name="FormatTimeWithSeconds">Tijd opmaken met seconden</string>
     <string name="RelativeLastSeen">Relatieve laatst gezien</string>
     <string name="InAppVibration">Trilling in app</string>
-    <string name="FilterZalgo">\"Zalgo\" filteren</string>
-    <string name="FilterZalgoInfo">Verwijdert \"%1$s\"-symbolen in namen en berichten.</string>
+
+
     <string name="RestartRequired">Start de app opnieuw om de wijzigingen door te voeren.</string>
     <!-- Message Formatting -->
     <string name="CreateCode">Codeblok maken</string>

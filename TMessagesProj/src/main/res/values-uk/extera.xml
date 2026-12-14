@@ -227,8 +227,8 @@
     <string name="DisableNotificationDelay">Вимкнути затримку сповіщень</string>
     <string name="AccountNotificationsInfo">Сповіщення з невідмічених акаунтів не приходять, доки ви використовуєте інший акаунт.</string>
     <string name="AccountNotificationsCurrent">Сповіщення від поточного акаунту показуються завжди.</string>
-    <string name="FilterZalgo">Фільтр \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Видаляє символи \"%1$s\" в іменах і повідомленнях.</string>
+
+
     <string name="RestartRequired">Перезапустіть додаток, щоб зміни набули чинності.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Код</string>

@@ -79,8 +79,8 @@
     <string name="DisableNotificationDelay">Wyłącz opóźnienie powiadomień</string>
     <string name="AccountNotificationsInfo">Odznaczone konta nie wyświetlają powiadomień, gdy korzystasz z innego konta.</string>
     <string name="AccountNotificationsCurrent">Powiadomienia z bieżącego konta są zawsze wyświetlane.</string>
-    <string name="FilterZalgo">Filtrowanie \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Usuwa symbole \"%1$s\" w nazwach i wiadomościach.</string>
+
+
     <string name="RestartRequired">Uruchom ponownie aplikację, aby zmiany zaczęły obowiązywać.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Kod</string>

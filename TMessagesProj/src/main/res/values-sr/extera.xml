@@ -66,8 +66,8 @@
     <string name="FormatTimeWithSeconds">Format vremena sa sekundama</string>
     <string name="RelativeLastSeen">Relativno poslednje viđen</string>
     <string name="InAppVibration">Vibracija u aplikaciji</string>
-    <string name="FilterZalgo">Filtriraj \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Uklanja \"%1$s\" simbole u imenima i porukama.</string>
+
+
     <string name="RestartRequired">Ponovo pokrenite aplikaciju da bi promene stupile na snagu.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Kod</string>

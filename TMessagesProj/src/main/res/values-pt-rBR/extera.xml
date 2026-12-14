@@ -69,8 +69,8 @@
     <string name="DisableNotificationDelay">Desativar Atraso da Notificação</string>
     <string name="AccountNotificationsInfo">Contas não verificadas não mostram notificações enquanto você está usando outra conta.</string>
     <string name="AccountNotificationsCurrent">Notificações da conta atual são sempre mostradas.</string>
-    <string name="FilterZalgo">Filtrar \"Zalgo\"</string>
-    <string name="FilterZalgoInfo">Remove símbolos \"%1$s\" em nomes e mensagens.</string>
+
+
     <string name="RestartRequired">Reinicie o app para que as alterações tenham efeito.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Código</string>

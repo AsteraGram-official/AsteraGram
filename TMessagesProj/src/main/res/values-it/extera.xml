@@ -66,8 +66,8 @@
     <string name="FormatTimeWithSeconds">Formato orario con secondi</string>
     <string name="RelativeLastSeen">Data ultima visualizzazione relativa</string>
     <string name="InAppVibration">Vibrazione in-app</string>
-    <string name="FilterZalgo">Filtro \'Zalgo\'</string>
-    <string name="FilterZalgoInfo">Rimuove i simboli \'%1$s\', caratteri fastidiosi in grado di appesantire una chat fino a far crashare l\'app.</string>
+
+
     <string name="RestartRequired">Riavvia l\'applicazione per applicare le modifiche.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Codice</string>

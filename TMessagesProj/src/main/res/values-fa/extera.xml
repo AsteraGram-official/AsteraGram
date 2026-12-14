@@ -72,8 +72,8 @@
     <string name="DisableNotificationDelay">خاموش کردن تاخیر اعلان ها</string>
     <string name="AccountNotificationsInfo">اکانت‌های انتخاب‌نشده هنگام استفاده از اکانت دیگر، اعلانی نشان نمی‌دهند.</string>
     <string name="AccountNotificationsCurrent">اعلان هایی که از اکانت فعلی میاد همیشه نشان داده میشود.</string>
-    <string name="FilterZalgo">فیلتر «زالگو»</string>
-    <string name="FilterZalgoInfo">حذف کردن نمادهای \"%1$s\" در نام‌ها و پیام‌ها.</string>
+
+
     <string name="RestartRequired">برای اعمال تغییرات برنامه را بسته و مجدداً اجرا کنید.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">کد</string>

@@ -67,8 +67,8 @@
     <string name="FormatTimeWithSeconds">Уақытты секундтармен көрсету</string>
     <string name="RelativeLastSeen">Соңғы көрілген салыстырмалы</string>
     <string name="InAppVibration">Қолданба ішіндегі діріл</string>
-    <string name="FilterZalgo">\"Zalgo\" сүзгісі</string>
-    <string name="FilterZalgoInfo">Атаулар мен хабарламалардағы «%1$s» таңбаларын жояды.</string>
+
+
     <string name="RestartRequired">Өзгерістерді қолдану үшін қолданбаны қайта іске қосыңыз.</string>
     <!-- Message Formatting -->
     <string name="CodeBlock">Код</string>

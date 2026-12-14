@@ -5771,7 +5771,6 @@ SPLcom/asteragram/messenger/ExteraConfig;->getDoNotUseProxy()I
 SPLcom/asteragram/messenger/ExteraConfig;->getDownloadSpeedBoost()I
 SPLcom/asteragram/messenger/ExteraConfig;->getEditingIconPackId()Ljava/lang/String;
 SPLcom/asteragram/messenger/ExteraConfig;->getEnableAdBlock()Z
-SPLcom/asteragram/messenger/ExteraConfig;->getFilterZalgo()Z
 SPLcom/asteragram/messenger/ExteraConfig;->getForceSnow()Z
 SPLcom/asteragram/messenger/ExteraConfig;->getFormatTimeWithSeconds()Z
 SPLcom/asteragram/messenger/ExteraConfig;->getGSON()Lcom/google/gson/Gson;
@@ -7563,17 +7562,6 @@ SPLcom/asteragram/messenger/utils/text/LocaleUtils;->normalizeResourceLanguage(L
 SPLcom/asteragram/messenger/utils/text/LocaleUtils;->parseCustomEmojis(Ljava/lang/CharSequence;Ljava/util/ArrayList;)Z
 SPLcom/asteragram/messenger/utils/text/LocaleUtils;->restoreLocalCustomEmojis(Lorg/telegram/tgnet/TLRPC$Message;Ljava/util/ArrayList;)V
 SPLcom/asteragram/messenger/utils/text/LocaleUtils;->swapLocalCustomEmojis(Lorg/telegram/tgnet/TLRPC$Message;)Ljava/util/ArrayList;
-Lcom/asteragram/messenger/utils/text/ZalgoFilter;
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->addMarkSequenceRange(Ljava/util/ArrayList;IIII)Ljava/util/ArrayList;
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->addRange(Ljava/util/ArrayList;II)Ljava/util/ArrayList;
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->appendReplacement(Ljava/lang/StringBuilder;I)V
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->canFilter(Ljava/lang/CharSequence;)Z
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->filterEnabled(Ljava/lang/String;)Ljava/lang/String;
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->filterSpannable(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
-HSPLcom/asteragram/messenger/utils/text/ZalgoFilter;->findReplacementRanges(Ljava/lang/CharSequence;)Ljava/util/ArrayList;
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->getAllowedMarksPerSequence(I)I
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->isDirectionControl(I)Z
-SPLcom/asteragram/messenger/utils/text/ZalgoFilter;->isZalgoMarkRange(I)Z
 Lcom/asteragram/messenger/utils/ui/AccountsUiHelper;
 SPLcom/asteragram/messenger/utils/ui/AccountsUiHelper;-><clinit>()V
 SPLcom/asteragram/messenger/utils/ui/AccountsUiHelper;-><init>()V
