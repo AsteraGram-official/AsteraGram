@@ -85,12 +85,12 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         items.add(UItem.asCustomShadow(headerSettingsCell, LayoutHelper.WRAP_CONTENT).setId(PreferenceItem.HEADER_CELL.id))
 
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsInterface)))
-        items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, subtext = getString(R.string.AsteraSettingsAppearanceSummary), linkAlias = "appearance"))
-        items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, subtext = getString(R.string.AsteraSettingsChatsSummary), linkAlias = "chats"))
+        items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme, linkAlias = "appearance"))
+        items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion, linkAlias = "chats"))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsApp)))
-        items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, subtext = getString(R.string.AsteraSettingsGeneralSummary), linkAlias = "general"))
+        items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media, linkAlias = "general"))
         items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.PLUGINS_CATEGORY, getString(R.string.Plugins), R.drawable.msg_plugins, subtext = getString(R.string.AsteraSettingsPluginsSummary), linkAlias = "plugins"))
         items.add(UItem.asShadow())
 

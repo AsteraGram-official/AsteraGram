@@ -34,52 +34,8 @@ var iconPacksLayout = ArrayList<String>()
 var iconPacksHidden = ArrayList<String>()
 
 internal fun loadIconPacksLayout() {
-    val layoutJson = preferences.getString("iconPacksLayout", null)
-    val hiddenJson = preferences.getString("iconPacksHidden", null)
-    if (layoutJson != null) {
-        iconPacksLayout = GSON.fromJson(layoutJson, object : TypeToken<ArrayList<String>>() {}.type)
-        iconPacksHidden = if (hiddenJson != null)
-            GSON.fromJson(hiddenJson, object : TypeToken<ArrayList<String>>() {}.type)
-        else ArrayList()
-
-        // todo: remove after 2-3 updates
-        var changedLoad = false
-        var firstBaseId: String? = null
-        val iterator = iconPacksLayout.iterator()
-        while (iterator.hasNext()) {
-            val id = iterator.next()
-            if (id.startsWith(IconPack.PREFIX_BASE)) {
-                if (firstBaseId == null) {
-                    firstBaseId = id
-                } else {
-                    iterator.remove()
-                    changedLoad = true
-                }
-            }
-        }
-        if (firstBaseId == null) {
-            iconPacksLayout.add(IconPack.ID_DEFAULT)
-            changedLoad = true
-        }
-        if (changedLoad) saveIconPacksLayout()
-    } else {
-        iconPacksLayout = ArrayList()
-        iconPacksHidden = ArrayList()
-        val activeBaseId = iconPack.basePackId()
-        for (pack in BASE_PACK_IDS) {
-            if (pack == activeBaseId) iconPacksLayout.add(pack) else iconPacksHidden.add(pack)
-        }
-        saveIconPacksLayout()
-    }
-
-    var changed = false
-    for (baseId in BASE_PACK_IDS) {
-        if (baseId !in iconPacksLayout && baseId !in iconPacksHidden) {
-            iconPacksHidden.add(baseId)
-            changed = true
-        }
-    }
-    if (changed) saveIconPacksLayout()
+    iconPacksLayout = arrayListOf(IconPack.ID_DEFAULT)
+    iconPacksHidden = arrayListOf(IconPack.ID_SOLAR, IconPack.ID_REMIX)
 }
 
 fun saveIconPacksLayout() {

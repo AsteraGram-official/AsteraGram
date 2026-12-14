@@ -16,19 +16,14 @@ package com.asteragram.messenger.preferences.utils;
 import android.text.TextUtils;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.ai.ui.activities.AiPreferencesActivity;
 import com.asteragram.messenger.feed.ui.FeedChannelsActivity;
 import com.asteragram.messenger.plugins.PluginsController;
 import com.asteragram.messenger.plugins.ui.PluginsInfoActivity;
-import com.asteragram.messenger.pillstack.ui.PillStackPreferencesActivity;
 import com.asteragram.messenger.preferences.BasePreferencesActivity;
 import com.asteragram.messenger.preferences.GeneralPreferencesActivity;
 import com.asteragram.messenger.preferences.MainPreferencesActivity;
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity;
-import com.asteragram.messenger.preferences.appearance.AppNavigationPreferencesActivity;
 import com.asteragram.messenger.preferences.chats.ChatsPreferencesActivity;
-import com.asteragram.messenger.preferences.chats.InlineResultsPreferencesActivity;
-import com.asteragram.messenger.preferences.chats.SwipeActionsPreferencesActivity;
 import com.asteragram.messenger.utils.text.LocaleUtils;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -62,52 +57,10 @@ public class SettingsRegistry {
             Map.entry(AppearancePreferencesActivity.class, R.drawable.msg_theme),
             Map.entry(ChatsPreferencesActivity.class, R.drawable.msg_discussion),
             Map.entry(PluginsInfoActivity.class, R.drawable.msg_plugins),
-            Map.entry(AiPreferencesActivity.class, R.drawable.msg_bot),
-            Map.entry(AppNavigationPreferencesActivity.class, R.drawable.msg_list),
-            Map.entry(PillStackPreferencesActivity.class, R.drawable.outline_header_search),
-            Map.entry(FeedChannelsActivity.class, R.drawable.ic_feed),
-            Map.entry(SwipeActionsPreferencesActivity.class, R.drawable.menu_reply),
-            Map.entry(InlineResultsPreferencesActivity.class, R.drawable.msg_calculator)
+            Map.entry(FeedChannelsActivity.class, R.drawable.ic_feed)
     );
 
-    public static List<String> newFeatures = List.of(
-            // General
-            "customSavePath",
-            "defaultProfileTab",
-            "disableNotificationDelay",
-
-            // Chats
-            "Camera-ExtendedSettings-StartWithWideAngle",
-            "zoomSlider",
-            "widePosts",
-            "swipeActions",
-            "swipeActionsLoop",
-            "swipeActionsReversed",
-            "aiFeatures",
-            "inlineMathResult",
-            "inlineCurrencyRates",
-            "inlineUnitConversion",
-            "inlineTimeZones",
-            "stickerTime",
-
-            // Appearance
-            "hideDialogsSearchBar",
-            "Appearance-M3Styles-ChatHeader",
-            "Appearance-M3Styles-NavigationBar",
-            "hideNavigationBarLabels",
-            "Appearance-M3Styles-FloatingButton",
-            "Appearance-Sections",
-            "glassOutlineStyle",
-            "glassMessageMenu",
-            "pillStackCustom",
-
-            // Feed
-            "feedBottomTab",
-
-            // AI
-            "aiTemperature",
-            "AI-Service-Reasoning"
-    );
+    public static List<String> newFeatures = List.of("customSavePath", "disableNotificationDelay", "widePosts", "aiFeatures", "stickerTime", "feedBottomTab");
 
     private boolean entriesFetched;
     private String entriesLangCode;

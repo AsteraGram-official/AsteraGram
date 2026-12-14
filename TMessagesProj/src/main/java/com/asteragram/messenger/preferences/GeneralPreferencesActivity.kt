@@ -21,11 +21,9 @@ import android.widget.LinearLayout
 import com.asteragram.messenger.*
 import com.asteragram.messenger.translator.TranslationProviders
 import com.asteragram.messenger.translator.TranslatorUtils
-import com.asteragram.messenger.utils.addIf
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
-import org.telegram.messenger.MessagesController
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.tgnet.ConnectionsManager
@@ -69,8 +67,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         val id: Int = ordinal + 1
     }
 
-    private lateinit var idOptions: Array<CharSequence>
-    private lateinit var profileTabs: Array<CharSequence>
     private lateinit var translationProviders: Array<CharSequence>
     private val fiveMinutesAgo by lazy { ConnectionsManager.getInstance(currentAccount).currentTime - 60 * 5 }
 
@@ -79,16 +75,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
     }
 
     override fun initializeOptionStrings() {
-        idOptions = arrayOf(
-            getString(R.string.Hide),
-            "Telegram API",
-            "Bot API"
-        )
-        profileTabs = arrayOf(
-            getString(R.string.Default),
-            getString(R.string.SharedMediaTab2),
-            getString(R.string.SharedGroupsTab2)
-        )
         translationProviders = TranslationProviders.names()
     }
 
@@ -127,20 +113,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
 
         items.add(UItem.asHeader(getString(R.string.MainTabsProfile)))
         items.add(uCheck(GeneralItem.RELATIVE_LAST_SEEN, getString(R.string.RelativeLastSeen), relativeLastSeen, LocaleController.formatDateOnline(fiveMinutesAgo.toLong(), null, BooleanArray(1)), linkAlias = "relativeLastSeen", multiline = false))
-        items.add(uCheck(GeneralItem.HIDE_PHONE_NUMBER, getString(R.string.HidePhoneNumber), hidePhoneNumber, linkAlias = "hidePhoneNumber"))
-        items.add(uButton(GeneralItem.DEFAULT_PROFILE_TAB, getString(R.string.DefaultProfileTab), value = profileTabs[defaultProfileTab.ordinal], linkAlias = "defaultProfileTab"))
-        items.add(uButton(GeneralItem.SHOW_ID_AND_DC, getString(R.string.ShowIdAndDc), value = idOptions[showIdAndDc], linkAlias = "showIdAndDc"))
-        items.add(UItem.asShadow(getString(R.string.ShowIdAndDcInfo)))
-
-        items.add(UItem.asHeader(getString(R.string.AsteraSettingsTextFormat)))
-        items.add(uCheck(GeneralItem.DISABLE_NUMBER_ROUNDING, getString(R.string.DisableNumberRounding), disableNumberRounding, "1.23K -> 1,234", linkAlias = "disableNumberRounding", multiline = false))
-        items.add(uCheck(GeneralItem.FORMAT_TIME_WITH_SECONDS, getString(R.string.FormatTimeWithSeconds), formatTimeWithSeconds, "12:34 -> 12:34:56", linkAlias = "formatTimeWithSeconds", multiline = false))
-
-        items.add(UItem.asHeader(getString(R.string.ArchivedChats)))
-        items.add(uCheck(GeneralItem.HIDE_ARCHIVE_FOLDER, getString(R.string.HideArchiveFolder), hideArchiveFolder, linkAlias = "hideArchiveFolder"))
-        items.addIf(!hideArchiveFolder, uCheck(GeneralItem.ARCHIVE_ON_PULL, getString(R.string.ArchiveOnPull), archiveOnPull, linkAlias = "archiveOnPull"))
-        items.add(uCheck(GeneralItem.DISABLE_UNARCHIVE_SWIPE, getString(R.string.DisableUnarchiveSwipe), disableUnarchiveSwipe, linkAlias = "disableUnarchiveSwipe"))
-        items.add(UItem.asShadow(getString(R.string.DisableUnarchiveSwipeInfo)))
+        items.add(UItem.asShadow())
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -162,36 +135,11 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
                 presentFragment(RestrictedLanguagesSelectActivity(RestrictedLanguagesSelectActivity.TYPE_TARGET_LANGUAGE))
             GeneralItem.DO_NOT_TRANSLATE_LANGUAGES ->
                 presentFragment(RestrictedLanguagesSelectActivity())
-            GeneralItem.DISABLE_NUMBER_ROUNDING ->
-                toggleBooleanSettingAndRefresh(item) { disableNumberRounding = it }
-            GeneralItem.FORMAT_TIME_WITH_SECONDS -> {
-                toggleBooleanSettingAndRefresh(item) { formatTimeWithSeconds = it }
-                handleFormatTimeWithSecondsClick()
-            }
             GeneralItem.RELATIVE_LAST_SEEN -> toggleBooleanSettingAndRefresh(item) { relativeLastSeen = it }
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
             GeneralItem.UPLOAD_SPEED_BOOST -> toggleBooleanSettingAndRefresh(item) { uploadSpeedBoost = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()
-            GeneralItem.HIDE_PHONE_NUMBER -> {
-                toggleBooleanSettingAndRefresh(item) { hidePhoneNumber = it }
-                handleHidePhoneNumberClick()
-            }
-            GeneralItem.SHOW_ID_AND_DC ->
-                showListDialog(item, idOptions, getString(R.string.ShowIdAndDc), showIdAndDc) { i ->
-                    showIdAndDc = i
-                    parentLayout.rebuildFragments(0)
-                }
-            GeneralItem.DEFAULT_PROFILE_TAB ->
-                showListDialog(item, profileTabs, getString(R.string.DefaultProfileTab), defaultProfileTab.ordinal) { i ->
-                    defaultProfileTab = DefaultProfileTab.entries[i]
-                }
-            GeneralItem.HIDE_ARCHIVE_FOLDER -> {
-                toggleBooleanSettingAndRefresh(item) { hideArchiveFolder = it }
-                MessagesController.getInstance(currentAccount).checkArchiveFolder()
-            }
-            GeneralItem.ARCHIVE_ON_PULL -> toggleBooleanSettingAndRefresh(item) { archiveOnPull = it }
-            GeneralItem.DISABLE_UNARCHIVE_SWIPE -> toggleBooleanSettingAndRefresh(item) { disableUnarchiveSwipe = it }
             else -> {}
         }
     }
@@ -230,16 +178,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         }
         toggleBooleanSettingAndRefresh(item) { enabled -> messagesController.translateController.isChatTranslateEnabled = enabled }
         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateSearchSettings)
-        parentLayout.rebuildFragments(0)
-    }
-
-    private fun handleFormatTimeWithSecondsClick() {
-        LocaleController.getInstance().recreateFormatters()
-        parentLayout.rebuildFragments(0)
-    }
-
-    private fun handleHidePhoneNumberClick() {
-        notificationCenter.postNotificationName(NotificationCenter.mainUserInfoChanged)
         parentLayout.rebuildFragments(0)
     }
 

@@ -15,8 +15,6 @@ package com.asteragram.messenger
 
 import com.asteragram.messenger.backup.BackupBottomSheet
 import com.asteragram.messenger.backup.PreferencesUtils
-import com.asteragram.messenger.icons.IconManager
-import com.asteragram.messenger.pillstack.custom.CustomPillIO
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.utils.chats.ChatUtils
 import org.telegram.messenger.MessageObject
@@ -32,8 +30,6 @@ object ExteraFileHandler {
         val name = fileName?.takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT) ?: return MediaActionDrawable.ICON_FILE
         return when {
             PreferencesUtils.isBackupFile(name) -> MediaActionDrawable.ICON_SETTINGS
-            name.endsWith(".icons") -> MediaActionDrawable.ICON_STICKERS
-            CustomPillIO.isPillFile(name) -> MediaActionDrawable.ICON_PILL
             file != null && PluginsController.isPlugin(file, fileMessage) -> MediaActionDrawable.ICON_PLUGIN
             else -> PluginsController.getFileIconId(fileName)
                 .takeIf { it != PluginsController.PLUGIN_FILE_ICON_NONE } ?: MediaActionDrawable.ICON_FILE
@@ -56,7 +52,7 @@ object ExteraFileHandler {
     }
 
     private fun open(fragment: BaseFragment, file: File, fileName: String?, fileMessage: MessageObject?, source: MessageObject?): Boolean {
-        val name = fileName?.lowercase(Locale.ROOT) ?: return false
+        if (fileName == null) return false
         val path = file.absolutePath
         when {
             PreferencesUtils.getInstance().isBackup(file) -> BackupBottomSheet(fragment, file).showIfPossible()
@@ -65,8 +61,6 @@ object ExteraFileHandler {
             } else {
                 PluginsController.getInstance().showInstallDialog(fragment, path)
             }
-            name.endsWith(".icons") -> IconManager.handleIconPack(fragment, path)
-            CustomPillIO.isPillFile(name) -> CustomPillIO.handleFile(fragment, path)
             else -> return false
         }
         return true

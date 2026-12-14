@@ -421,8 +421,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     }
 
     public void showPillStack() {
-        this.showPillStack = true;
-        updatePillStack(true);
+        // The main search field no longer shows the mod's shortcut pills.
     }
 
     private void updatePillStack(boolean animate) {

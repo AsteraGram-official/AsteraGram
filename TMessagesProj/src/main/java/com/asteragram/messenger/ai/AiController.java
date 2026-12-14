@@ -247,11 +247,8 @@ public class AiController {
     }
 
     public static boolean canUseAI() {
-        Service selected = getInstance().getSelected();
-        if (selected.isOnDevice()) {
-            return OnDeviceAvailability.isReady();
-        }
-        return !TextUtils.isEmpty(selected.getKey());
+        // AsteraGram no longer offers the mod's AI client.
+        return false;
     }
 
     public void loadRoles() {

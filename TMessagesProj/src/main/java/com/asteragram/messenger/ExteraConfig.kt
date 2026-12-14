@@ -21,7 +21,6 @@ import android.util.Pair
 import androidx.core.content.edit
 import com.asteragram.messenger.backup.PreferencesUtils
 import com.asteragram.messenger.backup.PreferencesUtils.BackupItem
-import com.asteragram.messenger.TabIconsMode.TITLES_ONLY
 import com.asteragram.messenger.config.BooleanPref
 import com.asteragram.messenger.config.EnumPref
 import com.asteragram.messenger.config.FloatPref
@@ -205,21 +204,29 @@ private var configLoaded = false
 
 val backupKeys: Array<BackupItem> get() = registeredKeys.toTypedArray()
 
+// Keep accessors for shared Telegram/plugin code, without reading old overrides.
+private class FixedModSetting<T>(private val value: T) {
+    operator fun getValue(receiver: Any?, property: kotlin.reflect.KProperty<*>): T = value
+
+    @Suppress("UNUSED_PARAMETER")
+    operator fun setValue(receiver: Any?, property: kotlin.reflect.KProperty<*>, newValue: T) = Unit
+}
+
 // General
 var translationProvider by IntegerPref(0)
-var disableNumberRounding by BooleanPref(false)
-var formatTimeWithSeconds by BooleanPref(false)
+var disableNumberRounding by FixedModSetting(false)
+var formatTimeWithSeconds by FixedModSetting(false)
 var relativeLastSeen by BooleanPref(false)
 var inAppVibration by BooleanPref(true)
 var disableNotificationDelay by BooleanPref(false)
 var downloadSpeedBoost by IntegerPref(0)
 var uploadSpeedBoost by BooleanPref(false)
-var hidePhoneNumber by BooleanPref(false)
-var showIdAndDc by IntegerPref(1)
-var defaultProfileTab by EnumPref(DefaultProfileTab.DEFAULT)
-var hideArchiveFolder by BooleanPref(false)
-var archiveOnPull by BooleanPref(false)
-var disableUnarchiveSwipe by BooleanPref(true)
+var hidePhoneNumber by FixedModSetting(false)
+var showIdAndDc by FixedModSetting(0)
+var defaultProfileTab by FixedModSetting(DefaultProfileTab.DEFAULT)
+var hideArchiveFolder by FixedModSetting(false)
+var archiveOnPull by FixedModSetting(false)
+var disableUnarchiveSwipe by FixedModSetting(false)
 var doNotUseProxy by IntegerPref(0)
 
 fun isProxyDisabledOn(condition: ProxyDisableCondition) = (doNotUseProxy and condition.flag) != 0
@@ -235,19 +242,19 @@ var doNotMarkAsNew = ArrayList<String>()
 var newFeaturesShowedAt = HashMap<String, Long>()
 
 // Icon Packs
-var iconPack by EnumPref(IconPackType.DEFAULT)
+var iconPack by FixedModSetting(IconPackType.DEFAULT)
 var editingIconPackId by NullableStringPref(null)
 
 // Appearance
-var avatarCorners by FloatPref(28.0f)
-var singleCornerRadius by BooleanPref(false)
-var dividerStyle by EnumPref(DividerStyle.LINE)
-var forceSnow by BooleanPref(false)
+var avatarCorners by FixedModSetting(28.0f)
+var singleCornerRadius by FixedModSetting(false)
+var dividerStyle by FixedModSetting(DividerStyle.LINE)
+var forceSnow by FixedModSetting(false)
 var hideActionBarStatus by BooleanPref(false)
 var centerTitle by BooleanPref(false)
-var hideStories by BooleanPref(false)
-var hideFloatingButton by BooleanPref(false)
-var hideDialogsSearchBar by BooleanPref(false)
+var hideStories by FixedModSetting(false)
+var hideFloatingButton by FixedModSetting(false)
+var hideDialogsSearchBar by FixedModSetting(false)
 var senderMiniAvatars by BooleanPref(true)
 // Keep the stored value for "Chats" so existing selections and backups still work.
 const val TITLE_TEXT_APP_NAME = 0
@@ -255,26 +262,21 @@ const val TITLE_TEXT_CHATS = 3
 var titleText by SanitizedIntegerPref(TITLE_TEXT_APP_NAME) { value ->
     if (value == TITLE_TEXT_CHATS) TITLE_TEXT_CHATS else TITLE_TEXT_APP_NAME
 }
-var tabIcons by EnumPref(TITLES_ONLY)
-var tabCounterMode by EnumPref(TabCounterMode.ALL)
-var hideAllChats by BooleanPref(false)
+var tabIcons by FixedModSetting(TabIconsMode.TITLES_ONLY)
+var tabCounterMode by FixedModSetting(TabCounterMode.ALL)
+var hideAllChats by FixedModSetting(false)
 
-var squareFab by BooleanPref(true)
-var sectionRadius by FloatPref(DEFAULT_SECTION_RADIUS_DP.toFloat())
-private var sectionsSeparatedHeadersPreference by BooleanPref(true, "sectionsSeparatedHeaders")
-var sectionsSeparatedHeaders: Boolean
-    get() = dividerStyle == DividerStyle.SEGMENTS || sectionsSeparatedHeadersPreference
-    set(value) {
-        sectionsSeparatedHeadersPreference = if (dividerStyle == DividerStyle.SEGMENTS) true else value
-    }
-var newLoadingStyle by BooleanPref(true)
-var newSliderStyle by BooleanPref(true)
-var newSwitchStyle by BooleanPref(true)
-var newChatHeaderStyle by BooleanPref(false)
-var newNavigationBarStyle by BooleanPref(false)
-var newFabStyle by BooleanPref(false)
-var newProfileActionsStyle by BooleanPref(false)
-var newPlayerStyle by BooleanPref(false)
+var squareFab by FixedModSetting(false)
+var sectionRadius by FixedModSetting(0f)
+var sectionsSeparatedHeaders by FixedModSetting(false)
+var newLoadingStyle by FixedModSetting(false)
+var newSliderStyle by FixedModSetting(false)
+var newSwitchStyle by FixedModSetting(false)
+var newChatHeaderStyle by FixedModSetting(false)
+var newNavigationBarStyle by FixedModSetting(false)
+var newFabStyle by FixedModSetting(false)
+var newProfileActionsStyle by FixedModSetting(false)
+var newPlayerStyle by FixedModSetting(false)
 var playerCoverColors by BooleanPref(false)
 var playerMiniCoverColors by BooleanPref(false)
 var lyricsOnline by BooleanPref(false)
@@ -289,29 +291,29 @@ var playerParticles by BooleanPref(false)
 var playerSpeedPitch by BooleanPref(false)
 var playerMode by IntegerPref(0)
 
-var tabletMode by IntegerPref(0)
-var tabletLeftFraction by FloatPref(0.35f)
-var useSystemFonts by BooleanPref(true)
-var gooeyAvatarAnimation by BooleanPref(true)
-var customThemes by BooleanPref(true)
-var predictiveBackIntensity by FloatPref(1.0f)
-var transitionAnimation by EnumPref(TransitionAnimation.SPRING)
+var tabletMode by FixedModSetting(0)
+var tabletLeftFraction by FixedModSetting(0.35f)
+var useSystemFonts by FixedModSetting(true)
+var gooeyAvatarAnimation by FixedModSetting(false)
+var customThemes by FixedModSetting(false)
+var predictiveBackIntensity by FixedModSetting(1.0f)
+var transitionAnimation by FixedModSetting(TransitionAnimation.DEFAULT)
 val springAnimations get() = transitionAnimation == TransitionAnimation.SPRING
 val aospTransitions get() = transitionAnimation == TransitionAnimation.AOSP
 val springSwipeback get() = transitionAnimation != TransitionAnimation.DEFAULT
 
 // Blur Preferences
-var glassOutlineStyle by EnumPref(GlassOutlineStyle.GLARE)
-var glassMessageMenu by BooleanPref(true)
-var headerBlurStyle by EnumPref(HeaderBlurStyle.PROGRESSIVE)
+var glassOutlineStyle by FixedModSetting(GlassOutlineStyle.GLARE)
+var glassMessageMenu by FixedModSetting(false)
+var headerBlurStyle by FixedModSetting(HeaderBlurStyle.DEFAULT)
 
 // Event icon style
 var eventType by IntegerPref(0)
-var navigationDrawer by BooleanPref(false)
-var immersiveDrawerAnimation by BooleanPref(false)
-var hideNavigationBarLabels by BooleanPref(false)
+var navigationDrawer by FixedModSetting(false)
+var immersiveDrawerAnimation by FixedModSetting(false)
+var hideNavigationBarLabels by FixedModSetting(false)
 
-var showFeedTab by BooleanPref(false)
+var showFeedTab by FixedModSetting(false)
 var showFeedUnreadCounter by BooleanPref(true)
 
 // Chats
@@ -327,11 +329,11 @@ var hideReactionsInPrivateChats by BooleanPref(
 )
 var hideReactionsInChannels by BooleanPref(false)
 var hideReactionsInGroups by BooleanPref(false)
-var doubleTapAction by SanitizedIntegerPref(1, sanitize = DoubleTapUtils::sanitizeSetting)
-var doubleTapActionOutOwner by SanitizedIntegerPref(1, sanitize = DoubleTapUtils::sanitizeSetting)
-var swipeActions by StringPref(DoubleTapUtils.ACTION_REPLY.toString())
-var swipeActionsLoop by BooleanPref(false)
-var swipeActionsReversed by BooleanPref(false)
+var doubleTapAction by FixedModSetting(1)
+var doubleTapActionOutOwner by FixedModSetting(1)
+var swipeActions by FixedModSetting(DoubleTapUtils.ACTION_REPLY.toString())
+var swipeActionsLoop by FixedModSetting(false)
+var swipeActionsReversed by FixedModSetting(false)
 var bottomButton by IntegerPref(2)
 var widePostsInFeed by BooleanPref(true)
 var widePostsInChannels by BooleanPref(false)
@@ -347,11 +349,11 @@ var disableGreetingSticker by BooleanPref(false)
 var autoRunWidgets by BooleanPref(false)
 var hideKeyboardOnScroll by BooleanPref(true)
 var addCommaAfterMention by BooleanPref(true)
-var inlineResults by BooleanPref(true)
-var inlineMathResult by BooleanPref(true)
-var inlineCurrencyRates by BooleanPref(true)
-var inlineUnitConversion by BooleanPref(true)
-var inlineTimeZones by BooleanPref(false)
+var inlineResults by FixedModSetting(false)
+var inlineMathResult by FixedModSetting(false)
+var inlineCurrencyRates by FixedModSetting(false)
+var inlineUnitConversion by FixedModSetting(false)
+var inlineTimeZones by FixedModSetting(false)
 var inlineTargetCurrency by StringPref("")
 var inlineAngleUnit by EnumPref(AngleUnit.DEGREES)
 var inlineMeasureSystem by EnumPref(MeasureSystem.AUTO)
@@ -370,33 +372,31 @@ var showRepeatMessageButton by BooleanPref(false)
 var showClearButton by BooleanPref(true)
 var showHistoryButton by BooleanPref(false)
 var showReportButton by BooleanPref(true)
-var showGenerateButton by BooleanPref(true)
+var showGenerateButton by FixedModSetting(false)
 var showDetailsButton by BooleanPref(false)
 var groupMessageMenu by BooleanPref(true)
-var recognitionLanguage by StringPref("none")
-var postprocessingWithAi by BooleanPref(false)
+var recognitionLanguage by FixedModSetting("none")
+var postprocessingWithAi by FixedModSetting(false)
 
-var cameraType by EnumPref(if (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH) CameraType.CAMERA_X else CameraType.CAMERA_1)
-var extendedFramesPerSecond by BooleanPref(false)
-var cameraStabilization by BooleanPref(false)
-var cameraMirrorMode by BooleanPref(true)
-var videoMessagesCamera by EnumPref(
-    VideoMessagesCamera.FRONT
-)
-var rememberLastUsedCamera by BooleanPref(false)
-var startWithWideAngleCamera by BooleanPref(false)
-var zoomSlider by BooleanPref(true)
-var staticZoom by BooleanPref(false)
-var alwaysSendInHD by BooleanPref(true)
-var hideCameraTile by BooleanPref(false)
+var cameraType by FixedModSetting(CameraType.CAMERA_1)
+var extendedFramesPerSecond by FixedModSetting(false)
+var cameraStabilization by FixedModSetting(false)
+var cameraMirrorMode by FixedModSetting(true)
+var videoMessagesCamera by FixedModSetting(VideoMessagesCamera.FRONT)
+var rememberLastUsedCamera by FixedModSetting(false)
+var startWithWideAngleCamera by FixedModSetting(false)
+var zoomSlider by FixedModSetting(false)
+var staticZoom by FixedModSetting(false)
+var alwaysSendInHD by FixedModSetting(false)
+var hideCameraTile by FixedModSetting(false)
 
-var doubleTapSeekDuration by IntegerPref(1)
-var preferOriginalQuality by BooleanPref(false)
-var swipeToPip by BooleanPref(false)
-var unmuteWithVolumeButtons by BooleanPref(false)
-var pauseOnMinimizeVideo by BooleanPref(true)
-var pauseOnMinimizeVoice by BooleanPref(false)
-var pauseOnMinimizeRound by BooleanPref(false)
+var doubleTapSeekDuration by FixedModSetting(1)
+var preferOriginalQuality by FixedModSetting(false)
+var swipeToPip by FixedModSetting(false)
+var unmuteWithVolumeButtons by FixedModSetting(false)
+var pauseOnMinimizeVideo by FixedModSetting(false)
+var pauseOnMinimizeVoice by FixedModSetting(false)
+var pauseOnMinimizeRound by FixedModSetting(false)
 
 var messageExportWatermark by BooleanPref(true)
 var messageExportSource by BooleanPref(true)
@@ -462,42 +462,11 @@ private fun migrateTelegramAiInstantViewSummaries() {
     telegramAiInstantViewSummaries = telegramAiSummaries
 }
 
-private fun migrateInlineCurrencyRates() {
-    if (preferences.contains("inlineCurrencyRates")) return
-    inlineCurrencyRates = inlineMathResult
-}
-
-private fun migrateInlineResults() {
-    if (preferences.contains("inlineResults")) return
-    inlineResults = inlineMathResult || inlineCurrencyRates
-    if (!inlineResults) {
-        inlineMathResult = true
-        inlineCurrencyRates = true
-    }
-}
-
-private fun migrateTransitionAnimation() {
-    if (!preferences.contains("springAnimations") && !preferences.contains("aospTransitions")) return
-    transitionAnimation = when {
-        preferences.getBoolean("aospTransitions", false) -> TransitionAnimation.AOSP
-        preferences.getBoolean("springAnimations", true) -> TransitionAnimation.SPRING
-        else -> TransitionAnimation.DEFAULT
-    }
-    editor.remove("springAnimations").remove("aospTransitions").apply()
-}
-
 private fun migrateStickerTimeMode() {
     if (!preferences.contains("hideStickerTime")) return
     if (preferences.getBoolean("hideStickerTime", false))
         stickerTimeMode = StickerTimeMode.HIDDEN
     editor.remove("hideStickerTime").apply()
-}
-
-private fun migrateTabCounterMode() {
-    if (!preferences.contains("tabCounter")) return
-    if (!preferences.getBoolean("tabCounter", true))
-        tabCounterMode = TabCounterMode.HIDDEN
-    editor.remove("tabCounter").apply()
 }
 
 fun loadConfig() {
@@ -507,7 +476,7 @@ fun loadConfig() {
         // Rename only the previous default. Keep other folder choices and existing files.
         if (customSavePath == "exteraGram") customSavePath = DEFAULT_SAVE_FOLDER
 
-        setMode(preferences.getInt("bottomNavigationBarMode", SHOW))
+        setMode(SHOW)
 
         loadIconPacksLayout()
 
@@ -532,10 +501,6 @@ fun loadConfig() {
         migrateProxyConditions()
         migrateTelegramAiInstantViewSummaries()
         migrateStickerTimeMode()
-        migrateTransitionAnimation()
-        migrateTabCounterMode()
-        migrateInlineCurrencyRates()
-        migrateInlineResults()
 
         TranslatorUtils.ensureTargetLanguageCompatibleWithProvider()
 

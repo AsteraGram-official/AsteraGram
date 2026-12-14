@@ -107,6 +107,9 @@ public class AppIconHeroView extends LinearLayout implements Theme.Colorable {
     }
 
     private static CharSequence subtitleOf(AppIcon icon) {
+        if (icon.isDefault()) {
+            return null;
+        }
         final CharSequence description = icon.getDescription();
         if (!TextUtils.isEmpty(description)) {
             return description;

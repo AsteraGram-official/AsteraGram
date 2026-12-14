@@ -39,6 +39,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.PointF;
 import android.graphics.PorterDuff;
@@ -316,6 +317,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public static final int FILTER_TABS_HEIGHT = 36;
     public static final int SEARCH_TABS_HEIGHT = 36 + 7 + 7;
     public static final int SEARCH_FIELD_HEIGHT = 48;
+    private static final int CHAT_HEADER_GARLAND_HEIGHT = 16;
+    private static final int[] CHAT_HEADER_GARLAND_COLORS = {
+        0xfff7bb67, 0xfff98c8f, 0xff80d3bc, 0xff88aef6, 0xffc6a1f3
+    };
     private static final String ARG_DRAWER_ACCOUNT_PREVIEW = "drawer_account_preview";
     private static final int DRAWER_STORIES_MENU_OFFSET_DP = 68;
 
@@ -933,6 +938,56 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         private Rect blurBounds = new Rect();
+        private final Paint chatHeaderGarlandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path chatHeaderGarlandWire = new Path();
+
+        private void drawChatHeaderGarland(Canvas canvas) {
+            if (!hasChatHeaderGarland() || fragmentSearchField == null
+                    || fragmentSearchField.getVisibility() != View.VISIBLE
+                    || searching || searchAnimationProgress != 0f || progressToActionMode != 0f
+                    || animatorActionModeVisible.getValue() || getRightSlidingProgress() > 0f
+                    || slideFragmentProgress != 1f || isParentPreviewActive() || SizeNotifierFrameLayout.drawingBlur) {
+                return;
+            }
+            final float opacity = Math.min(fragmentSearchField.getAlpha(),
+                    MathUtils.clamp(1f + scrollYOffset / dp(10), 0f, 1f));
+            final float left = fragmentSearchField.getX() + dp(12);
+            final float right = fragmentSearchField.getX() + fragmentSearchField.getWidth() - dp(12);
+            final float searchTop = fragmentSearchField.getY();
+            final float top = searchTop - dp(CHAT_HEADER_GARLAND_HEIGHT);
+            if (opacity <= 0f || right - left < dp(40) || searchTop <= actionBar.getBottom()) {
+                return;
+            }
+            final float span = right - left;
+            final int bulbs = Math.max(5, Math.min(17, Math.round(span / dp(39))));
+            final float y = top + dp(3);
+            final float drop = dp(9);
+            final float midX = left + span * .5f;
+            final int save = canvas.save();
+            canvas.clipRect(left - dp(5), Math.max(top, actionBar.getBottom()), right + dp(5), searchTop);
+            chatHeaderGarlandWire.rewind();
+            chatHeaderGarlandWire.moveTo(left, y);
+            chatHeaderGarlandWire.quadTo(left + span * .25f, y + drop, midX, y);
+            chatHeaderGarlandWire.quadTo(left + span * .75f, y + drop, right, y);
+            chatHeaderGarlandPaint.setStyle(Paint.Style.STROKE);
+            chatHeaderGarlandPaint.setStrokeWidth(dp(1));
+            chatHeaderGarlandPaint.setColor(getThemedColor(Theme.key_actionBarDefaultIcon));
+            chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 72));
+            canvas.drawPath(chatHeaderGarlandWire, chatHeaderGarlandPaint);
+            chatHeaderGarlandPaint.setStyle(Paint.Style.FILL);
+            for (int i = 0; i < bulbs; i++) {
+                final float fraction = (i + .5f) / bulbs;
+                final float u = fraction * 2f % 1f;
+                final float x = left + fraction * span;
+                final float wireY = y + 2f * drop * u * (1f - u);
+                chatHeaderGarlandPaint.setColor(CHAT_HEADER_GARLAND_COLORS[i % CHAT_HEADER_GARLAND_COLORS.length]);
+                chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 58));
+                canvas.drawCircle(x, wireY + dp(3), dp(4), chatHeaderGarlandPaint);
+                chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 238));
+                canvas.drawOval(x - dpf2(1.8f), wireY + dp(1), x + dpf2(1.8f), wireY + dp(6), chatHeaderGarlandPaint);
+            }
+            canvas.restoreToCount(save);
+        }
 
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
@@ -1136,6 +1191,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             updateContextViewPosition();
             updateStoriesViewAlpha(storiesAlpha);
             super.dispatchDraw(canvas);
+            drawChatHeaderGarland(canvas);
             drawHeaderShadow(canvas, top + actionBarHeight);
 
             /*if (fragmentContextView != null && fragmentContextView.isCallStyle()) {
@@ -1219,7 +1275,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         if (hasStories) {
                             h += dp(DialogStoriesCell.HEIGHT_IN_DP);
                         }
-                        h += dp(SEARCH_FIELD_HEIGHT);
+                        h += getSearchFieldLayoutHeight();
                     }
                     h += actionModeAdditionalHeight;
                     if (actionBarColorAnimator == null && !(child == viewPages[0] && rightSlidingDialogContainer.hasFragment())) {
@@ -1349,6 +1405,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                     if (child == fragmentSearchField) {
                         childTop += dp(2);
+                        if (hasChatHeaderGarland()) {
+                            childTop += dp(CHAT_HEADER_GARLAND_HEIGHT);
+                        }
                     }
                 } else if (child == searchViewPager) {
                     childTop = -dp(ADDITIONAL_LIST_HEIGHT_DP);
@@ -1672,7 +1731,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private float getSearchFieldAdditionOffset() {
-        return -lerp(dp(4), dp(SEARCH_FIELD_HEIGHT), animatorSearchVisible.getFloatValue());
+        return -lerp(dp(4), getSearchFieldLayoutHeight(), animatorSearchVisible.getFloatValue());
     }
 
     private float getTitleAnimationPivotX() {
@@ -3057,12 +3116,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return arguments != null && arguments.getBoolean(ARG_DRAWER_ACCOUNT_PREVIEW, false);
     }
 
+    private boolean hasChatHeaderGarland() {
+        return !onlySelect && !inPreviewMode && !isDrawerAccountPreview()
+                && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0
+                && communityId == 0 && searchString == null;
+    }
+
+    private int getSearchFieldLayoutHeight() {
+        return dp(SEARCH_FIELD_HEIGHT + (hasChatHeaderGarland() ? CHAT_HEADER_GARLAND_HEIGHT : 0));
+    }
+
     private int getSearchFieldHeight() {
         if (!isSupportSearch()) return 0;
         if (ExteraConfig.getHideDialogsSearchBar()) {
             return (int) (dp(SEARCH_FIELD_HEIGHT) * animatorSearchVisible.getFloatValue());
         }
-        return dp(SEARCH_FIELD_HEIGHT);
+        return getSearchFieldLayoutHeight();
     }
 
     private void updatePreviewAccountInfo() {
@@ -7932,7 +8001,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (searchViewPager != null) {
                 animators.add(ObjectAnimator.ofFloat(searchViewPager, View.ALPHA, show ? 1.0f : 0.0f));
                 if (hasStories) {
-                    float translationY = dp(DialogStoriesCell.HEIGHT_IN_DP) + scrollYOffset + dp(SEARCH_FIELD_HEIGHT);
+                    float translationY = dp(DialogStoriesCell.HEIGHT_IN_DP) + scrollYOffset + getSearchFieldLayoutHeight();
                     animators.add(ObjectAnimator.ofFloat(searchViewPager, SEARCH_TRANSLATION_Y, show ? translationY : 0, show ? 0 : translationY));
                 }
                 if (!budget) {
@@ -14320,7 +14389,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         final int maxScrollWithoutSearch = getMaxScrollYOffsetWithoutSearch();
-        final float alphaByScrollOffset = 1f - MathUtils.clamp((-scrollYOffset - maxScrollWithoutSearch) / dp(SEARCH_FIELD_HEIGHT), 0, 1);
+        final float alphaByScrollOffset = 1f - MathUtils.clamp((-scrollYOffset - maxScrollWithoutSearch) / getSearchFieldLayoutHeight(), 0, 1);
 
         final float actionModeVisible = Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue());
         final float searchFieldVisible = animatorSearchVisible.getFloatValue();
@@ -14480,7 +14549,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (BitwiseUtils.hasFlag(flags, GlassEngine.FLAG_INVALIDATED_POSITIONS)) {
             final int additionalList = dp(48);
             final int actionBarHeight = actionBar.getMeasuredHeight()
-                + dp(DialogsActivity.SEARCH_FIELD_HEIGHT)
+                + getSearchFieldLayoutHeight()
                 + dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0)
                 + (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE ? filterTabsView.getMeasuredHeight() : 0)
                 + (topPanelLayout != null && topPanelLayout.getVisibility() == View.VISIBLE ? topPanelLayout.getSumHeightOfAllVisibleChild() : 0)

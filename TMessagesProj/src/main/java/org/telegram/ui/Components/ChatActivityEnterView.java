@@ -120,17 +120,10 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.asteragram.messenger.components.QuickTilesMenu;
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.inline.InlineMathController;
 import com.asteragram.messenger.IconPackType;
 import com.asteragram.messenger.VideoMessagesCamera;
 import com.asteragram.messenger.icons.IconManager;
 import com.asteragram.messenger.ai.AiConfig;
-import com.asteragram.messenger.ai.AiController;
-import com.asteragram.messenger.ai.network.Client;
-import com.asteragram.messenger.ai.network.backend.OnDeviceAvailability;
-import com.asteragram.messenger.ai.ui.activities.EditServiceActivity;
-import com.asteragram.messenger.ai.ui.AiResponseAlert;
-import com.asteragram.messenger.ai.ui.activities.AiPreferencesActivity;
 import com.asteragram.messenger.components.ActionRow;
 import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.system.SystemUtils;
@@ -5002,102 +4995,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 sendPopupLayout.setShownFromBottom(false);
 
                 boolean containsText = !TextUtils.isEmpty(getEditText());
-                if (parentFragment != null && containsText) {
-                    final boolean hidden = AiConfig.getPreferences().getBoolean("ai_hint_hidden", false);
-                    if (!AiController.canUseAI() && !hidden) {
-                        FrameLayout hintView = new FrameLayout(getContext());
-
-                        TextView textView = new LinkSpanDrawable.LinksTextView(getContext());
-                        textView.setTag(R.id.fit_width_tag, 1);
-                        textView.setTypeface(AndroidUtilities.regular());
-                        textView.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(10), AndroidUtilities.dp(16), AndroidUtilities.dp(10));
-                        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-                        textView.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
-                        textView.setMovementMethod(LinkMovementMethod.getInstance());
-                        textView.setLinkTextColor(getThemedColor(Theme.key_windowBackgroundWhiteLinkText));
-                        textView.setOnClickListener(v -> {
-                            if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
-                                sendPopupWindow.dismiss();
-                                sendPopupLayout = null;
-                            }
-                            parentFragment.presentFragment(new EditServiceActivity());
-                        });
-                        textView.setMaxWidth(AndroidUtilities.dp(260));
-                        textView.setText(LocaleController.getString(R.string.TapToAddApiKey));
-                        hintView.addView(textView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 44, 0));
-
-                        ImageView closeButton = new ImageView(getContext());
-                        closeButton.setImageResource(R.drawable.miniplayer_close);
-                        closeButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_actionBarDefaultSubmenuItemIcon), PorterDuff.Mode.MULTIPLY));
-                        closeButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_dialogButtonSelector), 1, AndroidUtilities.dp(14)));
-                        closeButton.setScaleType(ImageView.ScaleType.CENTER);
-                        closeButton.setOnClickListener(v -> {
-                            if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
-                                sendPopupWindow.dismiss();
-                                sendPopupLayout = null;
-                            }
-                            AiConfig.getEditor().putBoolean("ai_hint_hidden", true).apply();
-                        });
-                        hintView.addView(closeButton, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
-                        sendPopupLayout.addView(hintView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-                    }  else if (AiController.canUseAI()) {
-                        OnDeviceAvailability.warmup();
-                        Client client = parentFragment.getClient();
-                        ActionRow actionRow = new ActionRow(getContext(), resourcesProvider, Arrays.asList(
-                                new ActionRow.ActionItem(R.drawable.ai_chat, true, v -> {
-                                    if (messageSendPreview != null) {
-                                        messageSendPreview.dismiss(false);
-                                    }
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        if (keyboardVisible) {
-                                            closeKeyboard();
-                                        } else if (isPopupShowing()) {
-                                            hidePopup(false);
-                                        }
-                                        String prompt = getEditField().getText().toString();
-                                        var alert = AiResponseAlert.showAlert(parentFragment, client, prompt, AiConfig.getSaveHistory(),
-                                                false,
-                                                null,
-                                                () -> parentFragment.dimBehindView(false),
-                                                this::insertAiResponse);
-                                        alert.setDimBehind(true);
-                                    }, 150);
-                                }),
-                                new ActionRow.ActionItem(R.drawable.msg_settings, true, v -> {
-                                    if (messageSendPreview != null) {
-                                        messageSendPreview.dismiss(false);
-                                    }
-                                    if (keyboardVisible) {
-                                        closeKeyboard();
-                                    }
-                                    AndroidUtilities.runOnUIThread(() -> {
-                                        parentFragment.presentFragment(new AiPreferencesActivity());
-                                        sendPopupLayout = null;
-                                    }, 250);
-                                }),
-                                new ActionRow.ActionItem(R.drawable.msg_delete, AiConfig.getSaveHistory(), v -> {
-                                    if (messageSendPreview != null) {
-                                        messageSendPreview.dismiss(false);
-                                    }
-                                    AiController.clearHistory(parentFragment, resourcesProvider, true);
-                                })
-                        ));
-                        sendPopupLayout.addView(actionRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 56));
-                    }
-                    if (AiController.canUseAI() || !AiController.canUseAI() && !hidden) {
-                        FrameLayout gapView = new FrameLayout(getContext());
-                        ImageView frame = new ImageView(getContext());
-                        frame.setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuSeparator));
-                        gapView.addView(frame, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-                        sendPopupLayout.addView(gapView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
-                    }
-                }
-
                 boolean scheduleButtonValue = parentFragment != null && parentFragment.canScheduleMessage();
                 boolean sendWithoutSoundButtonValue = !(self || slowModeTimer > 0 && !isInScheduleMode());
 
                 if (containsText) {
-                    ActionBarMenuSubItem translateButton = new TranslateBeforeSendWrapper(getContext(), !AiController.canUseAI(), !scheduleButtonValue && !sendWithoutSoundButtonValue, resourcesProvider) {
+                    ActionBarMenuSubItem translateButton = new TranslateBeforeSendWrapper(getContext(), true, !scheduleButtonValue && !sendWithoutSoundButtonValue, resourcesProvider) {
                         @Override
                         protected void onClick() {
                             if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
@@ -5136,7 +5038,7 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
 
                 if (scheduleButtonValue) {
-                    actionScheduleButton = new ActionBarMenuSubItem(getContext(), !containsText && !AiController.canUseAI(), !sendWithoutSoundButtonValue, resourcesProvider);
+                    actionScheduleButton = new ActionBarMenuSubItem(getContext(), !containsText, !sendWithoutSoundButtonValue, resourcesProvider);
                     if (self) {
                         actionScheduleButton.setTextAndIcon(LocaleController.getString(R.string.SetReminder), R.drawable.msg_calendar2);
                     } else {
@@ -5390,95 +5292,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         final boolean self = parentFragment != null && UserObject.isUserSelf(parentFragment.getCurrentUser());
 
         final boolean containsText = messageEditText != null && !TextUtils.isEmpty(messageEditText.getText());
-
-        if (parentFragment != null && containsText) {
-            final boolean hidden = AiConfig.getPreferences().getBoolean("ai_hint_hidden", false);
-            if (!AiController.canUseAI() && !hidden) {
-                FrameLayout hintView = new FrameLayout(getContext());
-
-                TextView textView = new LinkSpanDrawable.LinksTextView(getContext());
-                textView.setTag(R.id.fit_width_tag, 1);
-                textView.setTypeface(AndroidUtilities.regular());
-                textView.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(10), AndroidUtilities.dp(16), AndroidUtilities.dp(10));
-                textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-                textView.setTextColor(getThemedColor(Theme.key_actionBarDefaultSubmenuItem));
-                textView.setMovementMethod(LinkMovementMethod.getInstance());
-                textView.setLinkTextColor(getThemedColor(Theme.key_windowBackgroundWhiteLinkText));
-                textView.setOnClickListener(v -> {
-                    if (messageSendPreview != null) {
-                        messageSendPreview.dismiss(false);
-                    }
-                    parentFragment.presentFragment(new EditServiceActivity());
-                });
-                textView.setMaxWidth(AndroidUtilities.dp(260));
-                textView.setText(LocaleController.getString(R.string.TapToAddApiKey));
-                hintView.addView(textView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 44, 0));
-
-                ImageView closeButton = new ImageView(getContext());
-                closeButton.setImageResource(R.drawable.miniplayer_close);
-                closeButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_actionBarDefaultSubmenuItemIcon), PorterDuff.Mode.MULTIPLY));
-                closeButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_dialogButtonSelector), 1, AndroidUtilities.dp(14)));
-                closeButton.setScaleType(ImageView.ScaleType.CENTER);
-                closeButton.setOnClickListener(v -> {
-                    if (messageSendPreview != null) {
-                        messageSendPreview.dismiss(false);
-                    }
-                    AiConfig.getEditor().putBoolean("ai_hint_hidden", true).apply();
-                });
-                hintView.addView(closeButton, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 2, 0));
-                options.addView(hintView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            } else if (AiController.canUseAI()) {
-                OnDeviceAvailability.warmup();
-                Client client = parentFragment.getClient();
-                ActionRow actionRow = new ActionRow(getContext(), resourcesProvider, Arrays.asList(
-                        new ActionRow.ActionItem(R.drawable.ai_chat, true, v -> {
-                            if (messageSendPreview != null) {
-                                messageSendPreview.dismiss(false);
-                            }
-                            AndroidUtilities.runOnUIThread(() -> {
-                                if (keyboardVisible) {
-                                    closeKeyboard();
-                                } else if (isPopupShowing()) {
-                                    hidePopup(false);
-                                }
-                                String prompt = getEditField().getText().toString().strip();
-                                var alert = AiResponseAlert.showAlert(parentFragment, client, prompt, AiConfig.getSaveHistory(),
-                                        false,
-                                        null,
-                                        () -> parentFragment.dimBehindView(false),
-                                        this::insertAiResponse);
-                                alert.setDimBehind(true);
-                            }, 150);
-                        }),
-                        new ActionRow.ActionItem(R.drawable.msg_settings, true, v -> {
-                            if (messageSendPreview != null) {
-                                messageSendPreview.dismiss(false);
-                            }
-                            if (keyboardVisible) {
-                                closeKeyboard();
-                            }
-                            AndroidUtilities.runOnUIThread(() -> {
-                                parentFragment.presentFragment(new AiPreferencesActivity());
-                                sendPopupLayout = null;
-                            }, 250);
-                        }),
-                        new ActionRow.ActionItem(R.drawable.msg_delete, AiConfig.getSaveHistory(), v -> {
-                            if (messageSendPreview != null) {
-                                messageSendPreview.dismiss(false);
-                            }
-                            AiController.clearHistory(parentFragment, resourcesProvider, true);
-                        })
-                ));
-                options.addView(actionRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 56));
-            }
-            if (AiController.canUseAI() || !AiController.canUseAI() && !hidden) {
-                FrameLayout gapView = new FrameLayout(getContext());
-                ImageView frame = new ImageView(getContext());
-                frame.setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuSeparator));
-                gapView.addView(frame, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-                options.addView(gapView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
-            }
-        }
 
         boolean scheduleButtonValue = parentFragment != null && parentFragment.canScheduleMessage();
         boolean sendWithoutSoundButtonValue = !(self || slowModeTimer > 0 && !isInScheduleMode());
@@ -6283,27 +6096,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             });
         }
         messageEditText.setShowDisableMarkdown(true);
-        messageEditText.setInlineMath(new InlineMathController(messageEditText, new InlineMathController.Delegate() {
-            @Override
-            public void runProgrammatic(Runnable action) {
-                innerTextChange = 2;
-                try {
-                    action.run();
-                } finally {
-                    innerTextChange = 0;
-                }
-            }
-
-            @Override
-            public int accentColor() {
-                return getThemedColor(Theme.key_chat_messagePanelCursor);
-            }
-
-            @Override
-            public void onGhostBoundsChanged() {
-                checkSendButton(true);
-            }
-        }));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             messageEditText.setFallbackLineSpacing(false);
         }

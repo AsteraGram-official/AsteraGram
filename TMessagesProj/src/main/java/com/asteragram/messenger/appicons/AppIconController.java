@@ -16,11 +16,9 @@ package com.asteragram.messenger.appicons;
 import android.content.Context;
 import android.content.pm.PackageManager;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Utilities;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -28,7 +26,6 @@ import java.util.List;
 public final class AppIconController {
 
     private static List<AppIcon> allIcons;
-    private static AppIcon selectedIcon;
 
     private AppIconController() {
     }
@@ -41,13 +38,7 @@ public final class AppIconController {
     }
 
     public static List<AppIcon> getAvailableIcons() {
-        List<AppIcon> icons = new ArrayList<>();
-        for (AppIcon icon : getAllIcons()) {
-            if (icon.isAvailable()) {
-                icons.add(icon);
-            }
-        }
-        return icons;
+        return Collections.singletonList(getDefaultIcon());
     }
 
     public static AppIcon findById(String id) {
@@ -72,56 +63,30 @@ public final class AppIconController {
     }
 
     public static AppIcon getSelectedIcon() {
-        if (selectedIcon == null) {
-            for (AppIcon icon : getAllIcons()) {
-                if (isEnabled(icon)) {
-                    selectedIcon = icon;
-                    break;
-                }
-            }
-            if (selectedIcon == null) {
-                selectedIcon = getDefaultIcon();
-            }
-        }
-        return selectedIcon;
+        return getDefaultIcon();
     }
 
     public static void setIcon(AppIcon icon) {
-        selectedIcon = icon;
-        final List<AppIcon> all = getAllIcons();
-        Utilities.globalQueue.postRunnable(() -> applyIcon(icon, all));
-    }
-
-    private static void applyIcon(AppIcon icon, List<AppIcon> all) {
-        Context context = ApplicationLoader.applicationContext;
-        PackageManager packageManager = context.getPackageManager();
-        packageManager.setComponentEnabledSetting(icon.getComponentName(context),
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
-        for (AppIcon other : all) {
-            if (other == icon) {
-                continue;
-            }
-            packageManager.setComponentEnabledSetting(other.getComponentName(context),
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
-        }
+        // The installed app now supports only its primary launcher icon.
+        fixLauncherIconIfNeeded();
     }
 
     public static void fixLauncherIconIfNeeded() {
-        final List<AppIcon> all = getAllIcons();
-        final AppIcon fallback = getDefaultIcon();
         Utilities.globalQueue.postRunnable(() -> {
-            for (AppIcon icon : all) {
-                if (isEnabled(icon)) {
-                    AndroidUtilities.runOnUIThread(() -> selectedIcon = icon);
-                    if (icon.isMonet()) {
-                        applyIcon(fallback, all);
-                        applyIcon(icon, all);
-                    }
-                    return;
+            Context context = ApplicationLoader.applicationContext;
+            PackageManager packageManager = context.getPackageManager();
+            AppIcon fallback = getDefaultIcon();
+            // Restore the primary launcher entry before disabling a legacy one.
+            if (!isEnabled(fallback)) {
+                packageManager.setComponentEnabledSetting(fallback.getComponentName(context),
+                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP);
+            }
+            for (AppIcon icon : getAllIcons()) {
+                if (icon != fallback && isEnabled(icon)) {
+                    packageManager.setComponentEnabledSetting(icon.getComponentName(context),
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP);
                 }
             }
-            AndroidUtilities.runOnUIThread(() -> selectedIcon = fallback);
-            applyIcon(fallback, all);
         });
     }
 }

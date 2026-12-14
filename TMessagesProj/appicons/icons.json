@@ -6,7 +6,6 @@
       "resource": "ic_launcher",
       "component": "DefaultIcon",
       "titleRes": "AppIconDefault",
-      "descriptionRes": "AppIconDefaultInfo",
       "foreground": "asteragram-foreground.png",
       "background": "@color/ic_background",
       "round": true,
