@@ -60,7 +60,7 @@ const val PLACEHOLDERS = "exteraGramPlaceholders"
 
 private const val DEFAULT_BOT_ID = 8083294286L
 private const val DEFAULT_BOT_NAME = "exteraAuthBot"
-private const val DEFAULT_SECTION_RADIUS_DP = 20
+private const val DEFAULT_SECTION_RADIUS_DP = 16
 const val SECTION_RADIUS_MAX_DP = 28
 
 enum class CameraType(override val prefId: Int) : PrefEnum {
@@ -267,7 +267,7 @@ var tabCounterMode by FixedModSetting(TabCounterMode.ALL)
 var hideAllChats by FixedModSetting(false)
 
 var squareFab by FixedModSetting(false)
-var sectionRadius by FixedModSetting(0f)
+var sectionRadius by FixedModSetting(DEFAULT_SECTION_RADIUS_DP.toFloat())
 var sectionsSeparatedHeaders by FixedModSetting(false)
 var newLoadingStyle by FixedModSetting(false)
 var newSliderStyle by FixedModSetting(false)
