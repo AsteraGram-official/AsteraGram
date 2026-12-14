@@ -24,14 +24,12 @@ import com.asteragram.messenger.preferences.components.HeaderSettingsCell
 import com.asteragram.messenger.useSystemIconShape
 import com.asteragram.messenger.utils.addIf
 import com.asteragram.messenger.utils.system.VibratorUtils
-import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.BuildVars
 import org.telegram.messenger.LocaleController.formatPluralString
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
-import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
@@ -204,8 +202,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         }
     }
 
-    override fun getListTopPadding(topInset: Int): Int =
-        topInset + ActionBar.getCurrentActionBarHeight() - AndroidUtilities.dp(20f)
+    override fun clipListToPadding(): Boolean = true
 
     private companion object {
         const val CHANNEL_USERNAME = "astera_gram"

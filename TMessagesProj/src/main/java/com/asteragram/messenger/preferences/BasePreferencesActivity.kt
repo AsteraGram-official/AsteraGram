@@ -116,7 +116,7 @@ abstract class BasePreferencesActivity : BaseFragment() {
             setSections()
             if (needHideTitle()) actionBar.setAdaptiveBackground(this, true)
             adapter.setApplyBackground(false)
-            setClipToPadding(false)
+            setClipToPadding(clipListToPadding())
             setPadding(0, getListTopPadding(topInset) + getPinnedHeaderOffset(), 0, 0)
 
             setLayoutManager(LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false).also {
@@ -319,10 +319,12 @@ abstract class BasePreferencesActivity : BaseFragment() {
         topInset = top
         listView.apply {
             setPadding(0, getListTopPadding(top) + getPinnedHeaderOffset(), 0, bottom)
-            setClipToPadding(false)
+            setClipToPadding(clipListToPadding())
         }
         updatePinnedHeaderPosition()
     }
+
+    protected open fun clipListToPadding(): Boolean = false
 
     protected open fun getListTopPadding(topInset: Int): Int =
         topInset + ActionBar.getCurrentActionBarHeight()

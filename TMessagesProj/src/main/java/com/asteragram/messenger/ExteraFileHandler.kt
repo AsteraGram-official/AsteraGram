@@ -13,10 +13,8 @@
 
 package com.asteragram.messenger
 
-import com.asteragram.messenger.backup.BackupBottomSheet
 import com.asteragram.messenger.backup.PreferencesUtils
 import com.asteragram.messenger.plugins.PluginsController
-import com.asteragram.messenger.utils.chats.ChatUtils
 import org.telegram.messenger.MessageObject
 import org.telegram.ui.Components.MediaActionDrawable
 import org.telegram.ui.ActionBar.BaseFragment
@@ -29,40 +27,20 @@ object ExteraFileHandler {
     fun getFileIcon(file: File?, fileName: String?, fileMessage: MessageObject?): Int {
         val name = fileName?.takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT) ?: return MediaActionDrawable.ICON_FILE
         return when {
-            PreferencesUtils.isBackupFile(name) -> MediaActionDrawable.ICON_SETTINGS
-            file != null && PluginsController.isPlugin(file, fileMessage) -> MediaActionDrawable.ICON_PLUGIN
+            PreferencesUtils.isBackupFile(name) || name.endsWith(".plugin") ||
+                name.endsWith(".extraplugin") || name.endsWith(".exteraplugin") ||
+                file != null && PluginsController.isPlugin(file, fileMessage) -> MediaActionDrawable.ICON_FILE
             else -> PluginsController.getFileIconId(fileName)
                 .takeIf { it != PluginsController.PLUGIN_FILE_ICON_NONE } ?: MediaActionDrawable.ICON_FILE
         }
     }
 
+    // Keep the previous public entry points for binary plugins; attachments follow Telegram's normal path.
     @JvmStatic
-    fun open(fragment: BaseFragment, messageObject: MessageObject?): Boolean {
-        val fileName = messageObject?.documentName ?: return false
-        val path = ChatUtils.getInstance().getPathToMessage(messageObject)
-        if (path.isNullOrEmpty()) {
-            return false
-        }
-        return open(fragment, File(path), fileName, messageObject, messageObject)
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun open(fragment: BaseFragment, messageObject: MessageObject?): Boolean = false
 
     @JvmStatic
-    fun open(fragment: BaseFragment, file: File, fileName: String?, source: MessageObject?): Boolean {
-        return open(fragment, file, fileName, null, source)
-    }
-
-    private fun open(fragment: BaseFragment, file: File, fileName: String?, fileMessage: MessageObject?, source: MessageObject?): Boolean {
-        if (fileName == null) return false
-        val path = file.absolutePath
-        when {
-            PreferencesUtils.getInstance().isBackup(file) -> BackupBottomSheet(fragment, file).showIfPossible()
-            PluginsController.isPlugin(file, fileMessage) -> if (source != null) {
-                PluginsController.getInstance().showInstallDialog(fragment, source, path)
-            } else {
-                PluginsController.getInstance().showInstallDialog(fragment, path)
-            }
-            else -> return false
-        }
-        return true
-    }
+    @Suppress("UNUSED_PARAMETER")
+    fun open(fragment: BaseFragment, file: File, fileName: String?, source: MessageObject?): Boolean = false
 }

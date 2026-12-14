@@ -153,8 +153,6 @@ import com.asteragram.messenger.ai.AiController;
 import com.asteragram.messenger.ai.ui.GenerateFromMessageBottomSheet;
 import com.asteragram.messenger.ai.ui.AiResponseAlert;
 import com.asteragram.messenger.api.dto.BadgeDTO;
-import com.asteragram.messenger.backup.PreferencesUtils;
-import com.asteragram.messenger.backup.BackupBottomSheet;
 import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.camera.InstantCameraZoomSlider;
 import com.asteragram.messenger.components.ActionRow;
@@ -181,7 +179,6 @@ import com.asteragram.messenger.utils.chats.ChatUtils;
 import com.asteragram.messenger.utils.chats.GlassMenuHelper;
 import com.asteragram.messenger.utils.chats.SwipeAction;
 import com.asteragram.messenger.utils.chats.SwipeActionsHelper;
-import com.asteragram.messenger.ExteraFileHandler;
 import com.asteragram.messenger.utils.text.LocaleUtils;
 import com.asteragram.messenger.utils.system.SystemUtils;
 import com.asteragram.messenger.translator.TranslationProviders;
@@ -1494,7 +1491,6 @@ public class ChatActivity extends BaseFragment implements
     private final static int OPTION_DETAILS = 204;
     private final static int OPTION_HISTORY = 205;
     public final static int OPTION_GENERATE = 206;
-    private final static int OPTION_IMPORT_SETTINGS = 207;
     private final static int OPTION_PLUGINS_ITEMS = 208;
     private final static int OPTION_GO_TO_POST = 209;
 
@@ -20640,9 +20636,7 @@ public class ChatActivity extends BaseFragment implements
                             if (messageObject.getDocument() != null && !messageObject.isMusic()) {
                                 String mime = messageObject.getDocument().mime_type;
                                 if (mime != null) {
-                                    if (PreferencesUtils.getInstance().isBackup(messageObject)) {
-                                        return 30;
-                                    } else if (messageObject.getDocumentName().toLowerCase().endsWith("attheme")) {
+                                    if (messageObject.getDocumentName().toLowerCase().endsWith("attheme")) {
                                         return 10;
                                     } else if (mime.endsWith("/xml")) {
                                         return 5;
@@ -36574,10 +36568,6 @@ public class ChatActivity extends BaseFragment implements
                 }
                 break;
             }
-            case OPTION_IMPORT_SETTINGS: {
-                new BackupBottomSheet(ChatActivity.this, selectedObject).showIfPossible();
-                break;
-            }
             case OPTION_GO_TO_POST: {
                 openMessageInOriginalDialog(selectedObject);
                 break;
@@ -43219,11 +43209,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
-        public boolean didPressRichDocument(ChatMessageCell cell, TLRPC.Document document, File file) {
-            return cell != null && ExteraFileHandler.open(ChatActivity.this, file, FileLoader.getDocumentFileName(document), cell.getMessageObject());
-        }
-
-        @Override
         public void didPressRichDocumentOptions(ChatMessageCell cell, TLRPC.Document document, RectF blockBounds) {
             if (cell == null || document == null || getParentLayout() == null || !canSaveRichDocument(cell)) {
                 return;
@@ -45458,9 +45443,7 @@ public class ChatActivity extends BaseFragment implements
                     presentFragment(fragment);
                 }
             } else if (message.type == MessageObject.TYPE_FILE || message.type == MessageObject.TYPE_TEXT) {
-                if (ExteraFileHandler.open(ChatActivity.this, message)) {
-                    return;
-                } else if (MarkdownUtils.isTheme(message)) {
+                if (MarkdownUtils.isTheme(message)) {
                     final String themePath = ChatUtils.getInstance().getPathToMessage(message);
                     final Theme.ThemeInfo themeInfo = TextUtils.isEmpty(themePath) ? null : Theme.applyThemeFile(new File(themePath), message.getDocumentName(), null, true);
                     if (themeInfo != null) {
@@ -49462,7 +49445,7 @@ public class ChatActivity extends BaseFragment implements
         allowPin = allowPin && message.getId() > 0 && (message.messageOwner.action == null || message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty) && !message.isExpiredStory() && message.type != MessageObject.TYPE_STORY_MENTION;
         boolean noforwards = isPeerNoForwards() || message.messageOwner.noforwards || getDialogId() == UserObject.VERIFY;
         boolean noforwardsOrPaidMedia = noforwards || message.type == MessageObject.TYPE_PAID_MEDIA;
-        boolean canOpenInExternalApp = (type == 4 || type == 5 || type == 6 || type == 10 || type == 30) && message.type == MessageObject.TYPE_FILE && message.getDocument() != null && !noforwardsOrPaidMedia && !message.needDrawBluredPreview() && !message.hasRevealedExtendedMedia();
+        boolean canOpenInExternalApp = (type == 4 || type == 5 || type == 6 || type == 10) && message.type == MessageObject.TYPE_FILE && message.getDocument() != null && !noforwardsOrPaidMedia && !message.needDrawBluredPreview() && !message.hasRevealedExtendedMedia();
         boolean allowUnpin = !isEphemeral && message.getDialogId() != mergeDialogId && allowPin && (pinnedMessageObjects.containsKey(message.getId()) || groupedMessages != null && !groupedMessages.messages.isEmpty() && pinnedMessageObjects.containsKey(groupedMessages.messages.get(0).getId())) && !message.isExpiredStory();
         boolean allowEdit = !isEphemeral && message.canEditMessage(currentChat) && !chatActivityEnterView.hasAudioToSend() && message.getDialogId() != mergeDialogId && message.type != MessageObject.TYPE_STORY && message.type != MessageObject.TYPE_POLL;
         if (allowEdit && groupedMessages != null) {
@@ -49822,18 +49805,6 @@ public class ChatActivity extends BaseFragment implements
                         options.add(OPTION_SHARE);
                         icons.add(R.drawable.msg_shareout);
                     }
-                } else if (type == 30) {
-                    items.add(LocaleController.getString(R.string.ApplySettings));
-                    options.add(OPTION_IMPORT_SETTINGS);
-                    icons.add(R.drawable.msg_settings);
-                    if (!noforwards) {
-                        items.add(LocaleController.getString(R.string.SaveToDownloads));
-                        options.add(OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC);
-                        icons.add(R.drawable.msg_download);
-                        items.add(LocaleController.getString(R.string.ShareFile));
-                        options.add(OPTION_SHARE);
-                        icons.add(R.drawable.msg_shareout);
-                    }
                 } else if (type == 10) {
                     items.add(LocaleController.getString(R.string.ApplyThemeFile));
                     options.add(OPTION_APPLY_LOCALIZATION_OR_THEME);
@@ -50115,10 +50086,6 @@ public class ChatActivity extends BaseFragment implements
                     items.add(LocaleController.getString(R.string.ApplyThemeFile));
                     options.add(OPTION_APPLY_LOCALIZATION_OR_THEME);
                     icons.add(R.drawable.msg_theme);
-                } else if (type == 30) {
-                    items.add(LocaleController.getString(R.string.ApplySettings));
-                    options.add(OPTION_IMPORT_SETTINGS);
-                    icons.add(R.drawable.msg_settings);
                 } else if (type == 7) {
                     items.add(LocaleController.getString(R.string.AddToStickers));
                     options.add(OPTION_ADD_TO_STICKERS_OR_MASKS);

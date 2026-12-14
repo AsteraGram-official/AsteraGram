@@ -30,7 +30,6 @@ import com.asteragram.messenger.plugins.catalog.CatalogPlugin
 import com.asteragram.messenger.plugins.catalog.GitPluginRepository
 import com.asteragram.messenger.plugins.catalog.PluginCatalogController
 import com.asteragram.messenger.plugins.catalog.PluginCategory
-import com.asteragram.messenger.plugins.catalog.PluginRepositoryLinks
 import com.asteragram.messenger.plugins.catalog.db.PluginRepositoryEntity
 import com.asteragram.messenger.plugins.ui.components.EmptyPluginsView
 import com.asteragram.messenger.plugins.utils.PluginsWatchdog
@@ -38,7 +37,6 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.ChatObject
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.MediaDataController
@@ -202,21 +200,6 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
                 o.add(R.drawable.msg_openin, getString(R.string.PluginCatalogOpenRepository)) { Browser.openUrl(parentActivity, webUrl) }
             }
         }
-        repositoryLink()?.let { link ->
-            o.add(R.drawable.msg_share, getString(R.string.ShareLink)) {
-                showShareLinkAlert(
-                    link,
-                    R.string.PluginRepositoryLinkToSavedMessages,
-                    R.string.PluginRepositoryLinkToUser,
-                    R.string.PluginRepositoryLinkToChats,
-                )
-            }
-            o.add(R.drawable.msg_copy, getString(R.string.CopyLink)) {
-                if (AndroidUtilities.addToClipboard(link)) {
-                    BulletinFactory.of(this).createCopyBulletin(getString(R.string.LinkCopied)).show()
-                }
-            }
-        }
 
         o.setGravity(Gravity.RIGHT)
         o.setSwipebackGravity(false, false)
@@ -373,12 +356,6 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
             }
             bulletin.show()
         }
-    }
-
-    private fun repositoryLink(): String? {
-        val repository = repository ?: return null
-        val username = messagesController.getChat(repositoryId)?.let(ChatObject::getPublicUsername) ?: repository.username
-        return PluginRepositoryLinks.build(repository, username)
     }
 
     private fun updateHeader() {
