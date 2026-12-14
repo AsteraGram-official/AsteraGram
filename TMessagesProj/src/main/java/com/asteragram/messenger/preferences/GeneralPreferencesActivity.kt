@@ -83,7 +83,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsNotifications)))
         items.add(uCheck(GeneralItem.IN_APP_VIBRATION, getString(R.string.InAppVibration), inAppVibration, linkAlias = "inAppVibration"))
-        items.add(uCheck(GeneralItem.DISABLE_NOTIFICATION_DELAY, getString(R.string.DisableNotificationDelay), disableNotificationDelay, linkAlias = "disableNotificationDelay"))
+        items.add(uCheck(GeneralItem.DISABLE_NOTIFICATION_DELAY, getString(R.string.AsteraCardNoNotificationDelay), disableNotificationDelay, linkAlias = "disableNotificationDelay"))
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.TranslateMessages)))
@@ -98,7 +98,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(GeneralItem.CUSTOM_SAVE_PATH, getString(R.string.CustomSavePath), value = customSavePathDisplayValue, linkAlias = "customSavePath"))
         items.add(UItem.asShadow(customSavePathInfo))
 
-        items.add(UItem.asHeader(getString(R.string.DownloadSpeedBoost)))
+        items.add(UItem.asHeader(getString(R.string.AsteraCardTransfer)))
         items.add(UItem.asSlideView(
             GeneralItem.DOWNLOAD_SPEED_BOOST.id,
             arrayOf(

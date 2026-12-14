@@ -111,8 +111,11 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(AppearanceItem.ACTION_BAR_TITLE, getString(R.string.ActionBarTitle), value = titles[titleTextOption], linkAlias = "actionBarTitle"))
         items.addIf(userConfig.isPremium, uCheck(AppearanceItem.HIDE_ACTION_BAR_STATUS, getString(R.string.HideActionBarStatus), hideActionBarStatus, linkAlias = "hideActionBarStatus"))
         items.add(uCheck(AppearanceItem.CENTER_TITLE, getString(R.string.CenterTitle), centerTitle, linkAlias = "centerTitle"))
-        items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.SenderMiniAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
         items.add(UItem.asShadow(getString(R.string.ListOfChatsInfo)))
+
+        items.add(UItem.asHeader(getString(R.string.AsteraCardInChat)))
+        items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.AsteraCardSenderAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
+        items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsAppStyle)))
         items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
