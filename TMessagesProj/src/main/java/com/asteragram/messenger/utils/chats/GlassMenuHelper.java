@@ -77,7 +77,7 @@ public class GlassMenuHelper {
 
     public static BlurredBackgroundDrawable createPanelBackground(BlurredBackgroundDrawableViewFactory factory, Theme.ResourcesProvider resourcesProvider, View view) {
         return factory.create(view, true)
-                .setColorProvider(scrimMenuBackground(resourcesProvider))
+                .setColorProvider(BlurredBackgroundProviderImpl.messageMenuBackground(resourcesProvider))
                 .setRadius(dp(MENU_RADIUS_DP))
                 .setPadding(dp(MENU_PADDING_DP))
                 .setHasPadding(true);
@@ -123,7 +123,7 @@ public class GlassMenuHelper {
     }
 
     public static void applyToReactions(BlurredBackgroundDrawableViewFactory factory, Theme.ResourcesProvider resourcesProvider, ReactionsContainerLayout reactionsLayout) {
-        reactionsLayout.setGlassBackground(factory, scrimMenuBackgroundFill(resourcesProvider));
+        reactionsLayout.setGlassBackground(factory, BlurredBackgroundProviderImpl.messageMenuReactionsBackground(resourcesProvider));
     }
 
     public static void applyToGaps(View view, int color) {

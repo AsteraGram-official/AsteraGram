@@ -304,7 +304,7 @@ val springSwipeback get() = transitionAnimation != TransitionAnimation.DEFAULT
 
 // Blur Preferences
 var glassOutlineStyle by FixedModSetting(GlassOutlineStyle.GLARE)
-var glassMessageMenu by FixedModSetting(false)
+var glassMessageMenu by FixedModSetting(true)
 var headerBlurStyle by FixedModSetting(HeaderBlurStyle.DEFAULT)
 
 // Event icon style
@@ -374,7 +374,7 @@ var showHistoryButton by BooleanPref(false)
 var showReportButton by BooleanPref(true)
 var showGenerateButton by FixedModSetting(false)
 var showDetailsButton by BooleanPref(false)
-var groupMessageMenu by BooleanPref(true)
+var groupMessageMenu by FixedModSetting(false)
 var recognitionLanguage by FixedModSetting("none")
 var postprocessingWithAi by FixedModSetting(false)
 
