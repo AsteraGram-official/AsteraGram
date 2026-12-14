@@ -511,6 +511,14 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     }
 
     private int titleMinSideInset;
+    private boolean titleStartAligned;
+
+    public void setTitleStartAligned(boolean titleStartAligned) {
+        if (this.titleStartAligned != titleStartAligned) {
+            this.titleStartAligned = titleStartAligned;
+            requestLayout();
+        }
+    }
 
     /** The centered title keeps this far from both edges, e.g. clear of a custom child at the right (a balance). */
     public void setTitleMinSideInset(int value) {
@@ -527,7 +535,7 @@ public class SimpleActionBar extends FrameLayout implements FactorAnimator.Targe
     void updateTitleInsets(boolean inPlace) {
         final int side = getSidePadding();
         final boolean hasBack = hasBackButton();
-        final boolean centered = ExteraConfig.getCenterTitle();
+        final boolean centered = !titleStartAligned && ExteraConfig.getCenterTitle();
         float menuWidth = 0f;
         float itemCount = 0f;
         if (menu != null && menu.getVisibility() != GONE) {

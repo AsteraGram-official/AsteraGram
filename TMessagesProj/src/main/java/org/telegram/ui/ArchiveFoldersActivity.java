@@ -39,6 +39,7 @@ import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -209,6 +210,9 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
     public View createView(Context context) {
         setHasOwnBackground(true);
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        if (mode == PICK) {
+            simpleActionBar.setTitleStartAligned(true);
+        }
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -310,6 +314,29 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
     }
 
     @Override
+    protected void onViewCreated(View view) {
+        super.onViewCreated(view);
+        if (mode == PICK && listView != null) {
+            // The archive picker starts below the header rather than scrolling beneath its glass.
+            listView.setClipToPadding(true);
+            applyPickerInsets(mSystemInsets.top, mSystemInsets.bottom);
+        }
+    }
+
+    @Override
+    public void onInsets(int left, int top, int right, int bottom) {
+        super.onInsets(left, top, right, bottom);
+        applyPickerInsets(top, bottom);
+    }
+
+    private void applyPickerInsets(int top, int bottom) {
+        if (mode == PICK && listView != null) {
+            BaseFragmentSimpleGlass.setListViewParams(listView, top, bottom,
+                    ActionBar.getCurrentActionBarHeight() + dp(8), 0);
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
         if (adapter != null) {
@@ -375,7 +402,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         if (mode == LIST) {
             simpleActionBar.setTitle(getString(R.string.AstArchiveFolders));
         } else if (mode == PICK) {
-            simpleActionBar.setTitle(getString(R.string.AstArchiveFolderPick));
+            simpleActionBar.setTitle(getString(R.string.Select));
         } else {
             simpleActionBar.setTitle(current == null ? getString(R.string.AstArchiveFolders) : current.name);
         }
