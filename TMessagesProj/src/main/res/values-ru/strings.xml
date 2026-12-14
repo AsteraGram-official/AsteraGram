@@ -263,4 +263,17 @@
     <string name="RemindTodayAt">\'Отправить сегодня в\' HH:mm</string>
     <string name="RemindDayAt">\'Отправить\' d MMM \'в\' HH:mm</string>
     <string name="RemindDayYearAt">\'Напомнить\' d MMM yyyy \'в\' HH:mm</string>
+    <string name="AstArchiveFolderCreate">Создать папку</string>
+    <string name="AstArchiveFolderEdit">Изменить папку</string>
+    <string name="AstArchiveFolders">Папки архива</string>
+    <string name="AstArchiveFolderName">Название папки</string>
+    <string name="AstArchiveFolderPick">Выберите чаты из архива</string>
+    <string name="AstArchiveFolderNameRequired">Введите название папки.</string>
+    <string name="AstArchiveFolderPickRequired">Выберите хотя бы один чат из архива.</string>
+    <string name="AstArchiveNoChats">В архиве пока нет чатов.</string>
+    <string name="AstArchiveFoldersEmpty">Папок пока нет. Нажмите на значок папки вверху, чтобы создать её.</string>
+    <string name="AstArchiveFolderNoChats">В этой папке сейчас нет архивных чатов.</string>
+    <string name="AstArchiveLoadMore">Загрузить ещё чаты из архива</string>
+    <string name="AstArchiveFolderDelete">Удалить папку</string>
+    <string name="AstArchiveFolderDeleteConfirm">Удалится только папка. Чаты останутся в архиве.</string>
 </resources>

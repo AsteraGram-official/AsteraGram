@@ -11680,4 +11680,17 @@
     <string name="FpnvConsentSimSlot">SIM Slot</string>
     <string name="FpnvConsentSimSlotValue">SIM %1$d</string>
     <string name="FpnvConsentPhoneNumber">Phone Number</string>
+    <string name="AstArchiveFolderCreate">Create folder</string>
+    <string name="AstArchiveFolderEdit">Edit folder</string>
+    <string name="AstArchiveFolders">Archive folders</string>
+    <string name="AstArchiveFolderName">Folder name</string>
+    <string name="AstArchiveFolderPick">Select archived chats</string>
+    <string name="AstArchiveFolderNameRequired">Enter a folder name.</string>
+    <string name="AstArchiveFolderPickRequired">Select at least one archived chat.</string>
+    <string name="AstArchiveNoChats">There are no chats in the archive.</string>
+    <string name="AstArchiveFoldersEmpty">No folders yet. Tap the folder icon above to create one.</string>
+    <string name="AstArchiveFolderNoChats">None of the chats in this folder are currently archived.</string>
+    <string name="AstArchiveLoadMore">Load more archived chats</string>
+    <string name="AstArchiveFolderDelete">Delete folder</string>
+    <string name="AstArchiveFolderDeleteConfirm">Only the folder will be deleted. Its chats will stay in the archive.</string>
 </resources>

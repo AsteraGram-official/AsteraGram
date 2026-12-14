@@ -13978,6 +13978,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (isArchive()) {
             io.add(R.drawable.msg_customize, getString(R.string.ArchiveSettings), () -> presentFragment(new ArchiveSettingsActivity()));
             io.add(R.drawable.msg_help, getString(R.string.HowDoesItWork), this::showArchiveHelp);
+            if (!onlySelect) {
+                final long owner = getUserConfig().getClientUserId();
+                io.add(R.drawable.msg_addfolder, getString(R.string.AstArchiveFolderCreate),
+                        () -> presentFragment(ArchiveFoldersActivity.create(currentAccount, owner)));
+                if (ArchiveFoldersActivity.hasFolders(owner)) {
+                    io.add(R.drawable.msg_folders, getString(R.string.AstArchiveFolders),
+                            () -> presentFragment(ArchiveFoldersActivity.list(currentAccount, owner)));
+                }
+            }
             io.show();
             io.setTranslationY(-dp(64));
             return;
