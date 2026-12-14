@@ -67,6 +67,7 @@ import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextDetailSettingsCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.messenger.PushDiagnostic;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
@@ -159,6 +160,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
     private int resetSectionRow;
     @Keep
     private int resetNotificationsRow;
+    private int pushDiagnosticRow;
     private int resetNotificationsSectionRow;
     private int rowCount = 0;
 
@@ -223,6 +225,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
         resetSection2Row = rowCount++;
         resetSectionRow = rowCount++;
         resetNotificationsRow = rowCount++;
+        pushDiagnosticRow = rowCount++;
         resetNotificationsSectionRow = rowCount++;
 
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.notificationsSettingsUpdated);
@@ -611,6 +614,14 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
+            } else if (position == pushDiagnosticRow) {
+                new AlertDialog.Builder(getParentActivity())
+                        .setTitle(getString(R.string.AsteraPushDiagnostic))
+                        .setMessage(getString(R.string.AsteraPushDiagnosticInfo))
+                        .setPositiveButton(getString(R.string.AsteraPushDiagnosticStart), (dialog, which) -> PushDiagnostic.start())
+                        .setNegativeButton(getString(R.string.AsteraPushDiagnosticCopy), (dialog, which) -> AndroidUtilities.addToClipboard(PushDiagnostic.summary()))
+                        .setNeutralButton(getString(R.string.AsteraPushDiagnosticClear), (dialog, which) -> PushDiagnostic.clear())
+                        .show();
             } else if (position == resetNotificationsRow) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setTitle(getString("ResetNotificationsAlertTitle", R.string.ResetNotificationsAlertTitle));
@@ -1048,7 +1059,9 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                 case 2: {
                     TextDetailSettingsCell settingsCell = (TextDetailSettingsCell) holder.itemView;
                     settingsCell.setMultilineDetail(true);
-                    if (position == resetNotificationsRow) {
+                    if (position == pushDiagnosticRow) {
+                        settingsCell.setTextAndValue(getString(R.string.AsteraPushDiagnostic), getString(R.string.AsteraPushDiagnosticInfo), false);
+                    } else if (position == resetNotificationsRow) {
                         settingsCell.setTextAndValue(getString("ResetAllNotifications", R.string.ResetAllNotifications), getString("UndoAllCustom", R.string.UndoAllCustom), false);
                     }
                     break;
@@ -1217,7 +1230,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                     position == badgeNumberShowRow || position == inappPriorityRow || position == inchatSoundRow ||
                     position == androidAutoAlertRow || position == accountsAllRow) {
                 return 1;
-            } else if (position == resetNotificationsRow) {
+            } else if (position == resetNotificationsRow || position == pushDiagnosticRow) {
                 return 2;
             } else if (position == privateRow || position == groupRow || position == channelsRow || position == storiesRow || position == reactionsRow) {
                 return 3;

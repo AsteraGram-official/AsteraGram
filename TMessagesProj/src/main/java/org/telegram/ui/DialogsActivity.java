@@ -576,7 +576,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void openArchiveFolderEditor(String id) {
         long owner = getUserConfig().getClientUserId();
         if (owner != 0) {
-            presentFragment(ArchiveFoldersActivity.edit(currentAccount, owner, id, saved -> {
+            presentFragment(FilterCreateActivity.forArchive(currentAccount, owner, id, saved -> {
                 if (getUserConfig().getClientUserId() == owner) {
                     pendingArchiveFolderSelection = saved;
                 }

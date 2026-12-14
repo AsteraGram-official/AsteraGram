@@ -5,20 +5,12 @@ import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
-import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
-import android.text.InputFilter;
-import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -28,7 +20,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -44,9 +35,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.DialogCell;
-import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.TextCell;
-import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
@@ -54,16 +43,14 @@ import org.telegram.ui.Components.RecyclerListView;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Locale;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Device-local collections of archived chats. Never changes Telegram's folder IDs. */
 public final class ArchiveFoldersActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private static final int ARCHIVE = 1;
-    private static final int LIST = 0, VIEW = 1, EDIT = 2;
+    private static final int LIST = 0, VIEW = 1, PICK = 2;
     private static final int ADD = 1, EDIT_FOLDER = 3, DELETE_FOLDER = 4;
     private static final int FOLDER_ROW = 0, CHAT_ROW = 1, LOAD_ROW = 2;
-    private static final int MAX_NAME_LENGTH = 32;
 
     private final long owner;
     private final int mode;
@@ -71,11 +58,11 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
     private final LinkedHashSet<Long> selection = new LinkedHashSet<>();
     private final ArrayList<Folder> folders = new ArrayList<>();
     private final ArrayList<TLRPC.Dialog> chats = new ArrayList<>();
-    private EditTextBoldCursor nameInput;
     private TextView emptyText;
     private ArchiveAdapter adapter;
+    private RecyclerListView listView;
     private boolean requestMore;
-    private Consumer<String> onSaved;
+    private Consumer<ArrayList<Long>> onPicked;
     private String search = "";
 
     static final class Folder {
@@ -90,14 +77,11 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         }
     }
 
-    static ArchiveFoldersActivity create(int account, long owner) {
-        return new ArchiveFoldersActivity(account, owner, EDIT, null);
-    }
-
-    static ArchiveFoldersActivity edit(int account, long owner, String folderId, Consumer<String> onSaved) {
-        ArchiveFoldersActivity editor = new ArchiveFoldersActivity(account, owner, EDIT, folderId);
-        editor.onSaved = onSaved;
-        return editor;
+    static ArchiveFoldersActivity pick(int account, long owner, ArrayList<Long> selected, Consumer<ArrayList<Long>> onPicked) {
+        ArchiveFoldersActivity picker = new ArchiveFoldersActivity(account, owner, PICK, null);
+        picker.selection.addAll(selected);
+        picker.onPicked = onPicked;
+        return picker;
     }
 
     static ArchiveFoldersActivity list(int account, long owner) {
@@ -158,7 +142,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         return data.removeIf(folder -> folder.id.equals(id)) && write(owner, data);
     }
 
-    private static boolean write(long owner, ArrayList<Folder> data) {
+    static boolean write(long owner, ArrayList<Folder> data) {
         try {
             JSONArray array = new JSONArray();
             for (Folder folder : data) {
@@ -180,7 +164,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         }
     }
 
-    private static Folder find(ArrayList<Folder> folders, String id) {
+    static Folder find(ArrayList<Folder> folders, String id) {
         for (Folder folder : folders) {
             if (folder.id.equals(id)) {
                 return folder;
@@ -201,9 +185,6 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         Folder folder = find(read(owner), folderId);
         if (folderId != null && folder == null) {
             return false;
-        }
-        if (mode == EDIT && folder != null) {
-            selection.addAll(folder.chats);
         }
         if (mode != LIST) {
             getNotificationCenter().addObserver(this, NotificationCenter.dialogsNeedReload);
@@ -234,9 +215,14 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
                 if (id == -1) {
                     close();
                 } else if (id == ADD) {
-                    presentFragment(screen(EDIT, null));
+                    presentFragment(FilterCreateActivity.forArchive(currentAccount, owner, null, null));
                 } else if (id == EDIT_FOLDER) {
-                    presentFragment(screen(EDIT, folderId));
+                    presentFragment(FilterCreateActivity.forArchive(currentAccount, owner, folderId, null));
+                } else if (id == 6 && mode == PICK && isOwnerActive()) {
+                    if (onPicked != null) {
+                        onPicked.accept(new ArrayList<>(selection));
+                    }
+                    close();
                 } else if (id == DELETE_FOLDER) {
                     confirmDelete();
                 }
@@ -268,79 +254,33 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         }
         if (mode == LIST) {
             simpleActionBar.createMenu().addItem(ADD, R.drawable.msg_addfolder).setContentDescription(getString(R.string.AstArchiveFolderCreate));
+        } else if (mode == PICK) {
+            simpleActionBar.createDoneButton(6, getString(R.string.Done)).setActive(true, false);
         } else if (mode == VIEW) {
             var menu = simpleActionBar.createMenu().addItem(0, R.drawable.ic_ab_other);
             menu.addSubItem(EDIT_FOLDER, R.drawable.msg_edit, getString(R.string.AstArchiveFolderEdit));
             menu.addSubItem(DELETE_FOLDER, R.drawable.msg_delete, getString(R.string.AstArchiveFolderDelete));
         }
 
-        LinearLayout root = new LinearLayout(context);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(context);
+        root.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
         root.setFocusableInTouchMode(true);
-        final FrameLayout.LayoutParams contentParams = LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT);
-        FrameLayout frame = new FrameLayout(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                // The glass bar owns the status-bar space. Give the body only the space below it.
-                measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
-                contentParams.topMargin = simpleActionBar.getMeasuredHeight();
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            }
-        };
-        frame.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
-        fragmentView = frame;
-        frame.addView(root, contentParams);
-        // SimpleActionBar is not attached by ActionBarLayout; give it the normal glass host.
-        getBaseSimpleGlass().setViews(frame, simpleActionBar, getResourceProvider());
+        fragmentView = root;
 
-        if (mode == EDIT) {
-            nameInput = new EditTextBoldCursor(context);
-            nameInput.setSingleLine(true);
-            nameInput.setTextSize(17);
-            nameInput.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-            nameInput.setHint(getString(R.string.AstArchiveFolderName));
-            nameInput.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
-            nameInput.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-            nameInput.setCursorColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-            nameInput.setPadding(dp(20), 0, dp(20), 0);
-            nameInput.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
-            nameInput.setFilters(new InputFilter[] { new InputFilter.LengthFilter(MAX_NAME_LENGTH) });
-            nameInput.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            nameInput.setOnEditorActionListener((view, id, event) -> {
-                if (id == EditorInfo.IME_ACTION_DONE) {
-                    AndroidUtilities.hideKeyboard(nameInput);
-                    return true;
-                }
-                return false;
-            });
-            final Folder folder = find(read(owner), folderId);
-            if (folder != null) {
-                nameInput.setText(folder.name);
-            }
-            root.addView(nameInput, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
-            HeaderCell header = new HeaderCell(context, getResourceProvider());
-            header.setText(getString(R.string.AstArchiveFolderPick));
-            root.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        }
-
-        RecyclerListView list = new RecyclerListView(context, getResourceProvider());
-        list.setLayoutManager(new LinearLayoutManager(context));
-        list.setVerticalScrollBarEnabled(false);
-        list.setItemAnimator(null);
-        list.setAdapter(adapter = new ArchiveAdapter());
-        root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        listView = new RecyclerListView(context, getResourceProvider());
+        listView.setLayoutManager(new LinearLayoutManager(context));
+        listView.setVerticalScrollBarEnabled(false);
+        listView.setItemAnimator(null);
+        listView.setAdapter(adapter = new ArchiveAdapter());
+        root.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         emptyText = new TextView(context);
         emptyText.setTextSize(15);
         emptyText.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         emptyText.setGravity(Gravity.CENTER);
         emptyText.setPadding(dp(24), dp(12), dp(24), dp(12));
-        root.addView(emptyText, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-        list.setEmptyView(emptyText);
-        if (mode == EDIT) {
-            addSaveButton(root, context);
-        }
-        list.setOnItemClickListener((view, position) -> {
+        root.addView(emptyText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        listView.setEmptyView(emptyText);
+        listView.setOnItemClickListener((view, position) -> {
             if (!isOwnerActive() || position < 0 || position >= adapter.getItemCount()) {
                 return;
             }
@@ -350,14 +290,11 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
                 loadPage();
             } else {
                 TLRPC.Dialog dialog = chats.get(position);
-                if (mode == EDIT) {
+                if (mode == PICK) {
                     if (!selection.remove(dialog.id)) {
                         selection.add(dialog.id);
                     }
                     ((DialogCell) view).setChecked(selection.contains(dialog.id), true);
-                    if (!simpleActionBar.isSearchFieldVisible()) {
-                        AndroidUtilities.hideKeyboard(nameInput);
-                    }
                 } else {
                     openChat(dialog);
                 }
@@ -367,29 +304,9 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         return fragmentView;
     }
 
-    private void addSaveButton(LinearLayout content, Context context) {
-        Button button = new Button(context);
-        button.setAllCaps(false);
-        button.setStateListAnimator(null);
-        button.setText(getString(folderId == null ? R.string.Create : R.string.Save));
-        button.setTextColor(getThemedColor(Theme.key_featuredStickers_buttonText));
-        button.setTypeface(AndroidUtilities.bold());
-        button.setTextSize(16);
-        button.setSingleLine(true);
-        button.setEllipsize(TextUtils.TruncateAt.END);
-        button.setGravity(Gravity.CENTER);
-        button.setPadding(dp(16), 0, dp(16), 0);
-
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(getThemedColor(Theme.key_featuredStickers_addButton));
-        pill.setCornerRadius(dp(24));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(
-                Theme.multAlpha(getThemedColor(Theme.key_featuredStickers_buttonText), .18f)), pill, null));
-        button.setOnClickListener(view -> save());
-
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        params.setMargins(dp(16), dp(8), dp(16), dp(12));
-        content.addView(button, params);
+    @Override
+    protected RecyclerListView getListViewForSimpleGlass() {
+        return listView;
     }
 
     @Override
@@ -416,9 +333,6 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
     }
 
     private void close() {
-        if (nameInput != null) {
-            AndroidUtilities.hideKeyboard(nameInput);
-        }
         finishFragment();
     }
 
@@ -453,20 +367,20 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         chats.clear();
         if (mode != LIST) {
             for (TLRPC.Dialog dialog : getMessagesController().getDialogs(ARCHIVE)) {
-                if (!(dialog instanceof TLRPC.TL_dialogFolder) && (mode == EDIT || current != null && current.chats.contains(dialog.id)) && matchesSearch(dialog.id)) {
+                if (!(dialog instanceof TLRPC.TL_dialogFolder) && (mode == PICK || current != null && current.chats.contains(dialog.id)) && matchesSearch(dialog.id)) {
                     chats.add(dialog);
                 }
             }
         }
         if (mode == LIST) {
             simpleActionBar.setTitle(getString(R.string.AstArchiveFolders));
-        } else if (mode == EDIT) {
-            simpleActionBar.setTitle(getString(folderId == null ? R.string.AstArchiveFolderCreate : R.string.AstArchiveFolderEdit));
+        } else if (mode == PICK) {
+            simpleActionBar.setTitle(getString(R.string.AstArchiveFolderPick));
         } else {
             simpleActionBar.setTitle(current == null ? getString(R.string.AstArchiveFolders) : current.name);
         }
         emptyText.setText(getString(!search.isEmpty() ? R.string.NoResult : mode == LIST ? R.string.AstArchiveFoldersEmpty
-                : mode == EDIT ? R.string.AstArchiveNoChats : R.string.AstArchiveFolderNoChats));
+                : mode == PICK ? R.string.AstArchiveNoChats : R.string.AstArchiveFolderNoChats));
         adapter.notifyDataSetChanged();
     }
 
@@ -488,63 +402,6 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
             title = DialogObject.getName(currentAccount, did);
         }
         return normalize(title).contains(search);
-    }
-
-    private void save() {
-        if (!isOwnerActive() || nameInput == null || getParentActivity() == null) {
-            return;
-        }
-        String name = nameInput.getText().toString().trim();
-        if (TextUtils.isEmpty(name)) {
-            nameInput.requestFocus();
-            nameInput.setError(getString(R.string.AstArchiveFolderNameRequired));
-            return;
-        }
-        boolean hasArchived = false;
-        LinkedHashSet<Long> valid = new LinkedHashSet<>(selection);
-        // Keep unloaded members when editing; exclude known unarchived chats.
-        valid.removeIf(did -> {
-            TLRPC.Dialog dialog = getMessagesController().getDialog(did);
-            return dialog != null && dialog.folder_id != ARCHIVE;
-        });
-        for (TLRPC.Dialog dialog : getMessagesController().getDialogs(ARCHIVE)) {
-            if (!(dialog instanceof TLRPC.TL_dialogFolder) && valid.contains(dialog.id)) {
-                hasArchived = true;
-                break;
-            }
-        }
-        if (!hasArchived) {
-            showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
-                    .setMessage(getString(R.string.AstArchiveFolderPickRequired))
-                    .setPositiveButton(getString(R.string.OK), null).create());
-            return;
-        }
-        ArrayList<Folder> saved = read(owner);
-        if (folderId == null) {
-            String id = UUID.randomUUID().toString();
-            saved.add(new Folder(id, name, valid));
-            if (write(owner, saved)) {
-                if (onSaved != null) {
-                    onSaved.accept(id);
-                    close();
-                } else {
-                    simpleActionBar.closeSearchField();
-                    AndroidUtilities.hideKeyboard(nameInput);
-                    presentFragment(screen(VIEW, id), true);
-                }
-            }
-        } else {
-            for (int i = 0; i < saved.size(); ++i) {
-                if (saved.get(i).id.equals(folderId)) {
-                    saved.set(i, new Folder(folderId, name, valid));
-                    if (write(owner, saved) && onSaved != null) {
-                        onSaved.accept(folderId);
-                    }
-                    break;
-                }
-            }
-            close();
-        }
     }
 
     private void confirmDelete() {
@@ -633,7 +490,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
             Context context = parent.getContext();
             View cell;
             if (type == CHAT_ROW) {
-                DialogCell dialog = new DialogCell(null, context, mode == EDIT, false, currentAccount, getResourceProvider());
+                DialogCell dialog = new DialogCell(null, context, mode == PICK, false, currentAccount, getResourceProvider());
                 dialog.isDialogCell = true;
                 dialog.drawArchive = false;
                 cell = dialog;
@@ -655,7 +512,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
                     TLRPC.Dialog dialog = chats.get(position);
                     cell.useSeparator = position < getItemCount() - 1;
                     cell.setDialog(dialog, 0, ARCHIVE);
-                    if (mode == EDIT) {
+                    if (mode == PICK) {
                         cell.setChecked(selection.contains(dialog.id), false);
                     }
                     break;

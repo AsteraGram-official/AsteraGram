@@ -5115,7 +5115,9 @@ public class NotificationsController extends BaseController implements Notificat
                 }
                 try {
                     notificationManager.notify(id, notification.build());
+                    PushDiagnostic.note("posting", "notify_returned");
                 } catch (SecurityException e) {
+                    PushDiagnostic.note("posting", "security_error");
                     FileLog.e(e);
                     resetNotificationSound(notification, dialogId, lastTopicId, chatName, vibrationPattern, ledColor, sound, importance, isDefault, isInApp, isSilent, chatType);
                 }
@@ -5938,7 +5940,9 @@ public class NotificationsController extends BaseController implements Notificat
             }
             try {
                 notificationManager.notify(notificationId, mainNotification);
+                PushDiagnostic.note("posting", "notify_returned");
             } catch (SecurityException e) {
+                PushDiagnostic.note("posting", "security_error");
                 FileLog.e(e);
                 resetNotificationSound(notificationBuilder, lastDialogId, lastTopicId, chatName, vibrationPattern, ledColor, sound, importance, isDefault, isInApp, isSilent, chatType);
             }

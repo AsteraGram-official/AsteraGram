@@ -16455,6 +16455,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 registerForPush(SharedConfig.pushType, SharedConfig.pushString);
                 return;
             }
+            PushDiagnostic.note("registration", response instanceof TLRPC.TL_boolTrue ? "ok" : error == null ? "unexpected_response" : "APP_PUSH_APIKEY_MISSING".equals(error.text) ? "sender_not_configured" : "rejected_code_" + error.code);
             if (response instanceof TLRPC.TL_boolTrue) {
                 getUserConfig().registeredForPush = true;
                 getUserConfig().saveConfig(false);

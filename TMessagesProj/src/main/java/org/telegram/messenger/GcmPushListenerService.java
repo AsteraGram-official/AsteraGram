@@ -20,6 +20,7 @@ public class GcmPushListenerService extends FirebaseMessagingService {
     @Override
     public void onMessageReceived(RemoteMessage message) {
         String payload = message.getData().get("p");
+        PushDiagnostic.note("fcm", "payload=" + !TextUtils.isEmpty(payload) + ", original_priority=" + message.getOriginalPriority() + ", priority=" + message.getPriority() + ", sent_at=" + message.getSentTime());
         if (TextUtils.isEmpty(payload)) {
             return;
         }
@@ -33,6 +34,7 @@ public class GcmPushListenerService extends FirebaseMessagingService {
     public void onNewToken(@NonNull String token) {
         AndroidUtilities.runOnUIThread(() -> {
             ApplicationLoader.postInitApplication();
+            PushDiagnostic.note("token", "refreshed");
             PushListenerController.sendRegistrationToServer(PushListenerController.PUSH_TYPE_FIREBASE, token);
         });
     }

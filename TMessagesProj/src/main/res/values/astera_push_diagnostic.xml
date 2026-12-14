@@ -1,0 +1,7 @@
+<resources>
+    <string name="AsteraPushDiagnostic">Push diagnostics</string>
+    <string name="AsteraPushDiagnosticInfo">Record status on this phone for 15 minutes. Nothing is sent automatically.</string>
+    <string name="AsteraPushDiagnosticStart">Start recording</string>
+    <string name="AsteraPushDiagnosticCopy">Copy report</string>
+    <string name="AsteraPushDiagnosticClear">Clear</string>
+</resources>

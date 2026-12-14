@@ -166,6 +166,7 @@ public class PushListenerController {
                     buffer.readBytes(strBytes, true);
                     jsonString = new String(strBytes);
                     JSONObject json = new JSONObject(jsonString);
+                    PushDiagnostic.note("processing", "decrypted_and_parsed");
 
                     if (ApplicationLoader.applicationLoaderInstance != null && ApplicationLoader.applicationLoaderInstance.consumePush(currentAccount, json)) {
                         countDownLatch.countDown();
@@ -1784,6 +1785,7 @@ public class PushListenerController {
     }
 
     private static void onDecryptError(CountDownLatch countDownLatch) {
+        PushDiagnostic.note("processing", "decrypt_failed");
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             if (UserConfig.getInstance(a).isClientActivated()) {
                 ConnectionsManager.onInternalPushReceived(a);
@@ -1829,6 +1831,7 @@ public class PushListenerController {
                             .addOnCompleteListener(task -> {
                                 SharedConfig.pushStringGetTimeEnd = SystemClock.elapsedRealtime();
                                 if (!task.isSuccessful()) {
+                                    PushDiagnostic.note("token", "request_failed");
                                     if (BuildVars.LOGS_ENABLED) {
                                         FileLog.d("Failed to get regid");
                                     }
@@ -1837,6 +1840,7 @@ public class PushListenerController {
                                     return;
                                 }
                                 String token = task.getResult();
+                                PushDiagnostic.note("token", TextUtils.isEmpty(token) ? "empty" : "available");
                                 if (!TextUtils.isEmpty(token)) {
                                     PushListenerController.sendRegistrationToServer(getPushType(), token);
                                 }
