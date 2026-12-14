@@ -1609,12 +1609,14 @@ public class FilterCreateActivity extends BaseFragment {
                             return AnimatedEmojiDrawable.CACHE_TYPE_TOGGLEABLE_EDIT;
                         }
                     };
-                    if (!isArchiveLocal()) cell.setOnChangeIconListener(v -> IconSelectorAlert.show(FilterCreateActivity.this, v, newFilterEmoticon == null ? "\uD83D\uDCC1" : newFilterEmoticon, (emoticon) -> {
-                        newFilterEmoticon = emoticon;
-                        nameEditTextCell.setIcon(FolderUiHelper.getTabIcon(newFilterEmoticon), true);
-                        checkDoneButton(true);
-                    }));
-                    cell.setIcon(FolderUiHelper.getTabIcon(newFilterEmoticon), false);
+                    if (!isArchiveLocal()) {
+                        cell.setOnChangeIconListener(v -> IconSelectorAlert.show(FilterCreateActivity.this, v, newFilterEmoticon == null ? "\uD83D\uDCC1" : newFilterEmoticon, (emoticon) -> {
+                            newFilterEmoticon = emoticon;
+                            nameEditTextCell.setIcon(FolderUiHelper.getTabIcon(newFilterEmoticon), true);
+                            checkDoneButton(true);
+                        }));
+                        cell.setIcon(FolderUiHelper.getTabIcon(newFilterEmoticon), false);
+                    }
                     cell.setAllowEntities(false);
                     cell.setAllowEmojiSearch(true);
                     cell.editTextEmoji.getEditText().setEmojiColor(getThemedColor(Theme.key_featuredStickers_addButton));
