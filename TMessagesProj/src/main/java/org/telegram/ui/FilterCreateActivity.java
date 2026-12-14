@@ -240,13 +240,17 @@ public class FilterCreateActivity extends BaseFragment {
     private java.util.function.Consumer<String> onArchiveSaved;
 
     static FilterCreateActivity forArchive(int account, long owner, String folderId, java.util.function.Consumer<String> onSaved) {
+        return forArchive(account, owner, folderId, null, onSaved);
+    }
+
+    static FilterCreateActivity forArchive(int account, long owner, String folderId, ArrayList<Long> initialChats, java.util.function.Consumer<String> onSaved) {
         ArchiveFoldersActivity.Folder folder = ArchiveFoldersActivity.find(ArchiveFoldersActivity.read(owner), folderId);
         MessagesController.DialogFilter form = new MessagesController.DialogFilter();
         form.name = folder == null ? "" : folder.name;
         if (folder != null) {
             form.alwaysShow.addAll(folder.chats);
         }
-        FilterCreateActivity screen = new FilterCreateActivity(form, null, account, owner);
+        FilterCreateActivity screen = new FilterCreateActivity(form, folderId == null ? initialChats : null, account, owner);
         screen.archiveFolderId = folderId;
         screen.onArchiveSaved = onSaved;
         screen.creatingNew = folderId == null;

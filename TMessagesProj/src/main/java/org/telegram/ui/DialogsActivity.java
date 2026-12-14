@@ -574,14 +574,81 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void openArchiveFolderEditor(String id) {
+        openArchiveFolderEditor(id, null);
+    }
+
+    private void openArchiveFolderEditor(String id, ArrayList<Long> initialChats) {
         long owner = getUserConfig().getClientUserId();
         if (owner != 0) {
-            presentFragment(FilterCreateActivity.forArchive(currentAccount, owner, id, saved -> {
+            presentFragment(FilterCreateActivity.forArchive(currentAccount, owner, id, initialChats, saved -> {
                 if (getUserConfig().getClientUserId() == owner) {
                     pendingArchiveFolderSelection = saved;
                 }
             }));
         }
+    }
+
+    private ArrayList<Long> getCurrentArchivedDialogs(ArrayList<Long> ids) {
+        ArrayList<Long> eligible = new ArrayList<>();
+        for (Long did : ids) {
+            TLRPC.Dialog dialog = getMessagesController().getDialog(did);
+            if (dialog != null && dialog.folder_id == 1 && !(dialog instanceof TLRPC.TL_dialogFolder)) {
+                eligible.add(did);
+            }
+        }
+        return eligible;
+    }
+
+    private void showArchiveAddToFolder(ArrayList<Long> ids) {
+        if (!isArchive() || getParentActivity() == null) {
+            return;
+        }
+        final long owner = getUserConfig().getClientUserId();
+        final ArrayList<Long> eligible = getCurrentArchivedDialogs(ids);
+        if (owner == 0 || eligible.isEmpty()) {
+            return;
+        }
+        final ArrayList<ArchiveFoldersActivity.Folder> choices = ArchiveFoldersActivity.read(owner);
+        final CharSequence[] titles = new CharSequence[choices.size() + 1];
+        final int[] icons = new int[titles.length];
+        for (int i = 0; i < choices.size(); i++) {
+            titles[i] = choices.get(i).name;
+            icons[i] = R.drawable.msg_folders;
+        }
+        titles[choices.size()] = getString(R.string.AstArchiveFolderCreate);
+        icons[choices.size()] = R.drawable.msg_addfolder;
+        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                .setTitle(getString(R.string.FilterAddTo))
+                .setItems(titles, icons, (dialog, index) -> {
+                    if (getUserConfig().getClientUserId() != owner || index < 0 || index > choices.size()) {
+                        return;
+                    }
+                    ArrayList<Long> stillArchived = getCurrentArchivedDialogs(eligible);
+                    if (stillArchived.isEmpty()) {
+                        return;
+                    }
+                    if (index == choices.size()) {
+                        hideActionMode(true);
+                        openArchiveFolderEditor(null, stillArchived);
+                        return;
+                    }
+                    String id = choices.get(index).id;
+                    ArrayList<ArchiveFoldersActivity.Folder> current = ArchiveFoldersActivity.read(owner);
+                    ArchiveFoldersActivity.Folder folder = ArchiveFoldersActivity.find(current, id);
+                    if (folder != null) {
+                        var chats = new java.util.LinkedHashSet<>(folder.chats);
+                        if (!chats.addAll(stillArchived)) {
+                            hideActionMode(true);
+                            return;
+                        }
+                        current.set(current.indexOf(folder), new ArchiveFoldersActivity.Folder(id, folder.name, chats));
+                        if (ArchiveFoldersActivity.write(owner, current)) {
+                            hideActionMode(true);
+                            updateFilterTabs(false, true);
+                        }
+                    }
+                })
+                .setNegativeButton(getString(R.string.Cancel), null).create());
     }
 
     private void deleteArchiveFolder(ArchiveFoldersActivity.Folder folder) {
@@ -4398,6 +4465,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 } else if (id == 11) {
                     openAccountSelector(switchItem);
                 } else if (id == add_to_folder) {
+                    if (isArchive()) {
+                        showArchiveAddToFolder(new ArrayList<>(selectedDialogs));
+                        return;
+                    }
                     FiltersListBottomSheet sheet = new FiltersListBottomSheet(DialogsActivity.this, selectedDialogs);
                     sheet.setDelegate((filter, checked) -> {
                         ArrayList<Long> alwaysShow = null;
@@ -9216,7 +9287,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final ArrayList<Long> dialogIdArray = new ArrayList<>();
         dialogIdArray.add(dialogId);
 
-        boolean hasFolders = communityId == 0 &&
+        final boolean archivePreview = isArchive() && !isCommunityCell;
+        boolean hasFolders = !isArchive() && communityId == 0 &&
             getMessagesController().filtersEnabled &&
             getMessagesController().dialogFiltersLoaded &&
             getMessagesController().dialogFilters != null &&
@@ -9337,6 +9409,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final WeakReference<BaseFragment>[] previewActivity = new WeakReference[]{new WeakReference<>(null)};
         previewMenu[0] = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getParentActivity(), R.drawable.popup_fixed_alert4, getResourceProvider(), flags);
 
+        if (archivePreview) {
+            ActionBarMenuSubItem archiveFolderItem = new ActionBarMenuSubItem(getParentActivity(), true, false);
+            archiveFolderItem.setTextAndIcon(getString(R.string.FilterAddTo), R.drawable.msg_addfolder);
+            archiveFolderItem.setMinimumWidth(160);
+            archiveFolderItem.setOnClickListener(v -> {
+                finishPreviewFragment();
+                AndroidUtilities.runOnUIThread(() -> showArchiveAddToFolder(dialogIdArray), 250);
+            });
+            previewMenu[0].addView(archiveFolderItem);
+        }
         if (hasFolders) {
             foldersMenu[0] = previewMenu[0].addViewToSwipeBack(foldersMenuView);
             ActionBarMenuSubItem addToFolderItem = new ActionBarMenuSubItem(getParentActivity(), true, false);
@@ -9360,7 +9442,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         if (!isCommunityCell) {
-            ActionBarMenuSubItem markAsUnreadItem = new ActionBarMenuSubItem(getParentActivity(), !hasFolders, false);
+            ActionBarMenuSubItem markAsUnreadItem = new ActionBarMenuSubItem(getParentActivity(), !hasFolders && !archivePreview, false);
             if (cell.getHasUnread()) {
                 markAsUnreadItem.setTextAndIcon(LocaleController.getString(R.string.MarkAsRead), R.drawable.msg_markread);
             } else {

@@ -1430,4 +1430,19 @@
     <string name="MaximumReactionsGroupValue_many">%d реакций на сообщение</string>
     <string name="MaximumReactionsGroupValue_other">%d реакций на сообщение</string>
     <string name="MaximumReactionsGroupInfo">Ограничьте количество разных реакций, которые можно поставить на сообщение, включая уже отправленные.</string>
+
+    <string name="AsteraCardInterface">Оформление и чаты</string>
+    <string name="AsteraCardAppearanceSummary">Заголовок списка чатов, аватарки и иконка</string>
+    <string name="AsteraCardChatsSummary">Сообщения, стикеры и реакции</string>
+    <string name="AsteraCardTools">Инструменты</string>
+    <string name="AsteraCardGeneralSummary">Уведомления, перевод и сохранение файлов</string>
+    <string name="AsteraCardTransfer">Загрузка и отправка файлов</string>
+    <string name="AsteraCardNoNotificationDelay">Показывать уведомления без задержки</string>
+    <string name="AsteraCardMessageLook">Вид сообщений</string>
+    <string name="AsteraCardMessageActions">Действия с сообщениями</string>
+    <string name="AsteraCardReactions">Реакции</string>
+    <string name="AsteraCardChatControls">Управление чатами</string>
+    <string name="AsteraCardInput">Ввод сообщений</string>
+    <string name="AsteraCardInChat">Внутри чатов</string>
+    <string name="AsteraCardSenderAvatars">Маленькие аватарки рядом с сообщениями</string>
 </resources>

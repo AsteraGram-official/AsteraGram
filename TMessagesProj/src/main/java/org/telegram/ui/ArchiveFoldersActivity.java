@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -39,7 +40,6 @@ import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -266,7 +266,26 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
             menu.addSubItem(DELETE_FOLDER, R.drawable.msg_delete, getString(R.string.AstArchiveFolderDelete));
         }
 
-        FrameLayout root = new FrameLayout(context);
+        FrameLayout root = new FrameLayout(context) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                if (mode == PICK && listView != null && emptyText != null) {
+                    // The glass setup uses negative margins for overscan. Reserve physical space
+                    // below the entire header instead, so even recycled rows cannot enter it.
+                    final int statusTop = simpleActionBar.getOccupyStatusBar()
+                            ? Math.max(mSystemInsets.top, AndroidUtilities.statusBarHeight) : mSystemInsets.top;
+                    final int top = statusTop + ActionBar.getCurrentActionBarHeight()
+                            + simpleActionBar.getExtraHeight() + dp(12);
+                    layoutPickerContents(listView, top);
+                    layoutPickerContents(emptyText, top);
+                    listView.setClipToPadding(true);
+                    if (listView.getPaddingTop() != 0 || listView.getPaddingBottom() != 0) {
+                        listView.setPadding(0, 0, 0, 0);
+                    }
+                }
+                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+            }
+        };
         root.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
         root.setFocusableInTouchMode(true);
         fragmentView = root;
@@ -313,27 +332,9 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         return listView;
     }
 
-    @Override
-    protected void onViewCreated(View view) {
-        super.onViewCreated(view);
-        if (mode == PICK && listView != null) {
-            // The archive picker starts below the header rather than scrolling beneath its glass.
-            listView.setClipToPadding(true);
-            applyPickerInsets(mSystemInsets.top, mSystemInsets.bottom);
-        }
-    }
-
-    @Override
-    public void onInsets(int left, int top, int right, int bottom) {
-        super.onInsets(left, top, right, bottom);
-        applyPickerInsets(top, bottom);
-    }
-
-    private void applyPickerInsets(int top, int bottom) {
-        if (mode == PICK && listView != null) {
-            BaseFragmentSimpleGlass.setListViewParams(listView, top, bottom,
-                    ActionBar.getCurrentActionBarHeight() + dp(8), 0);
-        }
+    private void layoutPickerContents(View view, int top) {
+        final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) view.getLayoutParams();
+        params.setMargins(mSystemInsets.left, top, mSystemInsets.right, mSystemInsets.bottom);
     }
 
     @Override

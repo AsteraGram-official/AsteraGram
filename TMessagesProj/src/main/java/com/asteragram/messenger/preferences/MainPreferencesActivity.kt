@@ -22,8 +22,8 @@ import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActi
 import com.asteragram.messenger.preferences.chats.ChatsPreferencesActivity
 import com.asteragram.messenger.preferences.components.HeaderSettingsCell
 import com.asteragram.messenger.useSystemIconShape
-import com.asteragram.messenger.utils.addIf
 import com.asteragram.messenger.utils.system.VibratorUtils
+import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.BuildVars
 import org.telegram.messenger.LocaleController.formatPluralString
 import org.telegram.messenger.LocaleController.getString
@@ -72,6 +72,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     override fun createView(context: Context): View {
         headerSettingsCell = HeaderSettingsCell(context)
         fragmentView = super.createView(context)
+        // Fixed card shape for this page only; the removed sections setting stays disabled.
+        listView.setSections(dp(12f), dp(18f).toFloat(), false)
         if (parentLayout?.isRightLayout == true) actionBar.setBackButtonImage(R.drawable.ic_ab_close)
         if (findChannel()?.min != false) {
             messagesController.userNameResolver.resolve(CHANNEL_USERNAME) { }
@@ -82,30 +84,24 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asCustomShadow(headerSettingsCell, LayoutHelper.WRAP_CONTENT).setId(PreferenceItem.HEADER_CELL.id))
 
-        items.add(UItem.asHeader(getString(R.string.AsteraCardInterface)))
-        items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme,
-            subtext = getString(R.string.AsteraCardAppearanceSummary), linkAlias = "appearance"))
-        items.add(uButton(PreferenceItem.CHATS_CATEGORY, getString(R.string.SearchAllChatsShort), R.drawable.msg_discussion,
-            subtext = getString(R.string.AsteraCardChatsSummary), showDivider = false, linkAlias = "chats"))
-        items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(getString(R.string.AsteraCardTools)))
-        items.add(uButton(PreferenceItem.GENERAL_CATEGORY, getString(R.string.General), R.drawable.msg_media,
-            subtext = getString(R.string.AsteraCardGeneralSummary), linkAlias = "general"))
-        items.addIf(PluginsController.isPluginEngineSupported(), uButton(PreferenceItem.PLUGINS_CATEGORY, getString(R.string.Plugins), R.drawable.msg_plugins, subtext = getString(R.string.AsteraSettingsPluginsSummary), linkAlias = "plugins"))
-        items.add(UItem.asShadow())
-
-        items.add(UItem.asHeader(getString(R.string.AsteraSettingsCommunity)))
-        items.add(
-            uButton(
-                PreferenceItem.CHANNEL,
-                getString(R.string.AsteraSettingsOfficialChannel),
-                R.drawable.msg_channel,
+        fun addCard(item: PreferenceItem, title: Int, icon: Int, alias: String, summary: Int = 0) {
+            items.add(uButton(
+                item, getString(title), icon,
+                subtext = if (summary == 0) null else getString(summary),
                 showDivider = false,
-                linkAlias = "channel"
-            )
-        )
-        items.add(UItem.asShadow())
+                linkAlias = alias
+            ))
+            // A native shadow item ends the previous rounded section instead of keeping rows in one group.
+            items.add(UItem.asShadow())
+        }
+
+        addCard(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance", R.string.AsteraCardAppearanceSummary)
+        addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
+        addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
+        if (PluginsController.isPluginEngineSupported()) {
+            addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
+        }
+        addCard(PreferenceItem.CHANNEL, R.string.AsteraSettingsOfficialChannel, R.drawable.msg_channel, "channel")
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {

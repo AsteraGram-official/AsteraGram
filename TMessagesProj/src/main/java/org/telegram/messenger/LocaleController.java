@@ -18,6 +18,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.icu.text.RelativeDateTimeFormatter;
 import android.os.Build;
 import android.os.SystemClock;
@@ -5108,7 +5109,21 @@ public class LocaleController {
             return value;
         }
 
-        return localizationInternal.getByResName(fallback);
+        value = localizationInternal.getByResName(fallback);
+        if (value != null) {
+            return value;
+        }
+
+        // Local UI resources are not always included in Telegram's generated language tables.
+        // Fall back to the app resources only after both sources and their fallback keys miss.
+        if (stringRes != 0 && context != null) {
+            try {
+                return context.getString(stringRes);
+            } catch (Resources.NotFoundException ignored) {
+                // Invalid resource IDs and key-only lookups keep the existing missing-string behavior.
+            }
+        }
+        return null;
     }
 
 
