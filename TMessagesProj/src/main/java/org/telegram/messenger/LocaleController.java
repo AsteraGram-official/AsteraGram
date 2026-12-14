@@ -1330,9 +1330,41 @@ public class LocaleController {
         }
     }
 
-    private void mergeExteraLocaleValues(HashMap<String, String> values, LocaleInfo localeInfo) {
-        for (String assetPath : getExteraLocaleAssetPaths(localeInfo)) {
-            values.putAll(getLocaleAssetStrings(assetPath));
+    private void mergeAsteraGramLocaleValues(HashMap<String, String> values, LocaleInfo localeInfo) {
+        // Only AsteraGram strings are restricted to the Crowdin language list.
+        // Telegram language packs still use their full qualifier and fallback chain.
+        final Locale fallbackLocale = currentLocale != null ? currentLocale : systemDefaultLocale;
+        final String localeCode = localeInfo != null ? localeInfo.shortName
+                : fallbackLocale == null ? null : fallbackLocale.toLanguageTag();
+        final String qualifier = getAsteraGramTranslationQualifier(localeCode);
+        values.putAll(getLocaleAssetStrings("asteragram_locales/values/asteragram.xml"));
+        if (qualifier != null) {
+            values.putAll(getLocaleAssetStrings("asteragram_locales/values-" + qualifier + "/asteragram.xml"));
+        }
+    }
+
+    private static String getAsteraGramTranslationQualifier(String localeCode) {
+        if (localeCode == null || localeCode.isEmpty()) {
+            return null;
+        }
+        final String[] parts = localeCode.replace('-', '_').toLowerCase(Locale.US).split("_");
+        if (parts.length == 0) {
+            return null;
+        }
+        switch (parts[0]) {
+            case "ru":
+            case "uk":
+            case "ar":
+            case "es":
+            case "tr":
+                return parts[0];
+            case "id":
+            case "in":
+                return "in";
+            case "pt":
+                return parts.length == 1 || "br".equals(parts[1]) ? "pt-rBR" : null;
+            default:
+                return null;
         }
     }
 
@@ -1379,9 +1411,9 @@ public class LocaleController {
     private LinkedHashSet<String> getLocaleResourceQualifiers(LocaleInfo localeInfo) {
         final LinkedHashSet<String> specific = new LinkedHashSet<>();
         final LinkedHashSet<String> generic = new LinkedHashSet<>();
-        final LinkedHashSet<String> paths = getExteraLocaleAssetPaths(localeInfo);
+        final LinkedHashSet<String> paths = getAsteraGramLocaleAssetPaths(localeInfo);
         for (String path : paths) {
-            final String qualifier = path.substring("extera_locales/values".length(), path.length() - "/extera.xml".length());
+            final String qualifier = path.substring("asteragram_locales/values".length(), path.length() - "/asteragram.xml".length());
             if (qualifier.isEmpty()) {
                 continue;
             }
@@ -1391,35 +1423,35 @@ public class LocaleController {
         return specific;
     }
 
-    private LinkedHashSet<String> getExteraLocaleAssetPaths(LocaleInfo localeInfo) {
+    private LinkedHashSet<String> getAsteraGramLocaleAssetPaths(LocaleInfo localeInfo) {
         LinkedHashSet<String> assetPaths = new LinkedHashSet<>();
-        assetPaths.add("extera_locales/values/extera.xml");
+        assetPaths.add("asteragram_locales/values/asteragram.xml");
         if (localeInfo != null) {
-            addExteraLocaleAssetPaths(assetPaths, localeInfo.pluralLangCode);
-            addExteraLocaleAssetPaths(assetPaths, localeInfo.baseLangCode);
-            addExteraLocaleAssetPaths(assetPaths, localeInfo.shortName);
+            addAsteraGramLocaleAssetPaths(assetPaths, localeInfo.pluralLangCode);
+            addAsteraGramLocaleAssetPaths(assetPaths, localeInfo.baseLangCode);
+            addAsteraGramLocaleAssetPaths(assetPaths, localeInfo.shortName);
         } else {
             if (currentLocale != null) {
-                addExteraLocaleAssetPaths(assetPaths, currentLocale);
+                addAsteraGramLocaleAssetPaths(assetPaths, currentLocale);
             }
             if (systemDefaultLocale != null) {
-                addExteraLocaleAssetPaths(assetPaths, systemDefaultLocale);
+                addAsteraGramLocaleAssetPaths(assetPaths, systemDefaultLocale);
             }
         }
         return assetPaths;
     }
 
-    private void addExteraLocaleAssetPaths(LinkedHashSet<String> assetPaths, Locale locale) {
+    private void addAsteraGramLocaleAssetPaths(LinkedHashSet<String> assetPaths, Locale locale) {
         if (locale == null) {
             return;
         }
-        addExteraLocaleAssetPaths(assetPaths, locale.getLanguage());
+        addAsteraGramLocaleAssetPaths(assetPaths, locale.getLanguage());
         if (!TextUtils.isEmpty(locale.getCountry())) {
-            addExteraLocaleAssetPaths(assetPaths, locale.getLanguage() + "_" + locale.getCountry());
+            addAsteraGramLocaleAssetPaths(assetPaths, locale.getLanguage() + "_" + locale.getCountry());
         }
     }
 
-    private void addExteraLocaleAssetPaths(LinkedHashSet<String> assetPaths, String localeCode) {
+    private void addAsteraGramLocaleAssetPaths(LinkedHashSet<String> assetPaths, String localeCode) {
         if (TextUtils.isEmpty(localeCode)) {
             return;
         }
@@ -1431,10 +1463,10 @@ public class LocaleController {
         if (TextUtils.isEmpty(language)) {
             return;
         }
-        assetPaths.add("extera_locales/values-" + language + "/extera.xml");
+        assetPaths.add("asteragram_locales/values-" + language + "/asteragram.xml");
         if (args.length > 1 && !TextUtils.isEmpty(args[1])) {
             var region = LocaleUtils.normalizeResourceRegion(language, args[1]);
-            assetPaths.add("extera_locales/values-" + language + "-r" + region + "/extera.xml");
+            assetPaths.add("asteragram_locales/values-" + language + "-r" + region + "/asteragram.xml");
         }
     }
 
@@ -1520,7 +1552,7 @@ public class LocaleController {
                 localizationExternalSize = calculateTranslatedCount(localeValues);
             }
             final HashMap<String, String> exteraValues = new HashMap<>();
-            mergeExteraLocaleValues(exteraValues, localeInfo);
+            mergeAsteraGramLocaleValues(exteraValues, localeInfo);
             localizationExternal = new Localization.Builder()
                 .addLocalization(localizationExternal)
                 .addLocalization(exteraValues)
@@ -3416,7 +3448,7 @@ public class LocaleController {
             final int[] savedVersion = new int[1];
             final HashMap<String, String> valuesToSet = writeLocaleFile(finalFile, otherFile, type == 1, difference, localVersion, savedVersion);
             if (valuesToSet != null) {
-                mergeExteraLocaleValues(valuesToSet, localeInfo);
+                mergeAsteraGramLocaleValues(valuesToSet, localeInfo);
             }
             AndroidUtilities.runOnUIThread(() -> {
                 if (valuesToSet == null) {

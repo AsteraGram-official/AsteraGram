@@ -72,7 +72,7 @@ def flavorAbiSets = enabledAbiConfig.collectEntries { name, config ->
         beta: ['armeabi-v7a', 'arm64-v8a'] as Set
 ]
 
-apply from: "$projectDir/gradle/extera-locales.gradle"
+apply from: "$projectDir/gradle/asteragram-locales.gradle"
 apply from: "$projectDir/gradle/extera-appicons.gradle"
 
 android {
