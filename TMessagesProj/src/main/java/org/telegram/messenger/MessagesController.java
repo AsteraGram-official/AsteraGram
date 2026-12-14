@@ -375,6 +375,7 @@ public class MessagesController extends BaseController implements NotificationCe
     public boolean updatingState;
     public boolean firstGettingTask;
     public boolean registeringForPush;
+    private int pushRegistrationAttempt;
     private long lastPushRegisterSendTime;
     private boolean resetingDialogs;
     private TLRPC.TL_messages_peerDialogs resetDialogsPinned;
@@ -16410,13 +16411,18 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     public void registerForPush(@PushListenerController.PushType int pushType, String regid) {
-        if (TextUtils.isEmpty(regid) || registeringForPush || getUserConfig().getClientUserId() == 0) {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            AndroidUtilities.runOnUIThread(() -> registerForPush(pushType, regid));
             return;
         }
-        if (getUserConfig().registeredForPush && regid.equals(SharedConfig.pushString)) {
+        long userId = getUserConfig().getClientUserId();
+        if (TextUtils.isEmpty(regid) || registeringForPush || userId == 0
+                || pushType != SharedConfig.pushType || !regid.equals(SharedConfig.pushString)
+                || getUserConfig().registeredForPush) {
             return;
         }
         registeringForPush = true;
+        int attempt = ++pushRegistrationAttempt;
         lastPushRegisterSendTime = SystemClock.elapsedRealtime();
         if (SharedConfig.pushAuthKey == null) {
             SharedConfig.pushAuthKey = new byte[256];
@@ -16438,18 +16444,29 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
             }
         }
-        getConnectionsManager().sendRequest(req, (response, error) -> {
-            if (response instanceof TLRPC.TL_boolTrue) {
-                if (BuildVars.LOGS_ENABLED) {
-                    FileLog.d("account " + currentAccount + " registered for push, push type: " + pushType);
-                }
-                getUserConfig().registeredForPush = true;
-                SharedConfig.pushString = regid;
-                SharedConfig.pushType = pushType;
-                getUserConfig().saveConfig(false);
+        getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+            if (!registeringForPush || attempt != pushRegistrationAttempt) {
+                return;
             }
-            AndroidUtilities.runOnUIThread(() -> registeringForPush = false);
-        });
+            registeringForPush = false;
+            if (userId != getUserConfig().getClientUserId()
+                    || pushType != SharedConfig.pushType || !regid.equals(SharedConfig.pushString)) {
+                // A token refresh or account change happened while this request was in flight.
+                registerForPush(SharedConfig.pushType, SharedConfig.pushString);
+                return;
+            }
+            if (response instanceof TLRPC.TL_boolTrue) {
+                getUserConfig().registeredForPush = true;
+                getUserConfig().saveConfig(false);
+                if (BuildVars.LOGS_ENABLED) {
+                    FileLog.d("Telegram push device registration accepted (type " + pushType + ")");
+                }
+            } else if (error != null && "APP_PUSH_APIKEY_MISSING".equals(error.text)) {
+                android.util.Log.w("AsteraGramPush", "Telegram has no push sender credentials configured for this API app");
+            } else if (BuildVars.LOGS_ENABLED) {
+                FileLog.d("Telegram push device registration failed (code " + (error == null ? "none" : error.code) + ")");
+            }
+        }));
     }
 
     public void loadCurrentState() {
