@@ -788,7 +788,6 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
     }
 
-    private ArrayList<Integer> accountNumbers = new ArrayList<>();
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         if (searchItem.isSearchFieldVisible2()) {
             items.add(UItem.asSpace(ActionBar.getCurrentActionBarHeight()));
@@ -848,6 +847,22 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     getMessagesController().removeSuggestion(0, "VALIDATE_PASSWORD");
                 }
             ));
+            items.add(UItem.asShadow(null));
+        }
+
+        final ArrayList<Integer> accountNumbers = new ArrayList<>();
+        for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
+            if (account != currentAccount && UserConfig.getInstance(account).isClientActivated()) {
+                accountNumbers.add(account);
+            }
+        }
+        accountNumbers.sort((left, right) -> Long.compare(
+                UserConfig.getInstance(left).loginTime, UserConfig.getInstance(right).loginTime));
+        if (!accountNumbers.isEmpty()) {
+            items.add(UItem.asHeader(getString(R.string.SettingsAccounts)));
+            for (int account : accountNumbers) {
+                items.add(AccountCell.Factory.of(account, account));
+            }
             items.add(UItem.asShadow(null));
         }
 
@@ -957,6 +972,15 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private void onClick(UItem item, View view, int position, float x, float y) {
+        if (item.instanceOf(AccountCell.Factory.class)) {
+            final int account = item.intValue;
+            if (account != currentAccount && UserConfig.isValidAccount(account)
+                    && UserConfig.getInstance(account).isClientActivated()
+                    && getParentActivity() instanceof LaunchActivity launchActivity) {
+                launchActivity.switchToAccount(account, true);
+            }
+            return;
+        }
         if (item.object instanceof TLRPC.TL_attachMenuBot) {
             TLRPC.TL_attachMenuBot attachMenuBot = (TLRPC.TL_attachMenuBot) item.object;
             if (attachMenuBot.inactive || attachMenuBot.side_menu_disclaimer_needed) {
