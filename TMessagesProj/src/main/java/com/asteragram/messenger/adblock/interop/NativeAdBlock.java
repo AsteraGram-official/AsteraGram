@@ -26,6 +26,13 @@ public class NativeAdBlock {
         if (loaded == null) {
             try {
                 System.loadLibrary("etgadblock");
+                // Loading a prebuilt library can succeed even if its JNI symbols use
+                // the old app namespace. Verify the binding before enabling AdBlock.
+                final long probe = createFilterSet(new String[0]);
+                if (probe == 0) {
+                    throw new IllegalStateException("AdBlock JNI probe did not create a filter set");
+                }
+                destroyFilterSet(probe);
                 loaded = true;
             } catch (Throwable e) {
                 FileLog.e(e);
