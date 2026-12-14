@@ -416,7 +416,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         public boolean isDefaultDialogType() {
-            return dialogsType == DIALOGS_TYPE_DEFAULT || dialogsType == 7 || dialogsType == 8;
+            return dialogsType == DIALOGS_TYPE_DEFAULT || dialogsType == 7 || dialogsType == 8 || isArchiveFolderTabType(dialogsType);
         }
 
         boolean updating;
@@ -551,6 +551,109 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private int undoViewIndex;
     private UndoView[] undoView = new UndoView[2];
     private FilterTabsView filterTabsView;
+    // Local archive tabs do not touch the account's Telegram dialog filters.
+    private static final int DIALOGS_TYPE_AST_ARCHIVE_TAB_1 = 40;
+    private static final int DIALOGS_TYPE_AST_ARCHIVE_TAB_2 = 41;
+    private ArrayList<ArchiveFoldersActivity.Folder> archiveFolders = new ArrayList<>();
+    private long archiveFoldersOwner;
+    private String pendingArchiveFolderSelection;
+
+    private boolean usesArchiveFolderTabs() {
+        return isArchive() && initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect && TextUtils.isEmpty(searchString);
+    }
+
+    private static boolean isArchiveFolderTabType(int type) {
+        return type == DIALOGS_TYPE_AST_ARCHIVE_TAB_1 || type == DIALOGS_TYPE_AST_ARCHIVE_TAB_2;
+    }
+
+    private ArchiveFoldersActivity.Folder getArchiveFolderTab(int tabId) {
+        int index = tabId - 1; // 0 is the unfiltered archive.
+        return index >= 0 && index < archiveFolders.size() ? archiveFolders.get(index) : null;
+    }
+
+    private void openArchiveFolderEditor(String id) {
+        long owner = getUserConfig().getClientUserId();
+        if (owner != 0) {
+            presentFragment(ArchiveFoldersActivity.edit(currentAccount, owner, id, saved -> {
+                if (getUserConfig().getClientUserId() == owner) {
+                    pendingArchiveFolderSelection = saved;
+                }
+            }));
+        }
+    }
+
+    private void deleteArchiveFolder(ArchiveFoldersActivity.Folder folder) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        long owner = getUserConfig().getClientUserId();
+        showDialog(new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                .setTitle(getString(R.string.AstArchiveFolderDelete))
+                .setMessage(getString(R.string.AstArchiveFolderDeleteConfirm))
+                .setNegativeButton(getString(R.string.Cancel), null)
+                .setPositiveButton(getString(R.string.Delete), (dialog, button) -> {
+                    if (getUserConfig().getClientUserId() == owner && ArchiveFoldersActivity.delete(owner, folder.id)) {
+                        updateFilterTabs(false, true);
+                    }
+                }).create());
+    }
+
+    private void updateArchiveFolderTabs(boolean animated) {
+        final long owner = getUserConfig().getClientUserId();
+        final ArrayList<ArchiveFoldersActivity.Folder> latest = ArchiveFoldersActivity.read(owner);
+        final ArchiveFoldersActivity.Folder active = owner == archiveFoldersOwner
+                ? getArchiveFolderTab(viewPages[0].selectedType) : null;
+        final boolean pending = pendingArchiveFolderSelection != null && owner == archiveFoldersOwner;
+        final String selectedId = pending ? pendingArchiveFolderSelection : active == null ? null : active.id;
+        pendingArchiveFolderSelection = null;
+
+        boolean same = owner == archiveFoldersOwner && latest.size() == archiveFolders.size()
+                && filterTabsView.getTabsCount() == latest.size() + 1;
+        for (int i = 0; same && i < latest.size(); i++) {
+            final ArchiveFoldersActivity.Folder old = archiveFolders.get(i);
+            final ArchiveFoldersActivity.Folder next = latest.get(i);
+            same = old.id.equals(next.id) && old.name.equals(next.name) && old.chats.equals(next.chats);
+        }
+        canShowFilterTabsView = !latest.isEmpty();
+        if (same && !pending) {
+            updateFilterTabsVisibility(animated);
+            if (canShowFilterTabsView) {
+                filterTabsView.checkTabsCounter();
+            }
+            return;
+        }
+        archiveFolders = latest;
+        archiveFoldersOwner = owner;
+        int selected = 0;
+        filterTabsView.removeTabs();
+        filterTabsView.addTab(0, 0, getString(R.string.FilterAllChats), "💬", null, false, true, false);
+        for (int i = 0; i < latest.size(); i++) {
+            final ArchiveFoldersActivity.Folder folder = latest.get(i);
+            final int tabId = i + 1;
+            filterTabsView.addTab(tabId, tabId, folder.name, "📁", null, false, false, false);
+            if (folder.id.equals(selectedId)) {
+                selected = tabId;
+            }
+        }
+        filterTabsView.selectTabWithStableId(selected);
+        filterTabsView.finishAddingTabs(false);
+        if (selected > 0) {
+            filterTabsView.selectTabWithId(selected, 1f);
+        }
+        final ViewPage front = viewPages[0];
+        final ViewPage back = viewPages[1];
+        front.selectedType = selected;
+        back.selectedType = 0;
+        back.dialogsType = DIALOGS_TYPE_DEFAULT;
+        back.dialogsAdapter.setDialogsType(DIALOGS_TYPE_DEFAULT);
+        final int slop = canShowFilterTabsView ? RecyclerView.TOUCH_SLOP_PAGING : RecyclerView.TOUCH_SLOP_DEFAULT;
+        front.listView.setScrollingTouchSlop(slop);
+        back.listView.setScrollingTouchSlop(slop);
+        if (canShowFilterTabsView || front.dialogsType != DIALOGS_TYPE_DEFAULT) {
+            switchToCurrentSelectedMode(false);
+        }
+        updateFilterTabsVisibility(animated);
+    }
     private boolean askingForPermissions;
     private int searchViewPagerIndex;
     @Nullable
@@ -1457,6 +1560,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     parentLayout != null &&
                             filterTabsView != null && !filterTabsView.isEditing() &&
                             !searching &&
+                            (!usesArchiveFolderTabs() || !dialogsListFrozen && !actionBar.isActionModeShowed()) &&
                             !rightSlidingDialogContainer.hasFragment() &&
                             !parentLayout.checkTransitionAnimation() && !parentLayout.isInPreviewMode() && !parentLayout.isPreviewOpenAnimationInProgress() &&
                             (drawerContainer() == null || !drawerContainer().isDrawerOpen()) &&
@@ -2564,7 +2668,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 long dialogId = dialogCell.getDialogId();
                 if (actionBar.isActionModeShowed(null)) {
                     TLRPC.Dialog dialog = getMessagesController().dialogs_dict.get(dialogId);
-                    if (!allowMoving || dialog == null || !isDialogPinned(dialog) || DialogObject.isFolderDialogId(dialogId)) {
+                    if (isArchiveFolderTabType(parentPage.dialogsType) || !allowMoving || dialog == null || !isDialogPinned(dialog) || DialogObject.isFolderDialogId(dialogId)) {
                         return 0;
                     }
                     movingView = (DialogCell) viewHolder.itemView;
@@ -3813,6 +3917,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (
             (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) &&
             folderId == 0 && communityId == 0 && TextUtils.isEmpty(searchString)
+            || usesArchiveFolderTabs()
         ) {
             filterTabsView = new FilterTabsView(context, resourceProvider) {
                 @Override
@@ -3892,9 +3997,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         return;
                     }
 
-                    ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
-                    if (!tab.isDefault && (tab.id < 0 || tab.id >= dialogFilters.size())) {
-                        return;
+                    if (usesArchiveFolderTabs()) {
+                        if (tab.id != 0 && getArchiveFolderTab(tab.id) == null) {
+                            return;
+                        }
+                    } else {
+                        ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
+                        if (!tab.isDefault && (tab.id < 0 || tab.id >= dialogFilters.size())) {
+                            return;
+                        }
                     }
                     viewPages[1].selectedType = tab.id;
                     viewPages[1].setVisibility(View.VISIBLE);
@@ -3906,7 +4017,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public boolean canPerformActions() {
-                    return !searching;
+                    return !searching && (!usesArchiveFolderTabs() || !dialogsListFrozen && !actionBar.isActionModeShowed());
                 }
 
                 @Override
@@ -3941,6 +4052,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (initialDialogsType == DIALOGS_TYPE_FORWARD || ExteraConfig.getTabCounterMode() == TabCounterMode.HIDDEN) {
                         return 0;
                     }
+                    if (usesArchiveFolderTabs()) {
+                        ArchiveFoldersActivity.Folder folder = getArchiveFolderTab(tabId);
+                        if (tabId != 0 && folder == null) {
+                            return 0;
+                        }
+                        int unread = 0;
+                        for (TLRPC.Dialog dialog : getMessagesController().getDialogs(folderId)) {
+                            if (!(dialog instanceof TLRPC.TL_dialogFolder) && (folder == null || folder.chats.contains(dialog.id))
+                                    && (dialog.unread_count > 0 || dialog.unread_mark)) {
+                                unread++;
+                            }
+                        }
+                        return unread;
+                    }
                     if (tabId == filterTabsView.getDefaultTabId()) {
                         return FolderCounters.getInstance(currentAccount).getMainUnreadCount();
                     }
@@ -3965,6 +4090,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         return false;
                     }
 
+                    if (usesArchiveFolderTabs()) {
+                        ArchiveFoldersActivity.Folder folder = getArchiveFolderTab(tabView.getId());
+                        filterOptions = ItemOptions.makeOptions(DialogsActivity.this, tabView);
+                        if (folder == null) {
+                            filterOptions.add(R.drawable.msg_addfolder, getString(R.string.AstArchiveFolderCreate),
+                                    () -> openArchiveFolderEditor(null));
+                        } else {
+                            filterOptions.add(R.drawable.msg_edit, getString(R.string.AstArchiveFolderEdit),
+                                    () -> openArchiveFolderEditor(folder.id));
+                            filterOptions.add(R.drawable.msg_delete, getString(R.string.AstArchiveFolderDelete), true,
+                                    () -> deleteArchiveFolder(folder));
+                        }
+                        filterOptions.setDimAlpha(0x60).show();
+                        return true;
+                    }
                     final MessagesController.DialogFilter dialogFilter;
                     if (tabView.getId() == filterTabsView.getDefaultTabId()) {
                         dialogFilter = null;
@@ -4109,14 +4249,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public void onDeletePressed(int id) {
-                    showDeleteAlert(getMessagesController().getDialogFilters().get(id));
+                    if (usesArchiveFolderTabs()) {
+                        ArchiveFoldersActivity.Folder folder = getArchiveFolderTab(id);
+                        if (folder != null) {
+                            deleteArchiveFolder(folder);
+                        }
+                    } else {
+                        showDeleteAlert(getMessagesController().getDialogFilters().get(id));
+                    }
                 }
 
                 private TabIconsMode lastTitleType = ExteraConfig.getTabIcons();
 
                 @Override
                 public void onTabSelected(FilterTabsView.Tab tab, boolean forward, boolean animated) {
-                    if (actionBar == null) {
+                    if (actionBar == null || usesArchiveFolderTabs()) {
                         return;
                     }
                     if (ExteraConfig.getTabIcons() != TabIconsMode.ICONS_ONLY) {
@@ -4322,7 +4469,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         };
 
-        int pagesCount = folderId == 0 && communityId == 0 && (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) ? 2 : 1;
+        int pagesCount = usesArchiveFolderTabs() || folderId == 0 && communityId == 0 && (initialDialogsType == DIALOGS_TYPE_DEFAULT && !onlySelect || initialDialogsType == DIALOGS_TYPE_FORWARD) ? 2 : 1;
         viewPages = new ViewPage[pagesCount];
         for (int a = 0; a < pagesCount; a++) {
             final ViewPage viewPage = new ViewPage(context);
@@ -7116,6 +7263,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             viewPages[a].listView.stopScroll();
         }
         int a = animated && viewPages.length > 1 ? 1 : 0;
+        if (usesArchiveFolderTabs()) {
+            ViewPage page = viewPages[a];
+            int otherType = viewPages[1 - a].dialogsType;
+            page.dialogsType = getArchiveFolderTab(page.selectedType) == null ? DIALOGS_TYPE_DEFAULT
+                    : otherType == DIALOGS_TYPE_AST_ARCHIVE_TAB_1 ? DIALOGS_TYPE_AST_ARCHIVE_TAB_2 : DIALOGS_TYPE_AST_ARCHIVE_TAB_1;
+            page.isLocked = false;
+            page.listView.setScrollEnabled(true);
+            page.dialogsAdapter.setDialogsType(page.dialogsType);
+            page.layoutManager.scrollToPositionWithOffset(0, (int) scrollYOffset);
+            checkListLoad(page);
+            return;
+        }
         if (viewPages[a].selectedType < 0 || viewPages[a].selectedType >= getMessagesController().getDialogFilters().size()) {
             return;
         }
@@ -7215,6 +7374,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (filterOptions != null) {
             filterOptions.dismiss();
             filterOptions = null;
+        }
+        if (usesArchiveFolderTabs()) {
+            updateArchiveFolderTabs(animated);
+            return;
         }
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         if (filters.size() > 1) {
@@ -7399,6 +7562,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        if (usesArchiveFolderTabs() && viewPages != null) {
+            updateFilterTabs(false, false);
+        }
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();
         checkUi_mainTabsVisible();
@@ -9851,7 +10017,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 performSelectedDialogsAction(didsCopy, action, false, false, param ? dialogsIdsPossibleToRevoke : null);
                                 getMessagesController().setDialogsInTransaction(false);
                                 getMessagesController().checkIfFolderEmpty(folderId);
-                                if (folderId != 0 && getDialogsArray(currentAccount, viewPages[0].dialogsType, folderId, false).size() == 0) {
+                                if (folderId != 0 && getMessagesController().getDialogs(folderId).isEmpty()) {
                                     viewPages[0].listView.setEmptyView(null);
                                     viewPages[0].progressView.setVisibility(View.INVISIBLE);
                                     finishFragment();
@@ -9974,7 +10140,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                             if (action == clear && ChatObject.isChannel(chat) && (!chat.megagroup || ChatObject.isPublic(chat))) {
                                 getMessagesController().deleteDialog(selectedDialog, 2, param);
                             } else {
-                                if (action == delete && folderId != 0 && getDialogsArray(currentAccount, viewPages[0].dialogsType, folderId, false).size() == 1) {
+                                if (action == delete && folderId != 0 && getMessagesController().getDialogs(folderId).size() == 1) {
                                     viewPages[0].progressView.setVisibility(View.INVISIBLE);
                                 }
 
@@ -11100,7 +11266,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         } else if (id == NotificationCenter.dialogsUnreadCounterChanged) {
             if (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE) {
-                filterTabsView.notifyTabCounterChanged(filterTabsView.getDefaultTabId());
+                if (usesArchiveFolderTabs()) {
+                    filterTabsView.checkTabsCounter();
+                } else {
+                    filterTabsView.notifyTabCounterChanged(filterTabsView.getDefaultTabId());
+                }
             }
         } else if (id == NotificationCenter.dialogsUnreadPollVotesCounterChanged) {
             updateVisibleRows(0);
@@ -11544,10 +11714,31 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @NonNull
     public ArrayList<TLRPC.Dialog> getDialogsArray(int currentAccount, int dialogsType, int folderId, boolean frozen) {
-        if (frozen && frozenDialogsList != null) {
+        if (frozen && frozenDialogsList != null
+                && (!usesArchiveFolderTabs() || viewPages != null && dialogsType == viewPages[0].dialogsType)) {
             return frozenDialogsList;
         }
         MessagesController messagesController = AccountInstance.getInstance(currentAccount).getMessagesController();
+        if (isArchiveFolderTabType(dialogsType)) {
+            ArrayList<TLRPC.Dialog> dialogs = new ArrayList<>();
+            if (folderId == 1 && currentAccount == this.currentAccount && viewPages != null
+                    && archiveFoldersOwner != 0 && archiveFoldersOwner == getUserConfig().getClientUserId()) {
+                for (ViewPage page : viewPages) {
+                    if (page != null && page.dialogsType == dialogsType) {
+                        ArchiveFoldersActivity.Folder folder = getArchiveFolderTab(page.selectedType);
+                        if (folder != null) {
+                            for (TLRPC.Dialog dialog : messagesController.getDialogs(folderId)) {
+                                if (!(dialog instanceof TLRPC.TL_dialogFolder) && folder.chats.contains(dialog.id)) {
+                                    dialogs.add(dialog);
+                                }
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            return dialogs;
+        }
         if (dialogsType == DIALOGS_TYPE_DEFAULT) {
             return messagesController.getDialogs(folderId);
         } else if (dialogsType == DIALOGS_TYPE_WIDGET || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY) {
@@ -14047,14 +14238,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (isArchive()) {
             io.add(R.drawable.msg_customize, getString(R.string.ArchiveSettings), () -> presentFragment(new ArchiveSettingsActivity()));
             io.add(R.drawable.msg_help, getString(R.string.HowDoesItWork), this::showArchiveHelp);
-            if (!onlySelect) {
-                final long owner = getUserConfig().getClientUserId();
+            if (usesArchiveFolderTabs()) {
                 io.add(R.drawable.msg_addfolder, getString(R.string.AstArchiveFolderCreate),
-                        () -> presentFragment(ArchiveFoldersActivity.create(currentAccount, owner)));
-                if (ArchiveFoldersActivity.hasFolders(owner)) {
-                    io.add(R.drawable.msg_folders, getString(R.string.AstArchiveFolders),
-                            () -> presentFragment(ArchiveFoldersActivity.list(currentAccount, owner)));
-                }
+                        () -> openArchiveFolderEditor(null));
             }
             io.show();
             io.setTranslationY(-dp(64));

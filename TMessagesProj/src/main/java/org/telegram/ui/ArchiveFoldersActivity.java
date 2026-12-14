@@ -55,6 +55,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /** Device-local collections of archived chats. Never changes Telegram's folder IDs. */
 public final class ArchiveFoldersActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
@@ -74,9 +75,10 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
     private TextView emptyText;
     private ArchiveAdapter adapter;
     private boolean requestMore;
+    private Consumer<String> onSaved;
     private String search = "";
 
-    private static final class Folder {
+    static final class Folder {
         final String id;
         final String name;
         final LinkedHashSet<Long> chats;
@@ -90,6 +92,12 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
 
     static ArchiveFoldersActivity create(int account, long owner) {
         return new ArchiveFoldersActivity(account, owner, EDIT, null);
+    }
+
+    static ArchiveFoldersActivity edit(int account, long owner, String folderId, Consumer<String> onSaved) {
+        ArchiveFoldersActivity editor = new ArchiveFoldersActivity(account, owner, EDIT, folderId);
+        editor.onSaved = onSaved;
+        return editor;
     }
 
     static ArchiveFoldersActivity list(int account, long owner) {
@@ -115,7 +123,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         return "folders_" + owner;
     }
 
-    private static ArrayList<Folder> read(long owner) {
+    static ArrayList<Folder> read(long owner) {
         ArrayList<Folder> result = new ArrayList<>();
         if (owner == 0) {
             return result;
@@ -142,7 +150,15 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         return !read(owner).isEmpty();
     }
 
-    private void write(ArrayList<Folder> data) {
+    static boolean delete(long owner, String id) {
+        if (owner == 0) {
+            return false;
+        }
+        ArrayList<Folder> data = read(owner);
+        return data.removeIf(folder -> folder.id.equals(id)) && write(owner, data);
+    }
+
+    private static boolean write(long owner, ArrayList<Folder> data) {
         try {
             JSONArray array = new JSONArray();
             for (Folder folder : data) {
@@ -157,8 +173,10 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
                 array.put(item);
             }
             preferences().edit().putString(key(owner), array.toString()).apply();
+            return true;
         } catch (JSONException e) {
             FileLog.e(e);
+            return false;
         }
     }
 
@@ -505,15 +523,23 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
         if (folderId == null) {
             String id = UUID.randomUUID().toString();
             saved.add(new Folder(id, name, valid));
-            write(saved);
-            simpleActionBar.closeSearchField();
-            AndroidUtilities.hideKeyboard(nameInput);
-            presentFragment(screen(VIEW, id), true);
+            if (write(owner, saved)) {
+                if (onSaved != null) {
+                    onSaved.accept(id);
+                    close();
+                } else {
+                    simpleActionBar.closeSearchField();
+                    AndroidUtilities.hideKeyboard(nameInput);
+                    presentFragment(screen(VIEW, id), true);
+                }
+            }
         } else {
             for (int i = 0; i < saved.size(); ++i) {
                 if (saved.get(i).id.equals(folderId)) {
                     saved.set(i, new Folder(folderId, name, valid));
-                    write(saved);
+                    if (write(owner, saved) && onSaved != null) {
+                        onSaved.accept(folderId);
+                    }
                     break;
                 }
             }
@@ -530,10 +556,7 @@ public final class ArchiveFoldersActivity extends BaseFragment implements Notifi
                 .setMessage(getString(R.string.AstArchiveFolderDeleteConfirm))
                 .setNegativeButton(getString(R.string.Cancel), null)
                 .setPositiveButton(getString(R.string.Delete), (dialog, button) -> {
-                    if (isOwnerActive()) {
-                        ArrayList<Folder> saved = read(owner);
-                        saved.removeIf(folder -> folder.id.equals(folderId));
-                        write(saved);
+                    if (isOwnerActive() && delete(owner, folderId)) {
                         finishFragment();
                     }
                 }).create());
