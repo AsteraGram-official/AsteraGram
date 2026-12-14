@@ -44,8 +44,10 @@ import android.graphics.PixelFormat;
 import android.graphics.PointF;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.RadialGradient;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.AnimatedVectorDrawable;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
@@ -317,7 +319,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public static final int FILTER_TABS_HEIGHT = 36;
     public static final int SEARCH_TABS_HEIGHT = 36 + 7 + 7;
     public static final int SEARCH_FIELD_HEIGHT = 48;
-    private static final int CHAT_HEADER_GARLAND_HEIGHT = 16;
+    private static final int CHAT_HEADER_GARLAND_HEIGHT = 24;
     private static final int[] CHAT_HEADER_GARLAND_COLORS = {
         0xfff7bb67, 0xfff98c8f, 0xff80d3bc, 0xff88aef6, 0xffc6a1f3
     };
@@ -1043,6 +1045,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         private Rect blurBounds = new Rect();
         private final Paint chatHeaderGarlandPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path chatHeaderGarlandWire = new Path();
+        private final RadialGradient[] chatHeaderGarlandGlows = new RadialGradient[CHAT_HEADER_GARLAND_COLORS.length];
+        private float chatHeaderGarlandGlowRadius;
+
+        private void updateChatHeaderGarlandGlows(float radius) {
+            if (chatHeaderGarlandGlowRadius == radius) {
+                return;
+            }
+            chatHeaderGarlandGlowRadius = radius;
+            for (int i = 0; i < CHAT_HEADER_GARLAND_COLORS.length; i++) {
+                final int rgb = CHAT_HEADER_GARLAND_COLORS[i] & 0x00ffffff;
+                chatHeaderGarlandGlows[i] = new RadialGradient(0f, 0f, radius,
+                        new int[] {0xde000000 | rgb, 0x76000000 | rgb, rgb},
+                        new float[] {0f, .34f, 1f}, Shader.TileMode.CLAMP);
+            }
+        }
 
         private void drawChatHeaderGarland(Canvas canvas) {
             if (!hasChatHeaderGarland() || fragmentSearchField == null
@@ -1053,21 +1070,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return;
             }
             final float opacity = Math.min(fragmentSearchField.getAlpha(),
-                    MathUtils.clamp(1f + scrollYOffset / dp(10), 0f, 1f));
+                    MathUtils.clamp(1f + scrollYOffset / dp(12), 0f, 1f));
             final float left = fragmentSearchField.getX() + dp(12);
             final float right = fragmentSearchField.getX() + fragmentSearchField.getWidth() - dp(12);
-            final float searchTop = fragmentSearchField.getY();
-            final float top = searchTop - dp(CHAT_HEADER_GARLAND_HEIGHT);
-            if (opacity <= 0f || right - left < dp(40) || searchTop <= actionBar.getBottom()) {
+            // Anchor to the title row, not to the moving search field below the stories.
+            final float top = actionBar.getY() + actionBar.getHeight();
+            final float bottom = Math.min(top + dp(CHAT_HEADER_GARLAND_HEIGHT), fragmentSearchField.getY());
+            if (opacity <= 0f || right - left < dp(40) || bottom <= top) {
                 return;
             }
             final float span = right - left;
             final int bulbs = Math.max(5, Math.min(17, Math.round(span / dp(39))));
-            final float y = top + dp(3);
-            final float drop = dp(9);
+            final float y = top + dp(7);
+            final float drop = dp(6);
             final float midX = left + span * .5f;
+            final float glowRadius = dpf2(8.5f);
+            updateChatHeaderGarlandGlows(glowRadius);
             final int save = canvas.save();
-            canvas.clipRect(left - dp(5), Math.max(top, actionBar.getBottom()), right + dp(5), searchTop);
+            canvas.clipRect(left - glowRadius, top, right + glowRadius, bottom);
             chatHeaderGarlandWire.rewind();
             chatHeaderGarlandWire.moveTo(left, y);
             chatHeaderGarlandWire.quadTo(left + span * .25f, y + drop, midX, y);
@@ -1083,11 +1103,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 final float u = fraction * 2f % 1f;
                 final float x = left + fraction * span;
                 final float wireY = y + 2f * drop * u * (1f - u);
-                chatHeaderGarlandPaint.setColor(CHAT_HEADER_GARLAND_COLORS[i % CHAT_HEADER_GARLAND_COLORS.length]);
-                chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 58));
-                canvas.drawCircle(x, wireY + dp(3), dp(4), chatHeaderGarlandPaint);
-                chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 238));
-                canvas.drawOval(x - dpf2(1.8f), wireY + dp(1), x + dpf2(1.8f), wireY + dp(6), chatHeaderGarlandPaint);
+                final int colorIndex = i % CHAT_HEADER_GARLAND_COLORS.length;
+                final float centerY = wireY + dpf2(3.5f);
+                final int bulbSave = canvas.save();
+                canvas.translate(x, centerY);
+                chatHeaderGarlandPaint.setShader(chatHeaderGarlandGlows[colorIndex]);
+                chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 255));
+                canvas.drawCircle(0f, 0f, glowRadius, chatHeaderGarlandPaint);
+                chatHeaderGarlandPaint.setShader(null);
+
+                chatHeaderGarlandPaint.setColor(CHAT_HEADER_GARLAND_COLORS[colorIndex]);
+                chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 255));
+                canvas.drawOval(-dpf2(2.2f), -dpf2(2.8f), dpf2(2.2f), dpf2(2.8f), chatHeaderGarlandPaint);
+                chatHeaderGarlandPaint.setColor(Color.WHITE);
+                chatHeaderGarlandPaint.setAlpha(Math.round(opacity * 205));
+                canvas.drawOval(-dpf2(1.1f), -dpf2(1.9f), dpf2(.6f), dpf2(.9f), chatHeaderGarlandPaint);
+                canvas.restoreToCount(bulbSave);
             }
             canvas.restoreToCount(save);
         }
@@ -1500,6 +1531,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (hasStories && child == fragmentSearchField) {
                         childTop += dp(DialogStoriesCell.HEIGHT_IN_DP);
                     }
+                    if ((child == dialogStoriesCell || child == fragmentSearchField) && hasChatHeaderGarland()) {
+                        childTop += dp(CHAT_HEADER_GARLAND_HEIGHT);
+                    }
                     if (child == dialogStoriesCell && dialogStoriesCell.getPremiumHint() != null) {
                         dialogStoriesCell.getPremiumHint().layout(childLeft, childTop - dp(24 + 8 + 22) + height, childLeft + width, childTop - dp(24 + 8 + 22) + height + dialogStoriesCell.getPremiumHint().getMeasuredHeight());
                     }
@@ -1508,9 +1542,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                     if (child == fragmentSearchField) {
                         childTop += dp(2);
-                        if (hasChatHeaderGarland()) {
-                            childTop += dp(CHAT_HEADER_GARLAND_HEIGHT);
-                        }
                     }
                 } else if (child == searchViewPager) {
                     childTop = -dp(ADDITIONAL_LIST_HEIGHT_DP);
