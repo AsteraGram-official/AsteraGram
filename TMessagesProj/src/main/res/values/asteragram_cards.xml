@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AsteraCardGhost">Stealth Mode</string>
-    <string name="AsteraCardGhostStories">Hide story views</string>
-    <string name="AsteraCardGhostStoriesSummary">Uses Telegram’s Stealth Mode. Requires Premium.</string>
     <string name="AsteraCardInterface">Appearance and chats</string>
     <string name="AsteraCardAppearanceSummary">Chat list header, avatars and app icon</string>
     <string name="AsteraCardChatsSummary">Messages, stickers and reactions</string>

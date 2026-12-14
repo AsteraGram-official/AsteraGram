@@ -35,7 +35,6 @@ import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.LaunchActivity
-import org.telegram.ui.Stories.StealthModeAlert
 import org.telegram.ui.community.CommunitySheet
 import java.util.ArrayList
 
@@ -49,8 +48,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         PLUGINS_CATEGORY,
         CHANNEL,
         FORUM,
-        COMMUNITY,
-        STEALTH_STORIES;
+        COMMUNITY;
 
         val id: Int = ordinal + 1
     }
@@ -83,11 +81,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asCustomShadow(headerSettingsCell, LayoutHelper.WRAP_CONTENT).setId(PreferenceItem.HEADER_CELL.id))
-
-        items.add(UItem.asHeader(getString(R.string.AsteraCardGhost)))
-        items.add(uButton(PreferenceItem.STEALTH_STORIES, getString(R.string.AsteraCardGhostStories), R.drawable.msg_stories_stealth2,
-            subtext = getString(R.string.AsteraCardGhostStoriesSummary), showDivider = false))
-        items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.AsteraCardInterface)))
         items.add(uButton(PreferenceItem.APPEARANCE_CATEGORY, getString(R.string.Appearance), R.drawable.msg_theme,
@@ -124,13 +117,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.APPEARANCE_CATEGORY -> presentFragment(AppearancePreferencesActivity())
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
-            PreferenceItem.STEALTH_STORIES -> {
-                if (userConfig.currentUser != null) {
-                    parentActivity?.let { activity ->
-                        showDialog(StealthModeAlert(activity, 0f, StealthModeAlert.TYPE_FROM_STORIES, resourceProvider))
-                    }
-                }
-            }
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {

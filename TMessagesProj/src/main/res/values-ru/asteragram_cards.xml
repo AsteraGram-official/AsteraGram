@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AsteraCardGhost">Режим призрака</string>
-    <string name="AsteraCardGhostStories">Скрыть просмотры историй</string>
-    <string name="AsteraCardGhostStoriesSummary">Штатный режим Telegram. Нужен Premium.</string>
     <string name="AsteraCardInterface">Оформление и чаты</string>
     <string name="AsteraCardAppearanceSummary">Заголовок списка чатов, аватарки и иконка</string>
     <string name="AsteraCardChatsSummary">Сообщения, стикеры и реакции</string>
