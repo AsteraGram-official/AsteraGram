@@ -39839,40 +39839,58 @@ public class ChatActivity extends BaseFragment implements
                 didLongPressLink(cell, messageObject, url, str);
             }
         } else {
-            logSponsoredClicked(messageObject, false, false);
-            String username = Browser.extractUsername(str);
-            if (username != null) {
-                username = username.toLowerCase();
-                if (ChatObject.hasPublicLink(currentChat, username) || UserObject.hasPublicUsername(currentUser, username)) {
-                    if (avatarContainer != null) {
-                        avatarContainer.openProfile(false);
-                    } else {
-                        shakeContent();
-                    }
-                } else if (str.startsWith("@")) {
-                    getMessagesController().openByUserName(username, ChatActivity.this, 0, makeProgressForLink(cell, url));
+            confirmChatLink(str, () -> openTappedClickableLink(url, str, cell, messageObject, forceNoIV));
+        }
+    }
+
+    private void openConfirmedPageLink(String url) {
+        final Browser.Progress progress = progressDialogCurrent;
+        confirmChatLink(url, () -> Browser.openUrl(getParentActivity(), Uri.parse(url), true, true, false, progress, null, false, true, false));
+    }
+
+    private void confirmChatLink(String url, Runnable open) {
+        if (AlertsCreator.isChatLinkForConfirmation(url)) {
+            AlertsCreator.showChatLinkConfirmation(this, url, open, themeDelegate);
+        } else {
+            open.run();
+        }
+    }
+
+    private void openTappedClickableLink(CharacterStyle url, String str, ChatMessageCell cell, MessageObject messageObject, boolean forceNoIV) {
+        logSponsoredClicked(messageObject, false, false);
+        final boolean confirmed = AlertsCreator.isChatLinkForConfirmation(str);
+        String username = Browser.extractUsername(str);
+        if (username != null) {
+            username = username.toLowerCase();
+            if (ChatObject.hasPublicLink(currentChat, username) || UserObject.hasPublicUsername(currentUser, username)) {
+                if (avatarContainer != null) {
+                    avatarContainer.openProfile(false);
                 } else {
-                    processExternalUrl(0, str, url, cell, false, false);
+                    shakeContent();
                 }
-            } else if (str.startsWith("#") || str.startsWith("$")) {
-                if (isFeedSearch()) {
-                } else if (chatMode == MODE_SCHEDULED || chatMode == MODE_PINNED || chatMode == MODE_SEARCH) {
-                    if (chatActivityDelegate != null) {
-                        chatActivityDelegate.openHashtagSearch(str);
-                    } else {
-                        presentFragment(new HashtagActivity(str, resourceProvider));
-                    }
-                    if (chatMode != MODE_SEARCH) {
-                        finishFragment();
-                    }
-                } else if (str.contains("@")) {
-                    presentFragment(new HashtagActivity(str, resourceProvider));
-                } else {
-                    openHashtagSearch(str);
-                }
+            } else if (str.startsWith("@")) {
+                getMessagesController().openByUserName(username, ChatActivity.this, 0, makeProgressForLink(cell, url));
             } else {
-                processExternalUrl(0, str, url, cell, false, false);
+                processExternalUrl(0, str, url, cell, false, forceNoIV, confirmed);
             }
+        } else if (str.startsWith("#") || str.startsWith("$")) {
+            if (isFeedSearch()) {
+            } else if (chatMode == MODE_SCHEDULED || chatMode == MODE_PINNED || chatMode == MODE_SEARCH) {
+                if (chatActivityDelegate != null) {
+                    chatActivityDelegate.openHashtagSearch(str);
+                } else {
+                    presentFragment(new HashtagActivity(str, resourceProvider));
+                }
+                if (chatMode != MODE_SEARCH) {
+                    finishFragment();
+                }
+            } else if (str.contains("@")) {
+                presentFragment(new HashtagActivity(str, resourceProvider));
+            } else {
+                openHashtagSearch(str);
+            }
+        } else {
+            processExternalUrl(0, str, url, cell, false, forceNoIV, confirmed);
         }
     }
 
@@ -40096,6 +40114,10 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void processExternalUrl(int type, String url, CharacterStyle span, ChatMessageCell cell, boolean forceAlert, boolean forceNoIV) {
+        confirmChatLink(url, () -> processExternalUrl(type, url, span, cell, forceAlert, forceNoIV, AlertsCreator.isChatLinkForConfirmation(url)));
+    }
+
+    private void processExternalUrl(int type, String url, CharacterStyle span, ChatMessageCell cell, boolean forceAlert, boolean forceNoIV, boolean confirmed) {
         try {
             String host = AndroidUtilities.getHostAuthority(url);
             if ((currentEncryptedChat == null || getMessagesController().secretWebpagePreview == 1) && getMessagesController().authDomains.contains(host)) {
@@ -40111,7 +40133,7 @@ public class ChatActivity extends BaseFragment implements
                 if (span instanceof URLSpanReplacement && ((URLSpanReplacement) span).getTextStyleRun() != null && (((URLSpanReplacement) span).getTextStyleRun().flags & TextStyleSpan.FLAG_STYLE_TEXT_URL) != 0) {
                     forceNotInternalForApps = true;
                 }
-                AlertsCreator.showOpenUrlAlert(ChatActivity.this, url, true, !forceNoIV, true, forceNotInternalForApps, makeProgressForLink(cell, span), themeDelegate);
+                AlertsCreator.showOpenUrlAlert(ChatActivity.this, url, true, !forceNoIV, !confirmed, forceNotInternalForApps, makeProgressForLink(cell, span), themeDelegate);
             } else if (type == 1) {
                 AlertsCreator.showOpenUrlAlert(ChatActivity.this, url, true, !forceNoIV, false, makeProgressForLink(cell, span), themeDelegate);
             }
@@ -40266,39 +40288,45 @@ public class ChatActivity extends BaseFragment implements
                     cell.resetPressedLink(-1);
                 }
             } else {
-                logSponsoredClicked(messageObject, false, false);
-                if (Browser.isGetPremiumUrl(urlFinal)) {
-                    Browser.openUrl(getParentActivity(), urlFinal.contains("://") ? urlFinal : "https://" + urlFinal);
-                    return;
-                }
-                boolean forceAlert = url instanceof URLSpanReplacement;
-                if (url instanceof URLSpanReplacement && (urlFinal == null || !urlFinal.startsWith("mailto:")) || AndroidUtilities.shouldShowUrlInAlert(urlFinal)) {
-                    if (openLinkInternally(urlFinal, cell, url, messageObject != null ? messageObject.getId() : 0)) {
-                        return;
-                    }
-                    forceAlert = true;
-                } else {
-                    if (messageObject != null && messageObject.messageOwner.media instanceof TLRPC.TL_messageMediaWebPage && messageObject.messageOwner.media.webpage != null && messageObject.messageOwner.media.webpage.cached_page != null) {
-                        String lowerUrl = urlFinal.toLowerCase();
-                        String lowerUrl2 = messageObject.messageOwner.media.webpage.url.toLowerCase();
-                        if ((lowerUrl.contains("telegram.org/blog") || Browser.isTelegraphUrl(lowerUrl, false) || lowerUrl.contains("t.me/iv")) && (lowerUrl.contains(lowerUrl2) || lowerUrl2.contains(lowerUrl))) {
-                            if (LaunchActivity.instance != null && LaunchActivity.instance.getBottomSheetTabs() != null && LaunchActivity.instance.getBottomSheetTabs().tryReopenTab(messageObject) != null) {
-                                return;
-                            }
-                            ChatActivity.this.createArticleViewer(false).open(messageObject);
-                            return;
-                        }
-                    }
-                    if (openLinkInternally(urlFinal, cell, url, messageObject != null ? messageObject.getId() : 0)) {
-                        return;
-                    }
-                }
-                if (Browser.urlMustNotHaveConfirmation(urlFinal)) {
-                    forceAlert = false;
-                }
-                processExternalUrl(2, urlFinal, url, cell, forceAlert, false);
+                final MessageObject clickedMessage = messageObject;
+                final ChatMessageCell clickedCell = cell;
+                confirmChatLink(urlFinal, () -> openTappedUrlSpan(url, urlFinal, clickedMessage, clickedCell));
             }
         }
+    }
+
+    private void openTappedUrlSpan(CharacterStyle url, String urlFinal, MessageObject messageObject, ChatMessageCell cell) {
+        logSponsoredClicked(messageObject, false, false);
+        if (Browser.isGetPremiumUrl(urlFinal)) {
+            Browser.openUrl(getParentActivity(), urlFinal.contains("://") ? urlFinal : "https://" + urlFinal);
+            return;
+        }
+        boolean forceAlert = url instanceof URLSpanReplacement;
+        if (url instanceof URLSpanReplacement && (urlFinal == null || !urlFinal.startsWith("mailto:")) || AndroidUtilities.shouldShowUrlInAlert(urlFinal)) {
+            if (openLinkInternally(urlFinal, cell, url, messageObject != null ? messageObject.getId() : 0)) {
+                return;
+            }
+            forceAlert = true;
+        } else {
+            if (messageObject != null && messageObject.messageOwner.media instanceof TLRPC.TL_messageMediaWebPage && messageObject.messageOwner.media.webpage != null && messageObject.messageOwner.media.webpage.cached_page != null) {
+                String lowerUrl = urlFinal.toLowerCase();
+                String lowerUrl2 = messageObject.messageOwner.media.webpage.url.toLowerCase();
+                if ((lowerUrl.contains("telegram.org/blog") || Browser.isTelegraphUrl(lowerUrl, false) || lowerUrl.contains("t.me/iv")) && (lowerUrl.contains(lowerUrl2) || lowerUrl2.contains(lowerUrl))) {
+                    if (LaunchActivity.instance != null && LaunchActivity.instance.getBottomSheetTabs() != null && LaunchActivity.instance.getBottomSheetTabs().tryReopenTab(messageObject) != null) {
+                        return;
+                    }
+                    ChatActivity.this.createArticleViewer(false).open(messageObject);
+                    return;
+                }
+            }
+            if (openLinkInternally(urlFinal, cell, url, messageObject != null ? messageObject.getId() : 0)) {
+                return;
+            }
+        }
+        if (Browser.urlMustNotHaveConfirmation(urlFinal)) {
+            forceAlert = false;
+        }
+        processExternalUrl(2, urlFinal, url, cell, forceAlert, false, AlertsCreator.isChatLinkForConfirmation(urlFinal));
     }
 
     void openPhotoViewerForMessage(ChatMessageCell cell, MessageObject message) {
@@ -44623,6 +44651,10 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public void didPressWebPage(ChatMessageCell cell, TLRPC.WebPage webpage, String url, boolean safe) {
+            confirmChatLink(url, () -> openTappedWebPage(cell, webpage, url, safe));
+        }
+
+        private void openTappedWebPage(ChatMessageCell cell, TLRPC.WebPage webpage, String url, boolean safe) {
             if (url == null) {
                 return;
             }
@@ -44656,7 +44688,7 @@ public class ChatActivity extends BaseFragment implements
                 }
             };
             if (!safe && !Browser.isInternalUri(uri, null)) {
-                AlertsCreator.showOpenUrlAlert(ChatActivity.this, url, true, true, true, !safe, progressDialogCurrent, webpage, themeDelegate);
+                AlertsCreator.showOpenUrlAlert(ChatActivity.this, url, true, true, !AlertsCreator.isChatLinkForConfirmation(url), !safe, progressDialogCurrent, webpage, themeDelegate);
             } else {
                 Browser.openUrl(getContext(), uri, true, true, false, progressDialogCurrent, null, false, true, false);
             }
@@ -45653,7 +45685,7 @@ public class ChatActivity extends BaseFragment implements
                         return;
                     }
                 }
-                Browser.openUrl(getParentActivity(), Uri.parse(webPage.url), true, true, false, progressDialogCurrent, null, false, true, false);
+                openConfirmedPageLink(webPage.url);
             } else {
                 if (messageObject.isSponsored()) {
                     logSponsoredClicked(messageObject, false, false);
@@ -45721,7 +45753,7 @@ public class ChatActivity extends BaseFragment implements
                                 }
                             }
                         };
-                        Browser.openUrl(getParentActivity(), Uri.parse(webPage.url), true, true, false, progressDialogCurrent, null, false, true, false);
+                        openConfirmedPageLink(webPage.url);
                     }
                 }
             }

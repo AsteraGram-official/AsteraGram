@@ -1883,6 +1883,61 @@ public class AlertsCreator {
         dialog[0] = builder.show();
     }
 
+    public static boolean isChatLinkForConfirmation(String url) {
+        if (TextUtils.isEmpty(url)) {
+            return false;
+        }
+        final String scheme = Uri.parse(url).getScheme();
+        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)
+                || "tg".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme)
+                || scheme == null && android.util.Patterns.WEB_URL.matcher(url).matches();
+    }
+
+    public static void showChatLinkConfirmation(BaseFragment fragment, String url, Runnable open, Theme.ResourcesProvider resourcesProvider) {
+        if (fragment == null || fragment.getParentActivity() == null) {
+            return;
+        }
+        final Context context = fragment.getParentActivity();
+        if (!AndroidUtilities.isContextSafe(context)) {
+            return;
+        }
+
+        final StringBuilder displayUrl = new StringBuilder(url.length());
+        for (int i = 0; i < url.length(); ) {
+            final int cp = url.codePointAt(i);
+            final int end = i + Character.charCount(cp);
+            if (Character.isISOControl(cp) || Character.getType(cp) == Character.FORMAT
+                    || Character.getType(cp) == Character.LINE_SEPARATOR || Character.getType(cp) == Character.PARAGRAPH_SEPARATOR) {
+                displayUrl.append(Uri.encode(url.substring(i, end)));
+            } else {
+                displayUrl.appendCodePoint(cp);
+            }
+            i = end;
+        }
+
+        final TextView urlView = new TextView(context);
+        urlView.setText(displayUrl);
+        urlView.setTextDirection(View.TEXT_DIRECTION_LTR);
+        urlView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        ThemeBind.textColor(urlView, Theme.key_dialogTextBlack, resourcesProvider);
+        urlView.setGravity(Gravity.CENTER);
+        urlView.setMaxLines(5);
+        urlView.setEllipsize(TextUtils.TruncateAt.END);
+        urlView.setPadding(dp(14), dp(12), dp(14), dp(12));
+        ThemeBind.fillBackground(urlView, Theme.createRoundRectDrawable(dp(22), Theme.multAlpha(Theme.getColor(Theme.key_dialogTextBlack, resourcesProvider), 0.06f)), ThemeBind.multAlpha(Theme.key_dialogTextBlack, 0.06f), resourcesProvider);
+
+        final LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.addView(urlView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 22, 4, 22, 9));
+        final AlertDialog.Builder builder = new AlertDialog.Builder(context, resourcesProvider);
+        builder.setTitle(LocaleController.getString(R.string.OpenUrlTitle));
+        builder.setView(container);
+        builder.setWidth(Math.min(dp(320), AndroidUtilities.displaySize.x * 85 / 100));
+        builder.setPositiveButton(LocaleController.getString(R.string.Open), (dialog, which) -> open.run());
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        fragment.showDialog(builder.create());
+    }
+
     public static void showOpenExternalBrowserAlert(
         Context context,
         Theme.ResourcesProvider resourcesProvider,
