@@ -720,4 +720,17 @@
     <string name="AsteraGhostStories">Hikâye görüntülemelerini gizle</string>
     <string name="AsteraGhostStoriesSummary">Uygulama normal hikâye görüntülemelerini bildirmez.</string>
     <string name="AsteraCardChatsSummary">Mesajlar ve tepkiler</string>
+    <string name="AsteraFallingCapsuleSnow">Yağan kar</string>
+    <string name="AsteraThemeAccent">Vurgu rengi</string>
+    <string name="AsteraAccentOriginal">Temanın özgün rengi</string>
+    <string name="AsteraAccentBlue">Mavi</string>
+    <string name="AsteraAccentViolet">Mor</string>
+    <string name="AsteraAccentGreen">Yeşil</string>
+    <string name="AsteraFontPreview">Aa Şş 123</string>
+    <string name="AsteraFontImport">Yazı tipi içe aktar</string>
+    <string name="AsteraFontImportHint">En fazla 12 MB boyutunda TTF veya OTF. Bu cihazda en fazla 8 yazı tipi.</string>
+    <string name="AsteraFontImportError">Yazı tipi içe aktarılamadı. Dosyayı kontrol edin veya içe aktarılan bir yazı tipini kaldırın.</string>
+    <string name="AsteraFontRemove">Yazı tipini kaldır</string>
+    <string name="AsteraFontRemoveError">Yazı tipi kaldırılamadı.</string>
+    <string name="AsteraFontImported">İçe aktarılan yazı tipleri</string>
 </resources>

@@ -24,11 +24,9 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.appearance.components.AvatarCornersPreviewCell
 import com.asteragram.messenger.preferences.appearance.components.ChatListPreviewCell
 import com.asteragram.messenger.utils.addIf
-import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
-import org.telegram.ui.ActionBar.INavigationLayout.REBUILD_FLAG_REBUILD_LAST
 import org.telegram.ui.Cells.TextCell
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -79,7 +77,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_NAVIGATION_BAR_STYLE,
         NEW_FAB_STYLE,
         NEW_PROFILE_ACTIONS_STYLE,
-        NEW_PLAYER_STYLE;
+        NEW_PLAYER_STYLE,
+        FALLING_CAPSULE_SNOW;
 
         val id: Int = ordinal + 1
     }
@@ -107,6 +106,11 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         return super.createView(context)
     }
 
+    override fun onResume() {
+        super.onResume()
+        listView.adapter?.update(true)
+    }
+
     override fun getTitle(): String = getString(R.string.Appearance)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
@@ -129,10 +133,12 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsAppStyle)))
         items.add(uButton(
             AppearanceItem.USE_SYSTEM_FONTS, getString(R.string.AsteraInterfaceFont),
-            value = getString(if (useSystemFonts) R.string.AsteraFontAndroid else R.string.AsteraFontBundled),
+            value = InterfaceFontsActivity.selectedTitle(),
             linkAlias = "interfaceFont"
         ))
         items.add(uButton(AppearanceItem.CUSTOM_THEMES, getString(R.string.AsteraThemes), R.drawable.msg_theme, linkAlias = "themes"))
+        items.add(uCheck(AppearanceItem.FALLING_CAPSULE_SNOW, getString(R.string.AsteraFallingCapsuleSnow),
+            showFallingCapsuleSnow, linkAlias = "fallingCapsuleSnow"))
         items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
             .onBind { view ->
                 if (view !is TextCell) return@onBind
@@ -169,17 +175,10 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.SENDER_MINI_AVATARS ->
                 toggleBooleanSettingAndRefresh(item) { senderMiniAvatars = it }
             AppearanceItem.APP_ICON -> presentFragment(AppIconsActivity())
-            AppearanceItem.USE_SYSTEM_FONTS -> showListDialog(
-                item,
-                arrayOf(getString(R.string.AsteraFontAndroid), getString(R.string.AsteraFontBundled)),
-                getString(R.string.AsteraInterfaceFont),
-                if (useSystemFonts) 0 else 1
-            ) { selected ->
-                useSystemFonts = selected == 0
-                AndroidUtilities.clearTypefaceCache()
-                parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
-            }
+            AppearanceItem.USE_SYSTEM_FONTS -> presentFragment(InterfaceFontsActivity())
             AppearanceItem.CUSTOM_THEMES -> presentFragment(AsteraThemesActivity())
+            AppearanceItem.FALLING_CAPSULE_SNOW ->
+                toggleBooleanSettingAndRefresh(item) { showFallingCapsuleSnow = it }
             else -> {}
         }
     }

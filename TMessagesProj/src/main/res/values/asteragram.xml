@@ -1512,4 +1512,17 @@
     <string name="AsteraGhostOnlineLocalSummary">Stops automatic online updates from this device.</string>
     <string name="AsteraGhostStories">Hide story views</string>
     <string name="AsteraGhostStoriesSummary">This app won’t report views of regular stories.</string>
+    <string name="AsteraFallingCapsuleSnow">Falling snow</string>
+    <string name="AsteraThemeAccent">Accent color</string>
+    <string name="AsteraAccentOriginal">Original theme color</string>
+    <string name="AsteraAccentBlue">Blue</string>
+    <string name="AsteraAccentViolet">Violet</string>
+    <string name="AsteraAccentGreen">Green</string>
+    <string name="AsteraFontPreview">Aa Bb 123</string>
+    <string name="AsteraFontImport">Import font</string>
+    <string name="AsteraFontImportHint">TTF or OTF, up to 12 MB. Up to 8 fonts on this device.</string>
+    <string name="AsteraFontImportError">Could not import the font. Check the file or remove an imported font.</string>
+    <string name="AsteraFontRemove">Remove font</string>
+    <string name="AsteraFontRemoveError">Could not remove the font.</string>
+    <string name="AsteraFontImported">Imported fonts</string>
 </resources>

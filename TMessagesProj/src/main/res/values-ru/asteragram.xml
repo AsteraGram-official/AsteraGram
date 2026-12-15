@@ -1466,4 +1466,17 @@
     <string name="AsteraGhostOnlineLocalSummary">Не отправляет автоматические обновления «в сети» с этого устройства.</string>
     <string name="AsteraGhostStories">Скрывать просмотр историй</string>
     <string name="AsteraGhostStoriesSummary">Приложение не отправляет отметки о просмотре обычных историй.</string>
+    <string name="AsteraFallingCapsuleSnow">Падающий снег</string>
+    <string name="AsteraThemeAccent">Цвет акцента</string>
+    <string name="AsteraAccentOriginal">Исходный цвет темы</string>
+    <string name="AsteraAccentBlue">Синий</string>
+    <string name="AsteraAccentViolet">Фиолетовый</string>
+    <string name="AsteraAccentGreen">Зелёный</string>
+    <string name="AsteraFontPreview">Аа Бб 123</string>
+    <string name="AsteraFontImport">Загрузить шрифт</string>
+    <string name="AsteraFontImportHint">TTF или OTF, до 12 МБ. До 8 шрифтов на этом устройстве.</string>
+    <string name="AsteraFontImportError">Не удалось загрузить шрифт. Проверьте файл или удалите один из загруженных шрифтов.</string>
+    <string name="AsteraFontRemove">Удалить шрифт</string>
+    <string name="AsteraFontRemoveError">Не удалось удалить шрифт.</string>
+    <string name="AsteraFontImported">Загруженные шрифты</string>
 </resources>

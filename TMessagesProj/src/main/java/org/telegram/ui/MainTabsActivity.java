@@ -341,6 +341,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
+        if (tabsView != null) {
+            tabsView.invalidate();
+        }
         blur3_updateColors();
         checkUi_tabsPosition();
         checkUi_fadeView();
@@ -398,13 +401,55 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView = new MainTabsLayout(context, resourceProvider) {
             private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Path snowPath = new Path();
+            private final Paint fallingSnowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            @Override
+            public void onWindowFocusChanged(boolean hasWindowFocus) {
+                super.onWindowFocusChanged(hasWindowFocus);
+                if (hasWindowFocus) invalidate();
+            }
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 if (!MainTabsUiHelper.isMaterial3NavigationBar()) {
                     drawCapsuleSnow(canvas);
+                    if (ExteraConfig.getShowFallingCapsuleSnow()) {
+                        drawFallingSnow(canvas);
+                    }
                 }
                 super.dispatchDraw(canvas);
+            }
+
+            private void drawFallingSnow(Canvas canvas) {
+                if (!isShown() || !hasWindowFocus() || getWindowVisibility() != View.VISIBLE ||
+                        (Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())) {
+                    return;
+                }
+                final float inset = MainTabsUiHelper.getBackgroundInset();
+                final float top = inset + dpf2(1.5f);
+                final float depth = dpf2(8f);
+                final float left = inset + dpf2(8f);
+                final float right = getWidth() - left;
+                if (right - left < dpf2(36f)) return;
+                final long now = android.os.SystemClock.uptimeMillis();
+                final boolean needsOutline = !Theme.getActiveTheme().isDark();
+                final int save = canvas.save();
+                canvas.clipRect(left, top, right, top + depth);
+                for (int i = 0; i < 8; i++) {
+                    final int cycle = 1600 + (i % 4) * 260;
+                    final float phase = ((now + i * 371L) % cycle) / (float) cycle;
+                    final float x = left + (right - left) * (i + .5f) / 8f + dpf2((phase - .5f) * 3f);
+                    final float y = top + depth * phase;
+                    final float radius = dpf2(.42f + (i % 3) * .12f);
+                    if (needsOutline) {
+                        fallingSnowPaint.setColor(0x8970859D);
+                        canvas.drawCircle(x, y, radius + dpf2(.22f), fallingSnowPaint);
+                    }
+                    fallingSnowPaint.setColor(0xEEFFFFFF);
+                    canvas.drawCircle(x, y, radius, fallingSnowPaint);
+                }
+                canvas.restoreToCount(save);
+                postInvalidateDelayed(50L);
             }
 
             private void drawCapsuleSnow(Canvas canvas) {

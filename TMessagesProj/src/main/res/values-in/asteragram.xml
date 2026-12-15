@@ -600,4 +600,17 @@
     <string name="AsteraGhostStories">Sembunyikan penayangan cerita</string>
     <string name="AsteraGhostStoriesSummary">Aplikasi tidak melaporkan penayangan cerita biasa.</string>
     <string name="AsteraCardChatsSummary">Pesan dan reaksi</string>
+    <string name="AsteraFallingCapsuleSnow">Salju turun</string>
+    <string name="AsteraThemeAccent">Warna aksen</string>
+    <string name="AsteraAccentOriginal">Warna asli tema</string>
+    <string name="AsteraAccentBlue">Biru</string>
+    <string name="AsteraAccentViolet">Ungu</string>
+    <string name="AsteraAccentGreen">Hijau</string>
+    <string name="AsteraFontPreview">Aa Bb 123</string>
+    <string name="AsteraFontImport">Impor font</string>
+    <string name="AsteraFontImportHint">TTF atau OTF, maksimal 12 MB. Hingga 8 font di perangkat ini.</string>
+    <string name="AsteraFontImportError">Font tidak dapat diimpor. Periksa file atau hapus salah satu font yang sudah diimpor.</string>
+    <string name="AsteraFontRemove">Hapus font</string>
+    <string name="AsteraFontRemoveError">Font tidak dapat dihapus.</string>
+    <string name="AsteraFontImported">Font yang diimpor</string>
 </resources>

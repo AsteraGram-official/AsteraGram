@@ -450,4 +450,17 @@
     <string name="AsteraGhostStories">إخفاء مشاهدات القصص</string>
     <string name="AsteraGhostStoriesSummary">لا يرسل التطبيق إشعارات مشاهدة القصص العادية.</string>
     <string name="AsteraCardChatsSummary">الرسائل والتفاعلات</string>
+    <string name="AsteraFallingCapsuleSnow">تساقط الثلج</string>
+    <string name="AsteraThemeAccent">لون التمييز</string>
+    <string name="AsteraAccentOriginal">لون السمة الأصلي</string>
+    <string name="AsteraAccentBlue">أزرق</string>
+    <string name="AsteraAccentViolet">بنفسجي</string>
+    <string name="AsteraAccentGreen">أخضر</string>
+    <string name="AsteraFontPreview">أب ت ث ١٢٣</string>
+    <string name="AsteraFontImport">استيراد خط</string>
+    <string name="AsteraFontImportHint">ملف TTF أو OTF بحجم لا يتجاوز 12 ميغابايت. حتى 8 خطوط على هذا الجهاز.</string>
+    <string name="AsteraFontImportError">تعذّر استيراد الخط. تحقّق من الملف أو احذف أحد الخطوط المستوردة.</string>
+    <string name="AsteraFontRemove">حذف الخط</string>
+    <string name="AsteraFontRemoveError">تعذّر حذف الخط.</string>
+    <string name="AsteraFontImported">الخطوط المستوردة</string>
 </resources>

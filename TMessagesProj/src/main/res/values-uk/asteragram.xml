@@ -1109,4 +1109,17 @@
     <string name="AsteraGhostStories">Приховувати перегляд історій</string>
     <string name="AsteraGhostStoriesSummary">Застосунок не надсилає позначки про перегляд звичайних історій.</string>
     <string name="AsteraCardChatsSummary">Повідомлення й реакції</string>
+    <string name="AsteraFallingCapsuleSnow">Падаючий сніг</string>
+    <string name="AsteraThemeAccent">Колір акценту</string>
+    <string name="AsteraAccentOriginal">Початковий колір теми</string>
+    <string name="AsteraAccentBlue">Синій</string>
+    <string name="AsteraAccentViolet">Фіолетовий</string>
+    <string name="AsteraAccentGreen">Зелений</string>
+    <string name="AsteraFontPreview">Аа Бб 123</string>
+    <string name="AsteraFontImport">Завантажити шрифт</string>
+    <string name="AsteraFontImportHint">TTF або OTF, до 12 МБ. До 8 шрифтів на цьому пристрої.</string>
+    <string name="AsteraFontImportError">Не вдалося завантажити шрифт. Перевірте файл або видаліть один із завантажених шрифтів.</string>
+    <string name="AsteraFontRemove">Видалити шрифт</string>
+    <string name="AsteraFontRemoveError">Не вдалося видалити шрифт.</string>
+    <string name="AsteraFontImported">Завантажені шрифти</string>
 </resources>

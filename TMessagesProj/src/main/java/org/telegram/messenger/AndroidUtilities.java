@@ -155,6 +155,7 @@ import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.pdf.ui.PdfViewerActivity;
 import com.asteragram.messenger.proxy.ProxyController;
 import com.asteragram.messenger.utils.ui.FontUtils;
+import com.asteragram.messenger.utils.ui.InterfaceFontStore;
 import com.asteragram.messenger.utils.ui.TabletSplitUiHelper;
 
 import org.telegram.PhoneFormat.PhoneFormat;
@@ -274,6 +275,8 @@ public class AndroidUtilities {
     public static ThreadLocal<byte[]> bufferLocal = new ThreadLocal<>();
 
     public static Typeface bold() {
+        Typeface custom = InterfaceFontStore.getTypeface(TYPEFACE_ROBOTO_MEDIUM);
+        if (custom != null) return custom;
         if (mediumTypeface == null) {
             if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 mediumTypeface = FontUtils.getSystemTypeface(TYPEFACE_ROBOTO_MEDIUM);
@@ -2525,6 +2528,8 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        Typeface custom = InterfaceFontStore.getTypeface(assetPath);
+        if (custom != null) return custom;
         return typefaceCache.computeIfAbsent(assetPath, path -> {
             try {
                 if (!ExteraConfig.getUseSystemFonts()) {

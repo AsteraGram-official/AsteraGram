@@ -603,4 +603,17 @@
     <string name="AsteraGhostStories">Ocultar vistas de historias</string>
     <string name="AsteraGhostStoriesSummary">La aplicación no envía avisos de visualización de historias normales.</string>
     <string name="AsteraCardChatsSummary">Mensajes y reacciones</string>
+    <string name="AsteraFallingCapsuleSnow">Nieve cayendo</string>
+    <string name="AsteraThemeAccent">Color de acento</string>
+    <string name="AsteraAccentOriginal">Color original del tema</string>
+    <string name="AsteraAccentBlue">Azul</string>
+    <string name="AsteraAccentViolet">Violeta</string>
+    <string name="AsteraAccentGreen">Verde</string>
+    <string name="AsteraFontPreview">Aa Ññ 123</string>
+    <string name="AsteraFontImport">Importar fuente</string>
+    <string name="AsteraFontImportHint">TTF u OTF, hasta 12 MB. Hasta 8 fuentes en este dispositivo.</string>
+    <string name="AsteraFontImportError">No se pudo importar la fuente. Revisa el archivo o elimina una fuente importada.</string>
+    <string name="AsteraFontRemove">Eliminar fuente</string>
+    <string name="AsteraFontRemoveError">No se pudo eliminar la fuente.</string>
+    <string name="AsteraFontImported">Fuentes importadas</string>
 </resources>
