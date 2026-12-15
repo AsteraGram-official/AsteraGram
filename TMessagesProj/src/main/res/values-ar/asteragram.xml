@@ -429,4 +429,20 @@
     <!-- Reactions -->
     <!-- Non-translatable -->
     <string name="AsteraPluginOriginNotice">طُوّرت ميزة الإضافات في الأصل لتطبيق exteraGram.</string>
+    <string name="AsteraGhostMode">وضع الشبح</string>
+    <string name="AsteraGhostCardSummary">الكتابة وإشعارات القراءة وحالة الاتصال</string>
+    <string name="AsteraHideTypingIndicator">إخفاء مؤشر الكتابة</string>
+    <string name="AsteraHideTypingIndicatorSummary">لن يرى الآخرون أنك تكتب رسالة.</string>
+    <string name="AsteraGhostHideAutomaticRead">إخفاء إشعارات القراءة</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">فتح محادثة خاصة عادية لا يضع علامة القراءة على الرسائل.</string>
+    <string name="AsteraGhostOnlinePrivacy">آخر ظهور وحالة الاتصال</string>
+    <string name="AsteraAvatarShapeSummary">يغيّر شكل الصور الشخصية على هذا الجهاز فقط.</string>
+    <string name="AsteraInterfaceFont">خط الواجهة</string>
+    <string name="AsteraFontAndroid">خط نظام أندرويد</string>
+    <string name="AsteraFontBundled">الخط المضمّن في التطبيق</string>
+    <string name="AsteraThemes">سمات AsteraGram</string>
+    <string name="AsteraThemeVioletSummary">بنفسجي داكن بلمسات أرجوانية فاتحة</string>
+    <string name="AsteraThemePineSummary">أخضر غابي داكن بلمسات نعناعية</string>
+    <string name="AsteraThemeDawnSummary">عاجي دافئ بلمسات طينية</string>
+    <string name="AsteraThemePreviewError">تعذّر فتح معاينة السمة.</string>
 </resources>

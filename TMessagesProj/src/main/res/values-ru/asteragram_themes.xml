@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="AsteraThemes">Темы AsteraGram</string>
-    <string name="AsteraThemeVioletSummary">Тёмный фиолетовый и сиреневые акценты</string>
-    <string name="AsteraThemePineSummary">Хвойный зелёный и мятные акценты</string>
-    <string name="AsteraThemeDawnSummary">Тёплый кремовый и терракотовые акценты</string>
-    <string name="AsteraThemePreviewError">Не удалось открыть предпросмотр темы.</string>
-</resources>

@@ -1478,10 +1478,10 @@
     <string name="MessageExportStickerToChats">Sticker sent to **%1$s**.</string>
 
     <string name="AsteraCardInterface">Appearance and chats</string>
-    <string name="AsteraCardAppearanceSummary">Chat list header, avatars and app icon</string>
+    <string name="AsteraCardAppearanceSummary">Themes, font and avatars</string>
     <string name="AsteraCardChatsSummary">Messages, stickers and reactions</string>
     <string name="AsteraCardTools">App tools</string>
-    <string name="AsteraCardGeneralSummary">Notifications, translation and file storage</string>
+    <string name="AsteraCardGeneralSummary">Notifications, translation and data</string>
     <string name="AsteraCardTransfer">File transfer</string>
     <string name="AsteraCardNoNotificationDelay">Show notifications without delay</string>
     <string name="AsteraCardMessageLook">Message appearance</string>
@@ -1492,4 +1492,20 @@
     <string name="AsteraCardInChat">Inside chats</string>
     <string name="AsteraCardSenderAvatars">Small avatars beside messages</string>
     <string name="AsteraPluginOriginNotice">The plugin feature was originally developed for exteraGram.</string>
+    <string name="AsteraGhostMode">Ghost mode</string>
+    <string name="AsteraGhostCardSummary">Typing, read receipts and online status</string>
+    <string name="AsteraHideTypingIndicator">Hide typing</string>
+    <string name="AsteraHideTypingIndicatorSummary">Others won’t see when you type a message.</string>
+    <string name="AsteraGhostHideAutomaticRead">Hide read receipts</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Opening a regular private chat won’t mark messages as read.</string>
+    <string name="AsteraGhostOnlinePrivacy">Last seen &amp; online</string>
+    <string name="AsteraAvatarShapeSummary">Changes how avatars look on this device.</string>
+    <string name="AsteraInterfaceFont">Interface font</string>
+    <string name="AsteraFontAndroid">Android system font</string>
+    <string name="AsteraFontBundled">Built-in app font</string>
+    <string name="AsteraThemes">AsteraGram themes</string>
+    <string name="AsteraThemeVioletSummary">Dark violet with a lilac accent</string>
+    <string name="AsteraThemePineSummary">Deep forest green with mint highlights</string>
+    <string name="AsteraThemeDawnSummary">Warm ivory with terracotta accents</string>
+    <string name="AsteraThemePreviewError">Could not open the theme preview.</string>
 </resources>

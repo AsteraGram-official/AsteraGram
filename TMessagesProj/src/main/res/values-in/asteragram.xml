@@ -579,4 +579,20 @@
     <!-- Reactions -->
     <!-- Non-translatable -->
     <string name="AsteraPluginOriginNotice">Fitur plugin awalnya dikembangkan untuk exteraGram.</string>
+    <string name="AsteraGhostMode">Mode hantu</string>
+    <string name="AsteraGhostCardSummary">Mengetik, status baca, dan status online</string>
+    <string name="AsteraHideTypingIndicator">Sembunyikan status mengetik</string>
+    <string name="AsteraHideTypingIndicatorSummary">Orang lain tidak akan melihat saat Anda mengetik pesan.</string>
+    <string name="AsteraGhostHideAutomaticRead">Sembunyikan tanda sudah dibaca</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Membuka obrolan pribadi biasa tidak menandai pesan sebagai sudah dibaca.</string>
+    <string name="AsteraGhostOnlinePrivacy">Terakhir dilihat dan online</string>
+    <string name="AsteraAvatarShapeSummary">Mengubah bentuk avatar hanya di perangkat ini.</string>
+    <string name="AsteraInterfaceFont">Font antarmuka</string>
+    <string name="AsteraFontAndroid">Font sistem Android</string>
+    <string name="AsteraFontBundled">Font bawaan aplikasi</string>
+    <string name="AsteraThemes">Tema AsteraGram</string>
+    <string name="AsteraThemeVioletSummary">Ungu tua dengan aksen lilac</string>
+    <string name="AsteraThemePineSummary">Hijau hutan tua dengan aksen mint</string>
+    <string name="AsteraThemeDawnSummary">Gading hangat dengan aksen terakota</string>
+    <string name="AsteraThemePreviewError">Pratinjau tema tidak dapat dibuka.</string>
 </resources>

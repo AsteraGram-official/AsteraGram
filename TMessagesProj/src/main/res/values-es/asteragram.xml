@@ -582,4 +582,20 @@
     <!-- Reactions -->
     <!-- Non-translatable -->
     <string name="AsteraPluginOriginNotice">La función de complementos se desarrolló originalmente para exteraGram.</string>
+    <string name="AsteraGhostMode">Modo fantasma</string>
+    <string name="AsteraGhostCardSummary">Escritura, lectura y estado en línea</string>
+    <string name="AsteraHideTypingIndicator">Ocultar «escribiendo»</string>
+    <string name="AsteraHideTypingIndicatorSummary">Los demás no verán cuándo escribes un mensaje.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ocultar confirmaciones de lectura</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Abrir un chat privado normal no marca los mensajes como leídos.</string>
+    <string name="AsteraGhostOnlinePrivacy">Última vez y en línea</string>
+    <string name="AsteraAvatarShapeSummary">Cambia la forma de los avatares solo en este dispositivo.</string>
+    <string name="AsteraInterfaceFont">Fuente de la interfaz</string>
+    <string name="AsteraFontAndroid">Fuente del sistema Android</string>
+    <string name="AsteraFontBundled">Fuente incluida en la aplicación</string>
+    <string name="AsteraThemes">Temas de AsteraGram</string>
+    <string name="AsteraThemeVioletSummary">Violeta oscuro con toques lilas</string>
+    <string name="AsteraThemePineSummary">Verde bosque con toques menta</string>
+    <string name="AsteraThemeDawnSummary">Marfil cálido con toques terracota</string>
+    <string name="AsteraThemePreviewError">No se pudo abrir la vista previa del tema.</string>
 </resources>

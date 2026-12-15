@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="AsteraAvatarShapeSummary">Меняет только отображение аватарок на этом устройстве.</string>
-    <string name="AsteraInterfaceFont">Шрифт интерфейса</string>
-    <string name="AsteraFontAndroid">Системный шрифт Android</string>
-    <string name="AsteraFontBundled">Встроенный шрифт приложения</string>
-</resources>

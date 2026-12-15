@@ -1432,10 +1432,10 @@
     <string name="MaximumReactionsGroupInfo">Ограничьте количество разных реакций, которые можно поставить на сообщение, включая уже отправленные.</string>
 
     <string name="AsteraCardInterface">Оформление и чаты</string>
-    <string name="AsteraCardAppearanceSummary">Заголовок списка чатов, аватарки и иконка</string>
+    <string name="AsteraCardAppearanceSummary">Темы, шрифт и аватарки</string>
     <string name="AsteraCardChatsSummary">Сообщения, стикеры и реакции</string>
     <string name="AsteraCardTools">Инструменты</string>
-    <string name="AsteraCardGeneralSummary">Уведомления, перевод и сохранение файлов</string>
+    <string name="AsteraCardGeneralSummary">Уведомления, перевод и данные</string>
     <string name="AsteraCardTransfer">Загрузка и отправка файлов</string>
     <string name="AsteraCardNoNotificationDelay">Показывать уведомления без задержки</string>
     <string name="AsteraCardMessageLook">Вид сообщений</string>
@@ -1446,4 +1446,20 @@
     <string name="AsteraCardInChat">Внутри чатов</string>
     <string name="AsteraCardSenderAvatars">Маленькие аватарки рядом с сообщениями</string>
     <string name="AsteraPluginOriginNotice">Функция плагинов изначально была разработана для exteraGram.</string>
+    <string name="AsteraGhostMode">Режим призрака</string>
+    <string name="AsteraGhostCardSummary">Набор текста, прочтение и онлайн</string>
+    <string name="AsteraHideTypingIndicator">Скрывать «печатает»</string>
+    <string name="AsteraHideTypingIndicatorSummary">Собеседники не увидят, что вы набираете текст.</string>
+    <string name="AsteraGhostHideAutomaticRead">Скрывать прочтение</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">При открытии обычного личного чата сообщения не отмечаются прочитанными.</string>
+    <string name="AsteraGhostOnlinePrivacy">Последний визит и онлайн</string>
+    <string name="AsteraAvatarShapeSummary">Меняет форму аватарок только на этом устройстве.</string>
+    <string name="AsteraInterfaceFont">Шрифт интерфейса</string>
+    <string name="AsteraFontAndroid">Системный шрифт Android</string>
+    <string name="AsteraFontBundled">Встроенный шрифт приложения</string>
+    <string name="AsteraThemes">Темы AsteraGram</string>
+    <string name="AsteraThemeVioletSummary">Тёмный фиолетовый и сиреневые акценты</string>
+    <string name="AsteraThemePineSummary">Хвойный зелёный и мятные акценты</string>
+    <string name="AsteraThemeDawnSummary">Тёплый кремовый и терракотовые акценты</string>
+    <string name="AsteraThemePreviewError">Не удалось открыть предпросмотр темы.</string>
 </resources>

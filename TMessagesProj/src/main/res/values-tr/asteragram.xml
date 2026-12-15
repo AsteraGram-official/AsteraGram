@@ -699,4 +699,20 @@
     <!-- Reactions -->
     <!-- Non-translatable -->
     <string name="AsteraPluginOriginNotice">Eklenti özelliği ilk olarak exteraGram için geliştirildi.</string>
+    <string name="AsteraGhostMode">Hayalet modu</string>
+    <string name="AsteraGhostCardSummary">Yazma, okundu bilgisi ve çevrimiçi durum</string>
+    <string name="AsteraHideTypingIndicator">«Yazıyor» göstergesini gizle</string>
+    <string name="AsteraHideTypingIndicatorSummary">Mesaj yazdığınızı diğer kişiler görmez.</string>
+    <string name="AsteraGhostHideAutomaticRead">Okundu bilgisini gizle</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Normal bir özel sohbeti açmak mesajları okundu olarak işaretlemez.</string>
+    <string name="AsteraGhostOnlinePrivacy">Son görülme ve çevrimiçi</string>
+    <string name="AsteraAvatarShapeSummary">Profil resimlerinin şeklini yalnızca bu cihazda değiştirir.</string>
+    <string name="AsteraInterfaceFont">Arayüz yazı tipi</string>
+    <string name="AsteraFontAndroid">Android sistem yazı tipi</string>
+    <string name="AsteraFontBundled">Uygulamanın yerleşik yazı tipi</string>
+    <string name="AsteraThemes">AsteraGram temaları</string>
+    <string name="AsteraThemeVioletSummary">Lila vurgulu koyu mor</string>
+    <string name="AsteraThemePineSummary">Nane yeşili vurgulu koyu orman yeşili</string>
+    <string name="AsteraThemeDawnSummary">Terrakota vurgulu sıcak fildişi</string>
+    <string name="AsteraThemePreviewError">Tema önizlemesi açılamadı.</string>
 </resources>
