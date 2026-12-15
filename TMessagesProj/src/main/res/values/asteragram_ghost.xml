@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Ghost mode</string>
+    <string name="AsteraHideTypingIndicator">Hide typing indicator</string>
+    <string name="AsteraHideTypingIndicatorSummary">Do not tell others when you are typing in a chat.</string>
+</resources>

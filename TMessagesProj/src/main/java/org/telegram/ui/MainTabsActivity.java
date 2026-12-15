@@ -1,6 +1,7 @@
 package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
+import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
@@ -12,6 +13,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
@@ -392,7 +395,52 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         super.createView(context);
         tabletLayout = false;
 
-        tabsView = new MainTabsLayout(context, resourceProvider);
+        tabsView = new MainTabsLayout(context, resourceProvider) {
+            private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Path snowPath = new Path();
+
+            @Override
+            protected void dispatchDraw(@NonNull Canvas canvas) {
+                if (!MainTabsUiHelper.isMaterial3NavigationBar()) {
+                    drawCapsuleSnow(canvas);
+                }
+                super.dispatchDraw(canvas);
+            }
+
+            private void drawCapsuleSnow(Canvas canvas) {
+                final float inset = MainTabsUiHelper.getBackgroundInset();
+                final float radius = MainTabsUiHelper.getBackgroundRadius();
+                final float left = inset + radius - dpf2(7);
+                final float right = getWidth() - left;
+                final float span = right - left;
+                if (span < dpf2(36)) {
+                    return;
+                }
+
+                final float tip = inset + dpf2(1);
+                final int mounds = Math.max(4, Math.min(14, Math.round(span / dpf2(23))));
+                final float step = span / mounds;
+                snowPath.rewind();
+                snowPath.moveTo(left, tip);
+                for (int i = 0; i < mounds; i++) {
+                    final float x = left + i * step;
+                    final float rise = dpf2(2.4f + ((i * 3) % 5) * 0.42f);
+                    final float end = i == mounds - 1 ? tip : inset - dpf2(1);
+                    snowPath.cubicTo(x + step * .22f, inset - rise,
+                            x + step * .70f, inset - rise, x + step, end);
+                }
+                for (int i = mounds - 1; i >= 0; i--) {
+                    final float x = left + i * step;
+                    final float drop = dpf2(2.4f + ((i * 7) % 4) * .5f);
+                    snowPath.cubicTo(x + step * .75f, inset + drop,
+                            x + step * .30f, inset + drop, x, i == 0 ? tip : inset + dpf2(2));
+                }
+                snowPath.close();
+
+                snowPaint.setColor(Theme.getActiveTheme().isDark() ? 0xFFE7F1FF : 0xFFDCEBFA);
+                canvas.drawPath(snowPath, snowPaint);
+            }
+        };
         tabsView.setClipChildren(false);
         MainTabsUiHelper.applyTabsLayoutStyle(tabsView);
 

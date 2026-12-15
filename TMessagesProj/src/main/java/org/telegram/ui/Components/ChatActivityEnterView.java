@@ -6312,7 +6312,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (innerTextChange != 2 && (count - before) > 1) {
                     processChange = true;
                 }
-                if (editingMessageObject == null && !canWriteToChannel && message.length() != 0 && lastTypingTimeSend < System.currentTimeMillis() - 5000 && !ignoreTextChange) {
+                if (editingMessageObject == null && !canWriteToChannel && message.length() != 0 && lastTypingTimeSend < System.currentTimeMillis() - 5000 && !ignoreTextChange
+                        && !com.asteragram.messenger.preferences.ChatPrivacySettings.hideTyping(currentAccount)) {
                     lastTypingTimeSend = System.currentTimeMillis();
                     if (delegate != null) {
                         delegate.needSendTyping();

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Призрак</string>
+    <string name="AsteraHideTypingIndicator">Не показывать «печатает»</string>
+    <string name="AsteraHideTypingIndicatorSummary">Собеседники не увидят, когда вы набираете текст в чате.</string>
+</resources>

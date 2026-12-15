@@ -52,7 +52,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         PLUGINS_CATEGORY,
         CHANNEL,
         FORUM,
-        COMMUNITY;
+        COMMUNITY,
+        GHOST_HIDE_TYPING;
 
         val id: Int = ordinal + 1
     }
@@ -110,6 +111,15 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         addCard(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance", R.string.AsteraCardAppearanceSummary)
         addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
         addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
+        items.add(UItem.asHeader(getString(R.string.AsteraGhostMode)))
+        items.add(uCheck(
+            PreferenceItem.GHOST_HIDE_TYPING,
+            getString(R.string.AsteraHideTypingIndicator),
+            ChatPrivacySettings.hideTyping(currentAccount),
+            subtext = getString(R.string.AsteraHideTypingIndicatorSummary),
+            linkAlias = "hideTyping"
+        ))
+        items.add(UItem.asShadow())
         if (PluginsController.isPluginEngineSupported()) {
             addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
         }
@@ -126,6 +136,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.APPEARANCE_CATEGORY -> presentFragment(AppearancePreferencesActivity())
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
+            PreferenceItem.GHOST_HIDE_TYPING -> toggleBooleanSettingAndRefresh(item) {
+                ChatPrivacySettings.setHideTyping(currentAccount, it)
+            }
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {

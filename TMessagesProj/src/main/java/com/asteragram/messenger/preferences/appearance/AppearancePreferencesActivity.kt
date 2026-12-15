@@ -28,6 +28,7 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.ui.Cells.TextCell
+import org.telegram.ui.ThemeActivity
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
@@ -118,6 +119,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow())
 
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsAppStyle)))
+        items.add(uButton(AppearanceItem.CUSTOM_THEMES, getString(R.string.BrowseThemes), R.drawable.msg_theme, linkAlias = "themes"))
         items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
             .onBind { view ->
                 if (view !is TextCell) return@onBind
@@ -154,6 +156,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.SENDER_MINI_AVATARS ->
                 toggleBooleanSettingAndRefresh(item) { senderMiniAvatars = it }
             AppearanceItem.APP_ICON -> presentFragment(AppIconsActivity())
+            AppearanceItem.CUSTOM_THEMES -> presentFragment(ThemeActivity(ThemeActivity.THEME_TYPE_THEMES_BROWSER))
             else -> {}
         }
     }
