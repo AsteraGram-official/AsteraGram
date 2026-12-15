@@ -3,4 +3,7 @@
     <string name="AsteraGhostMode">Ghost mode</string>
     <string name="AsteraHideTypingIndicator">Hide typing indicator</string>
     <string name="AsteraHideTypingIndicatorSummary">Do not tell others when you are typing in a chat.</string>
+    <string name="AsteraGhostHideAutomaticRead">Do not mark as read automatically</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Viewing a regular private chat does not mark its messages as read.</string>
+    <string name="AsteraGhostOnlinePrivacySummary">Choose who can see when you are online in Telegram privacy settings.</string>
 </resources>

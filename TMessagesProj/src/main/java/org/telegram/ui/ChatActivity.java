@@ -18079,7 +18079,10 @@ public class ChatActivity extends BaseFragment implements
         }
         updateFloatingTopicView();
         invalidateChatListViewTopPadding();
-        if (!firstLoading && !paused && !inPreviewMode && (chatMode == 0 || chatMode == MODE_SUGGESTIONS) && !getMessagesController().ignoreSetOnline) {
+        if (!firstLoading && !paused && !inPreviewMode && (chatMode == 0 || chatMode == MODE_SUGGESTIONS)
+                && !getMessagesController().ignoreSetOnline
+                && !(chatMode == 0 && threadId == 0 && DialogObject.isUserDialog(dialog_id)
+                && com.asteragram.messenger.preferences.ChatPrivacySettings.hideAutomaticRead(currentAccount))) {
             int scheduledRead = 0;
             if ((maxPositiveUnreadId != Integer.MIN_VALUE || maxNegativeUnreadId != Integer.MAX_VALUE)) {
                 int counterDecrement = 0;

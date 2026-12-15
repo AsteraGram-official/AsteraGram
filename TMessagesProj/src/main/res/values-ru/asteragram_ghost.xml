@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="AsteraGhostMode">Призрак</string>
+    <string name="AsteraGhostMode">Режим призрака</string>
     <string name="AsteraHideTypingIndicator">Не показывать «печатает»</string>
     <string name="AsteraHideTypingIndicatorSummary">Собеседники не увидят, когда вы набираете текст в чате.</string>
+    <string name="AsteraGhostHideAutomaticRead">Не отмечать автоматически прочитанным</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Открытие обычного личного чата не отмечает сообщения прочитанными.</string>
+    <string name="AsteraGhostOnlinePrivacySummary">Кто видит, когда вы в сети. Настройка Telegram.</string>
 </resources>

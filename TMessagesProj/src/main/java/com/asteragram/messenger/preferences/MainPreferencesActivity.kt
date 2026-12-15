@@ -28,6 +28,7 @@ import com.asteragram.messenger.useSystemIconShape
 import com.asteragram.messenger.utils.system.VibratorUtils
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.BuildVars
+import org.telegram.messenger.ContactsController
 import org.telegram.messenger.LocaleController.formatPluralString
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
@@ -39,6 +40,7 @@ import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.LaunchActivity
+import org.telegram.ui.PrivacyControlActivity
 import org.telegram.ui.community.CommunitySheet
 import java.util.ArrayList
 
@@ -53,7 +55,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         CHANNEL,
         FORUM,
         COMMUNITY,
-        GHOST_HIDE_TYPING;
+        GHOST_HIDE_TYPING,
+        GHOST_HIDE_AUTOMATIC_READ,
+        GHOST_ONLINE_PRIVACY;
 
         val id: Int = ordinal + 1
     }
@@ -119,6 +123,21 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             subtext = getString(R.string.AsteraHideTypingIndicatorSummary),
             linkAlias = "hideTyping"
         ))
+        items.add(uCheck(
+            PreferenceItem.GHOST_HIDE_AUTOMATIC_READ,
+            getString(R.string.AsteraGhostHideAutomaticRead),
+            ChatPrivacySettings.hideAutomaticRead(currentAccount),
+            subtext = getString(R.string.AsteraGhostHideAutomaticReadSummary),
+            linkAlias = "hideAutomaticRead"
+        ))
+        items.add(uButton(
+            PreferenceItem.GHOST_ONLINE_PRIVACY,
+            getString(R.string.PrivacyLastSeen),
+            R.drawable.msg_secret,
+            subtext = getString(R.string.AsteraGhostOnlinePrivacySummary),
+            showDivider = false,
+            linkAlias = "ghostOnlinePrivacy"
+        ))
         items.add(UItem.asShadow())
         if (PluginsController.isPluginEngineSupported()) {
             addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
@@ -139,6 +158,12 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.GHOST_HIDE_TYPING -> toggleBooleanSettingAndRefresh(item) {
                 ChatPrivacySettings.setHideTyping(currentAccount, it)
             }
+            PreferenceItem.GHOST_HIDE_AUTOMATIC_READ -> toggleBooleanSettingAndRefresh(item) {
+                ChatPrivacySettings.setHideAutomaticRead(currentAccount, it)
+            }
+            PreferenceItem.GHOST_ONLINE_PRIVACY -> presentFragment(
+                PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN, true)
+            )
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {
