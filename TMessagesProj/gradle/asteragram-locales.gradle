@@ -10,7 +10,7 @@ android {
 
 def syncAsteraGramLocaleAssets = tasks.register("syncAsteraGramLocaleAssets", Sync) {
     from("src/main/res") {
-        // Keep historical translations in the repository, but only ship our Crowdin languages.
+        // Keep historical translations in the repository, but only ship our supported AsteraGram languages.
         include(
             "values/asteragram.xml", "values-ru/asteragram.xml", "values-uk/asteragram.xml",
             "values-ar/asteragram.xml", "values-es/asteragram.xml", "values-pt-rBR/asteragram.xml",

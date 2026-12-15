@@ -1,0 +1,47 @@
+name: Sync AsteraGram translations from Weblate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: asteragram-weblate-main
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Import AsteraGram XML dictionaries
+        run: python3 tools/sync_weblate.py
+      - name: Validate modified Android resources and commit without a build
+        shell: bash
+        run: |
+          set -euo pipefail
+          git diff --check
+          mapfile -t files < <(git diff --name-only)
+          if (( ${#files[@]} == 0 )); then
+            echo "No changes in the Weblate export."
+            exit 0
+          fi
+
+          aapt2="$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -type f -name aapt2 | sort -V | tail -1)"
+          test -x "$aapt2"
+          out="$(mktemp -d)"
+          for path in "${files[@]}"; do
+            case "$path" in
+              TMessagesProj/src/main/res/values-ar/asteragram.xml|TMessagesProj/src/main/res/values-es/asteragram.xml|TMessagesProj/src/main/res/values-in/asteragram.xml|TMessagesProj/src/main/res/values-pt-rBR/asteragram.xml|TMessagesProj/src/main/res/values-ru/asteragram.xml|TMessagesProj/src/main/res/values-tr/asteragram.xml|TMessagesProj/src/main/res/values-uk/asteragram.xml) ;;
+              *) echo "Unexpected path outside the AsteraGram locale allowlist."; exit 1 ;;
+            esac
+            "$aapt2" compile "$path" -o "$out"
+          done
+          git add -- "${files[@]}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Sync AsteraGram translations from Weblate [skip ci]"
+          git push origin HEAD:refs/heads/main
