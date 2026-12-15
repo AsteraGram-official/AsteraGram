@@ -13,16 +13,9 @@ AsteraGram — неофициальный клиент Telegram для Android. 
 - **Режим призрака.** Можно не отправлять индикатор «печатает» и отключить автоматическую отметку о прочтении в обычных личных чатах. Кто видит ваше время посещения и статус «в сети», настраивается через приватность Telegram.
 - **Плагины.** Доступны в версии **Full**. Если плагины не нужны, выбирайте **Lite**.
 
-## Где взять APK
+## Скачать APK
 
-Откройте [GitHub Actions](https://github.com/AsteraGram-official/AsteraGram/actions), выберите завершённую успешную сборку **AsteraGram Android Release** и скачайте архив `asteragram-release-apks` из раздела **Artifacts**. Внутри находятся APK вариантов **Full** и **Lite**.
-
-Идентификатор приложения: `com.asteragram.messenger`.
-
-## Исходники и переводы
-
-- [Сценарий сборки](./.github/workflows/android-release.yml) содержит актуальные версии инструментов и команду сборки Full и Lite. Для своей сборки понадобятся собственные учётные данные Telegram API и ключ подписи. Не добавляйте их в репозиторий.
-- Строки AsteraGram переводятся в [проекте Crowdin](https://crowdin.com/project/asteragram). В APK попадают переводы, сохранённые в репозитории на момент сборки.
+[Releases](https://github.com/AsteraGram-official/AsteraGram/releases)
 
 ## Лицензия и благодарности
 
