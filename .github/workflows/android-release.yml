@@ -2,6 +2,9 @@ name: AsteraGram Android Release
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-release.yml']
 
 permissions:
   contents: read
@@ -12,7 +15,10 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       startsWith(github.event.head_commit.message, 'Build AsteraGram with Maven Central backoff (one-off 2026-12-15)'))
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -82,7 +88,22 @@ jobs:
               exit 1
             fi
           done
-          ./gradlew --no-daemon --stacktrace --max-workers=2 :TMessagesProj_App:assembleAfatRelease
+          log="$(mktemp "$RUNNER_TEMP/asteragram-gradle.XXXXXX")"
+          trap 'rm -f -- "$log"' EXIT
+          gradle_build() {
+            ./gradlew --no-daemon --console=plain --stacktrace --max-workers=2 :TMessagesProj_App:assembleAfatRelease
+          }
+          if gradle_build 2>&1 | tee "$log"; then
+            exit 0
+          else
+            result=$?
+          fi
+          if ! awk '/429.*Too Many Requests/ && (central || /repo[.]maven[.]apache[.]org/) { found=1 } { central=($0 ~ /repo[.]maven[.]apache[.]org/) } END { exit !found }' "$log"; then
+            exit "$result"
+          fi
+          echo "::warning::Maven Central rate-limited the build. Waiting two minutes before one retry."
+          sleep 120
+          gradle_build
       - name: Verify package and signing
         shell: bash
         run: |
