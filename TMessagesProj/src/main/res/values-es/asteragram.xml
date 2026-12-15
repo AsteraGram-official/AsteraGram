@@ -602,4 +602,5 @@
     <string name="AsteraGhostOnlineLocalSummary">Detiene las actualizaciones automáticas desde este dispositivo.</string>
     <string name="AsteraGhostStories">Ocultar vistas de historias</string>
     <string name="AsteraGhostStoriesSummary">La aplicación no envía avisos de visualización de historias normales.</string>
+    <string name="AsteraCardChatsSummary">Mensajes y reacciones</string>
 </resources>

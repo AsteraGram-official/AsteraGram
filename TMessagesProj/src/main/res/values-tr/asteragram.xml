@@ -719,4 +719,5 @@
     <string name="AsteraGhostOnlineLocalSummary">Bu cihazdan otomatik çevrimiçi durum güncellemelerini durdurur.</string>
     <string name="AsteraGhostStories">Hikâye görüntülemelerini gizle</string>
     <string name="AsteraGhostStoriesSummary">Uygulama normal hikâye görüntülemelerini bildirmez.</string>
+    <string name="AsteraCardChatsSummary">Mesajlar ve tepkiler</string>
 </resources>

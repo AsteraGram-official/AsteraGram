@@ -1433,7 +1433,7 @@
 
     <string name="AsteraCardInterface">Оформление и чаты</string>
     <string name="AsteraCardAppearanceSummary">Темы, шрифт и аватарки</string>
-    <string name="AsteraCardChatsSummary">Сообщения, стикеры и реакции</string>
+    <string name="AsteraCardChatsSummary">Сообщения и реакции</string>
     <string name="AsteraCardTools">Инструменты</string>
     <string name="AsteraCardGeneralSummary">Уведомления, перевод и данные</string>
     <string name="AsteraCardTransfer">Загрузка и отправка файлов</string>

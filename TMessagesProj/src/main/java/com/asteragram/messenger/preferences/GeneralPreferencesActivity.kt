@@ -98,19 +98,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(uButton(GeneralItem.CUSTOM_SAVE_PATH, getString(R.string.CustomSavePath), value = customSavePathDisplayValue, linkAlias = "customSavePath"))
         items.add(UItem.asShadow(customSavePathInfo))
 
-        items.add(UItem.asHeader(getString(R.string.AsteraCardTransfer)))
-        items.add(UItem.asSlideView(
-            GeneralItem.DOWNLOAD_SPEED_BOOST.id,
-            arrayOf(
-                getString(R.string.BlurOff),
-                getString(R.string.SpeedFast),
-                getString(R.string.Ultra)
-            ),
-            downloadSpeedBoost
-        ) { downloadSpeedBoost = it }.setLinkAlias("downloadSpeedBoost", this))
-        items.add(uCheck(GeneralItem.UPLOAD_SPEED_BOOST, getString(R.string.UploadSpeedBoost), uploadSpeedBoost, linkAlias = "uploadSpeedBoost"))
-        items.add(UItem.asShadow(getString(R.string.SpeedBoostInfo)))
-
         items.add(UItem.asHeader(getString(R.string.MainTabsProfile)))
         items.add(uCheck(GeneralItem.RELATIVE_LAST_SEEN, getString(R.string.RelativeLastSeen), relativeLastSeen, LocaleController.formatDateOnline(fiveMinutesAgo.toLong(), null, BooleanArray(1)), linkAlias = "relativeLastSeen", multiline = false))
         items.add(UItem.asShadow())
@@ -138,7 +125,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
             GeneralItem.RELATIVE_LAST_SEEN -> toggleBooleanSettingAndRefresh(item) { relativeLastSeen = it }
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
-            GeneralItem.UPLOAD_SPEED_BOOST -> toggleBooleanSettingAndRefresh(item) { uploadSpeedBoost = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()
             else -> {}
         }

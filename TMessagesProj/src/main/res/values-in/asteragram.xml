@@ -599,4 +599,5 @@
     <string name="AsteraGhostOnlineLocalSummary">Menghentikan pembaruan status online otomatis dari perangkat ini.</string>
     <string name="AsteraGhostStories">Sembunyikan penayangan cerita</string>
     <string name="AsteraGhostStoriesSummary">Aplikasi tidak melaporkan penayangan cerita biasa.</string>
+    <string name="AsteraCardChatsSummary">Pesan dan reaksi</string>
 </resources>

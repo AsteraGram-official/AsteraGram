@@ -449,4 +449,5 @@
     <string name="AsteraGhostOnlineLocalSummary">يوقف تحديث حالة الاتصال تلقائيًا من هذا الجهاز.</string>
     <string name="AsteraGhostStories">إخفاء مشاهدات القصص</string>
     <string name="AsteraGhostStoriesSummary">لا يرسل التطبيق إشعارات مشاهدة القصص العادية.</string>
+    <string name="AsteraCardChatsSummary">الرسائل والتفاعلات</string>
 </resources>

@@ -1479,7 +1479,7 @@
 
     <string name="AsteraCardInterface">Appearance and chats</string>
     <string name="AsteraCardAppearanceSummary">Themes, font and avatars</string>
-    <string name="AsteraCardChatsSummary">Messages, stickers and reactions</string>
+    <string name="AsteraCardChatsSummary">Messages and reactions</string>
     <string name="AsteraCardTools">App tools</string>
     <string name="AsteraCardGeneralSummary">Notifications, translation and data</string>
     <string name="AsteraCardTransfer">File transfer</string>

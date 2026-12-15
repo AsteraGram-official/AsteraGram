@@ -1108,4 +1108,5 @@
     <string name="AsteraGhostOnlineLocalSummary">Вимикає автоматичне оновлення статусу з цього пристрою.</string>
     <string name="AsteraGhostStories">Приховувати перегляд історій</string>
     <string name="AsteraGhostStoriesSummary">Застосунок не надсилає позначки про перегляд звичайних історій.</string>
+    <string name="AsteraCardChatsSummary">Повідомлення й реакції</string>
 </resources>
