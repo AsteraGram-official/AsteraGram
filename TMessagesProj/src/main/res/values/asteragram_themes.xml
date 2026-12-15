@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraThemes">AsteraGram themes</string>
+    <string name="AsteraThemeVioletSummary">Dark violet with a lilac accent</string>
+    <string name="AsteraThemePineSummary">Deep forest green with mint highlights</string>
+    <string name="AsteraThemeDawnSummary">Warm ivory with terracotta accents</string>
+    <string name="AsteraThemePreviewError">Could not open the theme preview.</string>
+</resources>
