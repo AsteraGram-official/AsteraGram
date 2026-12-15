@@ -138,9 +138,6 @@ public class StickerCategoriesListView extends RecyclerListView implements Theme
         setSelectorType(Theme.RIPPLE_MASK_CIRCLE_20DP);
         ThemeBind.listSelectorColor(this, Theme.key_listSelector, resourcesProvider);
         selectedPaint.setColor(getThemedColor(Theme.key_listSelector));
-        setSelectorRadius(0);
-        setSelectorType(100);
-        setSelectorDrawableColor(0x00);
 
         setWillNotDraw(false);
 

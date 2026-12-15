@@ -128,26 +128,23 @@ public class ColoredImageSpan extends ReplacementSpan {
     public void draw(@NonNull Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, @NonNull Paint paint) {
         if (!draw) return;
 
-        int baseColor;
+        boolean drawableColorIsPaintColor = false;
+        int color;
         if (checkColorDelegate != null) {
             checkColorDelegate.run();
-        }
-        if (recolorDrawable) {
+        } else if (recolorDrawable) {
             if (overrideColor != 0) {
-                baseColor = overrideColor;
+                color = overrideColor;
             } else if (useLinkPaintColor && paint instanceof TextPaint) {
-                baseColor = ((TextPaint) paint).linkColor;
+                color = ((TextPaint) paint).linkColor;
             } else if (usePaintColor) {
-                baseColor = paint.getColor();
+                drawableColorIsPaintColor = true;
+                color = paint.getColor();
             } else {
-                baseColor = Theme.getColor(colorKey);
+                color = Theme.getColor(colorKey);
             }
-
-            int finalAlpha = (int) (alpha * Color.alpha(baseColor));
-            int finalColor = ColorUtils.setAlphaComponent(baseColor, finalAlpha);
-
-            if (drawableColor != finalColor) {
-                drawableColor = finalColor;
+            if (drawableColor != color) {
+                drawableColor = color;
                 drawable.setColorFilter(new PorterDuffColorFilter(drawableColor, PorterDuff.Mode.SRC_IN));
             }
         }
@@ -171,6 +168,11 @@ public class ColoredImageSpan extends ReplacementSpan {
             }
             if (rotate != 1f) {
                 canvas.rotate(rotate, drawable.getBounds().centerX(), drawable.getBounds().centerY());
+            }
+            if (drawableColorIsPaintColor) {
+                drawable.setAlpha((int) (0xFF * alpha * (paint.getAlpha() / (float) Color.alpha(drawableColor))));
+            } else {
+                drawable.setAlpha((int) (paint.getAlpha() * alpha));
             }
             drawable.draw(canvas);
         }

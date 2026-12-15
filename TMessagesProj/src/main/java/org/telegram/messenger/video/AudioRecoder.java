@@ -91,7 +91,11 @@ public class AudioRecoder {
             if (encoderBufferIndex >= 0) {
                 if (isInputAvailable()) {
                     ShortBuffer encoderBuffer;
-                    encoderBuffer = encoder.getInputBuffer(encoderBufferIndex).asShortBuffer();
+                    if (Build.VERSION.SDK_INT >= 21) {
+                        encoderBuffer = encoder.getInputBuffer(encoderBufferIndex).asShortBuffer();
+                    } else {
+                        encoderBuffer = encoder.getInputBuffers()[encoderBufferIndex].asShortBuffer();
+                    }
                     // mix the audios and add to encoder input buffer
                     mix(encoderBuffer);
 

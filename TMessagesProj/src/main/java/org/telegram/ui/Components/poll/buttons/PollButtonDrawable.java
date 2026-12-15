@@ -165,30 +165,21 @@ public class PollButtonDrawable extends Drawable implements DownloadController.F
         return imageReceiver;
     }
 
-    private boolean applyPhotoToImageReceiver(TLRPC.Photo photoObject, Object parentObject) {
-        if (photoObject == null) {
-            return false;
-        }
+    private void applyPhotoToImageReceiver(TLRPC.Photo photoObject, Object parentObject) {
         final TLRPC.PhotoSize currentPhotoObjectThumb = FileLoader.getClosestPhotoSizeWithSize(photoObject.sizes, 40);
         final TLRPC.PhotoSize currentPhotoObjectObject = FileLoader.getClosestPhotoSizeWithSize(photoObject.sizes, dp(36),
                 false, currentPhotoObjectThumb , true);
-        final TLRPC.PhotoSize imagePhotoObject = currentPhotoObjectObject != null ? currentPhotoObjectObject : currentPhotoObjectThumb;
-        if (imagePhotoObject == null) {
-            return false;
-        }
-        final boolean hasSeparateThumb = currentPhotoObjectThumb != null && currentPhotoObjectThumb != imagePhotoObject;
 
         imageReceiver.setImage(
-                ImageLocation.getForObject(imagePhotoObject, photoObject),
+                ImageLocation.getForObject(currentPhotoObjectObject, photoObject),
                 "36_36",
-                hasSeparateThumb ? ImageLocation.getForObject(currentPhotoObjectThumb, photoObject) : null,
-                hasSeparateThumb ? "36_36_b" : null,
+                ImageLocation.getForObject(currentPhotoObjectThumb, photoObject),
+                "36_36_b",
                 null, // currentPhotoObjectThumbStripped
                 currentPhotoObjectObject != null ? currentPhotoObjectObject.size : 0,
                 null,
                 parentObject,
                 1);
-        return true;
     }
 
     private boolean setMediaImpl(TLRPC.MessageMedia media, Object parentObject, String attachPath) {
@@ -206,8 +197,9 @@ public class PollButtonDrawable extends Drawable implements DownloadController.F
             final TLRPC.WebPage webPage = messageMediaWebPage.webpage;
 
             isWebPage = true;
-            if (webPage.photo != null && applyPhotoToImageReceiver(webPage.photo, parentObject)) {
+            if (webPage.photo != null) {
                 isWebPageWithPreview = true;
+                applyPhotoToImageReceiver(webPage.photo, parentObject);
             } else {
                 imageReceiver.clearImage();
             }
@@ -216,11 +208,10 @@ public class PollButtonDrawable extends Drawable implements DownloadController.F
         } else if (media instanceof TLRPC.TL_messageMediaPhoto) {
             final TLRPC.TL_messageMediaPhoto messageMediaPhoto = (TLRPC.TL_messageMediaPhoto) media;
 
-            if (!applyPhotoToImageReceiver(messageMediaPhoto.photo, parentObject)) {
-                return false;
-            }
             needDrawProgress = true;
             attachFileName = !TextUtils.isEmpty(attachPath) ? attachPath : MessageObject.getFileName(media);
+
+            applyPhotoToImageReceiver(messageMediaPhoto.photo, parentObject);
             return true;
         } else if (media instanceof TLRPC.TL_messageMediaDocument) {
             final TLRPC.TL_messageMediaDocument messageMediaDocument = (TLRPC.TL_messageMediaDocument) media;
@@ -277,20 +268,7 @@ public class PollButtonDrawable extends Drawable implements DownloadController.F
 
 
     public void setVotersCount(int count, boolean animated) {
-        setVotersCount(count, -1, animated);
-    }
-
-    public void setVotersCount(int count, int percent, boolean animated) {
-        if (count <= 0) {
-            votersCountDrawable.setText(null, animated);
-            return;
-        }
-        String countText = LocaleController.formatShortNumber(count, null);
-        if (percent >= 0) {
-            votersCountDrawable.setText(percent + "% \u00B7 " + countText, animated);
-        } else {
-            votersCountDrawable.setText(countText, animated);
-        }
+        votersCountDrawable.setText(count > 0 ? LocaleController.formatShortNumber(count, null) : null, animated);
     }
 
     private int recentVotersCount;

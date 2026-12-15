@@ -50,10 +50,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.pillstack.core.PillStackConfig;
-import com.asteragram.messenger.pillstack.core.PillType;
-import com.asteragram.messenger.utils.ui.GlassUiHelper;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -281,8 +277,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
     public static void resetCalculatedTotalSIze() {
         lastTotalSizeCalculated = null;
-        lastDeviceTotalSize = null;
-        lastDeviceTotalFreeSize = null;
     }
 
     public static void getDeviceTotalSize(Utilities.Callback2<Long, Long> onDone) {
@@ -1113,8 +1107,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         lastTotalSizeCalculatedTime = System.currentTimeMillis();
         Arrays.fill(selected, true);
 
-        if (BuildVars.LOGS_ENABLED) FileLog.cleanupLogs();
-
         File path = Environment.getDataDirectory();
         StatFs stat = new StatFs(path.getPath());
         final long blockSize = stat.getBlockSizeLong();
@@ -1152,8 +1144,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             MediaDataController.getInstance(currentAccount).checkAllMedia(true);
 
             loadDialogEntities();
-
-            PillStackConfig.notifySettingsChanged(PillType.CACHE.getId());
 
             if (onDone != null) {
                 onDone.run();
@@ -1416,7 +1406,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         scrollCoordinator.setPager(cachedMediaLayout, cachedMediaLayout.getViewPager(), cachedMediaLayout::getPageListView);
         scrollCoordinator.setTabs(tabsContainer, LayoutHelper.WRAP_CONTENT);
         tabsContainer.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT,
-                Gravity.TOP, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0));
+                Gravity.TOP, -4, 0, -4, 0));
         simpleActionBar.bringToFront();
         tabsContainer.bringToFront();
         cachedMediaLayout.setDelegate(new CachedMediaLayout.Delegate() {
@@ -1621,7 +1611,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
-                PillStackConfig.notifySettingsChanged(PillType.CACHE.getId());
             });
         });
     }
@@ -1899,7 +1888,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             loadingDrawable.setAlpha((int) (0xFF * barAlpha * loading));
             loadingDrawable.draw(canvas);
 
-            usedPercentPaint.setColor(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_statisticChartLine_red) : ColorUtils.blendARGB(Theme.getColor(Theme.key_radioBackgroundChecked), Theme.getColor(Theme.key_actionBarActionModeDefaultSelector), .75f));
+            usedPercentPaint.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_radioBackgroundChecked), Theme.getColor(Theme.key_actionBarActionModeDefaultSelector), .75f));
             usedPercentPaint.setAlpha((int) (usedPercentPaint.getAlpha() * barAlpha));
             AndroidUtilities.rectTmp.set(
                     progressRect.left + (1f - loading) * Math.max(AndroidUtilities.dp(4), percent * progressRect.width()) + AndroidUtilities.dp(1),
@@ -2237,9 +2226,9 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             textView.setAnimationProperties(.25f, 0, 300, CubicBezierInterpolator.EASE_OUT_QUINT);
             textView.setCallback(button);
             textView.setTextSize(AndroidUtilities.dp(14));
-            textView.setTypeface(AndroidUtilities.bold());
             textView.setText(LocaleController.getString(R.string.ClearCache));
             textView.setGravity(Gravity.RIGHT);
+            textView.setTypeface(AndroidUtilities.bold());
             textView.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
 
             valueTextView = new AnimatedTextView.AnimatedTextDrawable(true, true, true);
@@ -2440,25 +2429,21 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     view = slideChooseView;
                     slideChooseView.setCallback(index -> {
                         if (index == 0) {
-                            SharedConfig.setKeepMedia(4);
-                        } else if (index == 1) {
                             SharedConfig.setKeepMedia(3);
-                        } else if (index == 2) {
+                        } else if (index == 1) {
                             SharedConfig.setKeepMedia(0);
-                        } else if (index == 3) {
+                        } else if (index == 2) {
                             SharedConfig.setKeepMedia(1);
-                        } else if (index == 4) {
+                        } else if (index == 3) {
                             SharedConfig.setKeepMedia(2);
                         }
                     });
                     int keepMedia = SharedConfig.keepMedia;
                     int index;
                     if (keepMedia == 3) {
-                        index = 1;
-                    } else if (keepMedia == 4) {
                         index = 0;
                     } else {
-                        index = keepMedia + 2;
+                        index = keepMedia + 1;
                     }
                     slideChooseView.setOptions(index, LocaleController.formatPluralString("Days", 3), LocaleController.formatPluralString("Weeks", 1), LocaleController.formatPluralString("Months", 1), LocaleController.getString(R.string.KeepMediaForever));
                     break;

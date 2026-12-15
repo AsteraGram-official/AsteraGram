@@ -50,10 +50,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.config.BottomNavigationBar;
-import com.asteragram.messenger.utils.ui.tabs.HideOnScrollTracker;
-import com.asteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -98,7 +94,6 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.FlickerLoadingView;
 import org.telegram.ui.Components.FragmentFloatingButton;
-import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerAnimationScrollHelper;
 import org.telegram.ui.Components.RecyclerListView;
@@ -129,12 +124,10 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private SearchAdapter searchListViewAdapter;
 
     private SimpleActionBarMenuItem sortItem;
-    private SimpleActionBarMenuItem otherItem;
     private boolean sortByName;
 
     private FragmentFloatingButton floatingButton;
     private boolean floatingButtonVisibleByScroll = true;
-    private final HideOnScrollTracker hideOnScrollTracker = new HideOnScrollTracker();
     private SizeNotifierFrameLayout contentView;
 
     private boolean searchWas;
@@ -142,7 +135,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private boolean onlyUsers;
     private boolean needPhonebook;
     public boolean hasMainTabs;
-    private MainTabsActivityController mainTabsActivityController;
     private boolean destroyAfterSelect;
     private boolean returnAsResult;
     private boolean createSecretChat;
@@ -189,10 +181,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         super(args);
     }
 
-    public void setMainTabsActivityController(MainTabsActivityController controller) {
-        mainTabsActivityController = controller;
-    }
-
     @Override
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
@@ -229,8 +217,8 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         getContactsController().checkInviteText();
         getContactsController().reloadContactsStatusesMaybe(false);
 
-        additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
-        additionFloatingButtonOffset = MainTabsUiHelper.getTabsFabOffset(hasMainTabs);
+        additionNavigationBarHeight = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+        additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
         return true;
     }
@@ -243,13 +231,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.encryptedChatCreated);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.closeChats);
         delegate = null;
-
-        // fix official memory leaks
-        if (listView != null) {
-            listView.setAdapter(null);
-            listView = null;
-        }
-        Bulletin.removeDelegate(this);
     }
 
     @Override
@@ -267,8 +248,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     @Override
     public View createView(Context context) {
-        additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
-        additionFloatingButtonOffset = MainTabsUiHelper.getTabsFabOffset(hasMainTabs);
         searching = false;
         searchWas = false;
 
@@ -362,11 +341,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         if (!createSecretChat && !returnAsResult) {
             sortItem = menu.addItem(sort_button, sortByName ? R.drawable.msg_contacts_time : R.drawable.msg_contacts_name);
             sortItem.setContentDescription(getString(R.string.AccDescrContactSorting));
-
-            otherItem = menu.addItem(-1, R.drawable.ic_ab_other);
-            otherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
-            otherItem.setOpensMenuOnClick(true);
-            otherItem.setOnClickListener(v -> showItemOptions());
         }
 
         listView = new RecyclerListView(context);
@@ -378,7 +352,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                 }
             }
         };
-        searchListViewAdapter.setUseUserCell(true);
         searchListViewAdapter.includeSearch = false;
         int inviteViaLink;
         if (chatId != 0) {
@@ -424,7 +397,8 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
-                ((MarginLayoutParams) emptyView.getLayoutParams()).topMargin = simpleActionBar.getMeasuredHeight();
+                // where the list content starts: under the header, or under the embedding screen's one (block user picker)
+                ((MarginLayoutParams) emptyView.getLayoutParams()).topMargin = ((MarginLayoutParams) listView.getLayoutParams()).topMargin + listView.getPaddingTop();
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             }
 
@@ -610,7 +584,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                                 presentFragment(new ChannelCreateActivity(args));
                             } else {
                                 presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANNEL_CREATE));
-                                preferences.edit().putBoolean("channel_intro", true).apply();
+                                preferences.edit().putBoolean("channel_intro", true).commit();
                             }
                         }
                     }
@@ -759,6 +733,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         });
         listView.setOnScrollListener(new RecyclerView.OnScrollListener() {
             private boolean scrollUpdated;
+            private boolean scrollingManually;
 
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
@@ -766,15 +741,18 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                     if (searching && searchWas) {
                         AndroidUtilities.hideKeyboard(getParentActivity().getCurrentFocus());
                     }
+                    scrollingManually = true;
+                } else {
+                    scrollingManually = false;
                 }
             }
 
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 if (floatingButton != null && !searching) {
-                    final Boolean hide = scrollUpdated ? hideOnScrollTracker.onScrolled(dy, !recyclerView.canScrollVertically(1)) : null;
-                    if (hide != null) {
-                        floatingButtonVisibleByScroll = !hide;
+                    boolean goingDown = dy > 0;
+                    if (dy != 0 && scrollUpdated && (goingDown || scrollingManually)) {
+                        floatingButtonVisibleByScroll = !goingDown;
                         checkUi_floatingButtonVisible();
                     }
                     scrollUpdated = true;
@@ -1089,9 +1067,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     @Override
     public void onResume() {
         super.onResume();
-        floatingButtonVisibleByScroll = true;
-        hideOnScrollTracker.reset();
-        checkUi_floatingButtonVisible();
         if (listViewAdapter != null) {
             listViewAdapter.notifyDataSetChanged();
         }
@@ -1392,8 +1367,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     private int statusBarInset;
 
     private void checkUi_listViewPadding() {
-        int floatingPadding = MainTabsUiHelper.getFloatingTabsPadding(hasMainTabs);
-        BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight + floatingPadding);
+        BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight);
     }
 
     private boolean lastIsEmpty;
@@ -1428,15 +1402,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         if (floatingButton != null && listViewAdapter != null) {
             floatingButton.setButtonVisible(floatingButtonVisibleByScroll && !searching && !listViewAdapter.isEmpty(), true);
         }
-        if (mainTabsActivityController != null) {
-            final boolean mainTabsVisible = BottomNavigationBar.visible() && (!BottomNavigationBar.floating() || floatingButtonVisibleByScroll) && !searching;
-            mainTabsActivityController.setTabsVisible(mainTabsVisible);
-        }
-    }
-
-    @Override
-    public void updateMainTabsVisibility() {
-        checkUi_floatingButtonVisible();
     }
 
 
@@ -1531,14 +1496,5 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         keys.add(Theme.key_actionBarDefaultIcon);
         keys.add(Theme.key_actionBarDefault);
         keys.add(Theme.key_windowBackgroundWhite);
-    }
-
-    private void showItemOptions() {
-        var fragment = hasMainTabs ? null : this;
-        otherItem.showOptions(ItemOptions.makeOptions(this, otherItem)
-                .setDimAlpha(0x08)
-                .addIf(getUserConfig().showContactsTab, R.drawable.msg_archive_hide, getString(R.string.HideContactsTab), () -> getUserConfig().setShowContactsTab(fragment, false))
-                .addIf(!getUserConfig().showContactsTab, R.drawable.menu_add_tab_24, getString(R.string.ShowContactsTab), () -> getUserConfig().setShowContactsTab(fragment, true))
-                .translate(0, -dp(64)));
     }
 }

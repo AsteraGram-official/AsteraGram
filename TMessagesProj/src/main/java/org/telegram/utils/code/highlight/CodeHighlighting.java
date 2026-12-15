@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -400,11 +399,6 @@ public class CodeHighlighting {
 
     public static Set<String> getLanguages() {
         return SERVICE.getLanguages();
-    }
-
-    public static String normalizeLanguage(String language) {
-        if (language == null) return "";
-        return language.trim().toLowerCase(Locale.ROOT);
     }
 
     private static final Object TARGET_LOCK = new Object();

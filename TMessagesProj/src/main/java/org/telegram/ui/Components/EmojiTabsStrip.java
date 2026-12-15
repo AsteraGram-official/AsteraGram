@@ -29,9 +29,6 @@ import androidx.collection.LongSparseArray;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
-import com.asteragram.messenger.IconPackType;
-import com.asteragram.messenger.icons.IconManager;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
@@ -276,7 +273,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                     Path.Direction.CW);
                 canvas.drawPath(path, paint);
 
-                if (forceTabsShow && includeAnimated) {
+                if (forceTabsShow) {
                     path.rewind();
                     getChildBounds(1, rect);
                     path.addRoundRect(rect, AndroidUtilities.dpf2(16), AndroidUtilities.dpf2(16), Path.Direction.CW);
@@ -619,10 +616,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
     public void updateClickListeners() {
         for (int i = 0, j = 0; i < contentView.getChildCount(); ++i, ++j) {
             View child = contentView.getChildAt(i);
-            if (child == giftsTab && !isGiftsVisible()) {
-                j--;
-                continue;
-            }
             if (child instanceof EmojiTabsView) {
                 EmojiTabsView tabsView = (EmojiTabsView) child;
                 for (int a = 0; a < tabsView.contentView.getChildCount(); ++a, ++j) {
@@ -686,10 +679,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
         final int wasSelected = selected;
         for (int i = 0, j = 0; i < contentView.getChildCount(); ++i, ++j) {
             View child = contentView.getChildAt(i);
-            if (child == giftsTab && !isGiftsVisible()) {
-                j--;
-                continue;
-            }
             int from = j;
             if (child instanceof EmojiTabsView) {
                 EmojiTabsView tabs = (EmojiTabsView) child;
@@ -857,11 +846,11 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             this.forceSelector = forceSelector;
             if (round) {
                 setBackground(Theme.createCircleSelectorDrawable(selectorColor(), 0, 0));
-            } else if (forceSelector && includeAnimated) {
+            } else if (forceSelector) {
                 setBackground(Theme.createRadSelectorDrawable(selectorColor(), 8, 8));
             }
 
-            if (IconManager.INSTANCE.isBasePackOnly(IconPackType.DEFAULT)) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 lottieDrawable = new RLottieDrawable(lottieId, AndroidUtilities.dp(24), AndroidUtilities.dp(24), false, null);
                 lottieDrawable.setBounds(AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(27), AndroidUtilities.dp(27));
                 lottieDrawable.setMasterParent(this);
@@ -870,8 +859,6 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             } else {
                 imageView = new BackupImageView(context);
                 imageView.applyAttach = false;
-                var s = AndroidUtilities.dp(20);
-                imageView.setSize(s, s);
                 imageView.setImageDrawable(context.getResources().getDrawable(drawableId).mutate());
                 addView(imageView);
             }
@@ -884,7 +871,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             this.forceSelector = forceSelector;
             if (round) {
                 setBackground(Theme.createCircleSelectorDrawable(selectorColor(), 0, 0));
-            } else if (forceSelector && includeAnimated) {
+            } else if (forceSelector) {
                 setBackground(Theme.createRadSelectorDrawable(selectorColor(), 8, 8));
             }
 
@@ -903,7 +890,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
             this.forceSelector = forceSelector;
             if (round) {
                 setBackground(Theme.createCircleSelectorDrawable(selectorColor(), 0, 0));
-            } else if (forceSelector && includeAnimated) {
+            } else if (forceSelector) {
                 setBackground(Theme.createRadSelectorDrawable(selectorColor(), 8, 8));
             }
 
@@ -1365,7 +1352,7 @@ public class EmojiTabsStrip extends ScrollableHorizontalScrollView {
                 selectAnimator.addListener(new AnimatorListenerAdapter() {
                     @Override
                     public void onAnimationEnd(Animator animation) {
-                        if (updateButtonDrawables && !round && includeAnimated) {
+                        if (updateButtonDrawables && !round) {
                             if (selected || forceSelector) {
                                 if (getBackground() == null) {
                                     setBackground(Theme.createRadSelectorDrawable(selectorColor(), 8, 8));

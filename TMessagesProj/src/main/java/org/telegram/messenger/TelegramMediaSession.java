@@ -78,7 +78,6 @@ public class TelegramMediaSession {
 
     private int currentAccount;
     private long lastSelectedDialog;
-    private boolean mirrorPlayback;
 
     private boolean chatsLoaded;
     private boolean loadingChats;
@@ -129,19 +128,6 @@ public class TelegramMediaSession {
                         AndroidUtilities.runOnUIThread(this::onAccountSwitched);
                     }
                 }, NotificationCenter.activeAccountChanged);
-    }
-
-    public void enablePlaybackMirroring() {
-        if (mirrorPlayback) {
-            return;
-        }
-        mirrorPlayback = true;
-        AndroidUtilities.runOnUIThread(() -> {
-            MessageObject playing = MediaController.getInstance().getPlayingMessageObject();
-            if (playing != null) {
-                NotificationCenter.getInstance(playing.currentAccount).postNotificationName(NotificationCenter.messagePlayingPlayStateChanged, playing.getId());
-            }
-        });
     }
 
     private void onAccountSwitched() {
@@ -200,7 +186,6 @@ public class TelegramMediaSession {
 
     public void release() {
         if (session != null) {
-            session.setCallback(null);
             session.release();
         }
     }
@@ -366,7 +351,7 @@ public class TelegramMediaSession {
         });
     }
 
-    public void loadMusicForDialog(long did, Runnable onLoaded) {
+    private void loadMusicForDialog(long did, Runnable onLoaded) {
         ArrayList<Runnable> callbacks = pendingMusicLoads.get(did);
         if (callbacks != null) {
             if (onLoaded != null) {
@@ -387,7 +372,7 @@ public class TelegramMediaSession {
             ArrayList<MessageObject> arrayList = new ArrayList<>();
             ArrayList<MediaSessionCompat.QueueItem> queueList = new ArrayList<>();
             try {
-                SQLiteCursor cursor = messagesStorage.getDatabase().queryFinalized(String.format(Locale.US, "SELECT data, mid FROM media_v4 WHERE uid = %d AND mid > 0 AND type = %d ORDER BY date DESC, mid DESC", did, MediaDataController.MEDIA_MUSIC));
+                SQLiteCursor cursor = messagesStorage.getDatabase().queryFinalized(String.format(Locale.US, "SELECT data, mid FROM media_v4 WHERE uid = %d AND +mid > 0 AND type = %d ORDER BY date DESC, mid DESC", did, MediaDataController.MEDIA_MUSIC));
                 while (cursor.next()) {
                     NativeByteBuffer data = cursor.byteBufferValue(0);
                     if (data == null) {
@@ -550,36 +535,8 @@ public class TelegramMediaSession {
         session.setMetadata(meta.build());
     }
 
-    public void publishMetadata(MediaMetadataCompat metadata) {
-        if (!mirrorPlayback) {
-            return;
-        }
-        session.setMetadata(metadata);
-    }
-
     public void publishPlaybackState(PlaybackStateCompat state) {
-        if (!mirrorPlayback) {
-            return;
-        }
-        if (!session.isActive()) {
-            session.setActive(true);
-        }
-        session.setPlaybackState(new PlaybackStateCompat.Builder(state)
-                .setActions(state.getActions() | getAvailableActions())
-                .build());
-    }
-
-    public void clearPlaybackState() {
-        try {
-            session.setPlaybackState(new PlaybackStateCompat.Builder()
-                    .setState(PlaybackStateCompat.STATE_NONE, 0, 1f)
-                    .setActions(0)
-                    .build());
-            session.setMetadata(null);
-            session.setActive(false);
-        } catch (Throwable e) {
-            FileLog.e(e);
-        }
+        session.setPlaybackState(state);
     }
 
     public long getAvailableActions() {

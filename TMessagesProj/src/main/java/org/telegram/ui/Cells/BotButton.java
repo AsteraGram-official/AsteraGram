@@ -26,6 +26,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.LoadingDrawable;
 import org.telegram.ui.Components.Text;
+import org.telegram.ui.LinkManager;
 
 import java.util.Arrays;
 
@@ -50,7 +51,6 @@ class BotButton {
     public long lastUpdateTime;
     public boolean isInviteButton;
     public boolean isLocked;
-    public boolean isWebAppLink;
 
     private final Path path = new Path();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -221,7 +221,7 @@ class BotButton {
             drawable.draw(canvas);
         } else if (buttonTypeUrl != null) {
             final Drawable drawable;
-            if (isWebAppLink) {
+            if (LinkManager.isWebAppLink(buttonTypeUrl.url)) {
                 drawable = Theme.getThemeDrawable(Theme.key_drawable_botWebView, resourcesProvider);
             } else if (isInviteButton) {
                 drawable = Theme.getThemeDrawable(Theme.key_drawable_botInvite, resourcesProvider);

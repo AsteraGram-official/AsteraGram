@@ -56,9 +56,7 @@ class FeedRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory, N
     }
 
     public void onDestroy() {
-        if (accountInstance != null) {
-            AndroidUtilities.runOnUIThread(() -> accountInstance.getNotificationCenter().removeObserver(FeedRemoteViewsFactory.this, NotificationCenter.messagesDidLoad));
-        }
+
     }
 
     public int getCount() {

@@ -15,8 +15,6 @@ import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.asteragram.messenger.config.BottomNavigationBar;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -37,7 +35,6 @@ public abstract class ViewPagerActivity extends BaseFragment {
     protected FrameLayout contentView;
     protected ViewPagerActivityPagerLayout viewPager;
     private int initialFragmentPosition = -1;
-    private WindowInsetsCompat lastWindowInsets;
 
     abstract protected int getStartPosition();
 
@@ -53,6 +50,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
     protected void onViewPagerTabAnimationUpdate(boolean manual) {
 
     }
+
 
     protected FrameLayout createContentView(Context context) {
         return new FrameLayout(context);
@@ -73,11 +71,6 @@ public abstract class ViewPagerActivity extends BaseFragment {
             @Override
             public int getItemCount() {
                 return getFragmentsCount();
-            }
-
-            @Override
-            public boolean canScrollTo(int position) {
-                return canScrollToPage(position);
             }
 
             @Override
@@ -125,11 +118,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
                     container.addView(fragment.getActionBar());
                 }
 
-                if (lastWindowInsets != null) {
-                    ViewCompat.dispatchApplyWindowInsets(fragmentView, lastWindowInsets);
-                } else {
-                    ViewCompat.requestApplyInsets(container);
-                }
+                ViewCompat.requestApplyInsets(container);
                 checkSystemBarColors();
                 checkFragmentsVisibility();
             }
@@ -146,15 +135,35 @@ public abstract class ViewPagerActivity extends BaseFragment {
         fragmentsArr.put(position, new FragmentState(fragment));
     }
 
+    /**
+     * Exchanges the pages at two positions, each keeping its fragment and state. The pager goes on showing the page it
+     * shows, now at its new position, with no animation. Call it only while the pager rests (no drag, no scroll).
+     */
+    protected void swapFragmentPositions(int a, int b) {
+        final FragmentState stateA = fragmentsArr.get(a);
+        final FragmentState stateB = fragmentsArr.get(b);
+        fragmentsArr.remove(a);
+        fragmentsArr.remove(b);
+        if (stateA != null) fragmentsArr.put(b, stateA);
+        if (stateB != null) fragmentsArr.put(a, stateB);
+        if (initialFragmentPosition == a) {
+            initialFragmentPosition = b;
+        } else if (initialFragmentPosition == b) {
+            initialFragmentPosition = a;
+        }
+        if (viewPager != null && fragmentView != null) {
+            final int current = viewPager.getCurrentPosition();
+            if (current == a || current == b) {
+                viewPager.setPosition(current == a ? b : a);
+            }
+        }
+    }
+
     protected boolean canScrollBackward(MotionEvent ev) {
         return true;
     }
 
     protected boolean canScrollForward(MotionEvent ev) {
-        return true;
-    }
-
-    protected boolean canScrollToPage(int position) {
         return true;
     }
 
@@ -174,7 +183,6 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
     @NonNull
     protected WindowInsetsCompat onApplyWindowInsets(@NonNull View v, @NonNull WindowInsetsCompat insets) {
-        lastWindowInsets = insets;
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final FragmentState state = fragmentsArr.valueAt(a);
             if (state != null) {
@@ -201,7 +209,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
     @Override
     public void clearViews() {
         if (viewPager != null) {
-            initialFragmentPosition = BottomNavigationBar.hidden() ? 0 : viewPager.getCurrentPosition();
+            initialFragmentPosition = viewPager.getCurrentPosition();
         }
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final FragmentState state = fragmentsArr.valueAt(a);
@@ -426,8 +434,13 @@ public abstract class ViewPagerActivity extends BaseFragment {
         private boolean isInAnimation;
 
         private float lastVisibility;
+        private float lastVisibilityByViewPage;
 
         public void setVisibility(float visibilityByViewPage, float visibilityByParent, boolean parentIsFullyVisible, boolean parentIsResumed) {
+            if (lastVisibilityByViewPage <= 0 && visibilityByViewPage > 0 && parentIsResumed && fragment instanceof MainTabsActivity.TabFragmentDelegate) {
+                ((MainTabsActivity.TabFragmentDelegate) fragment).onParentTabAppear();
+            }
+            lastVisibilityByViewPage = visibilityByViewPage;
             final float oldVisibility = lastVisibility;
             final float newVisibility = visibilityByViewPage * visibilityByParent;
             lastVisibility = newVisibility;
@@ -473,13 +486,6 @@ public abstract class ViewPagerActivity extends BaseFragment {
 
         public ViewPagerActivityPagerLayout(@NonNull Context context) {
             super(context);
-        }
-
-        public int getTargetPosition() {
-            if (viewPages[1] != null && nextPosition >= 0) {
-                return nextPosition;
-            }
-            return getCurrentPosition();
         }
 
         private boolean tabletLayout;

@@ -14,6 +14,7 @@ import android.graphics.Canvas;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.transition.ChangeBounds;
@@ -28,10 +29,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
-import androidx.core.content.ContextCompat;
-
-import com.asteragram.messenger.icons.SvgDocumentPreview;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DownloadController;
@@ -63,8 +60,6 @@ import org.telegram.ui.FilteredSearchView;
 import java.io.File;
 import java.util.Date;
 import java.util.Locale;
-
-import com.google.android.material.progressindicator.BaseProgressIndicator;
 
 public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, DownloadController.FileDownloadProgressListener {
 
@@ -158,7 +153,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
                 super.onDraw(canvas);
             }
         };
-        thumbImageView.setRoundRadius(AndroidUtilities.dp(8));
+        thumbImageView.setRoundRadius(AndroidUtilities.dp(4));
         if (viewType == VIEW_TYPE_PICKER) {
             addView(thumbImageView, LayoutHelper.createFrame(42, 42, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 16, 12, LocaleController.isRTL ? 16 : 0, 0));
         } else {
@@ -238,10 +233,8 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
         }
 
         progressView = new LineProgressView(context);
-        progressView.setShowAnimationBehavior(BaseProgressIndicator.SHOW_OUTWARD);
-        progressView.setHideAnimationBehavior(BaseProgressIndicator.HIDE_INWARD);
         progressView.setProgressColor(getThemedColor(Theme.key_sharedMedia_startStopLoadIcon));
-        addView(progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 2, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.BOTTOM, LocaleController.isRTL ? 0 : 72, 0, LocaleController.isRTL ? 72 : 0, 0));
+        addView(progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 2, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 72, 54, LocaleController.isRTL ? 72 : 0, 0));
 
         checkBox = new CheckBox2(context, 21, resourcesProvider);
         checkBox.setVisibility(INVISIBLE);
@@ -286,7 +279,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
                     thumbImageView.setImage(thumb, "42_42", null);
                 }
             } else {
-                Drawable drawable = Theme.createCircleDrawableWithIcon(AndroidUtilities.dp(42), ContextCompat.getDrawable(getContext(), resId).mutate(), 0);
+                Drawable drawable = Theme.createCircleDrawableWithIcon(AndroidUtilities.dp(42), resId);
                 int iconKey;
                 int backKey;
                 if (resId == R.drawable.files_storage) {
@@ -458,9 +451,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
             if (thumb == bigthumb) {
                 bigthumb = null;
             }
-            if (SvgDocumentPreview.setThumbnail(thumbImageView.getImageReceiver(), messageObject, null, null, messageObject.strippedThumb)) {
-                thumbImageView.setVisibility(VISIBLE);
-            } else if (thumb instanceof TLRPC.TL_photoSizeEmpty || thumb == null) {
+            if (thumb instanceof TLRPC.TL_photoSizeEmpty || thumb == null) {
                 thumbImageView.setVisibility(INVISIBLE);
                 thumbImageView.setImageBitmap(null);
                 extTextView.setAlpha(1.0f);
@@ -506,7 +497,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
         }
 
         setWillNotDraw(!needDivider);
-        progressView.setProgress(0f, false);
+        progressView.setProgress(0, false);
         updateFileExistIcon(animated);
     }
 
@@ -534,7 +525,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
     }
 
     public void updateFileExistIcon(boolean animated) {
-        if (animated) {
+        if (animated && Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
             TransitionSet transition = new TransitionSet();
             ChangeBounds changeBounds = new ChangeBounds();
             changeBounds.setDuration(150);
@@ -547,11 +538,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
             loaded = false;
             if (message.attachPathExists || message.mediaExists || !drawDownloadIcon) {
                 statusImageView.setVisibility(INVISIBLE);
-                if (animated) {
-                    progressView.hide();
-                } else {
-                    progressView.setVisibility(INVISIBLE);
-                }
+                progressView.setVisibility(INVISIBLE);
 
                 LayoutParams layoutParams = (LayoutParams) dateTextView.getLayoutParams();
                 if (layoutParams != null) {
@@ -582,33 +569,21 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
                     dateTextView.requestLayout();
                 }
                 if (loading) {
-                    if (animated) {
-                        progressView.show();
-                    } else {
-                        progressView.setVisibility(VISIBLE);
-                    }
+                    progressView.setVisibility(VISIBLE);
                     Float progress = ImageLoader.getInstance().getFileProgress(fileName);
                     if (progress == null) {
                         progress = 0.0f;
                     }
                     progressView.setProgress(progress, false);
                 } else {
-                    if (animated) {
-                        progressView.hide();
-                    } else {
-                        progressView.setVisibility(INVISIBLE);
-                    }
+                    progressView.setVisibility(INVISIBLE);
                 }
             }
         } else {
             loading = false;
             loaded = true;
-            if (animated) {
-                progressView.hide();
-            } else {
-                progressView.setVisibility(INVISIBLE);
-            }
-            progressView.setProgress(0f, false);
+            progressView.setVisibility(INVISIBLE);
+            progressView.setProgress(0, false);
             statusImageView.setVisibility(INVISIBLE);
             LayoutParams layoutParams = (LayoutParams) dateTextView.getLayoutParams();
             if (layoutParams != null) {
@@ -677,7 +652,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
             }
             dateTextView.layout(dateTextView.getLeft(), y + dateTextView.getTop(), dateTextView.getRight(), y + dateTextView.getBottom());
             statusImageView.layout(statusImageView.getLeft(), y + statusImageView.getTop(), statusImageView.getRight(), y + statusImageView.getBottom());
-            progressView.layout(progressView.getLeft(), getMeasuredHeight() - progressView.getMeasuredHeight(), progressView.getRight(), getMeasuredHeight());
+            progressView.layout(progressView.getLeft(), getMeasuredHeight() - progressView.getMeasuredHeight() - (needDivider ? 1 : 0), progressView.getRight(), getMeasuredHeight() - (needDivider ? 1 : 0));
         }
     }
 
@@ -691,10 +666,7 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
 
     @Override
     public void onSuccessDownload(String name) {
-        progressView.setProgress(1f, true);
-        if (message != null && SvgDocumentPreview.setThumbnail(thumbImageView.getImageReceiver(), message, null, null, message.strippedThumb)) {
-            thumbImageView.setVisibility(VISIBLE);
-        }
+        progressView.setProgress(1, true);
         updateFileExistIcon(true);
         downloadedSize = 0;
         updateDateView();
@@ -749,12 +721,12 @@ public class SharedDocumentCell extends FrameLayout implements Theme.Colorable, 
             globalGradientView.draw(canvas);
             canvas.restore();
             canvas.saveLayerAlpha(0, 0, getMeasuredWidth(), getMeasuredHeight(), (int) (enterAlpha * 255), Canvas.ALL_SAVE_FLAG);
-            drawDivider(canvas);
             super.dispatchDraw(canvas);
+            drawDivider(canvas);
             canvas.restore();
         } else {
-            drawDivider(canvas);
             super.dispatchDraw(canvas);
+            drawDivider(canvas);
         }
 
         if (showReorderIcon || showReorderIconProgress != 0) {

@@ -12,7 +12,6 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -24,8 +23,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-
-import com.asteragram.messenger.utils.ui.material.SwitchUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
@@ -50,7 +47,6 @@ public class TextCheckCell2 extends FrameLayout {
     private AnimatedTextView animatedTextView;
     private View collapsedArrow;
     private View checkBoxClickArea;
-    private final Theme.ResourcesProvider resourcesProvider;
 
     public void setCollapseArrow(String text, boolean collapsed, Runnable onCheckClick) {
         if (collapseViewContainer == null) {
@@ -59,14 +55,14 @@ public class TextCheckCell2 extends FrameLayout {
             animatedTextView = new AnimatedTextView(getContext(), false, true, true);
             animatedTextView.setTextSize(dp(14));
             animatedTextView.getDrawable().setAllowCancel(true);
-            ThemeBind.textColor(animatedTextView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
+            ThemeBind.textColor(animatedTextView, Theme.key_windowBackgroundWhiteBlackText);
             animatedTextView.setTypeface(AndroidUtilities.bold());
             animatedTextView.setAnimationProperties(.4f, 0, 320, CubicBezierInterpolator.EASE_OUT_QUINT);
             collapseViewContainer.addView(animatedTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT,20));
 
             collapsedArrow = new View(getContext());
             Drawable drawable = getContext().getResources().getDrawable(R.drawable.arrow_more).mutate();
-            ThemeBind.drawableColorFilter(this, drawable, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            ThemeBind.drawableColorFilter(this, drawable, Theme.key_windowBackgroundWhiteBlackText, PorterDuff.Mode.MULTIPLY);
             collapsedArrow.setBackground(drawable);
             collapseViewContainer.addView(collapsedArrow, LayoutHelper.createLinear(16, 16, Gravity.CENTER_VERTICAL));
             collapseViewContainer.setClipChildren(false);
@@ -77,13 +73,13 @@ public class TextCheckCell2 extends FrameLayout {
                 @Override
                 protected void onDraw(Canvas canvas) {
                     super.onDraw(canvas);
-                    canvas.drawLine(0, dp(14), 0, getMeasuredHeight()- dp(14), getDividerPaint());
+                    canvas.drawLine(0, dp(14), 2, getMeasuredHeight()- dp(14), Theme.dividerPaint);
                 }
             };
-            //checkBoxClickArea.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 2));
+            checkBoxClickArea.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector), 2));
             addView(checkBoxClickArea, LayoutHelper.createFrame(76, LayoutHelper.MATCH_PARENT, LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT));
         }
-        animatedTextView.setText(text, true);
+        animatedTextView.setText(text);
         collapsedArrow.animate().cancel();
         collapsedArrow.animate().rotation(collapsed ? 0 : 180).setDuration(340).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
         checkBoxClickArea.setOnClickListener(v -> onCheckClick.run());
@@ -101,12 +97,10 @@ public class TextCheckCell2 extends FrameLayout {
 
     public TextCheckCell2(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
-        this.resourcesProvider = resourcesProvider;
 
         textView = new TextView(context);
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
-        textView.setTypeface(AndroidUtilities.regular());
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);
@@ -117,7 +111,6 @@ public class TextCheckCell2 extends FrameLayout {
         valueTextView = new TextView(context);
         ThemeBind.textColor(valueTextView, Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider);
         valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
-        valueTextView.setTypeface(AndroidUtilities.regular());
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setLines(1);
         valueTextView.setMaxLines(1);
@@ -126,11 +119,9 @@ public class TextCheckCell2 extends FrameLayout {
         valueTextView.setEllipsize(TextUtils.TruncateAt.END);
         addView(valueTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 64 : 21, 35, LocaleController.isRTL ? 21 : 64, 0));
 
-        checkBox = new Switch(context, resourcesProvider);
+        checkBox = new Switch(context);
         checkBox.setDrawIconType(1);
         addView(checkBox, LayoutHelper.createFrame(37, 40, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
-
-        setClipChildren(false);
     }
 
     @Override
@@ -154,11 +145,11 @@ public class TextCheckCell2 extends FrameLayout {
         }
     }
 
-    public void setTextAndCheck(CharSequence text, boolean checked, boolean divider) {
+    public void setTextAndCheck(String text, boolean checked, boolean divider) {
         setTextAndCheck(text, checked, divider, false);
     }
 
-    public void setTextAndCheck(CharSequence text, boolean checked, boolean divider, boolean animated) {
+    public void setTextAndCheck(String text, boolean checked, boolean divider, boolean animated) {
         textView.setText(text);
         isMultiline = false;
         checkBox.setChecked(checked, animated);
@@ -204,9 +195,6 @@ public class TextCheckCell2 extends FrameLayout {
         textView.clearAnimation();
         valueTextView.clearAnimation();
         checkBox.clearAnimation();
-        if (collapseViewContainer != null) {
-            collapseViewContainer.clearAnimation();
-        }
         if (value) {
             textView.setAlpha(1.0f);
             valueTextView.setAlpha(1.0f);
@@ -216,9 +204,6 @@ public class TextCheckCell2 extends FrameLayout {
             }
             if (collapsedArrow != null) {
                 collapsedArrow.setAlpha(1.0f);
-            }
-            if (collapseViewContainer != null) {
-                collapseViewContainer.setAlpha(1.0f);
             }
         } else {
             checkBox.setAlpha(0.5f);
@@ -230,12 +215,6 @@ public class TextCheckCell2 extends FrameLayout {
             if (collapsedArrow != null) {
                 collapsedArrow.setAlpha(0.6f);
             }
-            if (collapseViewContainer != null) {
-                collapseViewContainer.setAlpha(0.5f);
-            }
-        }
-        if (checkBoxClickArea != null) {
-            checkBoxClickArea.setEnabled(value);
         }
     }
 
@@ -245,34 +224,19 @@ public class TextCheckCell2 extends FrameLayout {
             textView.clearAnimation();
             valueTextView.clearAnimation();
             checkBox.clearAnimation();
-            if (collapseViewContainer != null) {
-                collapseViewContainer.clearAnimation();
-                collapseViewContainer.animate().alpha(value ? 1 : .5f).start();
-            }
             textView.animate().alpha(value ? 1 : .5f).start();
             valueTextView.animate().alpha(value ? 1 : .5f).start();
-            if (!SwitchUiHelper.isMaterial3SwitchStyle()) {
-                checkBox.animate().alpha(value ? 1 : .5f).start();
-            }
+            checkBox.animate().alpha(value ? 1 : .5f).start();
         } else {
             if (value) {
                 textView.setAlpha(1.0f);
                 valueTextView.setAlpha(1.0f);
                 checkBox.setAlpha(1.0f);
-                if (collapseViewContainer != null) {
-                    collapseViewContainer.setAlpha(1.0f);
-                }
             } else {
                 checkBox.setAlpha(0.5f);
                 textView.setAlpha(0.5f);
                 valueTextView.setAlpha(0.5f);
-                if (collapseViewContainer != null) {
-                    collapseViewContainer.setAlpha(0.5f);
-                }
             }
-        }
-        if (checkBoxClickArea != null) {
-            checkBoxClickArea.setEnabled(value);
         }
     }
 
@@ -296,21 +260,11 @@ public class TextCheckCell2 extends FrameLayout {
         return checkBox;
     }
 
-    public void setCollapsed(boolean collapsed) {
-        collapsedArrow.animate().cancel();
-        collapsedArrow.animate().rotation(collapsed ? 0 : 180).setDuration(340).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
-    }
-
     @Override
     protected void onDraw(Canvas canvas) {
         if (needDivider) {
-            canvas.drawLine(LocaleController.isRTL ? 0 : dp(20), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dp(20) : 0), getMeasuredHeight() - 1, getDividerPaint());
+            canvas.drawLine(LocaleController.isRTL ? 0 : dp(20), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dp(20) : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
         }
-    }
-
-    private Paint getDividerPaint() {
-        final Paint paint = resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : null;
-        return paint != null ? paint : Theme.dividerPaint;
     }
 
     @Override
@@ -319,26 +273,5 @@ public class TextCheckCell2 extends FrameLayout {
         info.setClassName("android.widget.Switch");
         info.setCheckable(true);
         info.setChecked(checkBox.isChecked());
-    }
-
-    public View getCollapseContainer() {
-        return collapseViewContainer;
-    }
-
-    public void reset() {
-        textView.setText("");
-        valueTextView.setText("");
-
-        valueTextView.setVisibility(GONE);
-        if (checkBoxClickArea != null)
-            checkBoxClickArea.setOnClickListener(null);
-
-        checkBox.setIcon(0);
-
-        isMultiline = false;
-        LayoutParams layoutParams = (LayoutParams) textView.getLayoutParams();
-        layoutParams.height = LayoutParams.MATCH_PARENT;
-        layoutParams.topMargin = 0;
-        textView.setLayoutParams(layoutParams);
     }
 }

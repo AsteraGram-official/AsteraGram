@@ -7,7 +7,6 @@ import android.graphics.RuntimeShader;
 
 import androidx.annotation.RequiresApi;
 
-import org.intellij.lang.annotations.Language;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 
@@ -15,10 +14,6 @@ import java.util.Arrays;
 
 @RequiresApi(api = 33)
 public class LiquidGlassEffect {
-
-    @Language("AGSL")
-    private static String shaderCode;
-    private static String arrowShaderCode;
 
     private final RenderNode node;
     // the arrow costs the shader a lot: a shape without it keeps the plain one
@@ -34,10 +29,8 @@ public class LiquidGlassEffect {
 
     public LiquidGlassEffect(RenderNode node) {
         this.node = node;
-        if (shaderCode == null) {
-            shaderCode = AndroidUtilities.readRes(R.raw.liquid_glass_shader);
-        }
-        shader = plainShader = new RuntimeShader(shaderCode);
+        final String code = AndroidUtilities.readRes(R.raw.liquid_glass_shader);
+        shader = plainShader = new RuntimeShader(code);
         node.setRenderEffect(effect = RenderEffect.createRuntimeShaderEffect(shader, "img"));
     }
 
@@ -126,10 +119,7 @@ public class LiquidGlassEffect {
             arrowChanged = false;
             if (arrowHeight > 0) {
                 if (arrowShader == null) {
-                    if (arrowShaderCode == null) {
-                        arrowShaderCode = AndroidUtilities.readRes(R.raw.liquid_glass_arrow_shader);
-                    }
-                    arrowShader = new RuntimeShader(arrowShaderCode);
+                    arrowShader = new RuntimeShader(AndroidUtilities.readRes(R.raw.liquid_glass_arrow_shader));
                 }
                 shader = arrowShader;
             } else {

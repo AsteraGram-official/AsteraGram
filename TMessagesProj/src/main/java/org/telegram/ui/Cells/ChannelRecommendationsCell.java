@@ -30,8 +30,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -148,7 +146,7 @@ public class ChannelRecommendationsCell {
         if (!loading) {
             int count = chats.size();
             if (!UserConfig.getInstance(currentAccount).isPremium() && rec.more > 0) {
-                count = Math.min(count - 1, MessagesController.getInstance(currentAccount).recommendedChannelsLimitDefault);
+                count = Math.min(count - 1, MessagesController.getInstance(currentAccount).config.recommendedChannelsLimitDefault.get());
             }
             count = Math.min(count, 10);
             for (int i = 0; i < count; ++i) {
@@ -451,7 +449,7 @@ public class ChannelRecommendationsCell {
             for (int i = 0; i < count; ++i) {
                 avatarImageReceiver[i] = new ImageReceiver(cell);
                 avatarImageReceiver[i].setParentView(cell);
-                avatarImageReceiver[i].setRoundRadius(ExteraConfig.getAvatarCorners(avatarSize(), true));
+                avatarImageReceiver[i].setRoundRadius(avatarSize());
                 avatarDrawable[i] = new AvatarDrawable();
                 if (i < chats.length && chats[i] != null) {
                     avatarDrawable[i].setInfo(currentAccount, chats[i]);
@@ -473,9 +471,7 @@ public class ChannelRecommendationsCell {
                                 paint.setColor(newColor);
                                 paint.setAlpha(paintAlpha);
                             }
-                            final int radius = ExteraConfig.getAvatarCorners(getBounds().width(), true);
-                            AndroidUtilities.rectTmp.set(getBounds());
-                            canvas.drawRoundRect(AndroidUtilities.rectTmp, radius, radius, paint);
+                            canvas.drawCircle(getBounds().centerX(), getBounds().centerY(), getBounds().width() / 2f, paint);
                         }
                         @Override
                         public void setAlpha(int alpha) {
@@ -550,7 +546,7 @@ public class ChannelRecommendationsCell {
             avatarImageReceiver = new ImageReceiver[1];
             avatarImageReceiver[0] = new ImageReceiver(cell);
             avatarImageReceiver[0].setParentView(cell);
-            avatarImageReceiver[0].setRoundRadius(ExteraConfig.getAvatarCorners(avatarSize(), true));
+            avatarImageReceiver[0].setRoundRadius(avatarSize());
             if (cell.isCellAttachedToWindow()) {
                 attach();
             }
@@ -637,9 +633,7 @@ public class ChannelRecommendationsCell {
                 final float x = width / 2f - dp(7) * (avatarImageReceiver.length - 1) / 2f + i * dp(7);
                 final float y = dp(10) + avatarSize() / 2f;
                 if (avatarImageReceiver.length > 1) {
-                    final int radius = ExteraConfig.getAvatarCorners(avatarSize(), true);
-                    AndroidUtilities.rectTmp.set(x - avatarSize() / 2f, y - avatarSize() / 2f, x + avatarSize() / 2f, y + avatarSize() / 2f);
-                    canvas.drawRoundRect(AndroidUtilities.rectTmp, radius, radius, subscribersStrokePaint);
+                    canvas.drawCircle(x, y, avatarSize() / 2f, subscribersStrokePaint);
                 }
                 avatarImageReceiver[i].setImageCoords(
                     x - avatarSize() / 2f,

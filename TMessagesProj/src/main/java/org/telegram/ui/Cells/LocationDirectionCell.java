@@ -2,8 +2,6 @@ package org.telegram.ui.Cells;
 
 import org.telegram.messenger.FileLog;
 import android.content.Context;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 
@@ -40,7 +38,6 @@ public class LocationDirectionCell extends FrameLayout implements Theme.Colorabl
         buttonTextView.setTextSize(14);
         buttonTextView.setText(LocaleController.getString(R.string.Directions));
         buttonTextView.setLeftDrawable(R.drawable.filled_directions);
-        if (Theme.isCurrentThemeMonet()) buttonTextView.getLeftDrawable().setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chats_actionIcon), PorterDuff.Mode.SRC_IN));
         buttonTextView.setTypeface(AndroidUtilities.bold());
         frameLayout.addView(buttonTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 

@@ -1,7 +1,0 @@
-<resources>
-    <string name="AsteraPushDiagnostic">Диагностика уведомлений</string>
-    <string name="AsteraPushDiagnosticInfo">Записывает состояние на телефоне 15 минут. Ничего не отправляется автоматически.</string>
-    <string name="AsteraPushDiagnosticStart">Начать запись</string>
-    <string name="AsteraPushDiagnosticCopy">Копировать отчёт</string>
-    <string name="AsteraPushDiagnosticClear">Очистить</string>
-</resources>

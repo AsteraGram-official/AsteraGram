@@ -87,9 +87,6 @@ import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.utils.system.SystemUtils;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
@@ -177,6 +174,8 @@ import org.telegram.ui.Stories.StoriesController;
 import org.telegram.ui.Stories.StoryViewer;
 import org.telegram.ui.Stories.StoryWaveEffectView;
 import org.telegram.ui.WrappedResourceProvider;
+
+import org.telegram.utils.gallery.GalleryStore;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -378,11 +377,9 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
             src.hasShadow = true;
             src.backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             src.backgroundPaint.setColor(Theme.getColor(Theme.key_chats_actionBackground));
-            Drawable drawable = floatingButton.getContext().getResources().getDrawable(R.drawable.story_camera).mutate();
-            drawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chats_actionIcon), PorterDuff.Mode.MULTIPLY));
-            src.iconDrawable = drawable;
+            src.iconDrawable = floatingButton.getContext().getResources().getDrawable(R.drawable.story_camera).mutate();
             src.iconSize = AndroidUtilities.dp(56);
-            src.rounding = ExteraConfig.getSquareFab() ? AndroidUtilities.dp(16) : Math.max(src.screenRect.width(), src.screenRect.height()) / 2f;
+            src.rounding = Math.max(src.screenRect.width(), src.screenRect.height()) / 2f;
             return src;
         }
 
@@ -1054,11 +1051,6 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
         }
         if (collageLayoutView != null) {
             collageLayoutView.clear(true);
-        }
-
-        // fix official memory leak
-        if (captionEdit != null && captionEdit.editText != null) {
-            captionEdit.editText.onDestroy();
         }
     }
 
@@ -2390,8 +2382,8 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                 if (visibleBulletin != null && visibleBulletin.tag == 2) {
                     return false;
                 }
-                final int symbols = MessagesController.getInstance(currentAccount).storyCaptionLengthLimitPremium;
-                final int times = Math.round((float) symbols / MessagesController.getInstance(currentAccount).storyCaptionLengthLimitDefault);
+                final int symbols = MessagesController.getInstance(currentAccount).config.storyCaptionLengthLimitPremium.get();
+                final int times = Math.round((float) symbols / MessagesController.getInstance(currentAccount).config.storyCaptionLengthLimitDefault.get());
                 SpannableStringBuilder text = AndroidUtilities.replaceTags(formatPluralString("CaptionPremiumSubtitle", times, "" + symbols));
                 int startIndex = text.toString().indexOf("__");
                 if (startIndex >= 0) {
@@ -3400,7 +3392,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
                                 final TLRPC.InputGroupCall finalCall = call;
                                 AndroidUtilities.runOnUIThread(() -> {
                                     if (!isRtmpStream) {
-                                        LivePlayer.recording = new LivePlayer(getContext(), currentAccount, finalStoryItem, dialogId, finalStoryItem.id, isRtmpStream, finalCall, true, isFrontface);
+                                        LivePlayer.recording = LivePlayer.create(getContext(), currentAccount, finalStoryItem, dialogId, finalStoryItem.id, isRtmpStream, finalCall, true, isFrontface);
                                     }
 
                                     if (fromSourceView != null) {
@@ -7238,18 +7230,18 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
     private boolean requestGalleryPermission() {
         if (activity != null) {
             boolean noGalleryPermission = false;
-//            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-//                noGalleryPermission = (
-//                    activity.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED ||
-//                    activity.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED
-//                );
-//                if (noGalleryPermission) {
-//                    activity.requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}, 114);
-//                }
-//            } else
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                if (noGalleryPermission = !SystemUtils.isImagesAndVideoPermissionGranted()) {
-                    SystemUtils.requestImagesAndVideoPermission(activity);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                noGalleryPermission = (
+                    activity.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED ||
+                    activity.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) != PackageManager.PERMISSION_GRANTED
+                );
+                if (noGalleryPermission) {
+                    activity.requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}, 114);
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                noGalleryPermission = activity.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED;
+                if (noGalleryPermission) {
+                    activity.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 114);
                 }
             }
             return !noGalleryPermission;
@@ -7411,20 +7403,7 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
 
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.albumsDidLoad) {
-            if (recordControl != null) {
-                recordControl.updateGalleryImage();
-            }
-            if (lastGallerySelectedAlbum != null && MediaController.allMediaAlbums != null) {
-                for (int a = 0; a < MediaController.allMediaAlbums.size(); a++) {
-                    MediaController.AlbumEntry entry = MediaController.allMediaAlbums.get(a);
-                    if (entry.bucketId == lastGallerySelectedAlbum.bucketId && entry.videoOnly == lastGallerySelectedAlbum.videoOnly) {
-                        lastGallerySelectedAlbum = entry;
-                        break;
-                    }
-                }
-            }
-        } else if (id == NotificationCenter.storiesDraftsUpdated) {
+        if (id == NotificationCenter.storiesDraftsUpdated) {
             if (recordControl != null && !showSavedDraftHint) {
                 recordControl.updateGalleryImage();
             }
@@ -7450,14 +7429,21 @@ public class StoryRecorder implements NotificationCenter.NotificationCenterDeleg
         }
     }
 
+    // the gallery screen finds the last album again by its folder; the record button shows the newest photo
+    private final GalleryStore.Listener galleryListener = (previous, current, prepared, guids) -> {
+        if (recordControl != null) {
+            recordControl.updateGalleryImage();
+        }
+    };
+
     public void addNotificationObservers() {
-        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.albumsDidLoad);
+        GalleryStore.getInstance().addListener(galleryListener);
         NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.storiesDraftsUpdated);
         NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.storiesLimitUpdate);
     }
 
     public void removeNotificationObservers() {
-        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.albumsDidLoad);
+        GalleryStore.getInstance().removeListener(galleryListener);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.storiesDraftsUpdated);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.storiesLimitUpdate);
     }

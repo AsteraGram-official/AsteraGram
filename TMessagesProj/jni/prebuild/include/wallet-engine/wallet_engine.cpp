@@ -373,7 +373,7 @@ R rust_call_async(Start start, Poll poll, Complete complete, Free free, EF error
     initialize();
 
     auto handle = start();
-    RustFutureHandleGuard<Free> guard { handle, free };
+    RustFutureHandleGuard guard { handle, free };
 
     while (true) {
         RustFutureContinuationState state;

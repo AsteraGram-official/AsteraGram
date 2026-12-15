@@ -17,14 +17,15 @@ import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.animation.DecelerateInterpolator;
-
-import androidx.annotation.Keep;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+
+import androidx.annotation.Keep;
 
 public class ShutterButton extends View {
 
@@ -35,11 +36,11 @@ public class ShutterButton extends View {
 
     private final static int LONG_PRESS_TIME = 800;
 
-    private final Drawable shadowDrawable;
+    private Drawable shadowDrawable;
 
-    private final DecelerateInterpolator interpolator = new DecelerateInterpolator();
-    private final Paint whitePaint;
-    private final Paint redPaint;
+    private DecelerateInterpolator interpolator = new DecelerateInterpolator();
+    private Paint whitePaint;
+    private Paint redPaint;
     private ShutterButtonDelegate delegate;
     private State state;
     private boolean pressed;
@@ -48,7 +49,7 @@ public class ShutterButton extends View {
     private long totalTime;
     private boolean processRelease;
 
-    private final Runnable longPressed = new Runnable() {
+    private Runnable longPressed = new Runnable() {
         public void run() {
             if (delegate != null) {
                 if (!delegate.shutterLongPressed()) {

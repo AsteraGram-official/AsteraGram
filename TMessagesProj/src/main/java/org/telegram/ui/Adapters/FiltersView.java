@@ -25,9 +25,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListUpdateCallback;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.AvatarCornerType;
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
@@ -592,6 +589,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
                 }
             }
         }
+
         return false;
     }
 
@@ -718,7 +716,7 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
                 Theme.setDrawableColor(getBackground(), getThemedColor(Theme.key_groupcreate_spanBackground));
                 invalidate();
             } else {
-                setBackground(Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(32), getThemedColor(Theme.key_groupcreate_spanBackground)));
+                setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(28), getThemedColor(Theme.key_groupcreate_spanBackground)));
             }
             if (titleView != null) {
                 titleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
@@ -759,13 +757,12 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
                         Theme.setCombinedDrawableColor(combinedDrawable, getThemedColor(Theme.key_featuredStickers_buttonText), true);
                         avatarImageView.setImageDrawable(combinedDrawable);
                     } else {
-                        avatarImageView.getImageReceiver().setRoundRadius(ExteraConfig.getAvatarCorners(32));
+                        avatarImageView.getImageReceiver().setRoundRadius(AndroidUtilities.dp(16));
                         avatarImageView.getImageReceiver().setForUserOrChat(user, thumbDrawable);
                     }
                 } else if (data.chat instanceof TLRPC.Chat) {
                     TLRPC.Chat chat = (TLRPC.Chat) data.chat;
-                    avatarImageView.getImageReceiver().setRoundRadius(ExteraConfig.getAvatarCorners(
-                            32, false, ChatObject.isCommunity(chat) ? AvatarCornerType.COMMUNITY : AvatarCornerType.DEFAULT));
+                    avatarImageView.getImageReceiver().setRoundRadius(AndroidUtilities.dp(ChatObject.isCommunity(chat) ? 10 : 16));
                     avatarImageView.getImageReceiver().setForUserOrChat(chat, thumbDrawable);
                 }
             } else {
@@ -794,7 +791,6 @@ public class FiltersView extends RecyclerListView implements Theme.Colorable {
         public ReactionsLayoutInBubble.VisibleReaction reaction;
 
         public int iconResFilled;
-        public int iconSize;
         public int titleResId;
         private String title;
         public int filterType;

@@ -19,8 +19,6 @@ import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
@@ -35,8 +33,8 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
 public class ChatActivityBlurredRoundButton extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
-    public static final int CLICK_ZONE_MARGIN = 4;
-    public static final int BUTTON_SIZE = 48;
+    public static final int CLICK_ZONE_MARGIN = 6;
+    public static final int BUTTON_SIZE = 44;
 
     public ChatActivityBlurredRoundButton(Context context) {
         super(context);
@@ -100,8 +98,6 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         checkUi_IconViewVisibility();
     }
 
-    private int iconColor;
-
     private int appliedIconColor;
 
     public void setIconColor(int color) {
@@ -109,8 +105,6 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
             return;
         }
         appliedIconColor = color;
-
-        iconColor = color;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             imageView.setColorFilter(new BlendModeColorFilter(color, BlendMode.SRC_IN));
@@ -137,23 +131,14 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
     }
 
     public void showLoading(boolean loading, boolean animated) {
-        showLoading(loading, animated, 20, 2, 0.9f, 9, 6);
-    }
-
-    public void showLoading(boolean loading, boolean animated, float size, float thickness, float amplitude, float wavelength, float wavespeed) {
         if (loadingIndicatorView == null) {
             if (!loading) {
                 return;
             }
 
-            if (ExteraConfig.getNewLoadingStyle()) {
-                loadingIndicatorDrawable = new CircularProgressDrawable(AndroidUtilities.dp(size), AndroidUtilities.dp(thickness), 0xFF757575, iconColor);
-                loadingIndicatorDrawable.setStyle(CircularProgressDrawable.STYLE_MATERIAL3_PROGRESS_WAVY, getContext());
-                loadingIndicatorDrawable.setWavyValues(amplitude, wavelength, wavespeed);
-            } else {
-                loadingIndicatorDrawable = new CircularProgressDrawable(AndroidUtilities.dp(18), AndroidUtilities.dp(1.7f), 0xFF757575);
-            }
+            loadingIndicatorDrawable = new CircularProgressDrawable(AndroidUtilities.dp(18), AndroidUtilities.dp(1.7f), 0xFF757575);
             loadingIndicatorDrawable.setAngleOffset(90);
+
             loadingIndicatorView = new ImageView(getContext());
             loadingIndicatorView.setBackground(loadingIndicatorDrawable);
             loadingIndicatorView.setVisibility(GONE);
@@ -214,9 +199,9 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         button.setBlurredBackgroundDrawable(factory.create(button, colorProvider));
         button.setIcon(res, iconSize);
         button.setIconColor(color);
-        int rad = dp(BUTTON_SIZE / 2f);
+        int rad = dp(22);
         int pressedColor = Theme.multAlpha(color, .15f);
-        ThemeBind.selectorBackground(button, Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(CLICK_ZONE_MARGIN)), null, ThemeBind.multAlpha(Theme.key_glass_defaultIcon, .15f), resourcesProvider);
+        ThemeBind.selectorBackground(button, Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)), null, ThemeBind.multAlpha(Theme.key_glass_defaultIcon, .15f), resourcesProvider);
 
         return button;
     }
@@ -232,12 +217,12 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         if (imageView != null && color != appliedIconColor) {
             setIconColor(color);
         }
-        int rad = dp(BUTTON_SIZE / 2f);
+        int rad = dp(22);
         int pressedColor = Theme.multAlpha(color, .15f);
         if (getBackground() instanceof RippleDrawable) {
             Theme.setSelectorDrawableColor(getBackground(), pressedColor, true);
         } else {
-            setBackground(Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(CLICK_ZONE_MARGIN)));
+            setBackground(Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)));
         }
     }
 

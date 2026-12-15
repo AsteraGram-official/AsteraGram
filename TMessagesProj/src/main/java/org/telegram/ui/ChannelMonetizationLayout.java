@@ -11,8 +11,10 @@ import static org.telegram.ui.ChatEditActivity.applyNewSpan;
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.text.Editable;
@@ -39,9 +41,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.utils.ui.GlassUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BillingController;
@@ -231,7 +230,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
         titleInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(formatString(R.string.MonetizationInfo, 50), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
             fragment.showDialog(makeLearnSheet(context, false, resourcesProvider));
         }, resourcesProvider), true);
-        balanceInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(MessagesController.getInstance(currentAccount).channelRevenueWithdrawalEnabled ? R.string.MonetizationBalanceInfo : R.string.MonetizationBalanceInfoNotAvailable), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
+        balanceInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(MessagesController.getInstance(currentAccount).config.channelRevenueWithdrawalEnabled.get() ? R.string.MonetizationBalanceInfo : R.string.MonetizationBalanceInfoNotAvailable), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
             Browser.openUrl(getContext(), getString(R.string.MonetizationBalanceInfoLink));
         }), true);
         final int proceedsInfoText = starsRevenueAvailable && tonRevenueAvailable ? R.string.MonetizationProceedsStarsTONInfo : starsRevenueAvailable ? R.string.MonetizationProceedsStarsInfo : R.string.MonetizationProceedsTONInfo;
@@ -294,7 +293,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
         balanceLayout.addView(balanceSubtitle, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 17, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 22, 4, 22, 0));
 
         balanceButton = new ButtonWithCounterView(context, resourcesProvider).setRound();
-        balanceButton.setEnabled(MessagesController.getInstance(currentAccount).channelRevenueWithdrawalEnabled);
+        balanceButton.setEnabled(MessagesController.getInstance(currentAccount).config.channelRevenueWithdrawalEnabled.get());
         balanceButton.setText(getString(R.string.MonetizationWithdraw), false);
         balanceButton.setVisibility(View.GONE);
         balanceButton.setOnClickListener(v -> {
@@ -436,16 +435,16 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
                 return;
             }
 
-            if (starsBalanceEditTextValue < MessagesController.getInstance(currentAccount).starsRevenueWithdrawalMin) {
+            if (starsBalanceEditTextValue < MessagesController.getInstance(currentAccount).config.starsRevenueWithdrawalMin.get()) {
                 Drawable starDrawable = getContext().getResources().getDrawable(R.drawable.star_small_inner).mutate();
-                BulletinFactory.of(fragment).createSimpleBulletin(starDrawable, AndroidUtilities.replaceSingleTag(LocaleController.formatPluralString("BotStarsWithdrawMinLimit", (int) MessagesController.getInstance(currentAccount).starsRevenueWithdrawalMin), () -> {
+                BulletinFactory.of(fragment).createSimpleBulletin(starDrawable, AndroidUtilities.replaceSingleTag(LocaleController.formatPluralString("BotStarsWithdrawMinLimit", (int) MessagesController.getInstance(currentAccount).config.starsRevenueWithdrawalMin.get()), () -> {
                     Bulletin.hideVisible();
-                    if (starsBalance.amount < MessagesController.getInstance(currentAccount).starsRevenueWithdrawalMin) {
+                    if (starsBalance.amount < MessagesController.getInstance(currentAccount).config.starsRevenueWithdrawalMin.get()) {
                         starsBalanceEditTextAll = true;
                         starsBalanceEditTextValue = starsBalance.amount;
                     } else {
                         starsBalanceEditTextAll = false;
-                        starsBalanceEditTextValue = MessagesController.getInstance(currentAccount).starsRevenueWithdrawalMin;
+                        starsBalanceEditTextValue = MessagesController.getInstance(currentAccount).config.starsRevenueWithdrawalMin.get();
                     }
                     starsBalanceEditTextIgnore = true;
                     starsBalanceEditText.setText(Long.toString(starsBalanceEditTextValue));
@@ -545,7 +544,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
                 page -> ((ChannelTransactionsView.Page) page).listView);
         setTabs(transactionsLayout.tabsContainer, LayoutHelper.WRAP_CONTENT);
         transactionsLayout.tabsContainer.setLayoutParams(LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0));
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, -4, 0, -4, 0));
 
         if (glassEngine != null) {
             glassEngine.addScrolledView(listView);
@@ -1009,7 +1008,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
                 items.add(UItem.asCustom(balanceLayout));
                 items.add(UItem.asShadow(-5, balanceInfo));
 
-                final int switchOffLevel = MessagesController.getInstance(currentAccount).channelRestrictSponsoredLevelMin;
+                final int switchOffLevel = MessagesController.getInstance(currentAccount).config.channelRestrictSponsoredLevelMin.get();
                 items.add(UItem.asCheck(CHECK_SWITCHOFF, PeerColorActivity.withLevelLock(getString(R.string.MonetizationSwitchOff), currentBoostLevel < switchOffLevel ? switchOffLevel : 0)).setChecked(currentBoostLevel >= switchOffLevel && switchOffValue));
                 items.add(UItem.asShadow(-8, getString(R.string.MonetizationSwitchOffInfo)));
             }
@@ -1020,7 +1019,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
                 items.add(UItem.asShadow(-6, starsBalanceInfo));
             }
         }
-        if (ChatObject.isChannelAndNotMegaGroup(MessagesController.getInstance(currentAccount).getChat(-dialogId)) && MessagesController.getInstance(currentAccount).starrefConnectAllowed) {
+        if (ChatObject.isChannelAndNotMegaGroup(MessagesController.getInstance(currentAccount).getChat(-dialogId)) && MessagesController.getInstance(currentAccount).config.starrefConnectAllowed.get()) {
             items.add(AffiliateProgramFragment.ColorfulTextCell.Factory.as(BUTTON_AFFILIATE, Theme.getColor(Theme.key_color_green, resourcesProvider), R.drawable.filled_earn_stars, applyNewSpan(getString(R.string.ChannelAffiliateProgramRowTitle)), getString(R.string.ChannelAffiliateProgramRowText)));
             items.add(UItem.asShadow(-7, null));
         }
@@ -1034,7 +1033,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
 
     private void onClick(UItem item, View view, int position, float x, float y) {
         if (item.id == CHECK_SWITCHOFF) {
-            if (currentBoostLevel < MessagesController.getInstance(currentAccount).channelRestrictSponsoredLevelMin) {
+            if (currentBoostLevel < MessagesController.getInstance(currentAccount).config.channelRestrictSponsoredLevelMin.get()) {
                 if (boostsStatus == null) return;
                 LimitReachedBottomSheet sheet = new LimitReachedBottomSheet(fragment, getContext(), LimitReachedBottomSheet.TYPE_BOOSTS_FOR_ADS, currentAccount, resourcesProvider);
                 sheet.setDialogId(dialogId);
@@ -1556,7 +1555,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
 //        } else {
         if (transaction instanceof TL_stats.TL_broadcastRevenueTransactionProceeds) {
             FrameLayout chipLayout = new FrameLayout(context);
-            ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_groupcreate_spanBackground, resourcesProvider)), ThemeBind.of(Theme.key_groupcreate_spanBackground), resourcesProvider);
+            ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(dp(28), dp(28), Theme.getColor(Theme.key_groupcreate_spanBackground, resourcesProvider)), ThemeBind.of(Theme.key_groupcreate_spanBackground), resourcesProvider);
 
             String ownerName;
             TLObject owner;
@@ -1571,7 +1570,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
             }
 
             BackupImageView chipAvatar = new BackupImageView(context);
-            chipAvatar.setRoundRadius(ExteraConfig.getAvatarCorners(28));
+            chipAvatar.setRoundRadius(dp(28));
             AvatarDrawable avatarDrawable = new AvatarDrawable();
             avatarDrawable.setInfo(owner);
             chipAvatar.setForUserOrChat(owner, avatarDrawable);
@@ -1617,7 +1616,7 @@ public class ChannelMonetizationLayout extends SiblingRecyclerPagerLayout implem
         RLottieImageView imageView = new RLottieImageView(context);
         imageView.setScaleType(ImageView.ScaleType.CENTER);
         imageView.setImageResource(R.drawable.large_monetize);
-        ThemeBind.colorFilter(imageView, Theme.key_featuredStickers_buttonText, resourcesProvider, PorterDuff.Mode.SRC_IN);
+        imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
         ThemeBind.fillBackground(imageView, Theme.createCircleDrawable(dp(80), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
         layout.addView(imageView, LayoutHelper.createLinear(80, 80, Gravity.CENTER_HORIZONTAL, 0, 16, 0, 16));
 

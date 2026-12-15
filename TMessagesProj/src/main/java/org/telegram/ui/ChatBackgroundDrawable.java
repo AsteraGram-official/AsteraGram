@@ -28,9 +28,8 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.EmojiThemes;
 import org.telegram.ui.Components.BackgroundGradientDrawable;
-import org.telegram.ui.Components.MotionBackgroundDrawable;
+import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -38,14 +37,14 @@ public class ChatBackgroundDrawable extends Drawable {
 
     private final boolean themeIsDark;
     boolean isPattern;
-    WeakReference<View> parent;
+    View parent;
     int alpha = 255;
     float dimAmount;
     ImageReceiver imageReceiver = new ImageReceiver() {
         @Override
         public void invalidate() {
-            if (parent != null && parent.get() != null) {
-                parent.get().invalidate();
+            if (parent != null) {
+                parent.invalidate();
             }
         }
     };
@@ -81,7 +80,7 @@ public class ChatBackgroundDrawable extends Drawable {
     }
 
     public void setParent(View parent) {
-        this.parent = new WeakReference<>(parent);
+        this.parent = parent;
         if (motionBackgroundDrawable != null) {
             motionBackgroundDrawable.setParentView(parent);
         }
@@ -100,7 +99,7 @@ public class ChatBackgroundDrawable extends Drawable {
             dimAmount = wallpaper.settings.intensity / 100f;
            // imageReceiver.setColorFilter(new PorterDuffColorFilter(ColorUtils.setAlphaComponent(Color.BLACK, (int) (dimAmount * 255)), PorterDuff.Mode.DARKEN));
         }
-        if ((isPattern || wallPaper.document == null) && wallPaper.settings != null && wallPaper.settings.second_background_color != 0 && wallPaper.settings.third_background_color != 0) {
+        if ((isPattern || wallPaper.document == null) && wallPaper.settings != null && wallPaper.settings.background_color != 0) {
             motionBackgroundDrawable = new MotionBackgroundDrawable();
             motionBackgroundDrawable.setColors(
                     wallPaper.settings.background_color,
@@ -108,12 +107,15 @@ public class ChatBackgroundDrawable extends Drawable {
                     wallPaper.settings.third_background_color,
                     wallPaper.settings.fourth_background_color
             );
-            EmojiThemes.loadWallpaperImage(UserConfig.selectedAccount, wallPaper.id, wallPaper, result -> {
-                motionBackgroundDrawable.setPatternBitmap(wallPaper.settings.intensity, result.bitmap);
-                if (parent != null && parent.get() != null) {
-                    parent.get().invalidate();
-                }
-            });
+            if (wallPaper.document != null) {
+                EmojiThemes.loadWallpaperImage(UserConfig.selectedAccount, wallPaper.id, wallPaper, result -> {
+                    motionBackgroundDrawable.setPatternBitmap(wallPaper.settings.intensity, result.bitmap);
+                    motionBackgroundDrawable.setPatternColorFilter(motionBackgroundDrawable.getPatternColor());
+                    if (parent != null) {
+                        parent.invalidate();
+                    }
+                });
+            }
         } else {
             String imageFilter;
             int w = Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y);

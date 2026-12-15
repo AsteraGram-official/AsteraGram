@@ -35,8 +35,6 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.utils.ui.GlassUiHelper;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLog;
@@ -525,7 +523,7 @@ public class InviteContactsActivity extends BaseFragment implements Notification
 
         checkUi_emptyViewVisible();
 
-        contentView.addView(selectedStrip, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, GlassUiHelper.SIDE_PADDING_DP, 0, GlassUiHelper.SIDE_PADDING_DP, 0));
+        contentView.addView(selectedStrip, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 6, 0, 6, 0));
         contentView.addView(floatingButton, FragmentFloatingButton.createDefaultLayoutParams());
 
         if (LaunchActivity.instance != null) {

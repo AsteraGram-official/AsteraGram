@@ -36,8 +36,6 @@ import androidx.core.view.GestureDetectorCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.utils.ui.GlassUiHelper;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DownloadController;
 import org.telegram.messenger.FileLoader;
@@ -350,7 +348,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
                 }
             }
         };
-        calendarSignatureView.setPadding(-dp(GlassUiHelper.PILL_SIDE_MARGIN_DP), 0, -dp(GlassUiHelper.PILL_SIDE_MARGIN_DP), 0);
+        calendarSignatureView.setPadding(dp(4), 0, dp(4), 0);
         calendarSignatureView.setBackground(getBaseSimpleGlass().factory
             .create(calendarSignatureView)
             .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider))
@@ -471,7 +469,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
         ViewGroup.LayoutParams layoutParams = listTopOverlay.getLayoutParams();
         layoutParams.height = mSystemInsets.top + ActionBar.getCurrentActionBarHeight() + dp(44);
 
-        contentView.addView(calendarSignatureView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, 0, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0));
+        contentView.addView(calendarSignatureView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, 0, -4, 0, -4, 0));
 
         return fragmentView;
     }
@@ -1776,11 +1774,6 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
     public boolean isLightStatusBar() {
         int color = Theme.getColor(Theme.key_windowBackgroundWhite, null, true);
         return ColorUtils.calculateLuminance(color) > 0.7f;
-    }
-
-    @Override
-    public int getNavigationBarColor() {
-        return getThemedColor(Theme.key_windowBackgroundWhite);
     }
 
     @Override

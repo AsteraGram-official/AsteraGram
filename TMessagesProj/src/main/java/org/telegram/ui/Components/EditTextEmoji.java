@@ -26,13 +26,13 @@ import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.inputmethod.EditorInfo;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
-import com.asteragram.messenger.utils.text.LocaleUtils;
-
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
@@ -57,7 +57,6 @@ import org.telegram.ui.PremiumPreviewFragment;
 public class EditTextEmoji extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, SizeNotifierFrameLayout.SizeNotifierFrameLayoutDelegate {
 
     private EditTextCaption editText;
-    private OutlineTextContainerView editTextFieldContainer;
     private ImageView emojiButton;
     private ReplaceableIconDrawable emojiIconDrawable;
     private EmojiView emojiView;
@@ -81,7 +80,6 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
     private int innerTextChange;
     private boolean allowAnimatedEmoji;
     public boolean includeNavigationBar;
-    AdjustPanLayoutHelper adjustPanLayoutHelper;
 
     private EditTextEmojiDelegate delegate;
 
@@ -102,7 +100,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         public void run() {
             if (!destroyed && editText != null && waitingForKeyboardOpen && !keyboardVisible && !AndroidUtilities.usingHardwareInput && !AndroidUtilities.isInMultiwindow && AndroidUtilities.isTablet()) {
                 editText.requestFocus();
-                AndroidUtilities.showKeyboard(editText);
+                showKeyboardOfField();
                 AndroidUtilities.cancelRunOnUIThread(openKeyboardRunnable);
                 AndroidUtilities.runOnUIThread(openKeyboardRunnable, 100);
             }
@@ -121,12 +119,134 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         return isAnimatePopupClosing;
     }
 
-    public void setAdjustPanLayoutHelper(AdjustPanLayoutHelper adjustPanLayoutHelper) {
-        this.adjustPanLayoutHelper = adjustPanLayoutHelper;
-    }
-
     public interface EditTextEmojiDelegate {
         void onWindowSizeChanged(int size);
+    }
+
+    /**
+     * A window that moves the emoji panel itself, as its in-app keyboard (an edge to edge sheet): the panel's height
+     * (the navigation bar under it included) and the keyboard's state come from it (see onHostKeyboardChanged), the
+     * keyboard is hidden through it, and this view runs no animation of the panel, does not move its parent's bottom
+     * panel (bottomPanelTranslationY), keeps no keyboard height and does not hide the panel once it is closed: the
+     * host does that when the panel's room is gone.
+     */
+    public interface KeyboardHost {
+        /** The panel's height, measured from the window's bottom. */
+        int getEmojiPanelHeight(boolean expanded);
+
+        /** The keyboard is up in the host's window. */
+        boolean isKeyboardVisible();
+
+        /** Hides the keyboard of {@code view} (the host follows the keyboard down). */
+        void hideKeyboard(View view);
+
+        /** Shows the keyboard of {@code view} (a hide the host follows is then not taken for granted). */
+        void showKeyboard(View view);
+    }
+
+    @Nullable
+    private KeyboardHost keyboardHost;
+
+    /** null: the panel is placed, sized and animated by this view, as by default. */
+    public void setKeyboardHost(@Nullable KeyboardHost host) {
+        keyboardHost = host;
+    }
+
+    public boolean hasKeyboardHost() {
+        return keyboardHost != null;
+    }
+
+    /** The keyboard of the field comes: through the host when there is one. */
+    private void showKeyboardOfField() {
+        if (keyboardHost != null) {
+            keyboardHost.showKeyboard(editText);
+        } else {
+            AndroidUtilities.showKeyboard(editText);
+        }
+    }
+
+    /** The keyboard of the field goes: through the host when there is one. */
+    private void hideKeyboardOfField() {
+        if (keyboardHost != null) {
+            keyboardHost.hideKeyboard(editText);
+        } else {
+            AndroidUtilities.hideKeyboard(editText);
+        }
+    }
+
+    /**
+     * The host's keyboard came or went (host mode): what onSizeChanged does for the keyboard without a host. The panel
+     * shown is let go once the keyboard is up, the wait for the keyboard ends.
+     */
+    public void onHostKeyboardChanged(boolean visible) {
+        if (keyboardHost == null) {
+            return;
+        }
+        final boolean oldValue = keyboardVisible;
+        keyboardVisible = editText.isFocused() && visible;
+        if (keyboardVisible && isPopupShowing()) {
+            showPopup(0);
+        }
+        if (emojiPadding != 0 && !keyboardVisible && keyboardVisible != oldValue && !isPopupShowing()) {
+            emojiPadding = 0;
+            if (sizeNotifierLayout != null) {
+                sizeNotifierLayout.requestLayout();
+            }
+        }
+        if (keyboardVisible) {
+            clearHostKeyboardWait();
+        }
+        if (sizeNotifierLayout != null) {
+            onWindowSizeChanged();
+        }
+    }
+
+    /** At most this many frames the keyboard waits for a new panel's layout (see hideKeyboardOnPanelLayout). */
+    private static final int PANEL_LAYOUT_WAIT_FRAMES = 10;
+    @Nullable
+    private ViewTreeObserver.OnPreDrawListener panelLayoutWait;
+    @Nullable
+    private ViewTreeObserver panelLayoutWaitObserver;
+    private int panelLayoutWaitFrames;
+
+    /**
+     * A new panel's first layout is heavy and takes frames: the keyboard goes once the panel is laid out (and drawn
+     * under it), so it leaves onto the panel rather than onto what was under the keyboard. A panel that does not come
+     * in some frames lets the keyboard go anyway; one closed meanwhile keeps the keyboard.
+     */
+    private void hideKeyboardOnPanelLayout() {
+        cancelPanelLayoutWait();
+        panelLayoutWaitFrames = 0;
+        final ViewTreeObserver.OnPreDrawListener[] self = new ViewTreeObserver.OnPreDrawListener[1];
+        self[0] = () -> {
+            if (panelLayoutWait != self[0]) {
+                // a wait cancelled where it could not be removed
+                final ViewTreeObserver observer = editText.getViewTreeObserver();
+                if (observer.isAlive()) {
+                    observer.removeOnPreDrawListener(self[0]);
+                }
+            } else if (!emojiViewVisible) {
+                cancelPanelLayoutWait();
+            } else if (emojiView != null && emojiView.isLaidOut() && emojiView.getHeight() > 0 || ++panelLayoutWaitFrames > PANEL_LAYOUT_WAIT_FRAMES) {
+                cancelPanelLayoutWait();
+                hideKeyboardOfField();
+            }
+            return true;
+        };
+        panelLayoutWait = self[0];
+        panelLayoutWaitObserver = editText.getViewTreeObserver();
+        panelLayoutWaitObserver.addOnPreDrawListener(panelLayoutWait);
+    }
+
+    private void cancelPanelLayoutWait() {
+        if (panelLayoutWait != null) {
+            // from the observer it was added to (a detached field has a new one)
+            if (panelLayoutWaitObserver != null && panelLayoutWaitObserver.isAlive()) {
+                panelLayoutWaitObserver.removeOnPreDrawListener(panelLayoutWait);
+            }
+            panelLayoutWait = null;
+            panelLayoutWaitObserver = null;
+        }
     }
 
     protected void extendActionMode(ActionMode actionMode, Menu menu) {
@@ -150,13 +270,6 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         parentFragment = fragment;
         sizeNotifierLayout = parent;
         sizeNotifierLayout.addDelegate(this);
-
-        int padding = dp(16);
-
-        if (style == STYLE_FRAGMENT) {
-            editTextFieldContainer = new OutlineTextContainerView(context);
-            addView(editTextFieldContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
-        }
 
         editText = new EditTextCaption(context, resourcesProvider) {
             @Override
@@ -195,6 +308,18 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             @Override
             protected void onLineCountChanged(int oldLineCount, int newLineCount) {
                 EditTextEmoji.this.onLineCountChanged(oldLineCount, newLineCount);
+            }
+
+            @Override
+            protected void onFocusChanged(boolean focused, int direction, android.graphics.Rect previouslyFocusedRect) {
+                super.onFocusChanged(focused, direction, previouslyFocusedRect);
+                if (keyboardHost != null) {
+                    // the host's keyboard is the focused field's
+                    keyboardVisible = focused && keyboardHost.isKeyboardVisible();
+                    if (!focused) {
+                        clearHostKeyboardWait();
+                    }
+                }
             }
 
             @Override
@@ -253,20 +378,19 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         editText.setInputType(editText.getInputType() | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         editText.setFocusable(editText.isEnabled());
         editText.setCursorSize(dp(20));
-        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
         editText.setCursorWidth(1.5f);
-        editText.setMaxLines(4);
-        editText.setBackground(null);
         ThemeBind.cursorColor(editText, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         if (style == STYLE_FRAGMENT) {
+            editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            editText.setMaxLines(4);
             editText.setGravity(Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT));
+            editText.setBackground(null);
+            ThemeBind.lineColors(editText, Theme.key_windowBackgroundWhiteInputField, Theme.key_windowBackgroundWhiteInputFieldActivated, Theme.key_text_RedRegular, resourcesProvider);
             ThemeBind.hintTextColor(editText, Theme.key_windowBackgroundWhiteHintText, resourcesProvider);
             ThemeBind.textColor(editText, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
             ThemeBind.editHandlesColor(editText, Theme.key_chat_TextSelectionCursor, resourcesProvider);
-            editText.setPadding(0, padding, 0, padding);
-            editText.setOnFocusChangeListener((v, hasFocus) -> editTextFieldContainer.animateSelection(hasFocus ? 1 : 0));
-            editTextFieldContainer.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 16, 0, 53, 0));
-            editTextFieldContainer.attachEditText(editText);
+            editText.setPadding(LocaleController.isRTL ? dp(40) : 0, 0, LocaleController.isRTL ? 0 : dp(40), dp(11));
+            addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, LocaleController.isRTL ? 11 : 0, 1, LocaleController.isRTL ? 0 : 11, 0));
         } else if (style == STYLE_STORY || style == STYLE_PHOTOVIEWER) {
             editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
             editText.setMaxLines(8);
@@ -275,6 +399,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             editText.setHintTextColor(0x8cffffff);
             editText.setTextColor(0xffffffff);
             editText.setCursorColor(0xffffffff);
+            editText.setBackground(null);
             editText.setClipToPadding(false);
             editText.setPadding(0, dp(9), 0, dp(9));
             editText.setHandlesColor(0xffffffff);
@@ -295,9 +420,12 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             editText.setPadding(0, dp(11), 0, dp(12));
             addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 14, 0, 48, 0));
         } else {
+            editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            editText.setMaxLines(4);
             editText.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
             ThemeBind.hintTextColor(editText, Theme.key_dialogTextHint, resourcesProvider);
             ThemeBind.textColor(editText, Theme.key_dialogTextBlack, resourcesProvider);
+            editText.setBackground(null);
             editText.setPadding(0, dp(11), 0, dp(12));
             addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 48, 0, 0, 0));
         }
@@ -315,7 +443,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         if (style == STYLE_FRAGMENT) {
             ThemeBind.drawableColorFilter(this, emojiIconDrawable, Theme.key_chat_messagePanelIcons, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             emojiIconDrawable.setIcon(R.drawable.smiles_tab_smiles, false);
-            editTextFieldContainer.addView(emojiButton, LayoutHelper.createFrame(48, 48, Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT), 0, 0, 5, 0));
+            addView(emojiButton, LayoutHelper.createFrame(48, 48, Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT), 0, 0, 0, 5));
         } else if (style == STYLE_STORY || style == STYLE_PHOTOVIEWER) {
             emojiIconDrawable.setColorFilter(new PorterDuffColorFilter(0x8cffffff, PorterDuff.Mode.MULTIPLY));
             emojiIconDrawable.setIcon(R.drawable.input_smile, false);
@@ -335,7 +463,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         }
         ThemeBind.selectorBackground(emojiButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
         emojiButton.setOnClickListener(view -> {
-            if (!emojiButton.isEnabled() || emojiButton.getAlpha() < 0.5f || (adjustPanLayoutHelper != null && adjustPanLayoutHelper.animationInProgress())) {
+            if (!emojiButton.isEnabled() || emojiButton.getAlpha() < 0.5f) {
                 return;
             }
             if (shownFormatButton) {
@@ -430,10 +558,12 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
     @Override
     public void setEnabled(boolean enabled) {
         editText.setEnabled(enabled);
-        if (!enabled) {
-            emojiButton.setAlpha(0.5f);
-            emojiButton.setBackground(null);
-            emojiButton.setOnClickListener(null);
+        emojiButton.setVisibility(enabled ? VISIBLE : GONE);
+        int bottomPadding = dp(currentStyle == STYLE_FRAGMENT ? 11 : 8);
+        if (enabled) {
+            editText.setPadding(LocaleController.isRTL ? dp(40) : 0, 0, LocaleController.isRTL ? 0 : dp(40), bottomPadding);
+        } else {
+            editText.setPadding(0, 0, 0, bottomPadding);
         }
     }
 
@@ -459,18 +589,10 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
     }
 
     private boolean allowEmojisForNonPremium;
-    private boolean showLocalPremiumEmojiHint;
     public void allowEmojisForNonPremium(boolean allow) {
-        allowEmojisForNonPremium(allow, allow);
+        allowEmojisForNonPremium = allow;
     }
 
-    public void allowEmojisForNonPremium(boolean allow, boolean showLocalHint) {
-        allowEmojisForNonPremium = allow;
-        showLocalPremiumEmojiHint = showLocalHint;
-        if (emojiView != null) {
-            emojiView.allowEmojisForNonPremium(allow, showLocalHint);
-        }
-    }
     public EmojiView getEmojiView() {
         return emojiView;
     }
@@ -489,7 +611,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         if (showKeyboardOnResume) {
             showKeyboardOnResume = false;
             editText.requestFocus();
-            AndroidUtilities.showKeyboard(editText);
+            showKeyboardOfField();
             if (!AndroidUtilities.usingHardwareInput && !keyboardVisible && !AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
                 waitingForKeyboardOpen = true;
                 onWaitingForKeyboard();
@@ -507,8 +629,9 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
 
     @Override
     protected void onDetachedFromWindow() {
-        onDestroy();
         super.onDetachedFromWindow();
+        cancelPanelLayoutWait();
+        clearHostKeyboardWait();
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
     }
 
@@ -561,11 +684,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
     }
 
     public void setHint(CharSequence hint) {
-        if (currentStyle == STYLE_FRAGMENT) {
-            editTextFieldContainer.setText((String) hint);
-        } else {
-            editText.setHint(hint);
-        }
+        editText.setHint(hint);
     }
 
     public void setText(CharSequence text) {
@@ -584,7 +703,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         if (isPopupShowing()) {
             showPopup(0);
         }
-        if (byBackButton) {
+        if (byBackButton && keyboardHost == null) {
             if (emojiView != null && emojiView.getVisibility() == View.VISIBLE && !waitingForKeyboardOpen) {
                 int height = emojiView.getMeasuredHeight();
                 if (emojiView.getParent() instanceof ViewGroup) {
@@ -642,11 +761,11 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
 
     public void openKeyboard() {
         editText.requestFocus();
-        AndroidUtilities.showKeyboard(editText);
+        showKeyboardOfField();
     }
 
     public void closeKeyboard() {
-        AndroidUtilities.hideKeyboard(editText);
+        hideKeyboardOfField();
     }
 
     public boolean isPopupShowing() {
@@ -661,14 +780,44 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         onWaitingForKeyboard();
         showPopup(AndroidUtilities.usingHardwareInput || isPaused ? 0 : 2);
         editText.requestFocus();
-        AndroidUtilities.showKeyboard(editText);
+        if (keyboardHost != null) {
+            keyboardHost.showKeyboard(editText);
+        } else {
+            AndroidUtilities.showKeyboard(editText);
+        }
         if (isPaused) {
             showKeyboardOnResume = true;
+        } else if (keyboardHost != null) {
+            keyboardVisible = editText.isFocused() && keyboardHost.isKeyboardVisible();
+            if (!AndroidUtilities.usingHardwareInput && !keyboardVisible) {
+                // the host keeps the panel's room until the keyboard is up, on every screen, for a while at most
+                waitingForKeyboardOpen = true;
+                AndroidUtilities.cancelRunOnUIThread(hostKeyboardWaitTimeout);
+                AndroidUtilities.runOnUIThread(hostKeyboardWaitTimeout, HOST_KEYBOARD_WAIT);
+                if (!AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
+                    AndroidUtilities.cancelRunOnUIThread(openKeyboardRunnable);
+                    AndroidUtilities.runOnUIThread(openKeyboardRunnable, 100);
+                }
+            }
         } else if (!AndroidUtilities.usingHardwareInput && !keyboardVisible && !AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
             waitingForKeyboardOpen = true;
             AndroidUtilities.cancelRunOnUIThread(openKeyboardRunnable);
             AndroidUtilities.runOnUIThread(openKeyboardRunnable, 100);
         }
+    }
+
+    /** A keyboard that does not come (a floating one, a hardware one) does not keep the panel's room for longer. */
+    private static final long HOST_KEYBOARD_WAIT = 1500;
+    private final Runnable hostKeyboardWaitTimeout = this::clearHostKeyboardWait;
+
+    /** Host mode: the wait for the keyboard ends (the host let go of the panel's room, the field lost its focus). */
+    public void clearHostKeyboardWait() {
+        if (keyboardHost == null || !waitingForKeyboardOpen) {
+            return;
+        }
+        waitingForKeyboardOpen = false;
+        AndroidUtilities.cancelRunOnUIThread(hostKeyboardWaitTimeout);
+        AndroidUtilities.cancelRunOnUIThread(openKeyboardRunnable);
     }
 
     protected void showPopup(int show) {
@@ -681,30 +830,39 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             emojiViewAlpha = 1.0f;
             View currentView = emojiView;
 
-            if (keyboardHeight <= 0) {
-                if (AndroidUtilities.isTablet()) {
-                    keyboardHeight = dp(150);
-                } else {
-                    keyboardHeight = MessagesController.getGlobalEmojiSettings().getInt("kbd_height", dp(200));
+            int currentHeight;
+            if (keyboardHost != null) {
+                currentHeight = keyboardHost.getEmojiPanelHeight(emojiExpanded);
+            } else {
+                if (keyboardHeight <= 0) {
+                    if (AndroidUtilities.isTablet()) {
+                        keyboardHeight = dp(150);
+                    } else {
+                        keyboardHeight = MessagesController.getGlobalEmojiSettings().getInt("kbd_height", dp(200));
+                    }
                 }
-            }
-            if (keyboardHeightLand <= 0) {
-                if (AndroidUtilities.isTablet()) {
-                    keyboardHeightLand = dp(150);
-                } else {
-                    keyboardHeightLand = MessagesController.getGlobalEmojiSettings().getInt("kbd_height_land3", dp(200));
+                if (keyboardHeightLand <= 0) {
+                    if (AndroidUtilities.isTablet()) {
+                        keyboardHeightLand = dp(150);
+                    } else {
+                        keyboardHeightLand = MessagesController.getGlobalEmojiSettings().getInt("kbd_height_land3", dp(200));
+                    }
                 }
-            }
-            int currentHeight = (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y ? keyboardHeightLand : keyboardHeight) + (includeNavigationBar ? AndroidUtilities.navigationBarHeight : 0);
-            if (emojiExpanded) {
-                currentHeight = Math.min(currentHeight + dp(200), AndroidUtilities.displaySize.y);
+                currentHeight = (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y ? keyboardHeightLand : keyboardHeight) + (includeNavigationBar ? AndroidUtilities.navigationBarHeight : 0);
+                if (emojiExpanded) {
+                    currentHeight = Math.min(currentHeight + dp(200), AndroidUtilities.displaySize.y);
+                }
             }
 
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) currentView.getLayoutParams();
             layoutParams.height = currentHeight;
             currentView.setLayoutParams(layoutParams);
-            if (!AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
-                AndroidUtilities.hideKeyboard(editText);
+            // a host shows the panel in place of the keyboard on every screen
+            if (keyboardHost != null && !(emojiView.isLaidOut() && emojiView.getHeight() > 0)) {
+                hideKeyboardOnPanelLayout();
+            } else if (keyboardHost != null || !AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
+                cancelPanelLayoutWait();
+                hideKeyboardOfField();
             }
             if (sizeNotifierLayout != null) {
                 emojiPadding = currentHeight;
@@ -714,7 +872,10 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             }
             onEmojiKeyboardUpdate();
 
-            if (!keyboardVisible && !emojiWasVisible && allowSearchAnimation()) {
+            if (keyboardHost != null) {
+                emojiView.setAlpha(1f);
+                emojiViewAlpha = 1.0f;
+            } else if (!keyboardVisible && !emojiWasVisible && allowSearchAnimation()) {
                 ValueAnimator animator = ValueAnimator.ofFloat(emojiPadding, 0);
                 animator.addUpdateListener(animation -> {
                     float v = (float) animation.getAnimatedValue();
@@ -743,6 +904,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
                 bottomPanelTranslationY(0);
             }
         } else {
+            cancelPanelLayoutWait();
             if (emojiButton != null) {
                 if (currentStyle == STYLE_FRAGMENT) {
                     emojiIconDrawable.setIcon(R.drawable.smiles_tab_smiles, true);
@@ -753,7 +915,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             if (emojiView != null) {
                 emojiViewVisible = false;
                 onEmojiKeyboardUpdate();
-                if (AndroidUtilities.usingHardwareInput || AndroidUtilities.isInMultiwindow) {
+                if (keyboardHost == null && (AndroidUtilities.usingHardwareInput || AndroidUtilities.isInMultiwindow)) {
                     emojiView.setVisibility(GONE);
                     emojiViewAlpha = 0.0f;
                 }
@@ -805,7 +967,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
         if (emojiView != null) {
             return;
         }
-        emojiView = new EmojiView(parentFragment, allowAnimatedEmoji && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || LocaleUtils.canUseLocalPremiumEmojis()), false, false, getContext(), allowSearch(), null, null, currentStyle != STYLE_STORY && currentStyle != STYLE_PHOTOVIEWER && currentStyle != STYLE_CALL, resourcesProvider, false, glassDesignForEmojiView, allowEmojisForNonPremium) {
+        emojiView = new EmojiView(parentFragment, allowAnimatedEmoji, false, false, getContext(), allowSearch(), null, null, currentStyle != STYLE_STORY && currentStyle != STYLE_PHOTOVIEWER && currentStyle != STYLE_CALL, resourcesProvider, false, glassDesignForEmojiView) {
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 if (currentStyle == STYLE_STORY || currentStyle == STYLE_PHOTOVIEWER) {
@@ -836,7 +998,7 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             }
         };
         emojiView.emojiCacheType = emojiViewCacheType;
-        emojiView.allowEmojisForNonPremium(allowEmojisForNonPremium, showLocalPremiumEmojiHint);
+        emojiView.allowEmojisForNonPremium(allowEmojisForNonPremium);
         emojiView.setVisibility(GONE);
         emojiViewAlpha = 0.0f;
         if (AndroidUtilities.isTablet()) {
@@ -989,6 +1151,9 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
     }
 
     public int getKeyboardHeight() {
+        if (keyboardHost != null) {
+            return keyboardHost.getEmojiPanelHeight(emojiExpanded);
+        }
         int h = (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y ? keyboardHeightLand : keyboardHeight) + (includeNavigationBar ? AndroidUtilities.navigationBarHeight : 0);
         if (emojiExpanded) {
             h = Math.min(h + dp(200), AndroidUtilities.displaySize.y);
@@ -999,25 +1164,31 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
     private boolean lastEmojiExpanded;
     @Override
     public void onSizeChanged(int height, boolean isWidthGreater) {
-        if (height > dp(50) && (keyboardVisible || currentStyle == STYLE_STORY || currentStyle == STYLE_PHOTOVIEWER) && !AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
+        if (keyboardHost == null && height > dp(50) && (keyboardVisible || currentStyle == STYLE_STORY || currentStyle == STYLE_PHOTOVIEWER) && !AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
             if (isWidthGreater) {
                 keyboardHeightLand = height;
-                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height_land3", keyboardHeightLand).apply();
+                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height_land3", keyboardHeightLand).commit();
             } else {
                 keyboardHeight = height;
-                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height", keyboardHeight).apply();
+                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height", keyboardHeight).commit();
             }
         }
 
         if (isPopupShowing()) {
-            int newHeight = (isWidthGreater ? keyboardHeightLand : keyboardHeight) + (includeNavigationBar ? AndroidUtilities.navigationBarHeight : 0);;
-            if (emojiExpanded) {
-                newHeight = Math.min(newHeight + dp(200), AndroidUtilities.displaySize.y);
+            int newHeight;
+            if (keyboardHost != null) {
+                newHeight = keyboardHost.getEmojiPanelHeight(emojiExpanded);
+            } else {
+                newHeight = (isWidthGreater ? keyboardHeightLand : keyboardHeight) + (includeNavigationBar ? AndroidUtilities.navigationBarHeight : 0);
+                if (emojiExpanded) {
+                    newHeight = Math.min(newHeight + dp(200), AndroidUtilities.displaySize.y);
+                }
             }
 
+            final int newWidth = keyboardHost != null ? LayoutParams.MATCH_PARENT : AndroidUtilities.displaySize.x;
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) emojiView.getLayoutParams();
-            if (layoutParams.width != AndroidUtilities.displaySize.x || layoutParams.height != newHeight) {
-                layoutParams.width = AndroidUtilities.displaySize.x;
+            if (layoutParams.width != newWidth || layoutParams.height != newHeight) {
+                layoutParams.width = newWidth;
                 layoutParams.height = newHeight;
                 emojiView.setLayoutParams(layoutParams);
                 if (sizeNotifierLayout != null) {
@@ -1031,6 +1202,12 @@ public class EditTextEmoji extends FrameLayout implements NotificationCenter.Not
             }
         }
         lastEmojiExpanded = emojiExpanded;
+
+        if (keyboardHost != null) {
+            // the keyboard's state comes from the host (onHostKeyboardChanged)
+            onWindowSizeChanged();
+            return;
+        }
 
         if (lastSizeChangeValue1 == height && lastSizeChangeValue2 == isWidthGreater) {
             if (allowSearch()) {

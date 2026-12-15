@@ -31,10 +31,10 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.MotionBackgroundDrawable;
+import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 import org.telegram.ui.GroupCallActivity;
 import org.webrtc.RendererCommon;
-import org.webrtc.TextureViewRenderer;
+import org.telegram.messenger.voip.render.TextureViewRenderer;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -177,17 +177,20 @@ public class VoIPTextureView extends FrameLayout {
         screencastView.addView(screencastText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 21, 28, 21, 0));
 
         if (applyRoundRadius) {
-            setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    if (roundRadius < 1) {
-                        outline.setRect((int) currentClipHorizontal, (int) currentClipVertical, (int) (view.getMeasuredWidth() - currentClipHorizontal), (int) (view.getMeasuredHeight() - currentClipVertical));
-                    } else {
-                        outline.setRoundRect((int) currentClipHorizontal, (int) currentClipVertical, (int) (view.getMeasuredWidth() - currentClipHorizontal), (int) (view.getMeasuredHeight() - currentClipVertical), roundRadius);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                setOutlineProvider(new ViewOutlineProvider() {
+                    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        if (roundRadius < 1) {
+                            outline.setRect((int) currentClipHorizontal, (int) currentClipVertical, (int) (view.getMeasuredWidth() - currentClipHorizontal), (int) (view.getMeasuredHeight() - currentClipVertical));
+                        } else {
+                            outline.setRoundRect((int) currentClipHorizontal, (int) currentClipVertical, (int) (view.getMeasuredWidth() - currentClipHorizontal), (int) (view.getMeasuredHeight() - currentClipVertical), roundRadius);
+                        }
                     }
-                }
-            });
-            setClipToOutline(true);
+                });
+                setClipToOutline(true);
+            }
         }
 
         if (isCamera) {
@@ -318,7 +321,11 @@ public class VoIPTextureView extends FrameLayout {
     public void setRoundCorners(float radius) {
         if (roundRadius != radius) {
             roundRadius = radius;
-            invalidateOutline();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                invalidateOutline();
+            } else {
+                invalidate();
+            }
         }
     }
 
@@ -453,7 +460,9 @@ public class VoIPTextureView extends FrameLayout {
             if (clipToTexture && !animateWithParent && currentAnimation == null && !animateOnNextLayout) {
                 currentClipHorizontal = (getMeasuredWidth() - renderer.getMeasuredWidth()) / 2f;
                 currentClipVertical = (getMeasuredHeight() - renderer.getMeasuredHeight()) / 2f;
-                invalidateOutline();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    invalidateOutline();
+                }
             }
         }
 
@@ -501,7 +510,9 @@ public class VoIPTextureView extends FrameLayout {
 
             currentClipVertical = clipVertical;
             currentClipHorizontal = clipHorizontal;
-            invalidateOutline();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                invalidateOutline();
+            }
             invalidate();
             float fromScaleFinal = aninateFromScale;
             float fromScaleBlurFinal = aninateFromScaleBlur;
@@ -515,7 +526,9 @@ public class VoIPTextureView extends FrameLayout {
                 animationProgress = (1f - v);
                 currentClipVertical = v * clipVertical;
                 currentClipHorizontal = v * clipHorizontal;
-                invalidateOutline();
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    invalidateOutline();
+                }
                 invalidate();
 
                 float s = fromScaleFinal * v + scaleTextureToFill * (1f - v);
@@ -588,7 +601,9 @@ public class VoIPTextureView extends FrameLayout {
         }
         currentClipHorizontal = horizontalClip;
         currentClipVertical = verticalClip;
-        invalidateOutline();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            invalidateOutline();
+        }
         invalidate();
 
     }

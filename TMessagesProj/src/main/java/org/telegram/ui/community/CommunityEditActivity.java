@@ -32,9 +32,6 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.asteragram.messenger.AvatarCornerType;
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -687,7 +684,7 @@ public class CommunityEditActivity extends BaseFragment implements ImageUpdater.
             super(context);
             this.resourcesProvider = resourcesProvider;
             avatarView = new BackupImageView(context);
-            avatarView.setRoundRadius(ExteraConfig.getAvatarCorners(AVATAR_SIZE, false, AvatarCornerType.COMMUNITY));
+            avatarView.setRoundRadius(dp(20));
             addView(avatarView, LayoutHelper.createFrame(AVATAR_SIZE, AVATAR_SIZE,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL,
                 0, 0, 0, 28));
@@ -698,10 +695,7 @@ public class CommunityEditActivity extends BaseFragment implements ImageUpdater.
         @Override
         protected void dispatchDraw(@NonNull Canvas canvas) {
             super.dispatchDraw(canvas);
-            DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable,
-                    avatarView.getLeft() + avatarView.getWidth() / 2f,
-                    avatarView.getTop() + avatarView.getHeight() / 2f,
-                    avatarView.getHeight());
+            DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable, avatarView.getLeft() + avatarView.getWidth() / 2f, avatarView.getTop() + avatarView.getHeight() / 2f, avatarView.getHeight());
         }
 
         @Override

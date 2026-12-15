@@ -19,6 +19,7 @@ import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.CharacterStyle;
 import android.text.style.ReplacementSpan;
+import android.util.Log;
 import android.util.LongSparseArray;
 import android.view.Gravity;
 import android.view.View;
@@ -48,7 +49,6 @@ public class AnimatedEmojiSpan extends ReplacementSpan {
 
     public long documentId;
     public TLRPC.Document document;
-    public boolean local;
     public String emoji;
     private float scale;
     public float extraScale = 1f;
@@ -518,7 +518,7 @@ public class AnimatedEmojiSpan extends ReplacementSpan {
             if (invalidateInParent && view.getParent() != null) {
                 ((View) view.getParent()).invalidate();
             } else {
-                view.invalidate(drawableBounds);
+                view.invalidate();
             }
         }
     }
@@ -1042,7 +1042,6 @@ public class AnimatedEmojiSpan extends ReplacementSpan {
         if (fontMetricsInt != null) {
             animatedEmojiSpan.size = span.size;
         }
-        animatedEmojiSpan.local = span.local;
         animatedEmojiSpan.fromEmojiKeyboard = span.fromEmojiKeyboard;
         animatedEmojiSpan.isAdded = span.isAdded;
         animatedEmojiSpan.isRemoved = span.isRemoved;

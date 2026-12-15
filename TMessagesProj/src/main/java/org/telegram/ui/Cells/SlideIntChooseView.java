@@ -8,34 +8,36 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.os.Build;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.widget.FrameLayout;
 
-import androidx.annotation.NonNull;
-
-import com.asteragram.messenger.utils.ui.SliderHapticsHelper;
-
+import org.checkerframework.checker.units.qual.A;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
+import org.telegram.ui.ChannelMonetizationLayout;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.SeekBarView;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
 
@@ -57,7 +59,6 @@ public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
     private final AnimatedTextView valueText;
     private final AnimatedTextView maxText;
     private final SeekBarView seekBarView;
-    private final SliderHapticsHelper haptics = new SliderHapticsHelper();
 
     public SlideIntChooseView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
@@ -100,7 +101,6 @@ public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
                 if (event.getAction() == MotionEvent.ACTION_DOWN) {
                     getParent().requestDisallowInterceptTouchEvent(true);
                 }
-                haptics.onTouchEvent(event);
                 return super.onTouchEvent(event);
             }
         };
@@ -116,7 +116,9 @@ public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
                     newValue = Math.max(newValue, minValueAllowed);
                 }
                 if (value != newValue) {
-                    haptics.onDrag(seekBarView, progress, options.steps != null ? options.steps.length - 1 : options.getMax() - options.getMin(), getStep(value) != getStep(newValue), stop);
+                    if (getStep(value) != getStep(newValue)) {
+                        AndroidUtilities.vibrateCursor(seekBarView);
+                    }
                     value = newValue;
                     updateTexts(value, true);
                     if (whenChanged != null) {
@@ -146,20 +148,12 @@ public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
 
     private int value;
     private int minValueAllowed = Integer.MIN_VALUE;
-    private boolean needDivider;
     private Utilities.Callback<Integer> whenChanged;
     private Options options;
     private CharSequence label;
 
     public void setLabel(CharSequence label) {
         this.label = label;
-    }
-
-    public void setNeedDivider(boolean needDivider) {
-        if (this.needDivider != needDivider) {
-            this.needDivider = needDivider;
-            invalidate();
-        }
     }
 
     private CharSequence buildAccessibilityDescription() {
@@ -261,7 +255,6 @@ public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
         valueText.setText(options.toString.run(0, value), animated);
         minText.setText(options.toString.run(-1, options.getMin()), animated);
         maxText.setText(options.toString.run(+1, options.getMax()), animated);
-        minText.setTextColor(Theme.getColor(value <= options.getMin() ? Theme.key_windowBackgroundWhiteValueText : Theme.key_windowBackgroundWhiteGrayText, resourcesProvider), animated);
         maxText.setTextColor(Theme.getColor(value >= options.getMax() ? Theme.key_windowBackgroundWhiteValueText : Theme.key_windowBackgroundWhiteGrayText, resourcesProvider), animated);
         setMaxTextEmojiSaturation(value >= options.getMax() ? 1f : 0f, animated);
     }
@@ -323,14 +316,6 @@ public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
                 new Rect(0, 0, dp(80), getMeasuredHeight()),
                 new Rect(getMeasuredWidth() - dp(80), 0, getMeasuredWidth(), getMeasuredHeight())
             ));
-        }
-    }
-
-    @Override
-    protected void dispatchDraw(@NonNull Canvas canvas) {
-        super.dispatchDraw(canvas);
-        if (needDivider) {
-            canvas.drawLine(0, getMeasuredHeight() - 1, getMeasuredWidth(), getMeasuredHeight() - 1, Theme.dividerPaint);
         }
     }
 
@@ -427,27 +412,6 @@ public class SlideIntChooseView extends FrameLayout implements Theme.Colorable {
                 return (steps.length - 1) * betweenSteps;
             }
             return getMax() - getMin();
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj) return true;
-            if (!(obj instanceof Options other)) return false;
-            return style == other.style &&
-                min == other.min &&
-                max == other.max &&
-                betweenSteps == other.betweenSteps &&
-                Arrays.equals(steps, other.steps);
-        }
-
-        @Override
-        public int hashCode() {
-            int hash = style;
-            hash = 31 * hash + min;
-            hash = 31 * hash + max;
-            hash = 31 * hash + betweenSteps;
-            hash = 31 * hash + Arrays.hashCode(steps);
-            return hash;
         }
     }
 }

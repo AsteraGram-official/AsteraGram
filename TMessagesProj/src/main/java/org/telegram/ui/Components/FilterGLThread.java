@@ -38,7 +38,7 @@ public class FilterGLThread extends DispatchQueue {
     private EGLDisplay eglDisplay;
     private EGLContext eglContext;
     private EGLSurface eglSurface;
-    private volatile boolean initied;
+    private boolean initied;
     private boolean isVideo;
 
     private volatile int surfaceWidth;
@@ -618,8 +618,9 @@ public class FilterGLThread extends DispatchQueue {
     }
 
     @Override
-    protected void onLooperPrepared() {
+    public void run() {
         initied = initGL();
+        super.run();
     }
 
     public void requestRender(final boolean updateBlur) {

@@ -61,6 +61,6 @@ public class RenderNodeWithHash {
     }
 
     public void invalidate() {
-        lastHash = HASH_UNSUPPORTED;
+        lastHash = 0;
     }
 }

@@ -1,6 +1,5 @@
 package org.telegram.messenger;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.CancellationSignal;
 import android.util.Base64;
@@ -21,8 +20,6 @@ import androidx.credentials.exceptions.GetCredentialCancellationException;
 import androidx.credentials.exceptions.GetCredentialException;
 import androidx.credentials.exceptions.GetCredentialInterruptedException;
 import androidx.credentials.exceptions.NoCredentialException;
-
-import com.asteragram.messenger.utils.PasskeysUtil;
 
 import org.json.JSONObject;
 import org.telegram.tgnet.ConnectionsManager;
@@ -59,27 +56,18 @@ public class PasskeysController {
                 }
 
                 final String requestJson;
-                String rpId;
-                byte[] clientDataHash;
-                String clientDataJSON;
                 try {
                     final JSONObject obj = new JSONObject(res.options.data);
                     final JSONObject publicKeyObj = obj.getJSONObject("publicKey");
                     requestJson = publicKeyObj.toString();
-
-                    final JSONObject rpObj = publicKeyObj.getJSONObject("rp");
-                    rpId = "https://" + rpObj.getString("id");
-                    String challenge = publicKeyObj.getString("challenge");
-                    clientDataJSON = PasskeysUtil.generateClientDataJSONRaw(false, challenge, rpId);
-                    clientDataHash = PasskeysUtil.computeClientDataHash(clientDataJSON);
                 } catch (Exception e) {
                     FileLog.e(e);
                     done.run(null, e.getMessage());
                     return;
                 }
 
-                @SuppressLint("PublicKeyCredential") final CreatePublicKeyCredentialRequest credentialRequest =
-                    new CreatePublicKeyCredentialRequest(requestJson, clientDataHash, false, rpId);
+                final CreatePublicKeyCredentialRequest credentialRequest =
+                    new CreatePublicKeyCredentialRequest(requestJson);
 
                 try {
                     credentialManager.createCredential(context, credentialRequest, ktxCallback((res2, err2) -> {
@@ -114,7 +102,7 @@ public class PasskeysController {
                             final JSONObject response = json.getJSONObject("response");
                             final TL_account.inputPasskeyResponseRegister passkeyResponse = new TL_account.inputPasskeyResponseRegister();
                             passkeyResponse.client_data = new TLRPC.TL_dataJSON();
-                            passkeyResponse.client_data.data = clientDataJSON;
+                            passkeyResponse.client_data.data = new String(Base64.decode(response.getString("clientDataJSON"), Base64.URL_SAFE));
                             passkeyResponse.attestation_object = Base64.decode(response.getString("attestationObject"), Base64.URL_SAFE);
 
                             FileLog.d("AAGUID: " + bytesToHex(Arrays.copyOfRange(passkeyResponse.attestation_object, 67, 67 + 16)));
@@ -166,8 +154,8 @@ public class PasskeysController {
         final Runnable[] cancel = new Runnable[1];
 
         final TL_account.initPasskeyLogin req = new TL_account.initPasskeyLogin();
-        req.api_id = BuildVars.getExteraAppId();
-        req.api_hash = BuildVars.getExteraAppHash();
+        req.api_id = BuildVars.APP_ID;
+        req.api_hash = BuildVars.APP_HASH;
         final int requestId = ConnectionsManager.getInstance(currentAccount).sendRequestTyped(req, AndroidUtilities::runOnUIThread, (res, err) -> {
             if (cancelled[0]) return;
             if (err != null) {
@@ -176,28 +164,20 @@ public class PasskeysController {
             }
 
             final String requestJson;
-            String rpId;
-            byte[] clientDataHash;
-            String clientDataJSON;
             try {
                 final JSONObject obj = new JSONObject(res.options.data);
                 final JSONObject publicKeyObj = obj.getJSONObject("publicKey");
                 requestJson = publicKeyObj.toString();
-                rpId = "https://" + publicKeyObj.getString("rpId");
-                String challenge = publicKeyObj.getString("challenge");
-                clientDataJSON = PasskeysUtil.generateClientDataJSONRaw(true, challenge, rpId);
-                clientDataHash = PasskeysUtil.computeClientDataHash(clientDataJSON);
             } catch (Exception e) {
                 FileLog.e(e);
                 done.run(0L, null, e.getMessage());
                 return;
             }
 
-            final GetPublicKeyCredentialOption passkeyOption = new GetPublicKeyCredentialOption(requestJson, clientDataHash);
+            final GetPublicKeyCredentialOption passkeyOption = new GetPublicKeyCredentialOption(requestJson);
             final GetCredentialRequest request = new GetCredentialRequest.Builder()
                     .addCredentialOption(passkeyOption)
                     .setPreferImmediatelyAvailableCredentials(!clickedButton)
-                    .setOrigin(rpId)
                     .build();
 
             try {
@@ -223,7 +203,7 @@ public class PasskeysController {
                             final JSONObject response = json.getJSONObject("response");
                             final TL_account.inputPasskeyResponseLogin passkeyResponse = new TL_account.inputPasskeyResponseLogin();
                             passkeyResponse.client_data = new TLRPC.TL_dataJSON();
-                            passkeyResponse.client_data.data = clientDataJSON;
+                            passkeyResponse.client_data.data = new String(Base64.decode(response.getString("clientDataJSON"), Base64.URL_SAFE));
 
                             passkeyResponse.authenticator_data = Base64.decode(response.getString("authenticatorData"), Base64.URL_SAFE);
                             passkeyResponse.signature = Base64.decode(response.getString("signature"), Base64.URL_SAFE);

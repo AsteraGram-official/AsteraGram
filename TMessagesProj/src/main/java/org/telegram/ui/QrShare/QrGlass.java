@@ -15,9 +15,6 @@ import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.SweepGradient;
 
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.GlassOutlineStyle;
-
 import java.util.HashMap;
 
 /**
@@ -66,7 +63,6 @@ public final class QrGlass {
 
     /** The sheen over the top of r, inside the caller's clip of the glass shape. */
     static void drawSheen(Canvas c, RectF r, boolean light, float alpha) {
-        if (ExteraConfig.getGlassOutlineStyle() != GlassOutlineStyle.GLARE) return;
         sheenDst.set(r.left, r.top, r.right, r.top + Math.min(r.height(), dp(SHEEN_DP)));
         sheenPaint.setAlpha(sheenAlpha(light, alpha));
         c.drawBitmap(sheenRamp(), null, sheenDst, sheenPaint);
@@ -74,7 +70,6 @@ public final class QrGlass {
 
     /** The sheen of a rounded rect without a clip: the ramp as a shader of the rounded rect itself. */
     public static void drawSheenRound(Canvas c, RectF r, float radius, boolean light, float alpha) {
-        if (ExteraConfig.getGlassOutlineStyle() != GlassOutlineStyle.GLARE) return;
         final Bitmap ramp = sheenRamp();
         if (sheenShader == null) {
             sheenShader = new BitmapShader(ramp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP); // below the ramp: 0

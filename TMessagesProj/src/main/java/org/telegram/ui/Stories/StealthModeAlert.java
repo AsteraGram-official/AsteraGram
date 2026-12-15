@@ -1,7 +1,6 @@
 package org.telegram.ui.Stories;
 
 import android.content.Context;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.text.Layout;
@@ -55,7 +54,6 @@ public class StealthModeAlert extends BottomSheet {
 
     public StealthModeAlert(Context context, float topOffset, int type, Theme.ResourcesProvider resourcesProvider) {
         super(context, false, resourcesProvider);
-        fixNavigationBar();
         this.type = type;
         FrameLayout frameLayout = new FrameLayout(getContext()) {
             @Override
@@ -80,7 +78,6 @@ public class StealthModeAlert extends BottomSheet {
         imageView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
         ThemeBind.fillBackground(imageView, Theme.createCircleDrawable(AndroidUtilities.dp(80), Theme.getColor(Theme.key_featuredStickers_addButton)), ThemeBind.of(Theme.key_featuredStickers_addButton));
         imageView.setImageResource(R.drawable.large_stealth);
-        imageView.setColorFilter(Theme.getColor(Theme.key_featuredStickers_buttonText), PorterDuff.Mode.SRC_IN);
         frameLayout.addView(imageView, LayoutHelper.createFrame(80, 80, Gravity.CENTER_HORIZONTAL, 0, 18, 0, 0));
 
         LinearLayout linearLayout = new LinearLayout(getContext());
@@ -169,8 +166,8 @@ public class StealthModeAlert extends BottomSheet {
                     req.past = true;
                     stealthMode = new TL_stories.TL_storiesStealthMode();
                     stealthMode.flags |= 1 + 2;
-                    stealthMode.cooldown_until_date = ConnectionsManager.getInstance(currentAccount).getCurrentTime() +MessagesController.getInstance(currentAccount).stealthModeCooldown;
-                    stealthMode.active_until_date = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + MessagesController.getInstance(currentAccount).stealthModeFuture;
+                    stealthMode.cooldown_until_date = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + (int) MessagesController.getInstance(currentAccount).config.stealthModeCooldown.getSeconds();
+                    stealthMode.active_until_date = ConnectionsManager.getInstance(currentAccount).getCurrentTime() + (int) MessagesController.getInstance(currentAccount).config.stealthModeFuture.getSeconds();
                     storiesController.setStealthMode(stealthMode);
                     ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
 

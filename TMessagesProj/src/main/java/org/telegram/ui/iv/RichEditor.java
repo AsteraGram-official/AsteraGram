@@ -36,7 +36,6 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -48,9 +47,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
 import androidx.core.view.WindowInsetsCompat;
-
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.utils.text.LocaleUtils;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
@@ -369,19 +365,6 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
 
         container = new SizeNotifierFrameLayout(context) {
             private boolean touchStartedInBottomPanel;
-            private final ViewTreeObserver.OnGlobalFocusChangeListener globalFocusListener = (oldFocus, newFocus) -> updateBlockButtons();
-
-            @Override
-            protected void onAttachedToWindow() {
-                super.onAttachedToWindow();
-                getViewTreeObserver().addOnGlobalFocusChangeListener(globalFocusListener);
-            }
-
-            @Override
-            protected void onDetachedFromWindow() {
-                super.onDetachedFromWindow();
-                getViewTreeObserver().removeOnGlobalFocusChangeListener(globalFocusListener);
-            }
 
             @Override
             public boolean dispatchTouchEvent(MotionEvent ev) {
@@ -639,7 +622,6 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
         aiButton.setScaleType(ImageView.ScaleType.CENTER);
         ThemeBind.colorFilter(aiButton, Theme.key_windowBackgroundWhiteBlackText, getResourceProvider(), PorterDuff.Mode.SRC_IN);
         aiButton.setBackground(withShadow(Theme.createRadSelectorDrawable(getThemedColor(Theme.key_windowBackgroundWhite), Theme.blendOver(getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_listSelector)), dp(22), dp(22))));
-        aiButton.setVisibility(ExteraConfig.getTelegramAiEditor() ? View.VISIBLE : View.GONE);
         bottomPanel.addView(aiButton, LayoutHelper.createLinear(44, 44, 0, Gravity.LEFT | Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
         ScaleStateListAnimator.apply(aiButton);
         aiButton.setContentDescription(getString(R.string.AIEditor));
@@ -711,27 +693,27 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
             headers.addGap();
 
             headers.addChecked(row != null && row.block instanceof TL_iv.pageBlockHeading1, R.drawable.iv_h1, getString(R.string.ArticleHeading1), () -> { listView.turnIntoKeepList(row, new TL_iv.pageBlockHeading1()); o.dismiss(); });
-            headers.getLast().textView.setTypeface(AndroidUtilities.bold());
+            headers.getLast().textView.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
             headers.getLast().textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, SharedConfig.fontSize + 2);
 
             headers.addChecked(row != null && row.block instanceof TL_iv.pageBlockHeading2, R.drawable.iv_h2, getString(R.string.ArticleHeading2), () -> { listView.turnIntoKeepList(row, new TL_iv.pageBlockHeading2()); o.dismiss(); });
-            headers.getLast().textView.setTypeface(AndroidUtilities.bold());
+            headers.getLast().textView.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
             headers.getLast().textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, SharedConfig.fontSize + 1);
 
             headers.addChecked(row != null && row.block instanceof TL_iv.pageBlockHeading3, R.drawable.iv_h3, getString(R.string.ArticleHeading3), () -> { listView.turnIntoKeepList(row, new TL_iv.pageBlockHeading3()); o.dismiss(); });
-            headers.getLast().textView.setTypeface(AndroidUtilities.bold());
+            headers.getLast().textView.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
             headers.getLast().textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, SharedConfig.fontSize);
 
             headers.addChecked(row != null && row.block instanceof TL_iv.pageBlockHeading4, R.drawable.iv_h4, getString(R.string.ArticleHeading4), () -> { listView.turnIntoKeepList(row, new TL_iv.pageBlockHeading4()); o.dismiss(); });
-            headers.getLast().textView.setTypeface(AndroidUtilities.bold());
+            headers.getLast().textView.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
             headers.getLast().textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, SharedConfig.fontSize - 1);
 
             headers.addChecked(row != null && row.block instanceof TL_iv.pageBlockHeading5, R.drawable.iv_h5, getString(R.string.ArticleHeading5), () -> { listView.turnIntoKeepList(row, new TL_iv.pageBlockHeading5()); o.dismiss(); });
-            headers.getLast().textView.setTypeface(AndroidUtilities.bold());
+            headers.getLast().textView.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
             headers.getLast().textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, SharedConfig.fontSize - 2);
 
             headers.addChecked(row != null && row.block instanceof TL_iv.pageBlockHeading6, R.drawable.iv_h6, getString(R.string.ArticleHeading6), () -> { listView.turnIntoKeepList(row, new TL_iv.pageBlockHeading6()); o.dismiss(); });
-            headers.getLast().textView.setTypeface(AndroidUtilities.bold());
+            headers.getLast().textView.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
             headers.getLast().textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, SharedConfig.fontSize - 3);
 
             o.addChecked(row != null && RichEditorListView.isHeading(row.block), new RequiresPremiumDrawable(context, R.drawable.iv_h).setPremium(premiumLock).setCutoutColorKey(Theme.key_actionBarDefaultSubmenuBackground), getString(R.string.ArticleHeading), () -> o.openSwipeback(headers));
@@ -834,7 +816,7 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 final int avail = MeasureSpec.getSize(widthMeasureSpec);
                 int reserved = getPaddingLeft() + getPaddingRight();
-                if (formattingLayout1 != null && formattingLayout1.getVisibility() == View.VISIBLE) {
+                if (formattingLayout1 != null) {
                     formattingLayout1.measure(
                         MeasureSpec.makeMeasureSpec(avail, MeasureSpec.AT_MOST),
                         MeasureSpec.makeMeasureSpec(dp(44), MeasureSpec.EXACTLY));
@@ -996,7 +978,6 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
         formattingLayout1.setOrientation(LinearLayout.HORIZONTAL);
         formattingLayout1.setPadding(dp(2), 0, dp(2), 0);
         formattingLayout1.setBackground(withShadow(Theme.createRoundRectDrawable(dp(22), getThemedColor(Theme.key_windowBackgroundWhite))));
-        formattingLayout1.setVisibility(ExteraConfig.getTelegramAiEditor() ? View.VISIBLE : View.GONE);
         formattingPanel.addView(formattingLayout1, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 44, Gravity.BOTTOM, 0, 0, 8, 0));
 
         aiStyleButton = new Button(context, 0, getResourceProvider());
@@ -1005,7 +986,7 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
         aiStyleButton.setOnClickListener(v -> onAiStyleSelection());
         formattingLayout1.addView(aiStyleButton, LayoutHelper.createLinear(38, 38, Gravity.CENTER_VERTICAL));
 
-        final int sendIcon = editingMessageObject != null ? R.drawable.input_done : (isInScheduleMode() ? R.drawable.input_schedule : R.drawable.send_extera_24);
+        final int sendIcon = editingMessageObject != null ? R.drawable.input_done : (isInScheduleMode() ? R.drawable.input_schedule : R.drawable.send_plane_24);
         sendButton = new ChatActivityEnterView.SendButton(context, sendIcon, getResourceProvider(), true) {
             @Override
             public boolean isOpen() {
@@ -1016,7 +997,6 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
                 return RichEditor.this.isInScheduleMode();
             }
         };
-        sendButton.centeredBackground = true;
         sendButton.setBackground(withShadow(Theme.createRoundRectDrawable(dp(22), getThemedColor(Theme.key_chat_messagePanelSend))));
         ScaleStateListAnimator.apply(sendButton);
         bottomPanel.addView(sendButton, LayoutHelper.createLinear(44, 44, 0, Gravity.RIGHT, 8, 0, 0, 0));
@@ -1030,6 +1010,8 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
         updateBottomPanel(BOTTOM_PANEL_TOOLBAR, false);
 
         updateHistoryButtons();
+
+        container.getViewTreeObserver().addOnGlobalFocusChangeListener((oldFocus, newFocus) -> updateBlockButtons());
 
         updatePremiumButtons();
 
@@ -2455,18 +2437,10 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
 
     private void createEmojiView() {
         if (emojiView != null) return;
-        final TLRPC.ChatFull chatInfo = chatActivity != null ? chatActivity.getCurrentChatInfo() : null;
-        final boolean localPremiumEmojis = LocaleUtils.canUseLocalPremiumEmojis(currentAccount);
-        emojiView = new EmojiView(this, true, false, false, getContext(), true, chatInfo, container, true, getResourceProvider(), false, false, localPremiumEmojis);
-        emojiView.allowEmojisForNonPremium(localPremiumEmojis, false);
+        emojiView = new EmojiView(this, true, false, false, getContext(), true, null, container, true, getResourceProvider(), false);
         emojiView.setVisibility(View.GONE);
         emojiView.fixBottomTabContainerTranslation = false;
         emojiView.setDelegate(new EmojiView.EmojiViewDelegate() {
-            @Override
-            public boolean isUserSelf() {
-                return chatActivity != null && UserObject.isUserSelf(chatActivity.getCurrentUser());
-            }
-
             @Override
             public void onSearchOpenClose(int type) {
                 if (type != 0) {
@@ -2626,7 +2600,6 @@ public class RichEditor extends BaseFragment implements NotificationCenter.Notif
 
         final ImageView topIcon = new ImageView(context);
         topIcon.setImageResource(R.drawable.large_article);
-        topIcon.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), PorterDuff.Mode.SRC_IN));
         topIcon.setScaleType(ImageView.ScaleType.CENTER);
         ThemeBind.fillBackground(topIcon, Theme.createCircleDrawable(dp(80), Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
         layout.addView(topIcon, LayoutHelper.createLinear(80, 80, Gravity.CENTER_HORIZONTAL, 0, 18, 0, 0));

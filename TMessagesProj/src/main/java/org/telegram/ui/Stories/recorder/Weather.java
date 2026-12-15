@@ -11,6 +11,7 @@ import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
+import android.net.Uri;
 import android.os.Build;
 import android.text.TextUtils;
 
@@ -18,8 +19,8 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
-import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
@@ -35,9 +36,6 @@ import org.telegram.ui.Components.PermissionRequest;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.DarkThemeResourceProvider;
 
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.pillstack.core.PillStackConfig;
-import com.asteragram.messenger.pillstack.core.PillType;
 
 import java.util.Calendar;
 import java.util.Date;
@@ -248,17 +246,6 @@ public class Weather {
 //        return calendar.getTimeInMillis() / 86400000.0 + J1970 - 0.5;
 //    }
 
-    static {
-        NotificationCenter.getGlobalInstance().addObserver((id, account, args) -> {
-            if (id == NotificationCenter.pillStackSettingsChanged) {
-                if (!PillStackConfig.shouldUpdatePill(args, PillType.WEATHER.getId())) {
-                    return;
-                }
-                clearCache();
-            }
-        }, NotificationCenter.pillStackSettingsChanged);
-    }
-
     public static boolean isDefaultCelsius() {
         final String timezone = TimeZone.getDefault().getID();
         return !(
@@ -314,51 +301,6 @@ public class Weather {
         }
     }
 
-    public static void fetchExtera(Utilities.Callback<State> callback) {
-        if (PillStackConfig.getUseCurrentLocation()) {
-            if (!isLocationPermissionGranted()) {
-                callback.run(null);
-                return;
-            }
-            fetch(false, callback);
-        } else {
-            double lat = 55.7558;
-            double lon = 37.6173;
-            if (PillStackConfig.getCustomWeatherLocation() != null) {
-                try {
-                    TLRPC.GeoPoint geoPoint = ExteraConfig.getGSON().fromJson(PillStackConfig.getCustomWeatherLocation(), TLRPC.TL_geoPoint.class);
-                    lat = geoPoint.lat;
-                    lon = geoPoint._long;
-                } catch (Exception ignore) {}
-            }
-            fetch(lat, lon, callback);
-        }
-    }
-
-    public static boolean isLocationPermissionGranted() {
-        Context context = ApplicationLoader.applicationContext;
-        return context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    public static boolean isLocationEnabled() {
-        try {
-            LocationManager lm = (LocationManager) ApplicationLoader.applicationContext.getSystemService(Context.LOCATION_SERVICE);
-            if (lm == null) {
-                return false;
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                return lm.isLocationEnabled();
-            }
-            return lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
-                    || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-                    || lm.isProviderEnabled(LocationManager.PASSIVE_PROVIDER);
-        } catch (Exception e) {
-            FileLog.e(e);
-            return false;
-        }
-    }
-
     public static void fetch(boolean withProgress, Utilities.Callback<State> whenFetched) {
         if (whenFetched == null) return;
         getUserLocation(withProgress, location -> {
@@ -391,37 +333,8 @@ public class Weather {
     private static String cacheKey;
     private static State cacheValue;
 
-    public static void clearCache() {
-        cacheKey = null;
-    }
-
     public static State getCached() {
-        if (cacheValue == null) {
-            try {
-                String key = PillStackConfig.getPreferences().getString("weatherCacheKey", null);
-                String json = PillStackConfig.getPreferences().getString("weatherCacheValue", null);
-                if (json != null) {
-                    cacheKey = key;
-                    cacheValue = ExteraConfig.getGSON().fromJson(json, State.class);
-                }
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        }
         return cacheValue;
-    }
-
-    private static void saveCache(String key, State state) {
-        if (state == null) return;
-        try {
-            cacheKey = key;
-            cacheValue = state;
-            String json = ExteraConfig.getGSON().toJson(state);
-            PillStackConfig.getEditor().putString("weatherCacheKey", key).apply();
-            PillStackConfig.getEditor().putString("weatherCacheValue", json).apply();
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
     }
 
 //    public static Runnable fetch(double lat, double lng, Utilities.Callback<State> whenFetched) {
@@ -477,9 +390,8 @@ public class Weather {
         calendar.setTime(date);
         final long hours = calendar.getTimeInMillis() / 1_000L / 60L / 60L;
         final String key = Math.round(lat * 1000) + ":" + Math.round(lng * 1000) + "at" + hours;
-        State cached = getCached();
-        if (cached != null && TextUtils.equals(cacheKey, key)) {
-            whenFetched.run(cached);
+        if (cacheValue != null && TextUtils.equals(cacheKey, key)) {
+            whenFetched.run(cacheValue);
             return null;
         }
 
@@ -487,7 +399,7 @@ public class Weather {
 
         final MessagesController messagesController = MessagesController.getInstance(UserConfig.selectedAccount);
         final ConnectionsManager connectionsManager = ConnectionsManager.getInstance(UserConfig.selectedAccount);
-        final String username = messagesController.weatherSearchUsername;
+        final String username = messagesController.config.weatherSearchUsername.get();
 
         final TLRPC.User[] bot = new TLRPC.User[] { messagesController.getUser(username) };
         Runnable request = () -> {
@@ -512,7 +424,7 @@ public class Weather {
                         try {
                             temp = Float.parseFloat(rr.description);
                         } catch (Exception e) {
-                            whenFetched.run(getCached());
+                            whenFetched.run(null);
                             return;
                         }
                         final State state = new State();
@@ -521,13 +433,14 @@ public class Weather {
                         state.emoji = emoji;
                         state.temperature = temp;
 
-                        saveCache(key, state);
+                        cacheKey = key;
+                        cacheValue = state;
 
                         whenFetched.run(state);
                         return;
                     }
                 }
-                whenFetched.run(getCached());
+                whenFetched.run(null);
             }));
         };
 
@@ -547,7 +460,7 @@ public class Weather {
                         return;
                     }
                 }
-                whenFetched.run(getCached());
+                whenFetched.run(null);
             }));
         } else {
             request.run();
@@ -561,22 +474,14 @@ public class Weather {
         };
     }
 
-    private static boolean requestingLocation;
-
     @SuppressLint("MissingPermission")
     public static void getUserLocation(boolean withProgress, Utilities.Callback<Location> whenGot) {
         if (whenGot == null) return;
-        if (requestingLocation) {
-            whenGot.run(null);
-            return;
-        }
 
-        requestingLocation = true;
-        PermissionRequest.ensureEitherPermission(R.raw.permission_request_location, R.string.WeatherLocationPermissionNo,
+        PermissionRequest.ensureEitherPermission(R.raw.permission_request_location, R.string.PermissionNoLocationStory,
             new String[] { Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION },
             new String[] { Manifest.permission.ACCESS_COARSE_LOCATION }, granted -> {
 
-            requestingLocation = false;
             if (!granted) {
                 whenGot.run(null);
                 return;
@@ -617,35 +522,18 @@ public class Weather {
                     try {
                         final Utilities.Callback<Location>[] callback = new Utilities.Callback[] { whenGot };
                         final LocationListener[] listenerArr = new LocationListener[] { null };
-                        final Runnable[] timeoutArr = new Runnable[] { null };
-                        final Runnable finish = () -> {
+                        final LocationListener listener = location -> {
                             if (listenerArr[0] != null) {
                                 lm.removeUpdates(listenerArr[0]);
                                 listenerArr[0] = null;
                             }
-                            if (timeoutArr[0] != null) {
-                                AndroidUtilities.cancelRunOnUIThread(timeoutArr[0]);
-                                timeoutArr[0] = null;
-                            }
-                        };
-                        final LocationListener listener = location -> {
-                            finish.run();
                             if (callback[0] != null) {
                                 callback[0].run(location);
                                 callback[0] = null;
                             }
                         };
-                        final Runnable timeout = () -> {
-                            finish.run();
-                            if (callback[0] != null) {
-                                callback[0].run(null);
-                                callback[0] = null;
-                            }
-                        };
                         listenerArr[0] = listener;
-                        timeoutArr[0] = timeout;
-                        lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0, listener);
-                        AndroidUtilities.runOnUIThread(timeout, 15_000);
+                        lm.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1, 0, listener);
                     } catch (Exception e) {
                         FileLog.e(e);
                         whenGot.run(null);

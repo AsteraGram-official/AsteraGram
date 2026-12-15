@@ -13,7 +13,6 @@ import android.widget.FrameLayout;
 
 import androidx.annotation.Nullable;
 
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.ContactsController;
@@ -139,16 +138,6 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
             Runnable runnable = applyBulletin;
             applyBulletin = null;
             AndroidUtilities.runOnUIThread(runnable);
-        }
-
-        // fix official memory leaks
-        Bulletin.removeDelegate(this);
-        if (sharedMediaLayout != null) {
-            sharedMediaLayout.onDestroy();
-        }
-        if (sharedMediaPreloader != null) {
-            sharedMediaPreloader.onDestroy(this);
-            sharedMediaPreloader.removeDelegate(this);
         }
     }
 

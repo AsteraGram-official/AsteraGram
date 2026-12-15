@@ -34,12 +34,10 @@ import android.os.IBinder;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.RemoteViews;
-import androidx.core.app.NotificationCompat;
-import androidx.media3.common.C;
 
-import com.asteragram.messenger.icons.IconManager;
-import com.asteragram.messenger.player.PlayerLauncher;
-import com.asteragram.messenger.utils.AppUtils;
+import androidx.core.app.NotificationCompat;
+
+import androidx.media3.common.C;
 
 import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.tgnet.TLObject;
@@ -67,15 +65,14 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
     private RemoteControlClient remoteControlClient;
     private AudioManager audioManager;
 
-    private static boolean supportBigNotifications = true;
-    private static boolean supportLockScreenControls = !TextUtils.isEmpty(AndroidUtilities.getSystemProperty("ro.miui.ui.version.code"));
+    private static boolean supportBigNotifications = Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN;
+    // legacy RemoteControlClient registers one more media session on every play, on HyperOS that pauses other players and mutes the stream
+    private static boolean supportLockScreenControls = Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q && !TextUtils.isEmpty(AndroidUtilities.getSystemProperty("ro.miui.ui.version.code"));
 
-    private MediaSessionCompat mediaSession;
+    // kept across service restarts: a new session on every voice/round message play (HyperOS) pauses other players and mutes the stream
+    private static MediaSessionCompat mediaSession;
     private PlaybackStateCompat.Builder playbackState;
     private Bitmap albumArtPlaceholder;
-    private static final int METADATA_ARTWORK_SIZE = 1024;
-    private Bitmap metadataArtwork;
-    private Bitmap metadataArtworkSource;
     private int notificationMessageID;
     private ImageReceiver imageReceiver;
     private boolean foregroundServiceIsStarted;
@@ -117,7 +114,9 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
         });
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            mediaSession = new MediaSessionCompat(this, "telegramAudioPlayer");
+            if (mediaSession == null) {
+                mediaSession = new MediaSessionCompat(getApplicationContext(), "telegramAudioPlayer");
+            }
             playbackState = new PlaybackStateCompat.Builder();
             albumArtPlaceholder = Bitmap.createBitmap(AndroidUtilities.dp(102), AndroidUtilities.dp(102), Bitmap.Config.ARGB_8888);
             Drawable placeholder = getResources().getDrawable(R.drawable.nocover_big);
@@ -208,7 +207,6 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                         if (AudioPlayerAlert.instance != null) {
                             AudioPlayerAlert.instance.updateRepeatButton();
                         }
-                        PlayerLauncher.onPlaybackOrderChanged();
                     } else if (NOTIFY_SHUFFLE.equals(action)) {
                         if (SharedConfig.shuffleMusic) {
                             MediaController.getInstance().setPlaybackOrderType(0);
@@ -219,7 +217,6 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                         if (AudioPlayerAlert.instance != null) {
                             AudioPlayerAlert.instance.updateRepeatButton();
                         }
-                        PlayerLauncher.onPlaybackOrderChanged();
                     }
                     MessageObject messageObject = MediaController.getInstance().getPlayingMessageObject();
                     if (messageObject != null) {
@@ -277,33 +274,6 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             e.printStackTrace();
         }
         return START_STICKY;
-    }
-
-    private Bitmap ownMetadataArtwork(Bitmap source) {
-        if (source == null || source.isRecycled()) {
-            return null;
-        }
-        if (source == metadataArtworkSource && metadataArtwork != null) {
-            return metadataArtwork;
-        }
-        Bitmap copy;
-        try {
-            Bitmap software = source;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && source.getConfig() == Bitmap.Config.HARDWARE) {
-                software = source.copy(Bitmap.Config.ARGB_8888, false);
-            }
-            final float scale = Math.min(1f, METADATA_ARTWORK_SIZE / (float) Math.max(software.getWidth(), software.getHeight()));
-            copy = Bitmap.createScaledBitmap(software, Math.max(1, Math.round(software.getWidth() * scale)), Math.max(1, Math.round(software.getHeight() * scale)), true);
-            if (copy == source) {
-                copy = source.copy(Bitmap.Config.ARGB_8888, false);
-            }
-        } catch (Throwable e) {
-            FileLog.e(e);
-            return null;
-        }
-        metadataArtworkSource = source;
-        metadataArtwork = copy;
-        return copy;
     }
 
     private Bitmap loadArtworkFromUrl(String artworkUrl, boolean big, boolean tryLoad) {
@@ -464,7 +434,6 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                 contentText = LocaleController.getString(R.string.AttachRound);
             }
         }
-        fullAlbumArt = ownMetadataArtwork(fullAlbumArt);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             boolean isPlaying = !MediaController.getInstance().isMessagePaused();
 
@@ -484,7 +453,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                 mediaStyle.setShowActionsInCompactView(0);
             }
             Notification.Builder bldr = new Notification.Builder(this);
-            bldr.setSmallIcon(IconManager.getNotificationSystemIcon())
+            bldr.setSmallIcon(R.drawable.player)
                     .setOngoing(isPlaying)
                     .setContentTitle(contentTitle)
                     .setContentText(contentText)
@@ -495,8 +464,6 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                     .setCategory(Notification.CATEGORY_TRANSPORT)
                     .setPriority(Notification.PRIORITY_MAX)
                     .setStyle(mediaStyle);
-            if (Build.VERSION.SDK_INT < 31)
-                bldr.setColor(AppUtils.getNotificationColor());
             if (Build.VERSION.SDK_INT >= 26) {
                 NotificationsController.checkOtherNotificationsChannel();
                 bldr.setChannelId(NotificationsController.OTHER_NOTIFICATIONS_CHANNEL);
@@ -563,12 +530,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                 }
             }
 
-            PlaybackStateCompat state = playbackState.build();
-            mediaSession.setPlaybackState(state);
-            TelegramMediaSession carSession = TelegramMediaSession.peekInstance();
-            if (carSession != null) {
-                carSession.publishPlaybackState(state);
-            }
+            mediaSession.setPlaybackState(playbackState.build());
             updateRepeatMode();
             updateShuffleMode();
             MediaMetadataCompat.Builder meta = new MediaMetadataCompat.Builder()
@@ -581,11 +543,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                 meta.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, fullAlbumArt);
             }
 
-            MediaMetadataCompat metadata = meta.build();
-            mediaSession.setMetadata(metadata);
-            if (carSession != null) {
-                carSession.publishMetadata(metadata);
-            }
+            mediaSession.setMetadata(meta.build());
 
             bldr.setVisibility(Notification.VISIBILITY_PUBLIC);
 
@@ -764,6 +722,9 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
     }
 
     private void updatePlaybackState(long seekTo) {
+        if (Build.VERSION.SDK_INT < 21) {
+            return;
+        }
         playbackState = new PlaybackStateCompat.Builder();
         boolean isPlaying = !MediaController.getInstance().isMessagePaused();
         if (MediaController.getInstance().isDownloadingCurrentMessage()) {
@@ -792,12 +753,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
                         NOTIFY_REPEAT, LocaleController.getString(R.string.RepeatSong), repeatIcon).build());
             }
         }
-        PlaybackStateCompat state = playbackState.build();
-        mediaSession.setPlaybackState(state);
-        TelegramMediaSession carSession = TelegramMediaSession.peekInstance();
-        if (carSession != null) {
-            carSession.publishPlaybackState(state);
-        }
+        mediaSession.setPlaybackState(playbackState.build());
     }
 
     private void updateRepeatMode() {
@@ -816,19 +772,11 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             }
             mediaSession.setRepeatMode(sessionRepeatMode);
         }
-        TelegramMediaSession carSession = TelegramMediaSession.peekInstance();
-        if (carSession != null) {
-            carSession.updateRepeatMode();
-        }
     }
 
     private void updateShuffleMode() {
         if (mediaSession != null) {
             mediaSession.setShuffleMode(SharedConfig.shuffleMusic ? PlaybackStateCompat.SHUFFLE_MODE_ALL : PlaybackStateCompat.SHUFFLE_MODE_NONE);
-        }
-        TelegramMediaSession carSession = TelegramMediaSession.peekInstance();
-        if (carSession != null) {
-            carSession.updateShuffleMode();
         }
     }
 
@@ -876,7 +824,11 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             audioManager.unregisterRemoteControlClient(remoteControlClient);
         }
         if (mediaSession != null) {
-            mediaSession.release();
+            mediaSession.setCallback(null);
+            // the session is reused, so don't leave the last PLAYING state behind for system media controls
+            mediaSession.setPlaybackState(new PlaybackStateCompat.Builder().setState(PlaybackStateCompat.STATE_STOPPED, 0, 0).build());
+            mediaSession.setMetadata(null);
+            mediaSession.setActive(false);
         }
         for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
             NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingDidSeek);
@@ -902,7 +854,7 @@ public class MusicPlayerService extends Service implements NotificationCenter.No
             }
             long progress = Math.round(messageObject.audioPlayerDuration * (float) args[1]) * 1000L;
             updatePlaybackState(progress);
-            if (remoteControlClient != null) {
+            if (remoteControlClient != null && Build.VERSION.SDK_INT >= 18) {
                 remoteControlClient.setPlaybackState(MediaController.getInstance().isMessagePaused() ? RemoteControlClient.PLAYSTATE_PAUSED : RemoteControlClient.PLAYSTATE_PLAYING,
                         progress,
                         MediaController.getInstance().isMessagePaused() ? 0f : 1f);

@@ -31,8 +31,6 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLoader;
@@ -73,7 +71,6 @@ import org.telegram.ui.Stories.StoriesListPlaceProvider;
 import org.telegram.utils.glass.GlassEngine;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Objects;
 
@@ -692,7 +689,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                         title = DialogObject.setDialogPhotoTitle(userCell.getImageView(), object);
                     }
                     userCell.dialogFileEntities = dialogFileEntities;
-                    userCell.getImageView().setRoundRadius(ExteraConfig.getAvatarCorners(38, false, object instanceof TLRPC.Chat && ((TLRPC.Chat) object).forum));
+                    userCell.getImageView().setRoundRadius(dp(object instanceof TLRPC.Chat && ((TLRPC.Chat) object).forum ? 12 : 19));
                     userCell.setTextAndValue(title, AndroidUtilities.formatFileSize(dialogFileEntities.totalSize), position < getItemCount() - 1);
                     userCell.setChecked(cacheModel.isSelected(dialogFileEntities.dialogId), animated);
                     break;
@@ -1029,6 +1026,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                                 mediaMetadataRetriever.release();
                             }
                         } catch (Throwable e) {
+
                         }
                     }
                     String finalTitle = title;

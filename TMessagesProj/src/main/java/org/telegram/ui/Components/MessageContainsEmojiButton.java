@@ -37,7 +37,7 @@ import java.util.ArrayList;
 public class MessageContainsEmojiButton extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
 
     private int currentAccount;
-    private final Theme.ResourcesProvider resourcesProvider;
+    private Theme.ResourcesProvider resourcesProvider;
     private TLRPC.InputStickerSet inputStickerSet;
 
     private Rect emojiDrawableBounds = new Rect();
@@ -59,10 +59,7 @@ public class MessageContainsEmojiButton extends FrameLayout implements Notificat
     public final static int REACTIONS_TYPE = 1;
     public final static int EMOJI_STICKER_TYPE = 2;
     public final static int SINGLE_REACTION_TYPE = 3;
-    public final static int REPLY_BACKGROUND = 4;
-    public final static int PROFILE_BACKGROUND = 5;
-    public final static int STICKERS_BOT_TYPE = 6;
-
+    public final static int STICKERS_BOT_TYPE = 4;
     int type;
 
     @Override
@@ -97,7 +94,6 @@ public class MessageContainsEmojiButton extends FrameLayout implements Notificat
     public MessageContainsEmojiButton(int currentAccount, Context context, Theme.ResourcesProvider resourcesProvider, @NonNull ArrayList<TLRPC.InputStickerSet> inputStickerSets, int type) {
         super(context);
 
-        this.resourcesProvider = resourcesProvider;
         this.currentAccount = currentAccount;
         this.type = type;
 
@@ -109,9 +105,7 @@ public class MessageContainsEmojiButton extends FrameLayout implements Notificat
 
         if (inputStickerSets.size() > 1) {
             String string;
-            if (type == PROFILE_BACKGROUND) {
-                string = LocaleController.formatString(R.string.ProfileUsesEmojiPacks, inputStickerSets.size());
-            } else if (type == EMOJI_TYPE) {
+            if (type == EMOJI_TYPE) {
                 string = LocaleController.formatPluralString("MessageContainsEmojiPacks", inputStickerSets.size());
             } else {
                 string = LocaleController.formatPluralString("MessageContainsReactionsPacks", inputStickerSets.size());
@@ -127,11 +121,7 @@ public class MessageContainsEmojiButton extends FrameLayout implements Notificat
             }
         } else if (inputStickerSets.size() == 1) {
             String string;
-            if (type == REPLY_BACKGROUND) {
-                string = LocaleController.getString(R.string.ReplyUsesEmojiPacks);
-            } else if (type == PROFILE_BACKGROUND) {
-                string = LocaleController.getString(R.string.ProfileUsesEmojiPack);
-            } else if (type == EMOJI_TYPE) {
+            if (type == EMOJI_TYPE) {
                 string = LocaleController.getString(R.string.MessageContainsEmojiPack);
             } else if (type == SINGLE_REACTION_TYPE) {
                 string = LocaleController.getString(R.string.MessageContainsReactionPack);

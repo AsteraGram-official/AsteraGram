@@ -219,7 +219,7 @@ public class DataAutoDownloadActivity extends BaseFragment {
                 } else {
                     DownloadController.getInstance(currentAccount).currentRoamingPreset = currentPresetNum;
                 }
-                editor.apply();
+                editor.commit();
 
                 cell.setChecked(!checked);
                 DownloadController.getInstance(currentAccount).checkAutodownloadSettings();
@@ -300,7 +300,7 @@ public class DataAutoDownloadActivity extends BaseFragment {
                     } else {
                         DownloadController.getInstance(currentAccount).currentRoamingPreset = currentPresetNum;
                     }
-                    editor.apply();
+                    editor.commit();
 
                     cell.setChecked(!checked);
                     RecyclerView.ViewHolder holder = listView.findContainingViewHolder(view);
@@ -526,7 +526,7 @@ public class DataAutoDownloadActivity extends BaseFragment {
                         } else {
                             DownloadController.getInstance(currentAccount).currentRoamingPreset = currentPresetNum;
                         }
-                        editor.apply();
+                        editor.commit();
                         builder.getDismissRunnable().run();
 
                         RecyclerView.ViewHolder holder = listView.findContainingViewHolder(view);
@@ -800,7 +800,11 @@ public class DataAutoDownloadActivity extends BaseFragment {
                         } else {
                             view.setText(null);
                             view.setFixedSize(12);
-                            view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT) {
+                                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                            } else {
+                                view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                            }
                         }
                         break;
                     }
@@ -857,7 +861,7 @@ public class DataAutoDownloadActivity extends BaseFragment {
                         }
                         SharedPreferences.Editor editor = MessagesController.getMainSettings(currentAccount).edit();
                         editor.putInt(key2, currentPresetNum);
-                        editor.apply();
+                        editor.commit();
                         DownloadController.getInstance(currentAccount).checkAutodownloadSettings();
                         for (int a = 0; a < 4; a++) {
                             RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(photosRow + a);

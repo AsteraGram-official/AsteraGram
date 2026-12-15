@@ -765,7 +765,7 @@ public class NotificationsCustomSettingsActivity extends BaseFragment implements
                             dialog.notify_settings = new TLRPC.TL_peerNotifySettings();
                         }
                     }
-                    editor.apply();
+                    editor.commit();
                     for (int a = 0, N = exceptions.size(); a < N; a++) {
                         NotificationsSettingsActivity.NotificationException exception = exceptions.get(a);
                         getNotificationsController().updateServerNotificationsSettings(exception.did, topicId, false);
@@ -1568,7 +1568,6 @@ public class NotificationsCustomSettingsActivity extends BaseFragment implements
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
-        super.onActivityResultFragment(requestCode, resultCode, data);
         if (resultCode == Activity.RESULT_OK) {
             Uri ringtone = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
             String name = null;
@@ -1621,7 +1620,7 @@ public class NotificationsCustomSettingsActivity extends BaseFragment implements
                 }
             }
             getNotificationsController().deleteNotificationChannelGlobal(currentType);
-            editor.apply();
+            editor.commit();
             getNotificationsController().updateServerNotificationsSettings(currentType);
             RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(requestCode);
             if (holder != null) {
@@ -2111,7 +2110,6 @@ public class NotificationsCustomSettingsActivity extends BaseFragment implements
                     break;
                 }
             }
-
         }
 
         @Override

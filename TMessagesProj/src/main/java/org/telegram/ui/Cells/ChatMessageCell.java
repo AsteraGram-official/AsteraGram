@@ -30,6 +30,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -58,7 +59,6 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
-import android.text.Annotation;
 import android.text.Layout;
 import android.text.Spannable;
 import android.text.SpannableString;
@@ -101,21 +101,6 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
-import com.asteragram.messenger.DividerStyle;
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.api.dto.BadgeDTO;
-import com.asteragram.messenger.badges.BadgesController;
-import com.asteragram.messenger.components.BlendedReplyFileText;
-import com.asteragram.messenger.feed.FeedMessageUtils;
-import com.asteragram.messenger.icons.SvgDocumentPreview;
-import com.asteragram.messenger.speech.VoiceRecognitionController;
-import com.asteragram.messenger.utils.chats.StickerTime;
-import com.asteragram.messenger.utils.chats.ChatUtils;
-import com.asteragram.messenger.ExteraFileHandler;
-import com.asteragram.messenger.utils.text.LocaleUtils;
-import com.asteragram.messenger.utils.chats.WidePosts;
-import com.asteragram.messenger.utils.ui.ChatMessageCellUiHelper;
-
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
@@ -126,6 +111,9 @@ import org.telegram.messenger.BotInlineKeyboard;
 import org.telegram.messenger.ChatMessageSharedResources;
 import org.telegram.messenger.ChatObject;
 import org.telegram.utils.code.highlight.CodeHighlighting;
+import org.telegram.utils.file.pkpass.PkPass;
+import org.telegram.utils.file.pkpass.PkPassCard;
+import org.telegram.utils.file.pkpass.PkPassLoader;
 import org.telegram.utils.twidget.WidgetSandboxTheme;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
@@ -167,7 +155,6 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_keyboard;
-import org.telegram.ui.LinkManager;
 import org.telegram.tgnet.tl.TL_iv;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.tgnet.tl.TL_stories;
@@ -181,6 +168,7 @@ import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.AnimatedFileDrawable;
 import org.telegram.ui.Components.AnimatedFloat;
 import org.telegram.ui.Components.AnimatedNumberLayout;
+import org.telegram.ui.Components.AnimatedMultilineTextDrawable;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.AnimationProperties;
 import org.telegram.ui.Components.AudioVisualizerDrawable;
@@ -204,7 +192,7 @@ import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.LoadingDrawable;
 import org.telegram.ui.Components.MediaActionDrawable;
 import org.telegram.ui.Components.MessageBackgroundDrawable;
-import org.telegram.ui.Components.MotionBackgroundDrawable;
+import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 import org.telegram.ui.Components.MsgClockDrawable;
 import org.telegram.ui.Components.PostRunnableHolder;
 import org.telegram.ui.Components.Premium.boosts.BoostCounterSpan;
@@ -223,7 +211,6 @@ import org.telegram.ui.Components.RoundVideoPlayingDrawable;
 import org.telegram.ui.Components.SeekBar;
 import org.telegram.ui.Components.SeekBarAccessibilityDelegate;
 import org.telegram.ui.Components.SeekBarWaveform;
-import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.SlotsDrawable;
 import org.telegram.ui.Components.StaticLayoutEx;
 import org.telegram.ui.Components.StickerSetLinkIcon;
@@ -292,7 +279,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private final static float EPHEMERAL_HINT_HEIGHT = 25f;
 
     public boolean clipToGroupBounds;
-    public boolean drawForBlur;
     private boolean flipImage;
     private boolean visibleOnScreen = true;
     public boolean shouldCheckVisibleOnScreen;
@@ -340,53 +326,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else if (id == NotificationCenter.stopSpoilers) {
             setSpoilersSuppressed(true);
         } else if (id == NotificationCenter.userInfoDidLoad) {
-            Long uid = (Long) args[0];
-            if (widePostsEmbeddedProfileAvatar && isWidePostsHeaderUser(uid)) {
-                if (shouldRebuildWidePostsProfileHeader()) {
-                    refreshAuthorHeader();
-                } else {
+            if (currentUser != null) {
+                Long uid = (Long) args[0];
+                if (currentUser.id == uid) {
                     setAvatar(currentMessageObject);
-                    invalidate();
                 }
-            } else if (!widePostsEmbeddedProfileAvatar && currentUser != null && currentUser.id == uid) {
-                setAvatar(currentMessageObject);
             }
         } else if (id == NotificationCenter.emojiLoaded) {
             invalidate();
-        } else if (id == NotificationCenter.updateInterfaces) {
-            if (account != currentAccount) {
-                return;
-            }
-            int mask = (int) args[0];
-            if (shouldUpdateWidePostsProfilePlacement(mask)) {
-                refreshAuthorHeader();
-                return;
-            }
-            if (shouldRebuildWidePostsProfileHeader()) {
-                refreshAuthorHeader();
-                return;
-            }
-            if (widePostsEmbeddedProfileAvatar || feedDisplayChannel != null) {
-                if ((mask & (
-                        MessagesController.UPDATE_MASK_NAME
-                                | MessagesController.UPDATE_MASK_CHAT
-                                | MessagesController.UPDATE_MASK_CHAT_NAME
-                                | MessagesController.UPDATE_MASK_EMOJI_STATUS
-                )) != 0) {
-                    refreshAuthorHeader();
-                    return;
-                }
-                if ((mask & (MessagesController.UPDATE_MASK_AVATAR | MessagesController.UPDATE_MASK_CHAT_AVATAR)) != 0) {
-                    setAvatar(currentMessageObject);
-                    invalidate();
-                    return;
-                }
-            }
-            if ((mask & MessagesController.UPDATE_MASK_STATUS) != 0) {
-                if (isAvatarVisibleOutside() && ExteraConfig.getShowOnlineStatus()) {
-                    postInvalidateParentOnAnimation();
-                }
-            }
         } else if (id == NotificationCenter.didUpdatePremiumGiftStickers) {
             MessageObject messageObject = currentMessageObject;
             if (messageObject != null && (messageObject.messageOwner.media instanceof TLRPC.TL_messageMediaGiveaway || messageObject.messageOwner.media instanceof TLRPC.TL_messageMediaGiveawayResults)) {
@@ -400,34 +347,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return;
         }
         if (isAvatarVisible || hasCompactNameAvatar()) {
-            if (widePostsEmbeddedProfileAvatar) {
-                TLRPC.User profileUser = getWidePostsProfileUser();
-                if (profileUser != null) {
-                    currentPhoto = profileUser.photo != null ? profileUser.photo.photo_small : null;
-                    avatarDrawable.setInfo(currentAccount, profileUser);
-                    avatarImage.setForUserOrChat(profileUser, avatarDrawable, null, LiteMode.isEnabled(LiteMode.FLAGS_CHAT), VectorAvatarThumbDrawable.TYPE_SMALL, false);
-                    return;
-                }
-                TLRPC.Chat profileChat = getWidePostsProfileChat();
-                if (profileChat != null) {
-                    currentPhoto = profileChat.photo != null ? profileChat.photo.photo_small : null;
-                    avatarDrawable.setInfo(currentAccount, profileChat);
-                    avatarImage.setForUserOrChat(profileChat, avatarDrawable);
-                    return;
-                }
-                if (hasWidePostsProfilePeer()) {
-                    currentPhoto = null;
-                    avatarDrawable.setInfo(getWidePostsProfileDialogId(), null, null);
-                    avatarImage.setImage(null, null, avatarDrawable, null, null, 0);
-                    return;
-                }
-            }
-            if (feedDisplayChannel != null) {
-                currentPhoto = feedDisplayChannel.photo != null ? feedDisplayChannel.photo.photo_small : null;
-                avatarDrawable.setInfo(currentAccount, feedDisplayChannel);
-                avatarImage.setForUserOrChat(feedDisplayChannel, avatarDrawable);
-                return;
-            }
             if (messageObject.customAvatarDrawable != null) {
                 avatarImage.setImageBitmap(messageObject.customAvatarDrawable);
             } else if (currentUser != null) {
@@ -445,7 +364,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     currentPhoto = null;
                 }
                 if (currentChat.signature_profiles && messageObject.getDialogId() != UserObject.REPLY_BOT) {
-                    final long did = DialogObject.getPeerDialogId(messageObject.getSignatureProfileAuthorPeer());
+                    final long did = DialogObject.getPeerDialogId(messageObject.messageOwner.from_id);
                     if (did >= 0) {
                         final TLRPC.User user = MessagesController.getInstance(messageObject.currentAccount).getUser(did);
                         avatarDrawable.setInfo(currentAccount, user);
@@ -460,12 +379,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     avatarImage.setForUserOrChat(currentChat, avatarDrawable);
                 }
             } else if (messageObject.isSponsored()) {
-                currentPhoto = null;
-                if (messageObject.searchType == ChatActivity.SEARCH_FEED) {
-                    avatarDrawable.setAvatarType(AvatarDrawable.AVATAR_TYPE_SAVED);
-                    avatarDrawable.setCustomIcon(Theme.avatarDrawables[5]);
-                    avatarImage.setImage(null, null, avatarDrawable, null, null, 0);
-                } else if (messageObject.sponsoredPhoto != null) {
+                if (messageObject.sponsoredPhoto != null) {
                     avatarImage.setImage(ImageLocation.getForPhoto(FileLoader.getClosestPhotoSizeWithSize(messageObject.sponsoredPhoto.sizes, dp(50), false, null, true), messageObject.sponsoredPhoto), "50_50", avatarDrawable, null, null, 0);
                 }
             } else {
@@ -667,10 +581,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         }
 
-        default void didPressUserBadge(ChatMessageCell cell, TLRPC.User user, BadgeDTO badge) {
-
-        }
-
         default void didPressUserAvatar(ChatMessageCell cell, TLRPC.User user, float touchX, float touchY, boolean asForward) {
         }
 
@@ -777,10 +687,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         default void didPressRichDocumentOptions(ChatMessageCell cell, TLRPC.Document document, RectF blockBounds) {
-        }
-
-        default boolean didPressRichDocument(ChatMessageCell cell, TLRPC.Document document, File file) {
-            return false;
         }
 
         default boolean canSaveRichDocument(ChatMessageCell cell) {
@@ -931,15 +837,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return false;
         }
 
-        default boolean shouldDrawAvatarOnlineStatus(ChatMessageCell cell) {
-            return true;
-        }
-
         default boolean isLandscape() {
             return false;
-        }
-
-        default void invalidateBlur() {
         }
 
         default boolean canDrawOutboundsContent() {
@@ -1101,13 +1000,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (pollButtonDrawable != null) {
                 pollButtonDrawable.detach();
             }
-            AnimatedEmojiSpan.release(ChatMessageCell.this, animatedEmoji);
-            AnimatedEmojiSpan.release(ChatMessageCell.this, animateTitleEmoji);
         }
 
         public void destroy() {
             detach();
+            AnimatedEmojiSpan.release(ChatMessageCell.this, animatedEmoji);
             animatedEmoji = null;
+            AnimatedEmojiSpan.release(ChatMessageCell.this, animateTitleEmoji);
             animateTitleEmoji = null;
         }
     }
@@ -1250,15 +1149,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return lastTouchY;
     }
 
-    @Override
-    public boolean canScrollHorizontally(int direction) {
-        if (currentMessageObject != null && currentMessageObject.richLayout != null
-                && currentMessageObject.richLayout.canScrollHorizontallyAt(lastTouchY - textY)) {
-            return true;
-        }
-        return super.canScrollHorizontally(direction);
-    }
-
     private boolean drawMediaCheckBox;
     boolean drawSelectionBackground;
     private CheckBoxBase mediaCheckBox;
@@ -1347,27 +1237,22 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     boolean accessibilityTextUnread, accessibilityTextContentUnread;
     long accessibilityTextFileSize;
     boolean wasTranscriptionOpen;
+    private boolean wasVoiceTranscriptionFinal;
+    private int transcriptionMaxWidth;
+    private AnimatedMultilineTextDrawable transcriptionAnimatedDrawable;
 
     private int nameLayoutSelectorColor;
-    private int nameSelectorsRadius = -1;
-    Drawable nameLayoutSelector;
+    private Drawable nameLayoutSelector;
     private boolean nameLayoutPressed;
     private boolean boostCounterPressed;
     private int boostCounterSelectorColor;
     private Drawable boostCounterLayoutSelector;
-
-    private int nameBadgeSelectorColor;
-    private Drawable nameBadgeSelector;
-    private boolean nameBadgePressed;
 
     private int nameStatusSelectorColor;
     private Drawable nameStatusSelector;
     private boolean nameStatusPressed;
 
     private RoundVideoPlayingDrawable roundVideoPlayingDrawable;
-
-    private final BlendedReplyFileText replyFileText = new BlendedReplyFileText();
-    private BlendedReplyFileText.AttachType replyAttachType = null;
 
     StaticLayout docTitleLayout;
     int docTitleWidth;
@@ -1538,14 +1423,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean autoPlayingMedia;
 
     ArrayList<BotButton> botButtons = new ArrayList<>();
-    final AnimatedEmojiSpan.InvalidateHolder botButtonEmojiInvalidateHolder = this::invalidateOutbounds;
     private ChatMessageBotButtons botKeyboard;
     int widthForButtons;
     private boolean drawStartBotTopic;
     private boolean drawContinueBotTopic;
     int pressedBotButton;
-    private Drawable botCopyDrawable;
-    private int botCopyDrawableTint;
 
     private SpoilerEffect spoilerPressed;
     private boolean isSpoilerRevealing;
@@ -1553,13 +1435,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean checkFileLoad;
     private boolean wasAllChats;
     MessageObject currentMessageObject;
-    boolean widePosts;
-    private boolean widePostsHideAuxiliaryActions;
-    int widePostsParentWidth;
-    boolean widePostsEmbeddedProfileAvatar;
-    private boolean widePostsEmbeddedProfileResolved;
-    private boolean widePostsExternalAvatarSuppressed;
-    TLRPC.Chat feedDisplayChannel;
     private MessageObject messageObjectToSet;
     private MessageObject.GroupedMessages groupedMessagesToSet;
     private boolean topNearToSet;
@@ -1621,9 +1496,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private int backgroundDrawableTop;
     private int backgroundDrawableBottom;
     private int viaWidth;
-    private Annotation forwardedViaBotSpan;
-    private final RectF forwardedViaBotBounds = new RectF();
-    private Path headerTextPath;
+    private int viaNameWidth;
     private boolean viaOnly;
     private TypefaceSpan viaSpan1;
     private TypefaceSpan viaSpan2;
@@ -1667,11 +1540,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private ImageReceiver avatarImage;
     protected AvatarDrawable avatarDrawable;
     private boolean avatarPressed;
-    private boolean namePressed;
-    private boolean avatarPressedInside;
     private boolean forwardNamePressed;
     private boolean forwardBotPressed;
-    private boolean forwardBotPressedInName;
 
     ImageReceiver locationImageReceiver;
 
@@ -1714,6 +1584,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public Drawable summaryReplySelector;
     public Text summaryTitle, summarySubtitle;
     public int summaryStartX, summaryStartY;
+    private PkPassCard pkPassCard;
+    private boolean drawPkPass;
+    private boolean pkPassAtTop;
+    private boolean pkPassReady;
+    private boolean pkPassAnimateIn;
+    private int pkPassHeight;
+    private int pkPassFromHeight;
+    private int pkPassTopGap;
+    private int pkPassWidth;
+    private int pkPassOffset;
+    private final Rect pkPassBubbleBounds = new Rect();
+    private final RectF pkPassRect = new RectF();
+    private final Path pkPassClip = new Path();
+    private final float[] pkPassRadii = new float[8];
 
     private AnimatedFloat translationLoadingFloat;
     private LinkPath translationLoadingPath;
@@ -1734,19 +1618,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private boolean inQuickShareMode;
     private Path sideButtonPath1, sideButtonPath2;
     private float[] sideButtonPathCorners1, sideButtonPathCorners2;
-    private boolean widePostsSponsoredActionGesture;
-    private static final int SIDE_BUTTON_COMMENT = 3;
     private static final int SIDE_BUTTON_SPONSORED_CLOSE = 4;
     private static final int SIDE_BUTTON_SPONSORED_MORE = 5;
     float sideStartX, sideStartY;
     private float summarizeButtonX, summarizeButtonY;
 
     StaticLayout nameLayout;
-    private float nameStatusOffsetX;
-    private boolean drawNameStatus;
-    private final RectF nameTextBounds = new RectF();
     private int nameLayoutWidth;
-    boolean adminLayoutIsAdmin, adminLayoutIsOwner, adminLayoutIsTag, adminLayoutIsEmbeddedCommentsChannelIcon;
+    boolean adminLayoutIsAdmin, adminLayoutIsOwner, adminLayoutIsTag;
     private StaticLayout adminLayout;
     private RectF adminLayoutRect = new RectF();
     private ButtonBounce adminLayoutBounce;
@@ -1759,8 +1638,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     boolean drawName;
     boolean drawNameLayout;
     boolean drawNameAvatar;
-    final RectF nameAvatarBounds = new RectF();
-    private final RectF nameViaBotBounds = new RectF();
 
     private float ephemeralX, ephemeralY;
     private StaticLayout ephemeralLayout;
@@ -1793,8 +1670,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public int timeWidth;
     int timeTextWidth;
     public int timeX;
-    SpannableStringBuilder currentTimeString;
     public int signWidth;
+    CharSequence currentTimeString;
     boolean drawTime = true;
     boolean forceNotDrawTime;
     private Paint drillHolePaint;
@@ -1827,9 +1704,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private Path unlockSpoilerPath = new Path();
     private float[] unlockSpoilerRadii = new float[8];
 
-    public boolean hideViews;
     StaticLayout viewsLayout;
-    final ChatMessageCellUiHelper forwardsCountUiHelper = new ChatMessageCellUiHelper();
     private int viewsTextWidth;
     private String currentViewsString;
 
@@ -1843,7 +1718,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private String currentNameString;
     private Object currentNameStatus;
     private long currentNameBotVerificationId;
-    private boolean currentNameBotVerificationIsBadge;
     private String nameStatusSlug;
     public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable currentNameStatusDrawable;
     public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable currentNameEmojiStatusDrawable;
@@ -1904,8 +1778,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private boolean wouldBeInPip;
     private AnimatedFloat roundVideoPlayPipFloat = new AnimatedFloat(this, 200, CubicBezierInterpolator.EASE_OUT);
-    private Paint roundVideoPipPaint;
-
     private FlagSecureReason flagSecure;
 
     public boolean makeVisibleAfterChange;
@@ -1972,10 +1844,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     ChatMessageSharedResources sharedResources;
 
     public List<SpoilerEffect> replySpoilers = new ArrayList<>();
-    public SpoilerEffect replyNameSpoiler;
     private final Stack<SpoilerEffect> replySpoilersPool = new Stack<>();
     private final Path sPath = new Path();
-    public boolean isBlurred;
     public BotForumHelper.BotDraftAnimationsPool draftAnimationsPool;
 
     public ChatMessageCell(Context context, int currentAccount) {
@@ -1997,17 +1867,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         backgroundDrawable = new MessageBackgroundDrawable(this);
         avatarImage = new ImageReceiver();
         avatarImage.setAllowLoadingOnAttachedOnly(true);
-        avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(42));
-        avatarDrawable = new AvatarDrawable(resourcesProvider);
+        avatarImage.setRoundRadius(dp(21));
+        avatarDrawable = new AvatarDrawable();
         replyImageReceiver = new ImageReceiver(this);
         replyImageReceiver.setAllowLoadingOnAttachedOnly(true);
-        replyImageReceiver.setRoundRadius(dp(6));
+        replyImageReceiver.setRoundRadius(dp(4));
         locationImageReceiver = new ImageReceiver(this);
         locationImageReceiver.setAllowLoadingOnAttachedOnly(true);
         locationImageReceiver.setRoundRadius(dp(26.1f));
         TAG = DownloadController.getInstance(currentAccount).generateObserverTag();
 
-        contactAvatarDrawable = new AvatarDrawable(resourcesProvider);
+        contactAvatarDrawable = new AvatarDrawable();
         photoImage = new ImageReceiver(this) {
             @Override
             public void setRoundRadius(int[] value) {
@@ -2027,11 +1897,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         blurredPhotoImage.setAllowLoadingOnAttachedOnly(true);
         blurredPhotoImage.setUseRoundForThumbDrawable(true);
         radialProgress = new RadialProgress2(this, resourcesProvider);
-        radialProgress.setStyle(RadialProgress2.STYLE_MATERIAL3_FLAT);
         videoRadialProgress = new RadialProgress2(this, resourcesProvider);
-        videoRadialProgress.setStyle(RadialProgress2.STYLE_MATERIAL3_FLAT);
-        videoRadialProgress.mediaActionDrawable.setDownloadIconScale(0.8f);
-        videoRadialProgress.setInvertColors(false);
         videoRadialProgress.setDrawBackground(false);
         videoRadialProgress.setCircleRadius(dp(15));
         seekBar = new SeekBar(this) {
@@ -2041,7 +1907,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         };
         seekBar.setDelegate(this);
-        seekBar.setWavy(ExteraConfig.getNewPlayerStyle());
         seekBarWaveform = new SeekBarWaveform(context);
         seekBarWaveform.setDelegate(this);
         seekBarWaveform.setParentView(this);
@@ -2121,8 +1986,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         commentAvatarImagesVisible = new boolean[3];
         for (int a = 0; a < commentAvatarImages.length; a++) {
             commentAvatarImages[a] = new ImageReceiver(this);
-            commentAvatarImages[a].setRoundRadius(ExteraConfig.getAvatarCorners(24));
-            commentAvatarDrawables[a] = new AvatarDrawable(resourcesProvider);
+            commentAvatarImages[a].setRoundRadius(dp(12));
+            commentAvatarDrawables[a] = new AvatarDrawable();
             commentAvatarDrawables[a].setTextSize(dp(18));
         }
     }
@@ -2205,7 +2070,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (delegate != null) {
                 delegate.didQuickShareEnd(this, getEventX(event), getEventY(event));
             }
-            requestDisallowInterceptTouchEvent(false);
 
             return true;
         } else if (action == MotionEvent.ACTION_MOVE) {
@@ -2218,7 +2082,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private boolean checkAdminMotionEvent(MotionEvent event) {
-        if (!isWidePostsProfileHeaderCell() || adminLayout == null || boostCounterBounds == null || currentUser == null && currentChat == null) {
+        if (adminLayout == null || boostCounterBounds == null || currentUser == null && currentChat == null) {
             boostCounterPressed = false;
             return false;
         }
@@ -2262,181 +2126,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return TextUtils.isEmpty(label) ? null : label;
     }
 
-    boolean hasWidePostsProfilePeer() {
-        return getWidePostsProfileDialogId() != 0;
-    }
-
-    private long getWidePostsProfileDialogId() {
-        return widePostsEmbeddedProfileAvatar ? WidePosts.getEmbeddedProfileDialogId(getPrimaryMessageObject()) : 0;
-    }
-
-    private boolean isWidePostsHeaderUser(long userId) {
-        return userId > 0
-                && (getWidePostsProfileDialogId() == userId
-                || widePostsEmbeddedProfileAvatar
-                && WidePosts.getFeedSignatureProfileDialogId(getPrimaryMessageObject()) == userId);
-    }
-
-    boolean isWidePostsProfileHeaderCell() {
-        return !widePostsEmbeddedProfileAvatar
-                || currentPosition == null
-                || currentPosition.minX == 0 && currentPosition.minY == 0;
-    }
-
-    private boolean isInsideWidePostsProfileAvatar(float x, float y) {
-        return widePostsEmbeddedProfileAvatar
-                && !nameAvatarBounds.isEmpty()
-                && nameAvatarBounds.contains(x, y);
-    }
-
-    private void didPressAvatar(boolean embedded) {
-        if (delegate == null || embedded && didPressWidePostsProfileAvatar()) {
-            return;
-        }
-        if (feedDisplayChannel != null) {
-            delegate.didPressChannelAvatar(this, feedDisplayChannel, 0, lastTouchX, lastTouchY, false);
-        } else if (currentUser != null) {
-            if (currentUser.id == 0) {
-                delegate.didPressHiddenForward(this);
-            } else {
-                delegate.didPressUserAvatar(this, currentUser, lastTouchX, lastTouchY, false);
-            }
-        } else if (currentChat != null) {
-            int id;
-            TLRPC.Chat chat = currentChat;
-            if (currentMessageObject.messageOwner.fwd_from != null) {
-                if ((currentMessageObject.messageOwner.fwd_from.flags & 16) != 0) {
-                    id = currentMessageObject.messageOwner.fwd_from.saved_from_msg_id;
-                } else {
-                    id = currentMessageObject.messageOwner.fwd_from.channel_post;
-                    chat = currentForwardChannel;
-                }
-            } else {
-                id = 0;
-            }
-            delegate.didPressChannelAvatar(this, chat != null ? chat : currentChat, id, lastTouchX, lastTouchY, false);
-        } else if (currentMessageObject != null) {
-            delegate.didPressInstantButton(this, drawInstantViewType);
-        }
-    }
-
-    private boolean checkWidePostsProfileAvatarMotionEvent(MotionEvent event) {
-        if (!widePostsEmbeddedProfileAvatar) {
-            return false;
-        }
-        float x = getEventX(event);
-        float y = getEventY(event);
-        lastTouchX = x;
-        lastTouchY = y;
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            if ((delegate == null || delegate.canPerformActions()) && isInsideWidePostsProfileAvatar(x, y)) {
-                avatarPressed = true;
-                avatarPressedInside = true;
-                disallowLongPress = false;
-                startCheckLongPress();
-                return true;
-            }
-        } else if (avatarPressed && avatarPressedInside) {
-            if (event.getAction() == MotionEvent.ACTION_UP) {
-                avatarPressed = false;
-                avatarPressedInside = false;
-                cancelCheckLongPress();
-                playSoundEffect(SoundEffectConstants.CLICK);
-                didPressAvatar(true);
-            } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
-                avatarPressed = false;
-                avatarPressedInside = false;
-                cancelCheckLongPress();
-            } else if (event.getAction() == MotionEvent.ACTION_MOVE && !isInsideWidePostsProfileAvatar(x, y)) {
-                avatarPressed = false;
-                avatarPressedInside = false;
-                cancelCheckLongPress();
-            }
-            return true;
-        }
-        return false;
-    }
-
-    TLRPC.User getWidePostsProfileUser() {
-        long dialogId = getWidePostsProfileDialogId();
-        if (dialogId > 0) {
-            return MessagesController.getInstance(currentAccount).getUser(dialogId);
-        }
-        return dialogId == 0 && widePostsEmbeddedProfileAvatar ? currentUser : null;
-    }
-
-    TLRPC.Chat getWidePostsProfileChat() {
-        long dialogId = getWidePostsProfileDialogId();
-        if (dialogId < 0) {
-            return MessagesController.getInstance(currentAccount).getChat(-dialogId);
-        }
-        return dialogId == 0 && widePostsEmbeddedProfileAvatar ? currentChat : null;
-    }
-
-    private boolean shouldRebuildWidePostsProfileHeader() {
-        if (!widePostsEmbeddedProfileAvatar || widePostsEmbeddedProfileResolved) {
-            return false;
-        }
-        return WidePosts.isProfileResolved(getPrimaryMessageObject());
-    }
-
-    private boolean shouldUpdateWidePostsProfilePlacement(int mask) {
-        if (currentMessageObject == null || (mask & (
-                MessagesController.UPDATE_MASK_CHAT
-                        | MessagesController.UPDATE_MASK_CHAT_NAME
-                        | MessagesController.UPDATE_MASK_CHAT_AVATAR
-        )) == 0) {
-            return false;
-        }
-        MessageObject profileMessage = getPrimaryMessageObject();
-        boolean shouldEmbedProfileAvatar = WidePosts.shouldEmbedProfileAvatar(profileMessage)
-                && resolveWidePostsAvatarVisibleForPlacement(profileMessage, currentMessagesGroup);
-        return shouldEmbedProfileAvatar != widePostsEmbeddedProfileAvatar;
-    }
-
-    private void refreshAuthorHeader() {
-        MessageObject messageObject = currentMessageObject;
-        if (messageObject == null) {
-            return;
-        }
-        messageObject.forceUpdate = true;
-        setMessageObject(
-                messageObject,
-                currentMessagesGroup,
-                pinnedBottom,
-                pinnedTop,
-                firstInChat,
-                lastInChatList
-        );
-    }
-
-    private boolean didPressWidePostsProfileAvatar() {
-        if (!widePostsEmbeddedProfileAvatar) {
-            return false;
-        }
-        TLRPC.User user = getWidePostsProfileUser();
-        TLRPC.Chat chat = getWidePostsProfileChat();
-        if (user == null && chat == null) {
-            return hasWidePostsProfilePeer();
-        }
-        if (delegate == null) {
-            return true;
-        }
-        if (user != null) {
-            delegate.didPressUserAvatar(this, user, lastTouchX, lastTouchY, false);
-            return true;
-        }
-        delegate.didPressChannelAvatar(this, chat, 0, lastTouchX, lastTouchY, false);
-        return true;
-    }
-
     private boolean checkNameMotionEvent(MotionEvent event) {
-        if (!isWidePostsProfileHeaderCell() || !drawNameLayout || nameLayout == null || nameLayoutSelector == null || (feedDisplayChannel == null && currentUser == null && currentChat == null)) {
+        if (!drawNameLayout || nameLayout == null || nameLayoutSelector == null || currentUser == null && currentChat == null) {
             nameLayoutPressed = false;
             return false;
         }
-        final boolean pressed = nameLayoutSelector.getBounds().contains((int) getEventX(event), (int) getEventY(event))
-                && !nameViaBotBounds.contains(getEventX(event), getEventY(event));
+        final boolean pressed = nameLayoutSelector.getBounds().contains((int) getEventX(event), (int) getEventY(event));
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
             nameLayoutPressed = pressed;
             if (nameLayoutPressed) {
@@ -2453,26 +2148,22 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             String username = UserObject.getPublicUsername(currentViaBotUser);
                             delegate.didPressViaBot(this, username != null ? username : currentMessageObject.messageOwner.via_bot_name);
                         }
-                    } else if (!widePostsEmbeddedProfileAvatar || !didPressWidePostsProfileAvatar()) {
-                        if (feedDisplayChannel != null) {
-                            delegate.didPressChannelAvatar(this, feedDisplayChannel, 0, lastTouchX, lastTouchY, false);
-                        } else if (currentUser != null) {
-                            delegate.didPressUserAvatar(this, currentUser, getEventX(event), getEventY(event), false);
-                        } else if (currentChat != null) {
-                            int id;
-                            if (currentMessageObject.messageOwner.fwd_from != null) {
-                                if (currentForwardChannel != null && currentForwardChannel.id == currentChat.id) {
-                                    id = currentMessageObject.messageOwner.fwd_from.channel_post;
-                                } else if ((currentMessageObject.messageOwner.fwd_from.flags & 16) != 0) {
-                                    id = currentMessageObject.messageOwner.fwd_from.saved_from_msg_id;
-                                } else {
-                                    id = 0;
-                                }
+                    } else if (currentUser != null) {
+                        delegate.didPressUserAvatar(this, currentUser, getEventX(event), getEventY(event), false);
+                    } else if (currentChat != null) {
+                        int id;
+                        TLRPC.Chat chat = currentChat;
+                        if (currentMessageObject.messageOwner.fwd_from != null) {
+                            if (chat == null && (currentMessageObject.messageOwner.fwd_from.flags & 16) != 0) {
+                                id = currentMessageObject.messageOwner.fwd_from.saved_from_msg_id;
                             } else {
-                                id = 0;
+                                id = currentMessageObject.messageOwner.fwd_from.channel_post;
+                                chat = currentForwardChannel;
                             }
-                            delegate.didPressChannelAvatar(this, currentChat, id, lastTouchX, lastTouchY, false);
+                        } else {
+                            id = 0;
                         }
+                        delegate.didPressChannelAvatar(this, chat != null ? chat : currentChat, id, lastTouchX, lastTouchY, false);
                     }
                 }
             }
@@ -2483,8 +2174,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private boolean checkNameStatusMotionEvent(MotionEvent event) {
-        TLRPC.User statusUser = getOnlineStatusUser();
-        if (!isWidePostsProfileHeaderCell() || !drawNameLayout || !drawNameStatus || nameLayout == null || nameStatusSelector == null || statusUser == null || currentNameStatus == null || currentNameStatusDrawable == null) {
+        if (!drawNameLayout || nameLayout == null || nameLayoutSelector == null || currentUser == null && currentChat == null || currentNameStatus == null || currentNameStatusDrawable == null) {
             nameStatusPressed = false;
             return false;
         }
@@ -2498,43 +2188,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
             if (event.getAction() == MotionEvent.ACTION_UP && nameStatusPressed) {
                 if (delegate != null) {
-                    TLRPC.Document document = null;
-                    if (currentNameStatusDrawable.getDrawable() instanceof AnimatedEmojiDrawable) {
-                        document = ((AnimatedEmojiDrawable) currentNameStatusDrawable.getDrawable()).getDocument();
+                    if (currentUser != null) {
+                        TLRPC.Document document = null;
+                        if (currentNameStatusDrawable.getDrawable() instanceof AnimatedEmojiDrawable) {
+                            document = ((AnimatedEmojiDrawable) currentNameStatusDrawable.getDrawable()).getDocument();
+                        }
+                        delegate.didPressUserStatus(this, currentUser, document, nameStatusSlug);
+                        invalidateOutbounds();
                     }
-                    delegate.didPressUserStatus(this, statusUser, document, nameStatusSlug);
-                    invalidateOutbounds();
                 }
             }
             nameStatusSelector.setState(StateSet.NOTHING);
             nameStatusPressed = false;
         }
         return nameStatusPressed;
-    }
-
-    private boolean checkNameBadgeMotionEvent(MotionEvent event) {
-        TLRPC.User badgeUser = getOnlineStatusUser();
-        if (!isWidePostsProfileHeaderCell() || !drawNameLayout || nameLayout == null || nameBadgeSelector == null || badgeUser == null || !currentNameBotVerificationIsBadge) {
-            nameBadgePressed = false;
-            return false;
-        }
-        final boolean pressed = nameBadgeSelector.getBounds().contains((int) getEventX(event), (int) getEventY(event));
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            nameBadgePressed = pressed;
-            if (nameBadgePressed) {
-                nameBadgeSelector.setHotspot((int) getEventX(event), (int) getEventY(event));
-                nameBadgeSelector.setState(pressedState);
-            }
-        } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-            if (event.getAction() == MotionEvent.ACTION_UP && nameBadgePressed) {
-                if (delegate != null) {
-                    delegate.didPressUserBadge(this, badgeUser, BadgesController.INSTANCE.getBadge(badgeUser));
-                }
-            }
-            nameBadgeSelector.setState(StateSet.NOTHING);
-            nameBadgePressed = false;
-        }
-        return nameBadgePressed;
     }
 
     private final Runnable scheduleUpdateRelativeDatesRunnable = this::scheduleUpdateRelativeDates;
@@ -3208,23 +2875,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return useTranscribeButton && (!isPlayingRound || getVideoTranscriptionProgress() > 0 || wasTranscriptionOpen) && transcribeButton != null && transcribeButton.onTouch(event.getAction(), getEventX(event), getEventY(event));
     }
 
-    private boolean isWidePostsSponsoredActionHit(MotionEvent event) {
-        if (event == null
-                || !isWidePostsSponsored()
-                || drawSideButton != SIDE_BUTTON_SPONSORED_CLOSE
-                || !sideButtonVisible) {
-            return false;
-        }
-        float right = getBackgroundDrawableRight() + transitionParams.deltaRight;
-        float x = getEventX(event);
-        float y = getEventY(event);
-        int bottom = drawSideButton2 == SIDE_BUTTON_SPONSORED_MORE ? 82 : 44;
-        return x >= right - dp(56)
-                && x <= right + dp(8)
-                && y >= -dp(18)
-                && y <= dp(bottom);
-    }
-
     private boolean checkLinkPreviewMotionEvent(MotionEvent event) {
         if (currentMessageObject.type != MessageObject.TYPE_TEXT && currentMessageObject.type != MessageObject.TYPE_STORY_MENTION || !hasLinkPreview) {
             return false;
@@ -3651,7 +3301,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (Math.abs(currentMessageObject.audioProgress - p) > 0.9f) {
                 if (roundSeekbarOutAlpha == 0) {
                     try {
-                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                        performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     } catch (Exception ignored) {}
                 }
                 roundSeekbarOutAlpha = 1f;
@@ -3723,7 +3373,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         imagePressed = true;
                         result = true;
                     }
-                } else if (!currentMessageObject.isAnyKindOfSticker() || currentMessageObject.getInputStickerSet() != null || currentMessageObject.isAnimatedEmoji() || currentMessageObject.isDice() || currentMessageObject.getInputStickerSet() == null && currentMessageObject.isSticker()) {
+                } else if (!currentMessageObject.isAnyKindOfSticker() || currentMessageObject.getInputStickerSet() != null || currentMessageObject.isAnimatedEmoji() || currentMessageObject.isDice()) {
                     if (x >= photoImage.getImageX() && x <= photoImage.getImageX() + photoImage.getImageWidth() && y >= photoImage.getImageY() && y <= photoImage.getImageY() + photoImage.getImageHeight()) {
                         if (isRoundVideo) {
                             if ((x - photoImage.getCenterX()) * (x - photoImage.getCenterX()) + (y - photoImage.getCenterY()) * (y - photoImage.getCenterY()) < (photoImage.getImageWidth() / 2f) * (photoImage.getImageWidth() / 2)) {
@@ -3998,7 +3648,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             isSpoilerRevealing = true;
             spoilerPressed.setOnRippleEndCallback(() -> post(() -> {
                 isSpoilerRevealing = false;
-                (getPrimaryMessageObject() != null ? getPrimaryMessageObject() : getMessageObject()).isSpoilersRevealed = true;
+                getMessageObject().isSpoilersRevealed = true;
                 if (explanationLayout != null) {
                     for (MessageObject.TextLayoutBlock block : explanationLayout.textLayoutBlocks) {
                         block.spoilers.clear();
@@ -4104,7 +3754,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private boolean checkAdminTouchEvent(MotionEvent event) {
-        if (!isWidePostsProfileHeaderCell() || adminLayout == null || delegate == null || !delegate.canPerformActions()) return false;
+        if (adminLayout == null || delegate == null || !delegate.canPerformActions()) return false;
         final boolean hit = adminLayoutRect.contains(event.getX(), event.getY());
         if (adminLayoutBounce == null) adminLayoutBounce = new ButtonBounce(this);
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
@@ -4151,7 +3801,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         CompactHeaderRow(boolean forward) {
             this.forward = forward;
-            avatar.setRoundRadius(ExteraConfig.getAvatarCorners(COMPACT_HEADER_ROW));
+            avatar.setRoundRadius(dp(COMPACT_HEADER_ROW) / 2);
             if (attachedToWindow) {
                 avatar.onAttachedToWindow();
             }
@@ -4613,20 +4263,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return checkCompactHeaderTouchEvent(event);
         }
         if (replyNameLayout == null || delegate == null || !delegate.canPerformReply()) return false;
-        if (getReplyForwardAlpha() <= 0f) {
-            if (replyPressed || replySelectorPressed || replySelectorCanBePressed) {
-                cancelCheckLongPress();
-                replyPressed = replySelectorPressed = replySelectorCanBePressed = false;
-                if (replySelector != null) {
-                    replySelector.setState(StateSet.NOTHING);
-                }
-                if (replyBounce != null) {
-                    replyBounce.setPressed(false);
-                }
-                invalidate();
-            }
-            return false;
-        }
         float x = getEventX(event);
         float y = getEventY(event);
         int replyEnd;
@@ -4635,11 +4271,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             replyEnd = replyStartX + backgroundDrawableRight;
         }
-        final boolean inside = isWidePostsMediaProfileHeader()
-                ? replySelectorRect.contains(x, y)
-                : x >= replyStartX && x <= replyEnd && y >= replyStartY && y <= replyStartY + replyHeight;
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            if (inside) {
+            if (x >= replyStartX && x <= replyEnd && y >= replyStartY && y <= replyStartY + replyHeight) {
                 replyPressed = true;
                 getParent().requestDisallowInterceptTouchEvent(false);
                 replyTouchX = x;
@@ -4699,7 +4332,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 } else {
                     if (delegate != null && (currentMessageObject.hasValidReplyMessageObject() || currentMessageObject.isReplyToStory() || hasReplyQuote || currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.reply_to != null && currentMessageObject.messageOwner.reply_to.reply_from != null)) {
-                        delegate.didPressReplyMessage(this, currentMessageObject.getReplyMsgId(), replyTouchX, replyTouchY, false);
+                        delegate.didPressReplyMessage(this, currentMessageObject.getReplyMsgId(), x, y, false);
                     }
                 }
             }
@@ -4714,7 +4347,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 replyBounce.setPressed(false);
             }
         } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-            if (!inside) {
+            if (!(x >= replyStartX && x <= replyEnd && y >= replyStartY && y <= replyStartY + replyHeight)) {
                 replyPressed = false;
                 replySelectorPressed = false;
                 replySelectorCanBePressed = false;
@@ -4735,20 +4368,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lastTouchDownTime = event.getDownTime();
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            widePostsSponsoredActionGesture = isWidePostsSponsoredActionHit(event);
-        }
-        try {
-            return onTouchEventInternal(event);
-        } finally {
-            final int action = event.getActionMasked();
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                widePostsSponsoredActionGesture = false;
-            }
-        }
-    }
-
-    private boolean onTouchEventInternal(MotionEvent event) {
         if (currentMessageObject == null || delegate != null && !delegate.canPerformActions() || animationRunning) {
             if (currentMessageObject != null && currentMessageObject.richLayout != null
                     && (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL)) {
@@ -4764,10 +4383,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 boolean r_text = r_reply || checkTextSelection(event);
                 return r_reply || super.onTouchEvent(event);
             }
-        }
-
-        if (checkWidePostsProfileAvatarMotionEvent(event)) {
-            return true;
         }
 
         if (checkTextSelection(event)) {
@@ -4822,13 +4437,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             result = checkAdminMotionEvent(event);
         }
         if (!result) {
-            result = checkNameBadgeMotionEvent(event);
+            result = checkNameMotionEvent(event);
         }
         if (!result) {
             result = checkNameStatusMotionEvent(event);
-        }
-        if (!result) {
-            result = checkNameMotionEvent(event);
         }
         if (!result) {
             result = checkPinchToZoom(event);
@@ -4863,16 +4475,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (!result) {
             result = checkAudioMotionEvent(event);
         }
-        if (!result && !widePostsSponsoredActionGesture) {
+        if (!result) {
             result = checkTitleLabelMotion(event);
         }
         if (!result) {
             result = checkContactMotionEvent(event);
         }
-        if (!result && !widePostsSponsoredActionGesture) {
+        if (!result) {
             result = checkLinkPreviewMotionEvent(event);
         }
-        if (!result && !widePostsSponsoredActionGesture) {
+        if (!result) {
             result = checkInstantButtonMotionEvent(event);
         }
         if (!result) {
@@ -4884,7 +4496,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (!result) {
             result = checkEffectMotionEvent(event);
         }
-        if (!result && !widePostsSponsoredActionGesture) {
+        if (!result) {
             result = checkPhotoImageMotionEvent(event);
         }
         if (!result) {
@@ -4960,9 +4572,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (nameStatusSelector != null) {
                 nameStatusSelector.setState(StateSet.NOTHING);
             }
-            if (nameBadgeSelector != null) {
-                nameBadgeSelector.setState(StateSet.NOTHING);
-            }
             if (nameLayoutSelector != null) {
                 nameLayoutSelector.setState(StateSet.NOTHING);
             }
@@ -4997,21 +4606,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (!result) {
             final float x = getEventX(event);
             final float y = getEventY(event);
-            if (getReplyForwardAlpha() <= 0f && (forwardNamePressed || forwardBotPressed && !forwardBotPressedInName)) {
-                cancelCheckLongPress();
-                forwardNamePressed = forwardBotPressed = false;
-                if (forwardBg != null) {
-                    forwardBg.setPressed(false);
-                }
-            }
             if (event.getAction() == MotionEvent.ACTION_DOWN) {
                 if (delegate == null || delegate.canPerformActions()) {
-                    if (isAvatarVisibleOutside() && avatarImage.isInsideImage(x, y + getTop())) {
+                    if (isAvatarVisible && avatarImage.isInsideImage(x, y + getTop())) {
                         avatarPressed = true;
-                        avatarPressedInside = false;
-                        result = true;
-                    } else if (currentMessageObject != null && currentMessageObject.searchType == ChatActivity.SEARCH_FEED && drawNameLayout && nameLayout != null && !nameViaBotBounds.contains(x, y) && x >= nameX && x <= nameX + nameLayout.getLineWidth(0) && y >= nameY - dp(4) && y <= nameY + nameLayout.getHeight() + dp(2)) {
-                        namePressed = true;
                         result = true;
                     } else if (psaButtonVisible && hasPsaHint && x >= psaHelpX && x <= psaHelpX + dp(40) && y >= psaHelpY && y <= psaHelpY + dp(40)) {
                         psaHintPressed = true;
@@ -5024,10 +4622,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                         result = true;
                         invalidate();
-                    } else if (isInsideForwardName(x, y)) {
-                        if (forwardedViaBotBounds.contains(x, y)) {
+                    } else if (drawForwardedName && forwardedNameLayout[0] != null && x >= forwardNameX && x <= forwardNameX + forwardedNameWidth && y >= forwardNameY && y <= forwardNameY + forwardHeight) {
+                        if (viaWidth != 0 && x >= forwardNameX + viaNameWidth + dp(4)) {
                             forwardBotPressed = true;
-                            forwardBotPressedInName = false;
                         } else {
                             if (forwardBg != null) {
                                 forwardBg.setPressed(true);
@@ -5035,23 +4632,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             forwardNamePressed = true;
                         }
                         result = true;
-                    } else if (drawNameLayout && nameViaBotBounds.contains(x, y)) {
+                    } else if (drawNameLayout && nameLayout != null && viaWidth != 0 && x >= nameX + viaNameWidth && x <= nameX + viaNameWidth + viaWidth && y >= nameY - dp(4) && y <= nameY + dp(20)) {
                         forwardBotPressed = true;
-                        forwardBotPressedInName = true;
                         result = true;
-                    } else if (
-                        sideButtonVisible &&
-                        drawSummarizeButton &&
-                        x >= summarizeButtonX - dp(4) && x <= summarizeButtonX + dp(40) &&
-                        y >= summarizeButtonY - dp(4) && y <= summarizeButtonY + dp(40)
-                    ) {
-                        summarizeButtonPressed = true;
-                        result = true;
-                        invalidate();
                     } else if (
                         sideButtonVisible &&
                         drawSideButton != 0 &&
-                        x >= sideStartX - sideButtonTouchLeft() && x <= sideStartX + sideButtonTouchRight() &&
+                        x >= sideStartX - dp(24) && x <= sideStartX + dp(40) &&
                         y >= sideStartY - dp(drawSummarizeButton ? 6 : 24) && y <= sideStartY + dp(38 + (drawSideButton == 3 && commentLayout != null ? 18 : 0) + (drawSideButton2 == SIDE_BUTTON_SPONSORED_MORE ? 38 : 0))
                     ) {
                         if (currentMessageObject.isSent()) {
@@ -5068,6 +4655,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                         result = true;
                         invalidate();
+                    } else if (
+                        sideButtonVisible &&
+                        drawSummarizeButton &&
+                        x >= summarizeButtonX - dp(4) && x <= summarizeButtonX + dp(40) &&
+                        y >= summarizeButtonY - dp(4) && y <= summarizeButtonY + dp(40)
+                    ) {
+                        summarizeButtonPressed = true;
+                        result = true;
+                        invalidate();
                     }
                     if (result) {
                         startCheckLongPress();
@@ -5080,32 +4676,37 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (avatarPressed) {
                     if (event.getAction() == MotionEvent.ACTION_UP) {
                         avatarPressed = false;
-                        avatarPressedInside = false;
                         playSoundEffect(SoundEffectConstants.CLICK);
-                        didPressAvatar(false);
+                        if (delegate != null) {
+                            if (currentUser != null) {
+                                if (currentUser.id == 0) {
+                                    delegate.didPressHiddenForward(this);
+                                } else {
+                                    delegate.didPressUserAvatar(this, currentUser, lastTouchX, lastTouchY, false);
+                                }
+                            } else if (currentChat != null) {
+                                int id;
+                                TLRPC.Chat chat = currentChat;
+                                if (currentMessageObject.messageOwner.fwd_from != null) {
+                                    if ((currentMessageObject.messageOwner.fwd_from.flags & 16) != 0) {
+                                        id = currentMessageObject.messageOwner.fwd_from.saved_from_msg_id;
+                                    } else {
+                                        id = currentMessageObject.messageOwner.fwd_from.channel_post;
+                                        chat = currentForwardChannel;
+                                    }
+                                } else {
+                                    id = 0;
+                                }
+                                delegate.didPressChannelAvatar(this, chat != null ? chat : currentChat, id, lastTouchX, lastTouchY, false);
+                            } else if (currentMessageObject != null) {
+                                delegate.didPressInstantButton(this, drawInstantViewType);
+                            }
+                        }
                     } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
                         avatarPressed = false;
-                        avatarPressedInside = false;
                     } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                        if (!isAvatarVisibleOutside() || !avatarImage.isInsideImage(x, y + getTop())) {
+                        if (isAvatarVisible && !avatarImage.isInsideImage(x, y + getTop())) {
                             avatarPressed = false;
-                            avatarPressedInside = false;
-                        }
-                    }
-                } else if (namePressed) {
-                    if (event.getAction() == MotionEvent.ACTION_UP) {
-                        namePressed = false;
-                        playSoundEffect(SoundEffectConstants.CLICK);
-                        boolean profilePressed = widePostsEmbeddedProfileAvatar && didPressWidePostsProfileAvatar();
-                        TLRPC.Chat pressedChat = feedDisplayChannel != null ? feedDisplayChannel : currentChat;
-                        if (!profilePressed && delegate != null && pressedChat != null) {
-                            delegate.didPressChannelAvatar(this, pressedChat, 0, lastTouchX, lastTouchY, false);
-                        }
-                    } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
-                        namePressed = false;
-                    } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                        if (nameLayout != null && !(x >= nameX && x <= nameX + nameLayout.getLineWidth(0) && y >= nameY - dp(4) && y <= nameY + nameLayout.getHeight() + dp(2))) {
-                            namePressed = false;
                         }
                     }
                 } else if (psaHintPressed) {
@@ -5144,7 +4745,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             forwardBg.setPressed(false);
                         }
                     } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                        if (!isInsideForwardName(x, y)) {
+                        if (!(x >= forwardNameX && x <= forwardNameX + forwardedNameWidth && y >= forwardNameY && y <= forwardNameY + forwardHeight)) {
                             forwardNamePressed = false;
                             if (forwardBg != null) {
                                 forwardBg.setPressed(false);
@@ -5166,8 +4767,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     } else if (event.getAction() == MotionEvent.ACTION_CANCEL) {
                         forwardBotPressed = false;
                     } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
-                        if (!(forwardBotPressedInName ? nameViaBotBounds : forwardedViaBotBounds).contains(x, y)) {
-                            forwardBotPressed = false;
+                        if (drawForwardedName && forwardedNameLayout[0] != null) {
+                            if (!(x >= forwardNameX && x <= forwardNameX + forwardedNameWidth && y >= forwardNameY && y <= forwardNameY + forwardHeight)) {
+                                forwardBotPressed = false;
+                            }
+                        } else {
+                            if (!(x >= nameX + viaNameWidth && x <= nameX + viaNameWidth + viaWidth && y >= nameY - dp(4) && y <= nameY + dp(20))) {
+                                forwardBotPressed = false;
+                            }
                         }
                     }
                 } else if (sideButtonPressed) {
@@ -5194,7 +4801,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     } else if (event.getAction() == MotionEvent.ACTION_MOVE) {
                         if (!(
                             sideButtonVisible &&
-                            x >= sideStartX - sideButtonTouchLeft() && x <= sideStartX + sideButtonTouchRight() &&
+                            x >= sideStartX - dp(24) && x <= sideStartX + dp(40) &&
                             y >= sideStartY - dp(drawSummarizeButton ? 6 : 24) && y <= sideStartY + dp(38 + (drawSideButton == 3 && commentLayout != null ? 18 : 0) + (drawSideButton2 == SIDE_BUTTON_SPONSORED_MORE ? 38 : 0))
                         )) {
                             sideButtonPressed = false;
@@ -5268,9 +4875,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private boolean checkPinchToZoom(MotionEvent ev) {
         PinchToZoomHelper pinchToZoomHelper = delegate == null ? null : delegate.getPinchToZoomHelper();
-        if (currentMessageObject == null || !photoImage.hasNotThumb() || pinchToZoomHelper == null ||
-                (currentMessageObject.isVideo() && !autoPlayingMedia) ||
-                isRoundVideo || (currentMessageObject.isDocument() && !currentMessageObject.isGif()) || currentMessageObject.needDrawBluredPreview()) {
+        if (currentMessageObject == null || !photoImage.hasNotThumb() || pinchToZoomHelper == null || currentMessageObject.isSticker() ||
+                currentMessageObject.isAnimatedEmoji() || (currentMessageObject.isVideo() && !autoPlayingMedia) ||
+                isRoundVideo || currentMessageObject.isAnimatedSticker() || (currentMessageObject.isDocument() && !currentMessageObject.isGif()) || currentMessageObject.needDrawBluredPreview()) {
             return false;
         }
         return pinchToZoomHelper.checkPinchToZoom(ev, this, photoImage, null, null, currentMessageObject, mediaSpoilerEffect2 == null ? 0 : mediaSpoilerEffect2.getAttachIndex(this));
@@ -5514,7 +5121,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 duration -= duration * currentMessageObject.audioProgress;
             } else if (animation != null) {
                 if (duration != 0) {
-                    duration -= animation.getCurrentProgressMs() / 1000;
+                    duration = Math.max(0, duration - animation.getCurrentProgressMs() / 1000);
                 }
                 if (delegate != null && animation.getCurrentProgressMs() >= 3000) {
                     delegate.videoTimerReached();
@@ -6082,7 +5689,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (!imageReceiversAttachState || currentMessageObject == null) {
             return;
         }
-        int cache = getAnimatedEmojiCacheType();
+        int cache = currentMessageObject.wasJustSent ? AnimatedEmojiDrawable.getCacheTypeForEnterView() : AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES;
         if (captionLayout != null && captionLayout.textLayoutBlocks != null) {
             animatedEmojiStack = AnimatedEmojiSpan.update(cache, this, false, animatedEmojiStack, captionLayout.textLayoutBlocks);
         } else {
@@ -6098,19 +5705,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject != null && (!hasLinkPreview && !currentMessageObject.linksHidden && MessageObject.getMedia(currentMessageObject.messageOwner) != null && MessageObject.getMedia(currentMessageObject.messageOwner).webpage instanceof TLRPC.TL_webPage)) {
             return true;
         }
-        if (currentMessageObject == null) {
-            return false;
-        }
-        if (forwardsCountUiHelper.isChanged(currentMessageObject, currentMessagesGroup)) {
-            return true;
-        }
-        if (currentUser == null && currentChat == null) {
-            if (widePostsEmbeddedProfileAvatar) {
-                updateCurrentUserAndChat();
-                if (currentUser != null || currentChat != null) {
-                    return true;
-                }
-            }
+        if (currentMessageObject == null || currentUser == null && currentChat == null) {
             return false;
         }
         if (lastSendState != currentMessageObject.messageOwner.send_state) {
@@ -6133,25 +5728,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         TLRPC.FileLocation newPhoto = null;
 
         if (isAvatarVisible || hasCompactNameAvatar()) {
-            TLRPC.User avatarUser = widePostsEmbeddedProfileAvatar ? getWidePostsProfileUser() : currentUser;
-            TLRPC.Chat avatarChat = widePostsEmbeddedProfileAvatar ? getWidePostsProfileChat() : currentChat;
-            if (!widePostsEmbeddedProfileAvatar && feedDisplayChannel != null) {
-                avatarUser = null;
-                avatarChat = feedDisplayChannel;
-            }
-            if (widePostsEmbeddedProfileAvatar && !hasWidePostsProfilePeer()) {
-                avatarUser = currentUser;
-                avatarChat = currentChat;
-            }
-            if (avatarUser != null && avatarUser.photo != null) {
-                newPhoto = avatarUser.photo.photo_small;
-            } else if (avatarChat != null && avatarChat.photo != null) {
-                newPhoto = avatarChat.photo.photo_small;
+            if (currentUser != null && currentUser.photo != null) {
+                newPhoto = currentUser.photo.photo_small;
+            } else if (currentChat != null && currentChat.photo != null) {
+                newPhoto = currentChat.photo.photo_small;
             }
         }
 
-        if (replyTextLayout == null && currentMessageObject.replyMessageObject != null && !isThreadChat) {
-            if (currentMessageObject.replyMessageObject.messageOwner.fwd_from == null || currentMessageObject.replyMessageObject.messageOwner.fwd_from.channel_post == 0) {
+        if (replyTextLayout == null && currentMessageObject.replyMessageObject != null) {
+            if (!isThreadChat || currentMessageObject.replyMessageObject.messageOwner.fwd_from == null || currentMessageObject.replyMessageObject.messageOwner.fwd_from.channel_post == 0) {
                 return true;
             }
         }
@@ -6180,10 +5765,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         if (drawForwardedName && currentMessageObject.needDrawForwarded()) {
             newNameString = currentMessageObject.getForwardedName();
-            boolean forwardChanged = currentForwardNameString == null && newNameString != null || currentForwardNameString != null && newNameString == null || currentForwardNameString != null && !currentForwardNameString.equals(newNameString);
-            if (forwardChanged) {
-                return true;
-            }
+            return currentForwardNameString == null && newNameString != null || currentForwardNameString != null && newNameString == null || currentForwardNameString != null && !currentForwardNameString.equals(newNameString);
         }
         return false;
     }
@@ -6250,19 +5832,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     public TLRPC.Chat getCurrentChat() {
         return currentChat;
-    }
-
-    private void attachButtonInvalidate(boolean attached) {
-        for (var button : botButtons) {
-            var drawable = button.animatedEmojiDrawable;
-            if (drawable != null) {
-                if (attached) {
-                    drawable.addView(botButtonEmojiInvalidateHolder);
-                } else {
-                    drawable.removeView(botButtonEmojiInvalidateHolder);
-                }
-            }
-        }
     }
 
     @Override
@@ -6391,7 +5960,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         observersGroup = NotificationCenter.getInstance(currentAccount)
             .createObserversGroup(this)
             .add(NotificationCenter.userInfoDidLoad)
-            .add(NotificationCenter.updateInterfaces)
             .addGlobal(NotificationCenter.startSpoilers)
             .addGlobal(NotificationCenter.stopSpoilers)
             .addGlobal(NotificationCenter.emojiLoaded)
@@ -6446,8 +6014,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         attachedToWindow = true;
-
-        attachButtonInvalidate(true);
 
         animationOffsetX = 0;
         slidingOffsetX = 0;
@@ -6516,7 +6082,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         } else if (currentMessageObject != null && currentMessageObject.hasMediaSpoilers() && SpoilerEffect2.supports()) {
             mediaSpoilerEffect2 = makeSpoilerEffect();
-            if (mediaSpoilerEffect2Index != null && mediaSpoilerEffect2 != null) {
+            if (mediaSpoilerEffect2 != null && mediaSpoilerEffect2Index != null) {
                 mediaSpoilerEffect2.reassignAttach(this, mediaSpoilerEffect2Index);
             }
         }
@@ -6697,43 +6263,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public MultiLayoutTypingAnimator botDraftTypingAnimator;
 
     private void setMessageContent(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean bottomNear, boolean topNear, boolean firstInChat, boolean lastInChatList) {
-        boolean widePostsEnabled = WidePosts.isEnabledFor(messageObject);
-        boolean widePostsChanged = widePosts != widePostsEnabled;
-        widePosts = widePostsEnabled;
-        widePostsHideAuxiliaryActions = WidePosts.shouldHideAuxiliaryActions(messageObject);
-        boolean widePostsBackground = widePostsEnabled && WidePosts.shouldDrawBackground(messageObject);
-        int widePostsGroupWidth = getGroupPhotosWidth(messageObject);
-        if (widePostsParentWidth <= 0) {
-            int scaledGroupWidth = WidePosts.getScaledGroupWidth(groupedMessages);
-            if (scaledGroupWidth > 0) {
-                widePostsGroupWidth = scaledGroupWidth;
-            }
-        }
-        WidePosts.updateGroupedLayout(groupedMessages, widePostsGroupWidth);
-        MessageObject avatarMessage = groupedMessages != null
-                ? groupedMessages.findPrimaryMessageObject()
-                : null;
-        if (avatarMessage == null) {
-            avatarMessage = messageObject;
-        }
-        feedDisplayChannel = FeedMessageUtils.resolveDisplayChannel(avatarMessage);
-        boolean widePostsExternalAvatarSuppressedEnabled = WidePosts.shouldSuppressExternalAvatar(avatarMessage);
-        boolean widePostsExternalAvatarSuppressedChanged = widePostsExternalAvatarSuppressed != widePostsExternalAvatarSuppressedEnabled;
-        widePostsExternalAvatarSuppressed = widePostsExternalAvatarSuppressedEnabled;
-        boolean widePostsEmbeddedProfileAvatarEnabled = WidePosts.shouldEmbedProfileAvatar(avatarMessage)
-                && resolveWidePostsAvatarVisibleForPlacement(avatarMessage, groupedMessages);
-        boolean widePostsEmbeddedProfileAvatarChanged = widePostsEmbeddedProfileAvatar != widePostsEmbeddedProfileAvatarEnabled;
-        widePostsEmbeddedProfileAvatar = widePostsEmbeddedProfileAvatarEnabled;
-        boolean widePostsEmbeddedProfileResolvedEnabled = !widePostsEmbeddedProfileAvatarEnabled
-                || WidePosts.isProfileResolved(avatarMessage);
-        boolean widePostsEmbeddedProfileResolvedChanged = widePostsEmbeddedProfileResolved != widePostsEmbeddedProfileResolvedEnabled;
-        widePostsEmbeddedProfileResolved = widePostsEmbeddedProfileResolvedEnabled;
-        boolean groupedMedia = WidePosts.isWideGroupedMedia(groupedMessages);
-        int wideContentWidth = widePostsBackground
-                && !groupedMedia
-                ? getWidePostsContentWidth(messageObject, groupedMessages, bottomNear)
-                : 0;
-        messageObject.setWidePostsTextWidth(wideContentWidth);
         if (messageObject.checkLayout() || currentPosition != null && lastHeight != AndroidUtilities.displaySize.y) {
             currentMessageObject = null;
         }
@@ -6745,7 +6274,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         mediaSpoilerRevealProgress = 0f;
         TLRPC.Message newReply = messageObject.hasValidReplyMessageObject() ? messageObject.replyMessageObject.messageOwner : null;
         boolean messageIdChanged = currentMessageObject == null || currentMessageObject.getId() != messageObject.getId();
-        boolean messageChanged = widePostsChanged || widePostsExternalAvatarSuppressedChanged || widePostsEmbeddedProfileAvatarChanged || widePostsEmbeddedProfileResolvedChanged || currentMessageObject != messageObject || messageObject.forceUpdate || (isRoundVideo && isPlayingRound != (MediaController.getInstance().isPlayingMessage(currentMessageObject) && delegate != null && !delegate.keyboardIsOpened()));
+        boolean messageChanged = currentMessageObject != messageObject || messageObject.forceUpdate || (isRoundVideo && isPlayingRound != (MediaController.getInstance().isPlayingMessage(currentMessageObject) && delegate != null && !delegate.keyboardIsOpened()));
         boolean dataChanged = currentMessageObject != null && currentMessageObject.getId() == messageObject.getId() && lastSendState == MessageObject.MESSAGE_SEND_STATE_EDITING && messageObject.isSent() ||
                 currentMessageObject == messageObject && (isUserDataChanged() || photoNotSet) ||
                 lastPostAuthor != messageObject.messageOwner.post_author ||
@@ -6773,13 +6302,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             ArrayList<TLRPC.PollAnswerVoters> newResults = null;
             TLRPC.Poll newPoll = null;
             int newVoters = 0;
-            boolean newPollResultsPreview = false;
             if (MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaPoll) {
                 TLRPC.TL_messageMediaPoll mediaPoll = (TLRPC.TL_messageMediaPoll) MessageObject.getMedia(messageObject.messageOwner);
                 newResults = mediaPoll.results.results;
                 newPoll = mediaPoll.poll;
                 newVoters = mediaPoll.results.total_voters;
-                newPollResultsPreview = ChatMessagePoll.isPollResultsPreviewEnabled(messageObject, mediaPoll);
             }
             if (newResults != null && lastPollResults != null && newVoters != lastPollResultsVoters) {
                 pollChanged = true;
@@ -6787,7 +6314,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (!pollChanged && newResults != lastPollResults) {
                 pollChanged = true;
             }
-            if (!pollChanged && newPollResultsPreview != pollResultsPreview) {
+            if (!pollChanged && (messageObject.forceShowPollResults != pollResultsPreview)) {
                 pollChanged = true;
             }
             if (lastPoll != newPoll && (lastPoll != null && lastPoll.closed) != newPoll.closed) {
@@ -6800,7 +6327,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             animatePollAvatars = false;
             if (pollChanged && attachedToWindow) {
                 pollAnimationProgressTime = 0.0f;
-                if ((pollVoted || pollResultsPreview) && !(messageObject.isVoted() || newPollResultsPreview)) {
+                if ((pollVoted || pollResultsPreview) && !(messageObject.isVoted() || messageObject.forceShowPollResults)) {
                     pollUnvoteInProgress = true;
                 }
                 animatePollAvatars = lastPollResultsVoters == 0 || lastPollResultsVoters != 0 && newVoters == 0;
@@ -6854,9 +6381,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentMessageObject.richLayout.detach(this);
             }
             currentMessageObject = messageObject;
-            forwardsCountUiHelper.bind(messageObject);
-            applyMonoSpansResourcesProvider(messageObject.messageText);
-            applyMonoSpansResourcesProvider(messageObject.caption);
             currentMessagesGroup = groupedMessages;
             wasAllChats = isAllChats;
             lastTime = -2;
@@ -6864,6 +6388,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (messageIdChanged || groupChanged) {
                 isHighlightedAnimated = false;
                 wasTranscriptionOpen = false;
+                wasVoiceTranscriptionFinal = false;
+                transcriptionMaxWidth = 0;
+                if (transcriptionAnimatedDrawable != null) {
+                    transcriptionAnimatedDrawable.reset();
+                }
                 if (highlightedQuote) {
                     resetUrlPaths();
                 }
@@ -6902,7 +6431,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             lastDeleteDate = messageObject.messageOwner.destroyTime;
             lastViewsCount = messageObject.messageOwner.views;
             lastRepliesCount = getRepliesCount();
-            lastReactions = messageObject.messageOwner.reactions;
             if (messageIdChanged) {
                 isPressed = false;
                 isCheckPressed = true;
@@ -6915,21 +6443,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             pressedSideButton = 0;
             hasNewLineForTime = false;
             flipImage = false;
-            isThreadPost = false; //isThreadChat && messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.channel_post != 0 && messageObject.messageOwner.reply_to == null;
+            isThreadPost = isThreadChat && messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.channel_post != 0 && messageObject.messageOwner.reply_to == null;
             isAvatarVisible = needDrawAvatar() && (currentPosition == null || currentPosition.edge);
             boolean drawAvatar = needDrawAvatar();
             if ((messageObject.customAvatarDrawable != null || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) && !isCompactIn()) {
-                isAvatarVisible = currentPosition == null || currentPosition.edge;
+                isAvatarVisible = true;
                 drawAvatar = true;
             }
-            if (widePostsExternalAvatarSuppressed) {
-                isAvatarVisible = false;
-            }
-            drawAvatar &= !isWidePostsExternalAvatarSuppressed();
-            avatarPressed = false;
-            avatarPressedInside = false;
-            namePressed = false;
-            nameAvatarBounds.setEmpty();
             wasLayout = false;
             groupPhotoInvisible = false;
             animatingDrawVideoImageButton = 0;
@@ -6938,16 +6458,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             animatingNoSound = 0;
             drawSideButton2 = 0;
             if (messageObject.isSponsored()) {
-                if (messageObject.searchType == ChatActivity.SEARCH_FEED) {
-                    drawSideButton = 0;
-                } else {
-                    drawSideButton = 4;
-                    if (messageObject.sponsoredCanReport) {
-                        drawSideButton2 = 5;
-                    }
+                drawSideButton = 4;
+                if (messageObject.sponsoredCanReport) {
+                    drawSideButton2 = 5;
                 }
-            } else if (messageObject.searchType == ChatActivity.SEARCH_FEED) {
-                drawSideButton = !ExteraConfig.getHideShareButton() && checkNeedDrawShareButton(messageObject) ? 1 : 0;
             } else if (messageObject.searchType == ChatActivity.SEARCH_PUBLIC_POSTS) {
                 drawSideButton = checkNeedDrawShareButton(messageObject) ? 2 : 0;
             } else if (messageObject.searchType == ChatActivity.SEARCH_MY_MESSAGES) {
@@ -6969,12 +6483,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (isPinnedChat || drawSideButton == 1 && (messageObject.messageOwner.fwd_from != null && !messageObject.isOutOwner() && messageObject.messageOwner.fwd_from.saved_from_peer != null && messageObject.getDialogId() == UserConfig.getInstance(currentAccount).getClientUserId() || messageObject.isSaved)) {
                     drawSideButton = 2;
                 }
-                if (drawSideButton == 1 && shouldHideShareButton(messageObject, drawAvatar)) {
-                    drawSideButton = 0;
-                }
             }
             drawSummarizeButton = TranslateController.isSummarizable(messageObject);
-            suppressWidePostsAuxiliaryActions();
             if (isCompactMode()) {
                 // no share/go-to side buttons in compact mode; comments and sponsored actions have no other entry point
                 if (drawSideButton == 1 || drawSideButton == 2) {
@@ -6991,7 +6501,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             ephemeralLayout = null;
             ephemeralWidth = 0;
             adminLayoutIsAdmin = adminLayoutIsOwner = adminLayoutIsTag = false;
-            adminLayoutIsEmbeddedCommentsChannelIcon = false;
             boostCounterBounds = null;
             boostCounterSpan = null;
             checkOnlyButtonPressed = false;
@@ -7004,15 +6513,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             replyTextWidth = 0;
             replyTextHeight = 0;
             viaWidth = 0;
-            nameStatusOffsetX = 0;
-            drawNameStatus = false;
-            nameTextBounds.setEmpty();
-            forwardedViaBotSpan = null;
-            forwardedViaBotBounds.setEmpty();
+            viaNameWidth = 0;
             viaOnly = false;
-            viaSpan1 = null;
-            viaSpan2 = null;
-            nameViaBotBounds.setEmpty();
             addedCaptionHeight = 0;
             pollAddButtonHeight = 0;
             currentReplyPhoto = null;
@@ -7283,10 +6785,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 linked = messageObject.isLinkedToChat(linkedChatId);
             }
-            if ((hasDiscussion && linked || isRepliesChat && !messageObject.isOutOwner()) && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0) && (messageObject.searchType == 0 || messageObject.searchType == ChatActivity.SEARCH_FEED) && !messageObject.isEphemeral()) {
+            if ((hasDiscussion && linked || isRepliesChat && !messageObject.isOutOwner()) && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0) && messageObject.searchType == 0 && !messageObject.isEphemeral()) {
                 int commentCount = getRepliesCount();
-                boolean drawCommentsInBubble = !messageObject.shouldDrawWithoutBackground() || widePostsBackground;
-                if (drawCommentsInBubble && !messageObject.isAnimatedEmoji()) {
+                if (!messageObject.shouldDrawWithoutBackground() && !messageObject.isAnimatedEmoji()) {
                     drawCommentButton = true;
                     int avatarsOffset = 0;
                     String comment;
@@ -7771,7 +7272,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     if (messageObject.richLayout == null) {
                         messageObject.richLayout = new RichMessageLayout(messageObject, maxWidth, null);
                     }
-                    messageObject.richLayout.setResourcesProvider(resourcesProvider);
                     if (isCellAttachedToWindow()) {
                         messageObject.richLayout.attach(this);
                     }
@@ -7843,14 +7343,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
                 if (hasLinkPreview || hasGamePreview || hasInvoicePreview) {
                     int linkPreviewMaxWidth;
-                    if (currentMessageObject.isRepostPreview || isWidePostsBackground()) {
+                    if (currentMessageObject.isRepostPreview) {
                         linkPreviewMaxWidth = currentMessageObject.getMaxMessageTextWidth();
                     } else if (AndroidUtilities.isTablet()) {
                         linkPreviewMaxWidth = AndroidUtilities.getMinTabletSide() - dp(80 + (isSideMenued ? 68 : drawAvatar ? 52 : 0));
                     } else {
                         linkPreviewMaxWidth = getParentWidth() - dp(80 + (isSideMenued ? 68 : drawAvatar ? 52 : 0));
                     }
-                    if ((drawSideButton != 0 || drawSummarizeButton) && !isWidePostsSponsored()) {
+                    if (drawSideButton != 0) {
                         linkPreviewMaxWidth -= dp(currentMessageObject.isSaved && currentMessageObject.isOutOwner() ? 25 : 20);
                     }
                     int site_name_additionalWidth = 0;
@@ -8903,7 +8403,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 drawName = isSavedChat && !messageObject.isOutOwner() && (messageObject.getSavedDialogId() < 0 || messageObject.getSavedDialogId() == UserObject.ANONYMOUS) || messageObject.isFromGroup() && messageObject.isSupergroup() || messageObject.isImportedForward() && messageObject.messageOwner.fwd_from.from_id == null;
                 drawForwardedName = !isRepliesChat;
                 drawPhotoImage = true;
-                photoImage.setRoundRadius(ExteraConfig.getAvatarCorners(44));
+                photoImage.setRoundRadius(dp(22));
                 canChangeRadius = false;
                 if (AndroidUtilities.isTablet()) {
                     backgroundWidth = Math.min(AndroidUtilities.getMinTabletSide() - dp(50 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 52 : 0)), dp(270));
@@ -9003,14 +8503,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             } else if (messageObject.type == MessageObject.TYPE_VOICE) {
                 ensureAudio().setVoiceContent(messageObject, drawAvatar);
-                if (widePostsBackground && wideContentWidth > 0) {
-                    backgroundWidth = getWidePostsBubbleWidth();
-                }
             } else if (messageObject.type == MessageObject.TYPE_MUSIC) {
                 ensureAudio().setMusicContent(messageObject, drawAvatar);
-                if (widePostsBackground && wideContentWidth > 0) {
-                    backgroundWidth = getWidePostsBubbleWidth();
-                }
             } else if (messageObject.type == MessageObject.TYPE_POLL) {
                 if (poll == null) {
                     poll = new ChatMessagePoll(this);
@@ -9023,7 +8517,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (groupMedia == null) {
                     groupMedia = new GroupMedia(this);
                 }
-                groupMedia.setOverrideWidth(isWidePostsBackground() ? getWidePostsImageWidth(messageObject) : -1);
+                groupMedia.setOverrideWidth(-1);
                 groupMedia.setMessageObject(messageObject, pinnedBottom, pinnedTop);
                 backgroundWidth = groupMedia.width + dp(8 + 9);
                 availableTimeWidth = backgroundWidth - dp(31);
@@ -9062,7 +8556,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (currentPosition == null || (currentPosition.flags & captionFlag()) != 0) {
                             additionHeight += addedCaptionHeight;
                             int widthToCheck = Math.max(captionWidth, backgroundWidth - dp(20));
-                            if ((reactionsLayoutInBubble.isEmpty || reactionsLayoutInBubble.isSmall) && !shouldDrawTimeOnMedia() && widthToCheck + dp(2) - captionLayout.lastLineWidth < timeWidthTotal + getExtraTimeX() && !hasFactCheck()) {
+                            if ((reactionsLayoutInBubble.isEmpty || reactionsLayoutInBubble.isSmall) && !shouldDrawTimeOnMedia() && !isCompactTimeInName() && widthToCheck + dp(2) - captionLayout.lastLineWidth < timeWidthTotal + getExtraTimeX() && !hasFactCheck()) {
                                 additionHeight += dp(14);
                                 addedCaptionHeight += dp(14);
                                 captionNewLine = 1;
@@ -9148,7 +8642,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         x = layoutWidth - backgroundWidth + dp(6);
                     }
                 } else {
-                    if ((isChat || currentMessageObject.isRepostPreview) && isAvatarVisibleOutside() && !isPlayingRound) {
+                    if ((isChat || currentMessageObject.isRepostPreview) && isAvatarVisible && !isPlayingRound) {
                         x = dp(63);
                     } else {
                         x = dp(15);
@@ -9189,11 +8683,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (messageObject.type == MessageObject.TYPE_FILE) {
                     if (currentPosition == null) {
                         backgroundWidth = messageObject.getMaxMessageTextWidth();
-                        if (isWidePostsBackground()) {
-                            backgroundWidth += dp(31);
-                        }
-                    } else if (isWidePostsBackground()) {
-                        backgroundWidth = messageObject.getMaxMessageTextWidth() + dp(31);
                     } else {
                         if (AndroidUtilities.isTablet()) {
                             backgroundWidth = Math.min(AndroidUtilities.getMinTabletSide() - dp(50 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 52 : 0)), dp(300));
@@ -9207,9 +8696,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     int maxTextWidth = 0;
                     int maxWidth = backgroundWidth - dp(86 + (currentPosition == null ? 0 : 52));
                     if (currentPosition == null) {
-                        captionFullWidth = backgroundWidth
-                                - (isWidePostsBackground() ? dp(31) : 0)
-                                - getExtraTextX() * 2;
+                        captionFullWidth = backgroundWidth - getExtraTextX() * 2;
                         currentCaption = messageObject.caption;
                         if (!TextUtils.isEmpty(currentCaption)) {
                             try {
@@ -9257,8 +8744,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     availableTimeWidth = maxWidth;
                     if (drawPhotoImage) {
-                        photoWidth = dp(76);
-                        photoHeight = dp(76);
+                        photoWidth = dp(86);
+                        photoHeight = dp(86);
                         availableTimeWidth -= photoWidth;
                     } else {
                         photoWidth = dp(56);
@@ -9295,9 +8782,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (timeLeft < timeWidth) {
                             reactionsLayoutInBubble.totalHeight += dp(captionLayout == null ? 15 : 12);
                             reactionsLayoutInBubble.positionOffsetY -= dp(15);
-                        }
-                        if (currentPosition == null && captionLayout != null && !isCompactLayout()) {
-                            additionHeight += dp(12);
                         }
                         additionHeight += reactionsLayoutInBubble.totalHeight;
                     }
@@ -9534,13 +9018,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     float maxHeight;
                     int maxWidth;
                     if (AndroidUtilities.isTablet()) {
-                        maxHeight = maxWidth = (int) (AndroidUtilities.getMinTabletSide() * (0.4f + (ExteraConfig.getStickerSize() - 14.0f) / 40));
+                        maxHeight = maxWidth = (int) (AndroidUtilities.getMinTabletSide() * 0.4f);
                     } else {
-                        maxHeight = maxWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * (0.5f + (ExteraConfig.getStickerSize() - 14.0f) / 30));
+                        maxHeight = maxWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * 0.5f);
                     }
                     String filter;
                     if (messageObject.isAnimatedEmoji() || messageObject.isDice()) {
-                        float zoom = MessagesController.getInstance(currentAccount).animatedEmojisZoom;
+                        float zoom = MessagesController.getInstance(currentAccount).config.animatedEmojisZoom.get();
                         photoWidth = (int) ((photoWidth / 512.0f) * maxWidth * zoom);
                         photoHeight = (int) ((photoHeight / 512.0f) * maxHeight * zoom);
                     } else {
@@ -9555,7 +9039,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             photoHeight = (int) maxHeight;
                         }
                     }
-
                     Object parentObject = messageObject;
                     int w = (int) (photoWidth / AndroidUtilities.density);
                     int h = (int) (photoHeight / AndroidUtilities.density);
@@ -9620,14 +9103,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     availableTimeWidth = photoWidth - dp(14);
                     backgroundWidth = photoWidth + dp(12);
 
+                    photoImage.setRoundRadius(0);
                     canChangeRadius = false;
-                    if (ExteraConfig.getStickerShape() == 1) {
-                        photoImage.setRoundRadius(AndroidUtilities.dp(6));
-                    } else if (ExteraConfig.getStickerShape() == 2) {
-                        canChangeRadius = true;
-                    } else {
-                        photoImage.setRoundRadius(AndroidUtilities.dp(0));
-                    }
                     if (!messageObject.isOutOwner() && MessageObject.isPremiumSticker(messageObject.getDocument())) {
                         flipImage = true;
                     }
@@ -9658,16 +9135,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     } else {
                         photoImage.setImage(null, null, thumb, null, messageObject, 0);
                     }
-                    if (messageObject.useCustomPhoto) {
-                        photoImage.setImageBitmap(getResources().getDrawable(R.drawable.sticker));
-                    }
                     if (!reactionsLayoutInBubble.isSmall) {
                         reactionsLayoutInBubble.measure(maxWidth + dp(36), currentMessageObject.isOutOwner() && (currentMessageObject.isAnimatedEmoji() || currentMessageObject.isAnyKindOfSticker()) ? Gravity.RIGHT : Gravity.LEFT);
                         reactionsLayoutInBubble.drawServiceShaderBackground = 1f;
                         reactionsLayoutInBubble.totalHeight = reactionsLayoutInBubble.height + dp(8);
-                        if (!reactionsLayoutInBubble.isEmpty) {
-                            additionHeight += reactionsLayoutInBubble.totalHeight;
-                        }
+                        additionHeight += reactionsLayoutInBubble.totalHeight;
                         if (!currentMessageObject.isAnimatedEmoji()) {
                             reactionsLayoutInBubble.positionOffsetY += dp(4);
                         }
@@ -9697,7 +9169,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                     messageObject.type == MessageObject.TYPE_GIF
                                 ) && currentPhotoObject.w >= currentPhotoObject.h
                             ) {
-                                photoWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(64 + ((checkNeedDrawShareButton(messageObject) || drawSummarizeButton) ? 10 : 0));
+                                photoWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(64 + (checkNeedDrawShareButton(messageObject) ? 10 : 0));
                                 useFullWidth = true;
                             } else {
                                 photoWidth = (int) (Math.min(getParentWidth(), AndroidUtilities.displaySize.y) * 0.7f);
@@ -9706,7 +9178,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     photoHeight = photoWidth + dp(100);
                     if (!useFullWidth) {
-                        if (messageObject.type != MessageObject.TYPE_ROUND_VIDEO && (checkNeedDrawShareButton(messageObject) || drawSummarizeButton)) {
+                        if (messageObject.type != MessageObject.TYPE_ROUND_VIDEO && checkNeedDrawShareButton(messageObject)) {
                             photoWidth -= dp(20);
                         }
                         if (photoWidth > AndroidUtilities.getPhotoSize()) {
@@ -9778,18 +9250,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                 }
                             }
                         }
-                        boolean expandMedia = isWidePostsBackground()
-                                && WidePosts.isExpandableMedia(messageObject)
-                                && imageW > 0
-                                && imageH > 0;
-                        int targetWidth = expandMedia ? getWidePostsImageWidth(messageObject) : photoWidth;
-                        int targetHeight = expandMedia
-                                ? WidePosts.getImageHeight(imageW, imageH, photoHeight, targetWidth)
-                                : photoHeight;
-                        PointF point = getMessageSize(imageW, imageH, targetWidth, targetHeight);
-                        if (expandMedia && Math.abs(targetWidth - point.x) > 1.0f) {
-                            point = new PointF(targetWidth, targetHeight);
-                        }
+                        PointF point = getMessageSize(imageW, imageH, photoWidth, photoHeight);
                         w = (int) point.x;
                         h = (int) point.y;
                     }
@@ -9928,7 +9389,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         w -= dp(9);
                         if (currentMessageObject != null && !currentMessageObject.isOutOwner() && isSideMenuPossibleLeftMargin()) {
                             w -= dp(ChatActivity.SIDE_MENU_WIDTH);
-                        } else if (isAvatarVisibleOutside()) {
+                        } else if (isAvatarVisible) {
                             w -= dp(48);
                         }
                         if (currentPosition.siblingHeights != null) {
@@ -10000,7 +9461,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                     } else {
                                         w -= dp(9);
                                     }
-                                    if (!isWidePostsExternalAvatarSuppressed() && ((isChat || m.isRepostPreview) && !isThreadPost && !m.isOutOwner() || m.forceAvatar || m.messageOwner.guestchat_via_from != null || m.getDialogId() == UserObject.VERIFY) && m.needDrawAvatar() && (rowPosition == null || rowPosition.edge)) {
+                                    if (((isChat || m.isRepostPreview) && !isThreadPost && !m.isOutOwner() || m.forceAvatar || m.messageOwner.guestchat_via_from != null || m.getDialogId() == UserObject.VERIFY) && m.needDrawAvatar() && (rowPosition == null || rowPosition.edge)) {
                                         w -= dp(48);
                                     }
                                     w += getAdditionalWidthForPosition(rowPosition);
@@ -10048,15 +9509,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                     }
 
-                    if (currentMessagesGroup != null && currentPosition != null && currentCaption != null && !captionAbove && (currentPosition.flags & captionFlag()) != 0) {
-                        int captionTimeWidth = widthForCaption - dp(4);
-                        if (captionTimeWidth > 0 && captionTimeWidth < availableTimeWidth) {
-                            availableTimeWidth = captionTimeWidth;
-                            measureTime(messageObject);
-                            timeWidthTotal = timeWidth + dp((SharedConfig.bubbleRadius >= 10 ? 22 : 18) + (messageObject.isOutOwner() ? 20 : 0));
-                        }
-                    }
-
                     if (isCompactLayout()) {
                         // compact mode: no bubble to widen for a caption or reactions, the media keeps its own size
                         if (currentCaption != null) {
@@ -10097,7 +9549,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             if (currentPosition == null || (currentPosition.flags & captionFlag()) != 0) {
                                 additionHeight += addedCaptionHeight;
                                 int widthToCheck = Math.max(captionWidth, photoWidth - dp(10));
-                                if ((reactionsLayoutInBubble.isEmpty || reactionsLayoutInBubble.isSmall) && !shouldDrawTimeOnMedia() && widthToCheck + dp(2) - captionLayout.lastLineWidth < timeWidthTotal + getExtraTimeX() && !hasFactCheck()) {
+                                if ((reactionsLayoutInBubble.isEmpty || reactionsLayoutInBubble.isSmall) && !shouldDrawTimeOnMedia() && !isCompactTimeInName() && widthToCheck + dp(2) - captionLayout.lastLineWidth < timeWidthTotal + getExtraTimeX() && !hasFactCheck()) {
                                     additionHeight += dp(14);
                                     addedCaptionHeight += dp(14);
                                     captionNewLine = 1;
@@ -10145,7 +9597,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             if (!shouldDrawTimeOnMedia()) {
                                 int widthToCheck = Math.min(maxWidth, reactionsLayoutInBubble.width + timeWidthTotal + getExtraTimeX() + dp(2));
                                 float lastLineWidth = reactionsLayoutInBubble.lastLineX;
-                                if (!shouldDrawTimeOnMedia() && widthToCheck - lastLineWidth < timeWidthTotal + getExtraTimeX()) {
+                                if (!shouldDrawTimeOnMedia() && !isCompactTimeInName() && widthToCheck - lastLineWidth < timeWidthTotal + getExtraTimeX()) {
                                     additionHeight += dp(14);
                                     reactionsLayoutInBubble.totalHeight += dp(14);
                                     reactionsLayoutInBubble.positionOffsetY -= dp(14);
@@ -10391,31 +9843,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 setMessageObjectInternal(messageObject);
 
-                if (shouldStackWidePostsMediaHeader()) {
-                    namesOffset += dp(WIDE_POSTS_MEDIA_HEADER_GAP + 3);
-                } else if (drawForwardedName && messageObject.needDrawForwarded() && (currentPosition == null || currentPosition.minY == 0)) {
-                    if (messageObject.type != MessageObject.TYPE_ROUND_VIDEO || shouldReserveWidePostsMediaMetadata()) {
+                if (drawForwardedName && messageObject.needDrawForwarded() && (currentPosition == null || currentPosition.minY == 0)) {
+                    if (messageObject.type != MessageObject.TYPE_ROUND_VIDEO) {
                         namesOffset += dp(5);
                     }
-                } else if (drawNameLayout
-                        && (messageObject.getReplyMsgId() == 0 || isThreadChat && messageObject.getReplyTopMsgId() == 0 || isCompactLayout())
-                        && !(widePostsEmbeddedProfileAvatar && currentPosition != null && captionAbove && captionLayout != null)) {
+                } else if (drawNameLayout && (messageObject.getReplyMsgId() == 0 || isThreadChat && messageObject.getReplyTopMsgId() == 0 || isCompactLayout())) {
                     // compact mode puts the reply above the name, so the name always needs the gap to the media
                     namesOffset += dp(7);
                 }
                 totalHeight = photoHeight + dp(14) + namesOffset + additionHeight;
                 if (messageObject.isVoiceTranscriptionOpen()) {
                     totalHeight += dp(70 - 14);
-                }
-                if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage) {
-                    final boolean hasReactions = !reactionsLayoutInBubble.isSmall && !reactionsLayoutInBubble.isEmpty;
-                    if (captionLayout != null && hasReactions) {
-                        totalHeight -= dp(10);
-                    } else if (captionLayout != null) {
-                        totalHeight -= dp(4);
-                    } else if (hasReactions) {
-                        totalHeight -= dp(8);
-                    }
                 }
                 if (currentPosition != null && (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) == 0 && !currentMessageObject.isDocument() && currentMessageObject.type != MessageObject.TYPE_EMOJIS) {
                     totalHeight -= dp(3);
@@ -10442,9 +9880,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         totalHeight -= dp(2);
                     }
                 }
-                if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0)) {
-                    totalHeight += dp(1);
-                }
                 if (captionLayout != null && captionAbove && (currentPosition == null || (currentPosition.flags & captionFlag()) != 0)) {
                     additionalTop = captionLayout.textHeight() + dp(8);
                 }
@@ -10454,6 +9889,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     if (drawPinnedTop) {
                         namesOffset -= dp(documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT ? 2 : 1);
                     }
+                    if (drawPinnedTop && !messageObject.isOutOwner()) {
+                        totalHeight += dp(documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT ? 2 : 0);
+                    }
+//                    if (drawPinnedBottom && !messageObject.isOutOwner()) {
+//                        totalHeight += dp(documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT ? 1 : 0);
+//                    }
                     if (namesOffset > 0) {
                         y = dp(7);
                         totalHeight -= dp(2);
@@ -10463,18 +9904,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 }
                 if (currentPosition != null && currentMessagesGroup.isDocuments && currentMessagesGroup.messages.size() > 1) {
-                    final int sideRed = dp(6);
                     if ((currentPosition.flags & MessageObject.POSITION_FLAG_TOP) == 0) {
-                        totalHeight -= sideRed;
-                        mediaOffsetY -= sideRed;
-                        y -= sideRed;
+                        totalHeight -= dp(drawPhotoImage ? 3 : 6);
+                        mediaOffsetY -= dp(drawPhotoImage ? 3 : 6);
+                        y -= dp(drawPhotoImage ? 3 : 6);
                     }
                     if ((currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) == 0) {
-                        totalHeight -= sideRed;
+                        totalHeight -= dp(drawPhotoImage ? 3 : 6);
                     }
                 }
                 if (messageObject.isRoundVideo() && messageObject.isVoiceTranscriptionOpen()) {
-                    photoImage.setImageCoords(0, dp(13) + (isWidePostsMediaProfileHeader() ? namesOffset : 0), dp(44), dp(44));
+                    photoImage.setImageCoords(0, dp(13), dp(44), dp(44));
                 } else {
                     photoImage.setImageCoords(0, y + namesOffset + additionalTop, photoWidth, photoHeight);
                 }
@@ -10497,18 +9937,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if ((currentPosition == null || currentMessageObject.isMusic() || currentMessageObject.type == MessageObject.TYPE_PAID_MEDIA || currentMessageObject.isDocument()) && !messageObject.isSponsored() && !messageObject.isAnyKindOfSticker() && addedCaptionHeight == 0 && !messageObject.isExpiredStory() && !messageObject.isUnsupported()) {
                 int addCaptionLayoutWidth = 0;
                 int width = backgroundWidth;
-                if ((currentMessageObject.type == MessageObject.TYPE_VOICE || isRoundVideo) && messageObject.isVoiceTranscriptionOpen()) {
-                    if (widePostsBackground && wideContentWidth > 0) {
-                        width = wideContentWidth + dp(31);
-                    } else if (messageObject.getFactCheck() == null) {
-                        if (AndroidUtilities.isTablet()) {
-                            width = AndroidUtilities.getMinTabletSide() - dp(50 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 52 : 0));
-                        } else {
-                            width = getParentWidth() - dp(50 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 52 : 0));
-                        }
+                if ((currentMessageObject.type == MessageObject.TYPE_VOICE || isRoundVideo) && messageObject.isVoiceTranscriptionOpen() && messageObject.getFactCheck() == null) {
+                    if (AndroidUtilities.isTablet()) {
+                        width = AndroidUtilities.getMinTabletSide() - dp(50 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 52 : 0));
+                    } else {
+                        width = getParentWidth() - dp(50 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 52 : 0));
                     }
                 }
-                if (drawSideButton != 0 && isRoundVideo && !widePostsHideAuxiliaryActions) {
+                if (drawSideButton != 0 && isRoundVideo) {
                     width -= dp(24);
                 }
                 int widthForCaption = width - dp(31 + (currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO ? 14 : 0)) - getExtraTextX() * 2;
@@ -10519,11 +9955,22 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (!messageObject.isRestrictedMessage && captionLayout == null && (messageObject.caption != null || messageObject.isVoiceTranscriptionOpen())) {
                     currentCaption = messageObject.isVoiceTranscriptionOpen() ? messageObject.getVoiceTranscription() : messageObject.caption;
                     if (currentCaption != null && !TextUtils.isEmpty(messageObject.messageOwner.voiceTranscription) && currentMessageObject.isVoiceTranscriptionOpen() && !currentMessageObject.messageOwner.voiceTranscriptionFinal) {
-                        currentCaption += " ";
-                        if (!(currentCaption instanceof Spannable)) {
-                            currentCaption = new SpannableString(currentCaption);
+                        int trimEnd = currentCaption.length();
+                        while (trimEnd > 0) {
+                            char c = currentCaption.charAt(trimEnd - 1);
+                            if (c == '.' || c == '\u2026' || c == ' ') {
+                                trimEnd--;
+                            } else {
+                                break;
+                            }
                         }
-                        ((SpannableString) currentCaption).setSpan(new TranscribeButton.LoadingPointsSpan(), currentCaption.length() - 1, currentCaption.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        if (trimEnd > 0 && trimEnd < currentCaption.length()) {
+                            currentCaption = currentCaption.subSequence(0, trimEnd);
+                        }
+                        SpannableStringBuilder ssb = new SpannableStringBuilder(currentCaption);
+                        ssb.append(" ");
+                        ssb.setSpan(new TranscribeButton.LoadingPointsSpan(), ssb.length() - 1, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        currentCaption = ssb;
                     }
                     try {
                         captionFullWidth = widthForCaption;
@@ -10533,6 +9980,49 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
+                }
+                final boolean isVoiceTranscriptionOpen = messageObject.isVoiceTranscriptionOpen();
+                final boolean isVoiceTranscriptionFinal = messageObject.messageOwner != null && messageObject.messageOwner.voiceTranscriptionFinal;
+                if (isVoiceTranscriptionOpen && captionLayout != null) {
+                    final int minBubbleTextWidth = Math.max(0, backgroundWidth - dp(31) - dp(10) - getExtraTextX() * 2);
+                    final int targetTextWidth;
+                    if (!isVoiceTranscriptionFinal) {
+                        transcriptionMaxWidth = Math.max(transcriptionMaxWidth, captionLayout.textWidth);
+                        targetTextWidth = transcriptionMaxWidth;
+                    } else {
+                        transcriptionMaxWidth = 0;
+                        targetTextWidth = captionLayout.textWidth;
+                    }
+                    final int rtlBubbleTextWidth = Math.max(minBubbleTextWidth, targetTextWidth);
+                    if (captionLayout.hasRtl && rtlBubbleTextWidth > captionLayout.textWidth) {
+                        captionLayout.textXOffset = Math.max(0, captionLayout.textXOffset - (rtlBubbleTextWidth - captionLayout.textWidth));
+                    }
+                    final boolean shouldAnimateTranscription = !messageIdChanged && (
+                        !isVoiceTranscriptionFinal || (prevCaptionLayout != null && !wasVoiceTranscriptionFinal)
+                    );
+                    if (shouldAnimateTranscription) {
+                        if (transcriptionAnimatedDrawable == null) {
+                            transcriptionAnimatedDrawable = new AnimatedMultilineTextDrawable() {
+                                @Override
+                                public void invalidateSelf() {
+                                    ChatMessageCell.this.invalidate();
+                                }
+                            };
+                        }
+                        if (prevCaptionLayout != null && transcriptionAnimatedDrawable.getLayout() == null) {
+                            setTranscriptionAnimatedLayout(transcriptionAnimatedDrawable, prevCaptionLayout, widthForCaption, false);
+                        }
+                        setTranscriptionAnimatedLayout(transcriptionAnimatedDrawable, captionLayout, widthForCaption, true);
+                    } else if (transcriptionAnimatedDrawable != null) {
+                        transcriptionAnimatedDrawable.reset();
+                    }
+                    wasVoiceTranscriptionFinal = isVoiceTranscriptionFinal;
+                } else {
+                    if (transcriptionAnimatedDrawable != null) {
+                        transcriptionAnimatedDrawable.reset();
+                    }
+                    wasVoiceTranscriptionFinal = false;
+                    transcriptionMaxWidth = 0;
                 }
                 if (highlightCaptionToSetStart >= 0 && captionLayout != null) {
                     highlight(highlightCaptionToSetStart, highlightCaptionToSetEnd, captionLayout.textLayoutBlocks);
@@ -10548,7 +10038,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     try {
                         if (messageObject.isVoiceTranscriptionOpen() && captionLayout != null) {
                             float startMaxWidth = backgroundWidth - dp(31) - dp(10) - getExtraTextX() * 2, maxWidth = startMaxWidth;
-                            maxWidth = Math.max(maxWidth, captionLayout.textWidth);
+                            int targetTextWidth = !isVoiceTranscriptionFinal
+                                    ? Math.max(captionLayout.textWidth, transcriptionMaxWidth)
+                                    : captionLayout.textWidth;
+                            maxWidth = Math.max(maxWidth, targetTextWidth);
                             backgroundWidth += maxWidth - startMaxWidth;
                         }
                         int width2 = backgroundWidth - dp(31);
@@ -10580,7 +10073,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             }
                             if (!widgetCaptionAbove && currentMessageObject.type != MessageObject.TYPE_POLL && (reactionsLayoutInBubble.isEmpty || reactionsLayoutInBubble.isSmall) && (currentPosition == null || (currentPosition.flags & captionFlag()) != 0)) {
                                 int timeWidthTotal = timeWidth + (messageObject.isOutOwner() ? dp(20) : 0) + getExtraTimeX();
-                                if (width2 - dp(8) - lastCaptionLineWidth < timeWidthTotal || hasFactCheck()) {
+                                if (!isCompactTimeInName() && width2 - dp(8) - lastCaptionLineWidth < timeWidthTotal || hasFactCheck()) {
                                     totalHeight += dp(14);
                                     if (captionLayout != null) {
                                         captionHeight += dp(14);
@@ -10707,7 +10200,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             final int separatorHeight = dp(4 + 4);
             if (!messageObject.isRestrictedMessage && !messageObject.isRepostPreview && (currentPosition == null || currentMessagesGroup != null && currentMessagesGroup.isDocuments && currentPosition.last) && (inlineButtons != null) && !messageObject.hasExtendedMedia()) {
-                ensureBotKeyboard().layoutButtons(messageObject, inlineButtons, separatorHeight, drawAvatar, groupedMedia);
+                ensureBotKeyboard().layoutButtons(messageObject, inlineButtons, separatorHeight, drawAvatar);
             } else {
                 substractBackgroundHeight = 0;
                 keyboardHeight = 0;
@@ -10719,10 +10212,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (hasFactCheck() && currentPosition != null) {
                 totalHeight += dp(2 + (reactionsLayoutInBubble.isEmpty ? 18 : 0)) + factCheck.contentHeight;
             }
-            final boolean trimForPinned = currentPosition == null || !currentMessagesGroup.isDocuments || (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0;
-            if (trimForPinned && drawPinnedBottom && drawPinnedTop) {
+            if (drawPinnedBottom && drawPinnedTop) {
                 totalHeight -= dp(2);
-            } else if (trimForPinned && drawPinnedBottom) {
+            } else if (drawPinnedBottom) {
                 totalHeight -= dp(1);
             } else if (drawPinnedTop && pinnedBottom && currentPosition != null && currentPosition.siblingHeights == null) {
                 totalHeight -= dp(1);
@@ -10731,10 +10223,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (messageObject.type == MessageObject.TYPE_TEXT) {
                     totalHeight -= dp(2);
                 }
-                if (trimForPinned && drawPinnedBottom) {
+                if (drawPinnedBottom) {
                     totalHeight -= dp(1);
                 }
-                if (trimForPinned && drawPinnedTop) {
+                if (drawPinnedTop) {
                     totalHeight -= dp(1);
                 }
             }
@@ -10787,7 +10279,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (hasLinkPreview || hasGamePreview || hasInvoicePreview) {
                     tl = tr = bl = br = minRad;
                 }
-                if ((forwardedNameLayout[0] != null || replyNameLayout != null || drawNameLayout) && !currentMessageObject.shouldDrawWithoutBackground()) {
+                if (forwardedNameLayout[0] != null || replyNameLayout != null || drawNameLayout) {
                     tl = tr = minRad;
                 }
                 if (drawCommentButton || botButtons != null && !botButtons.isEmpty() || hasFactCheck()) {
@@ -10844,10 +10336,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     tl = tr = br = bl = dp(COMPACT_MEDIA_RADIUS);
                 }
                 photoImage.setRoundRadius(tl, tr, br, bl);
-                if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage) {
-                    photoImage.setRoundRadius(Math.max(minRad, dp(SharedConfig.bubbleRadius - 6)));
-                    photoImage.setImageCoords(photoImage.getImageX() + dp(4), photoImage.getImageY() + dp(4), dp(68), dp(68));
-                }
             }
             updateAnimatedEmojis();
             if (stickerSetIcons != null && stickerSetIcons.die()) {
@@ -11100,10 +10588,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         highlightCaptionToSetStart = highlightCaptionToSetEnd = -1;
 
-        if (isWidePostsBackground() && !groupedMedia) {
-            applyWidePostsContentBounds();
-        }
-        suppressWidePostsAuxiliaryActions();
         updateFlagSecure();
     }
 
@@ -11209,7 +10693,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             // press: the widget's arbiter opens the menu (onWidgetHold) together with the widget's pointercancel.
             return false;
         }
-        if (!(avatarPressed && avatarPressedInside) && isRoundVideo && isPlayingRound && MediaController.getInstance().isPlayingMessage(currentMessageObject)) {
+        if (isRoundVideo && isPlayingRound && MediaController.getInstance().isPlayingMessage(currentMessageObject)) {
             float touchRadius = (lastTouchX - photoImage.getCenterX()) * (lastTouchX - photoImage.getCenterX()) + (lastTouchY - photoImage.getCenterY()) * (lastTouchY - photoImage.getCenterY());
             float r1 = (photoImage.getImageWidth() / 2f) * (photoImage.getImageWidth() / 2f);
             if (touchRadius < r1 && (lastTouchX > photoImage.getCenterX() + photoImage.getImageWidth() / 4f || lastTouchX < photoImage.getCenterX() - photoImage.getImageWidth() / 4f)) {
@@ -11277,9 +10761,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (nameStatusSelector != null) {
             nameStatusSelector.setState(StateSet.NOTHING);
-        }
-        if (nameBadgeSelector != null) {
-            nameBadgeSelector.setState(StateSet.NOTHING);
         }
         if (nameLayoutSelector != null) {
             nameLayoutSelector.setState(StateSet.NOTHING);
@@ -11370,19 +10851,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         resetPressedLink(-1);
         resetCompactHeaderPressed();
-
-        if (pressedBotButton != -1) {
-            var button = botButtons.get(pressedBotButton);
-            if (button != null && button.button != null) {
-                if (button.selectorDrawable != null) {
-                    button.selectorDrawable.setState(StateSet.NOTHING);
-                }
-                button.setPressed(false);
-                delegate.didLongPressBotButton(this, button.button);
-                return true;
-            }
-        }
-
         if (buttonPressed != 0 || miniButtonPressed != 0 || videoButtonPressed != 0 || pressedBotButton != -1) {
             buttonPressed = 0;
             miniButtonPressed = 0;
@@ -11391,10 +10859,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             invalidate();
         }
         if (replyPressed && !replyPanelIsForward) {
-            if (getReplyForwardAlpha() <= 0f) {
-                replyPressed = replySelectorPressed = replySelectorCanBePressed = false;
-                return false;
-            }
             hadLongPress = true;
             replyPressed = false;
             if (replySelector != null) {
@@ -11416,7 +10880,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             playSoundEffect(SoundEffectConstants.CLICK);
             if (delegate != null && (currentMessageObject.hasValidReplyMessageObject() || currentMessageObject.isReplyToStory() || hasReplyQuote || currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.reply_to != null && currentMessageObject.messageOwner.reply_to.reply_from != null)) {
-                delegate.didPressReplyMessage(this, currentMessageObject.getReplyMsgId(), replyTouchX, replyTouchY, true);
+                delegate.didPressReplyMessage(this, currentMessageObject.getReplyMsgId(), replyBounceX, replyBounceY, true);
             }
             return true;
         }
@@ -11460,17 +10924,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             boolean handled = false;
 
             if (avatarPressed) {
-                TLRPC.User widePostsProfileUser = avatarPressedInside ? getWidePostsProfileUser() : null;
-                TLRPC.Chat widePostsProfileChat = avatarPressedInside ? getWidePostsProfileChat() : null;
-                if (widePostsProfileUser != null) {
-                    handled = delegate.didLongPressUserAvatar(this, widePostsProfileUser, lastTouchX, lastTouchY);
-                } else if (widePostsProfileChat != null) {
-                    handled = delegate.didLongPressChannelAvatar(this, widePostsProfileChat, 0, lastTouchX, lastTouchY);
-                } else if (avatarPressedInside && hasWidePostsProfilePeer()) {
-                    handled = true;
-                } else if (feedDisplayChannel != null) {
-                    handled = delegate.didLongPressChannelAvatar(this, feedDisplayChannel, 0, lastTouchX, lastTouchY);
-                } else if (currentUser != null) {
+                if (currentUser != null) {
                     if (currentUser.id != 0) {
                         handled = delegate.didLongPressUserAvatar(this, currentUser, lastTouchX, lastTouchY);
                     }
@@ -11496,7 +10950,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     sideButtonPressed = false;
                     pressedSideButton = 0;
                     inQuickShareMode = true;
-                    requestDisallowInterceptTouchEvent(true);
                     handled = true;
 
                     return false;
@@ -11584,9 +11037,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject == null) {
             return;
         }
-        if (super.invalidateCallback != null) {
-            super.invalidateCallback.run();
-        }
         if (overrideInvalidate != null) {
             overrideInvalidate.run();
             return;
@@ -11602,36 +11052,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 parent = (View) parent.getParent();
                 parent.invalidate();
             }
-        }
-        if (isBlurred && delegate != null) {
-            delegate.invalidateBlur();
         }
     }
 
     @Override
     public void invalidateLite() {
-        if (currentMessageObject == null) {
-            return;
-        }
-        if (overrideInvalidate != null) {
-            overrideInvalidate.run();
-            return;
-        }
-        if (invalidateListener != null) {
-            invalidateListener.run();
-        }
-        super.invalidate();
-        if ((invalidatesParent || currentMessagesGroup != null && invalidateParentForce()) && getParent() != null) {
-            View parent = (View) getParent();
-            if (parent.getParent() != null) {
-                parent.invalidate();
-                parent = (View) parent.getParent();
-                parent.invalidate();
-            }
-        }
-        if (isBlurred && delegate != null) {
-            delegate.invalidateBlur();
-        }
+        invalidate();
     }
 
     private Runnable overrideInvalidate;
@@ -11663,9 +11089,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 View parent = (View) getParent();
                 parent.invalidate((int) getX() + l, (int) getY() + t, (int) getX() + r, (int) getY() + b);
             }
-        }
-        if (isBlurred && delegate != null) {
-            delegate.invalidateBlur();
         }
     }
 
@@ -11798,23 +11221,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             !currentMessageObject.isQuickReply() &&
             !currentMessageObject.isRepostPreview &&
             (!currentMessageObject.isOutOwner() || currentMessageObject.isSent()) &&
+            (!TranscribeButton.isSecret(currentMessageObject) || TranscribeButton.useLocal(currentMessageObject)) && // [DICTATION] a secret chat: on the device only
             (
-                VoiceRecognitionController.isCustomRecognitionEnabled()
-                ||
                 UserConfig.getInstance(currentAccount).isPremium()
-                ||
-                !TextUtils.isEmpty(currentMessageObject.messageOwner.voiceTranscription) &&
-                 currentMessageObject.messageOwner.voiceTranscriptionFinal
                 ||
                 TranscribeButton.isFreeTranscribeInChat(currentMessageObject)
                 ||
+                TranscribeButton.useLocal(currentMessageObject) // [DICTATION]
+                ||
                 MessagesController.getInstance(currentAccount).transcribeAudioTrialWeeklyNumber > 0 &&
-                currentMessageObject.getDuration() <= MessagesController.getInstance(currentAccount).transcribeAudioTrialDurationMax && (
+                currentMessageObject.getDuration() <= MessagesController.getInstance(currentAccount).config.transcribeAudioTrialDurationMax.get() && (
                     currentMessageObject.messageOwner != null && (
                         !TextUtils.isEmpty(currentMessageObject.messageOwner.voiceTranscription) ||
                         currentMessageObject.messageOwner.voiceTranscriptionFinal
                     ) ||
-                    TranscribeButton.canTranscribeTrial(currentMessageObject)
+                    TranscribeButton.canTranscribeTrial(currentMessageObject) || true
                 )
                 ||
                 MessagesController.getInstance(currentAccount).transcribeAudioTrialWeeklyNumber <= 0 &&
@@ -11827,8 +11248,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentMessageObject.isVoice() && useSeekBarWaveform ||
                 currentMessageObject.isRoundVideo()
             ) && currentMessageObject.messageOwner != null && !(MessageObject.getMedia(currentMessageObject.messageOwner) instanceof TLRPC.TL_messageMediaWebPage) &&
-            (currentMessageObject.messageOwner.media == null || currentMessageObject.messageOwner.media.ttl_seconds == 0)
+            // [DICTATION] a secret chat's self-destruct timer is on every media of it (not view-once): the transcript goes with the message
+            (currentMessageObject.messageOwner.media == null || currentMessageObject.messageOwner.media.ttl_seconds == 0 || TranscribeButton.isSecret(currentMessageObject))
         );
+        if (useTranscribeButton && TranscribeButton.isStale(currentMessageObject)) {
+            // [DICTATION] made on the server / on the device while the setting said otherwise: closed, opened again its way
+            final MessageObject stale = currentMessageObject;
+            AndroidUtilities.runOnUIThread(() -> TranscribeButton.closeStale(stale));
+        }
         updateSeekBarWaveformWidth(null);
     }
 
@@ -11996,19 +11423,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (!drawPhotoImage) {
                 maxWidth += dp(30);
             }
-            int titleMaxWidth = maxWidth;
-            if (!drawPhotoImage
-                    && messageObject.type == MessageObject.TYPE_FILE
-                    && isWidePostsBackground()) {
-                int availableTitleWidth = backgroundWidth - dp(86);
-                titleMaxWidth = Math.min(titleMaxWidth, availableTitleWidth);
-            }
             documentAttachType = DOCUMENT_ATTACH_TYPE_DOCUMENT;
             String name = FileLoader.getDocumentFileName(documentAttach);
             if (name.length() == 0) {
                 name = getString("AttachDocument", R.string.AttachDocument);
             }
-            docTitleLayout = StaticLayoutEx.createStaticLayout(name, Theme.chat_docNamePaint, titleMaxWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false, TextUtils.TruncateAt.MIDDLE, titleMaxWidth, 2, false);
+            docTitleLayout = StaticLayoutEx.createStaticLayout(name, Theme.chat_docNamePaint, maxWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false, TextUtils.TruncateAt.MIDDLE, maxWidth, 2, false);
             docTitleOffsetX = Integer.MIN_VALUE;
             int width;
             if (docTitleLayout != null && docTitleLayout.getLineCount() > 0) {
@@ -12017,9 +11437,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     maxLineWidth = Math.max(maxLineWidth, (int) Math.ceil(docTitleLayout.getLineWidth(a)));
                     docTitleOffsetX = Math.max(docTitleOffsetX, (int) Math.ceil(-docTitleLayout.getLineLeft(a)));
                 }
-                width = Math.min(titleMaxWidth, maxLineWidth);
+                width = Math.min(maxWidth, maxLineWidth);
             } else {
-                width = titleMaxWidth;
+                width = maxWidth;
                 docTitleOffsetX = 0;
             }
 
@@ -12051,9 +11471,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     currentPhotoObjectThumbStripped = currentMessageObject.strippedThumb;
                 }
                 currentPhotoFilter = "86_86_b";
-                if (!SvgDocumentPreview.setThumbnail(photoImage, messageObject, ImageLocation.getForObject(currentPhotoObjectThumb, messageObject.photoThumbsObject), currentPhotoFilter, currentPhotoObjectThumbStripped)) {
-                    photoImage.setImage(ImageLocation.getForObject(currentPhotoObject, messageObject.photoThumbsObject), "86_86", ImageLocation.getForObject(currentPhotoObjectThumb, messageObject.photoThumbsObject), currentPhotoFilter, currentPhotoObjectThumbStripped, 0, null, messageObject, 1);
-                }
+                photoImage.setImage(ImageLocation.getForObject(currentPhotoObject, messageObject.photoThumbsObject), "86_86", ImageLocation.getForObject(currentPhotoObjectThumb, messageObject.photoThumbsObject), currentPhotoFilter, currentPhotoObjectThumbStripped, 0, null, messageObject, 1);
             }
             return width;
         }
@@ -12099,6 +11517,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         // adds (captionNewLine). The widget's end takes no time line, only its width stays as for one.
         final boolean timeInWidgetCaption = (reactionsLayoutInBubble.isEmpty || reactionsLayoutInBubble.isSmall)
             && isWidgetMessage() && !TextUtils.isEmpty(currentMessageObject.caption) && !captionAbove;
+        if (isCompactTimeInName()) {
+            // compact mode: the time is on the name's line, the text needs no room for it
+            newLineForTime = false;
+        }
 
         if (newLineForTime) {
             if (!timeInWidgetCaption) {
@@ -12595,18 +12017,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                     radii[a * 2] = radii[a * 2 + 1] = dp(SharedConfig.bubbleRadius);
                                     continue;
                                 }
-                                if ((mediaBackground && currentPosition == null || drawPinnedBottom) && (a == 2 || a == 3)) {
+                                if ((mediaBackground && currentPosition == null || pinnedBottom) && (a == 2 || a == 3)) {
                                     radii[a * 2] = radii[a * 2 + 1] = dp(pinnedBottom ? Math.min(5, SharedConfig.bubbleRadius) : SharedConfig.bubbleRadius);
-                                    continue;
-                                }
-                                if (shouldRemoveMessageTail() && a == (out ? 2 : 3)) {
-                                    radii[a * 2] = radii[a * 2 + 1] = dp(SharedConfig.bubbleRadius);
                                     continue;
                                 }
                             }
                             radii[a * 2] = radii[a * 2 + 1] = 0;
                         }
-                        if (!shouldRemoveMessageTail() && !out && !drawPinnedBottom && currentPosition == null && (currentPosition == null || poll != null && poll.instantViewTouchesBottom)) {
+                        if (!out && !drawPinnedBottom && currentPosition == null && (currentPosition == null || poll != null && poll.instantViewTouchesBottom)) {
                             path.moveTo(rect.left + dp(6), rect.top);
                             path.lineTo(rect.left + dp(6), rect.bottom - dp(6) - dp(2 + 3));
                             AndroidUtilities.rectTmp.set(
@@ -12808,26 +12226,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        int measuredParentWidth = MeasureSpec.getSize(widthMeasureSpec);
-        if (getParent() instanceof View) {
-            View parentView = (View) getParent();
-            if (parentView.getMeasuredWidth() > 0) {
-                measuredParentWidth = parentView.getMeasuredWidth();
-            } else if (parentView.getWidth() > 0) {
-                measuredParentWidth = parentView.getWidth();
-            }
-        } else if (parentWidth > 0) {
-            measuredParentWidth = parentWidth;
-        }
-        boolean widePostsWidthChanged = false;
-        if (measuredParentWidth > 0 && widePostsParentWidth != measuredParentWidth) {
-            int previousGroupWidth = getGroupPhotosWidth(currentMessageObject);
-            widePostsParentWidth = measuredParentWidth;
-            widePostsWidthChanged = getGroupPhotosWidth(currentMessageObject) != previousGroupWidth;
-        }
-        if (currentMessageObject != null && (currentMessageObject.checkLayout()
-                || lastHeight != AndroidUtilities.displaySize.y
-                || widePosts && widePostsWidthChanged)) {
+        if (currentMessageObject != null && (currentMessageObject.checkLayout() || lastHeight != AndroidUtilities.displaySize.y)) {
             inLayout = true;
             MessageObject messageObject = currentMessageObject;
             currentMessageObject = null;
@@ -12865,323 +12264,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private int getGroupPhotosWidth() {
-        return getGroupPhotosWidth(currentMessageObject);
-    }
-
-    private int getGroupPhotosWidth(MessageObject messageObject) {
-        if (widePosts
-                && widePostsParentWidth > 0
-                && (messageObject == null || !messageObject.preview)) {
-            return widePostsParentWidth;
-        }
         int width = getParentWidth();
-        if (messageObject != null && messageObject.preview) {
+        if (currentMessageObject != null && currentMessageObject.preview) {
             width = parentWidth;
         }
-        if (AndroidUtilities.isTablet() && AndroidUtilities.isTabletTwoPane() && !WidePosts.isAllowedInPreview(messageObject)) {
+        if (!AndroidUtilities.isInMultiwindow && AndroidUtilities.isTablet() && (!AndroidUtilities.isSmallTablet() || getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE)) {
             final int leftWidth = AndroidUtilities.getTabletLeftFragmentSize(width, 0, 0);
             return width - leftWidth;
         } else {
             return width;
         }
-    }
-
-    boolean isWidePostsBackground() {
-        return widePosts
-                && WidePosts.shouldDrawBackground(currentMessageObject);
-    }
-
-    private boolean isAvatarVisibleOutside() {
-        return isAvatarVisible && !isWidePostsExternalAvatarSuppressed();
-    }
-
-    public boolean needDrawAvatarOutside() {
-        return needDrawAvatar() && !isWidePostsExternalAvatarSuppressed();
-    }
-
-    private boolean isWidePostsExternalAvatarSuppressed() {
-        return widePostsEmbeddedProfileAvatar || widePostsExternalAvatarSuppressed;
-    }
-
-    public boolean isProfileAvatarEmbedded() {
-        return widePostsEmbeddedProfileAvatar;
-    }
-
-    private boolean shouldRemoveMessageTail() {
-        return widePosts || ExteraConfig.getRemoveMessageTail();
-    }
-
-    private boolean isWidePostsSponsored() {
-        return isWidePostsBackground() && currentMessageObject.isSponsored();
-    }
-
-    private static boolean isForumMediaAvatarMessage(MessageObject messageObject) {
-        return messageObject != null
-                && (messageObject.type == MessageObject.TYPE_ROUND_VIDEO
-                || messageObject.type == MessageObject.TYPE_STICKER
-                || messageObject.type == MessageObject.TYPE_ANIMATED_STICKER);
-    }
-
-    private static final int WIDE_POSTS_MEDIA_HEADER_GAP = 4;
-
-    boolean isWidePostsMediaProfileHeader() {
-        return widePostsEmbeddedProfileAvatar
-                && WidePosts.isEmbeddedProfileAvatarMessageWithoutBackground(currentMessageObject);
-    }
-
-    private boolean shouldReserveWidePostsMediaMetadata() {
-        return isWidePostsMediaProfileHeader() && !currentMessageObject.isVoiceTranscriptionOpen();
-    }
-
-    private boolean shouldStackWidePostsMediaHeader() {
-        return shouldReserveWidePostsMediaMetadata()
-                && drawNameLayout && nameLayout != null
-                && currentMessageObject.type != MessageObject.TYPE_EMOJIS;
-    }
-
-    private int getWidePostsMediaHeaderPillsHeight() {
-        float height = 0;
-        if (drawForwardedName && forwardedNameLayout[0] != null) {
-            height += dp(WIDE_POSTS_MEDIA_HEADER_GAP) + dp(3) + dp(4) + (int) Theme.chat_forwardNamePaint.getTextSize() * 2 + dp(5);
-        }
-        if (replyNameLayout != null) {
-            height += dp(WIDE_POSTS_MEDIA_HEADER_GAP) + dp(3) + dp(9) + Theme.chat_replyNamePaint.getTextSize() + Math.max(replyTextHeight - dp(3.66f), Theme.chat_replyTextPaint.getTextSize()) + dp(3);
-        }
-        return (int) height;
-    }
-
-    float getReplyForwardAlpha() {
-        if (!isRoundVideo || hasLinkPreview) {
-            return 1f;
-        }
-        float alpha = 1f - getVideoTranscriptionProgress();
-        if (!isWidePostsMediaProfileHeader()) {
-            if (transitionParams.animatePlayingRound) {
-                alpha *= isPlayingRound ? 1f - transitionParams.animateChangeProgress : transitionParams.animateChangeProgress;
-            } else if (isPlayingRound) {
-                alpha = 0f;
-            }
-        }
-        return alpha;
-    }
-
-    private boolean isInsideForwardName(float x, float y) {
-        if (!drawForwardedName || forwardedNameLayout[0] == null || getReplyForwardAlpha() <= 0f) {
-            return false;
-        }
-        if (forwardBg != null) {
-            return forwardBg.bounds.contains((int) (x - forwardNameX), (int) (y - forwardNameY));
-        }
-        return x >= forwardNameX && x <= forwardNameX + forwardedNameWidth && y >= forwardNameY && y <= forwardNameY + forwardHeight;
-    }
-
-    public void drawAuthorProfileAvatarOverMedia(Canvas canvas, float alpha) {
-        if (currentMessageObject == null || currentMessageObject.isOutOwner()) {
-            return;
-        }
-        boolean forumMediaAvatarMessage = isForumMediaAvatarMessage(currentMessageObject);
-        if (!(forumMediaAvatarMessage && (isForum || isMonoForum && isAllChats) && isSideMenued)) {
-            return;
-        }
-
-        float avatarAlpha;
-        if (transitionParams.animateDrawingSideMenuEnabled) {
-            avatarAlpha = lerp(!isSideMenuEnabled, isSideMenuEnabled, transitionParams.animateChangeProgress);
-        } else {
-            avatarAlpha = isSideMenuEnabled ? 1.0f : 0.0f;
-        }
-        if (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
-            avatarAlpha *= (1.0f - getVideoTranscriptionProgress());
-        }
-        avatarAlpha *= alpha;
-        if (avatarAlpha <= 0.0f) {
-            return;
-        }
-
-        final float wasX = avatarImage.getImageX();
-        final float wasY = avatarImage.getImageY();
-        final float wasWidth = avatarImage.getImageWidth();
-        final float wasHeight = avatarImage.getImageHeight();
-        final float wasAlpha = avatarImage.getAlpha();
-        final float scale = lerp(.1f, 1.0f, avatarAlpha);
-        final float avatarX = photoImage.getImageX() + dp(7);
-        final float avatarY = photoImage.getImageY() + dp(7);
-        final float avatarSize = dp(26) * scale;
-        final boolean wasVisible = avatarImage.getVisible();
-        avatarImage.setVisible(true, false);
-        avatarImage.setImageCoords(avatarX, avatarY, avatarSize, avatarSize);
-        avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(avatarSize, true));
-        avatarImage.setAlpha(avatarAlpha);
-        avatarImage.draw(canvas);
-        avatarImage.setImageCoords(wasX, wasY, wasWidth, wasHeight);
-        avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(42));
-        avatarImage.setAlpha(wasAlpha);
-        avatarImage.setVisible(wasVisible, false);
-    }
-
-    private int getWidePostsContentWidth(
-            MessageObject messageObject,
-            MessageObject.GroupedMessages groupedMessages,
-            boolean pinnedBottom
-    ) {
-        MessageObject.GroupedMessagePosition position = groupedMessages != null
-                ? groupedMessages.getPosition(messageObject)
-                : null;
-        boolean sideMenu = !messageObject.isOutOwner() && position == null && isSideMenuEnabled;
-        boolean avatarVisible = resolveWidePostsAvatarVisible(messageObject, groupedMessages)
-                && !isWidePostsExternalAvatarSuppressed();
-        int left = dp(sideMenu ? ChatActivity.SIDE_MENU_WIDTH + 3 : avatarVisible ? 51 : 3)
-                + (pinnedBottom ? dp(6) : 0);
-        int rightInset = dp(3) + (pinnedBottom ? dp(6) : 0);
-        int background = getWidePostsBubbleTargetRight(messageObject) - left + rightInset;
-        return Math.max(dp(120), background - dp(31));
-    }
-
-    private boolean resolveWidePostsAvatarVisible(
-            MessageObject messageObject,
-            MessageObject.GroupedMessages groupedMessages
-    ) {
-        if (messageObject == null || messageObject.messageOwner == null || messageObject.isOutOwner()) {
-            return false;
-        }
-        if (messageObject.customAvatarDrawable != null
-                || messageObject.forceAvatar
-                || messageObject.messageOwner.guestchat_via_from != null) {
-            return true;
-        }
-        boolean drawAvatar = isChat && !isSavedPreviewChat && messageObject.needDrawAvatar();
-        MessageObject.GroupedMessagePosition position = groupedMessages != null
-                ? groupedMessages.getPosition(messageObject)
-                : null;
-        return drawAvatar && (position == null || position.edge);
-    }
-
-    private boolean resolveWidePostsAvatarVisibleForPlacement(
-            MessageObject primaryMessage,
-            MessageObject.GroupedMessages groupedMessages
-    ) {
-        if (groupedMessages != null && groupedMessages.messages != null) {
-            for (MessageObject messageObject : groupedMessages.messages) {
-                if (resolveWidePostsAvatarVisible(messageObject, groupedMessages)) {
-                    return true;
-                }
-            }
-        }
-        return resolveWidePostsAvatarVisible(primaryMessage, groupedMessages);
-    }
-
-    private int getWidePostsBubbleTargetRight(MessageObject messageObject) {
-        return WidePosts.getBubbleRight(getGroupPhotosWidth(messageObject));
-    }
-
-    private int getWidePostsImageWidth(MessageObject messageObject) {
-        int leftInset;
-        if (isSideMenuLeftMargin()) {
-            leftInset = dp(ChatActivity.SIDE_MENU_WIDTH + 9);
-        } else {
-            leftInset = dp(isAvatarVisibleOutside() ? 57 : 9);
-        }
-        return Math.max(dp(120), getWidePostsBubbleTargetRight(messageObject) - leftInset - dp(8));
-    }
-
-    int getWidePostsBubbleWidth() {
-        int currentLeft = getBackgroundDrawableLeft();
-        int rightInset = 0;
-        int visibleWidth = getBackgroundDrawableRight() - currentLeft;
-        int currentRightInset = backgroundWidth - visibleWidth;
-        if (currentRightInset >= 0 && currentRightInset <= dp(24)) {
-            rightInset = currentRightInset;
-        }
-        return Math.max(
-                dp(120),
-                getWidePostsBubbleTargetRight(currentMessageObject) - currentLeft + rightInset
-        );
-    }
-
-    private void applyWidePostsContentBounds() {
-        int width = getWidePostsBubbleWidth();
-        if (backgroundWidth != width) {
-            backgroundWidth = width;
-        }
-        if (currentMessagesGroup == null) {
-            applyWidePostsImageWidthBeforeLayout();
-        }
-    }
-
-    private void applyWidePostsImageWidthBeforeLayout() {
-        if (!isWidePostsImageMessage()) {
-            return;
-        }
-        float targetWidth = getWidePostsImageWidth(currentMessageObject)
-                - (WidePosts.isTextMessage(currentMessageObject) ? dp(14) : 0);
-        applyWidePostsImageSize(targetWidth);
-    }
-
-    private void applyWidePostsImageBoundsAfterLayout() {
-        if (currentMessagesGroup != null || !isWidePostsImageMessage()) {
-            return;
-        }
-        int rightPadding = WidePosts.isTextMessage(currentMessageObject) ? dp(10) : dp(4);
-        float targetWidth = getWidePostsBubbleTargetRight(currentMessageObject)
-                - rightPadding
-                - photoImage.getImageX();
-        applyWidePostsImageSize(targetWidth);
-    }
-
-    private void applyWidePostsImageSize(float targetWidth) {
-        float imageWidth = photoImage.getImageWidth();
-        float imageHeight = photoImage.getImageHeight();
-        if (targetWidth < dp(80) || imageWidth < dp(80) || imageHeight < dp(80)) {
-            return;
-        }
-        boolean proportionalStory = currentMessageObject.type == MessageObject.TYPE_STORY
-                || currentMessageObject.type == MessageObject.TYPE_STORY_MENTION;
-        float targetHeight = proportionalStory
-                ? Math.max(dp(80), Math.round(imageHeight * targetWidth / imageWidth))
-                : imageHeight;
-        if (Math.abs(targetWidth - imageWidth) <= 1.0f && Math.abs(targetHeight - imageHeight) <= 1.0f) {
-            return;
-        }
-        setImageCoords(photoImage.getImageX(), photoImage.getImageY(), targetWidth, targetHeight);
-        if (proportionalStory) {
-            int heightDelta = Math.round(targetHeight - imageHeight);
-            if (heightDelta != 0) {
-                totalHeight = Math.max(dp(1), totalHeight + heightDelta);
-                requestLayout();
-            }
-        }
-        invalidate();
-    }
-
-    private boolean isWidePostsImageMessage() {
-        if (!isWidePostsBackground()
-                || !drawPhotoImage
-                || currentMessageObject.type == MessageObject.TYPE_PAID_MEDIA
-                || (currentMessageObject.isSponsored() && currentMessageObject.sponsoredMedia != null)
-                || currentMessageObject.isRoundVideo()
-                || currentMessageObject.isAnyKindOfSticker()
-                || isSmallImage) {
-            return false;
-        }
-        return WidePosts.isExpandableMedia(currentMessageObject)
-                || currentMessageObject.type == MessageObject.TYPE_GEO
-                || currentMessageObject.type == MessageObject.TYPE_STORY
-                || WidePosts.isTextMessage(currentMessageObject);
-    }
-
-    private void suppressWidePostsAuxiliaryActions() {
-        if (!widePostsHideAuxiliaryActions) {
-            return;
-        }
-        if (drawSideButton != SIDE_BUTTON_COMMENT) {
-            drawSideButton = 0;
-            drawSideButton2 = 0;
-            sideButtonVisible = false;
-            sideButtonPressed = false;
-            pressedSideButton = 0;
-        }
-        drawSummarizeButton = false;
-        summarizeButtonPressed = false;
     }
 
     public boolean isUpdating() {
@@ -13209,7 +12301,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (!currentMessageObject.isOutOwner() && (!mediaBackground || captionLayout != null) && SharedConfig.bubbleRadius > 11) {
             return dp((SharedConfig.bubbleRadius - 11) / 1.5f);
         }
-        if (!currentMessageObject.isOutOwner() && isPlayingRound && isAvatarVisibleOutside() && currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
+        if (!currentMessageObject.isOutOwner() && isPlayingRound && isAvatarVisible && currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
             return (int) ((AndroidUtilities.roundPlayingMessageSize(isSideMenued, isCompactMode()) - AndroidUtilities.roundMessageSize) * 0.7f);
         }
         return 0;
@@ -13253,7 +12345,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     if (isSideMenuLeftMargin()) {
                         timeX += dp(ChatActivity.SIDE_MENU_WIDTH);
-                    } else if (isAvatarVisibleOutside() && !isWidthAdaptive()) {
+                    } else if (isAvatarVisible && !isWidthAdaptive()) {
                         timeX += dp(48);
                     }
                     if (currentPosition != null && currentPosition.leftSpanOffset != 0) {
@@ -13280,7 +12372,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     if (isSideMenuLeftMargin()) {
                         timeX += dp(ChatActivity.SIDE_MENU_WIDTH);
-                    } else if (isAvatarVisibleOutside() && !isWidthAdaptive()) {
+                    } else if (isAvatarVisible && !isWidthAdaptive()) {
                         timeX += dp(48);
                     }
                     if (shouldDrawTimeOnMedia()) {
@@ -13288,21 +12380,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 }
             }
-            if (currentMessageObject.isAnyKindOfSticker()) {
-                if (!currentMessageObject.isOutOwner()) {
-                    timeX -= AndroidUtilities.dp(7f);
-                } else {
-                    timeX += AndroidUtilities.dp(0.5f);
-                }
-            }
             timeX -= getExtraTimeX();
             if (effectId != 0) {
                 timeX += dp(14 + 4);
             }
+            if (isCompactTimeInName()) {
+                timeX = (int) getCompactNameTimeX() + (effectId != 0 ? dp(14 + 4) : 0);
+            }
             updateWidgetSafeArea();
 
             final boolean isInWelcomeMessages = delegate != null && delegate.getChatMode() == ChatActivity.MODE_WELCOME_MESSAGES;
-            if (!hideViews && (currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 && !isInWelcomeMessages) {
+            if ((currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 && !isInWelcomeMessages) {
                 viewsLayout = new StaticLayout(currentViewsString == null ? "" : currentViewsString, Theme.chat_timePaint, viewsTextWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
             } else {
                 viewsLayout = null;
@@ -13339,7 +12427,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         lastSize = currentSize;
 
         if (currentMessageObject.type == MessageObject.TYPE_TEXT || currentMessageObject.type == MessageObject.TYPE_ARTICLE) {
-            textY = dp(8) + namesOffset;
+            textY = dp(10) + namesOffset;
             if (currentMessageObject.isSponsored()) {
                 linkPreviewY = textY + dp(14);
             } else if (linkPreviewAbove) {
@@ -13365,7 +12453,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 x = dp(15);
                 if (isSideMenuLeftMargin()) {
                     x += dp(ChatActivity.SIDE_MENU_WIDTH);
-                } else if ((isChat || currentMessageObject.isRepostPreview) && isAvatarVisibleOutside() && !isPlayingRound) {
+                } else if ((isChat || currentMessageObject.isRepostPreview) && isAvatarVisible && !isPlayingRound) {
                     x += dp(48);
                 }
             }
@@ -13388,7 +12476,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     seekBarX += dp(ChatActivity.SIDE_MENU_WIDTH);
                     buttonX += dp(ChatActivity.SIDE_MENU_WIDTH);
                     timeAudioX += dp(ChatActivity.SIDE_MENU_WIDTH);
-                } else if (needDrawAvatarOutside()) {
+                } else if (needDrawAvatar()) {
                     seekBarX += dp(48);
                     buttonX += dp(48);
                     timeAudioX += dp(48);
@@ -13433,7 +12521,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         x = dp(15);
                         if (isSideMenuLeftMargin()) {
                             x += dp(ChatActivity.SIDE_MENU_WIDTH);
-                        } else if ((isChat || currentMessageObject != null && (currentMessageObject.forceAvatar || currentMessageObject.messageOwner.guestchat_via_from != null) || currentMessageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisibleOutside() && (!isPlayingRound || currentMessageObject.isVoiceTranscriptionOpen())) {
+                        } else if ((isChat || currentMessageObject != null && (currentMessageObject.forceAvatar || currentMessageObject.messageOwner.guestchat_via_from != null) || currentMessageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisible && (!isPlayingRound || currentMessageObject.isVoiceTranscriptionOpen())) {
                             x += dp(48);
                         }
                         if (currentPosition != null && !currentPosition.edge) {
@@ -13460,8 +12548,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 if (!transitionParams.imageChangeBoundsTransition || transitionParams.updatePhotoImageX) {
                     transitionParams.updatePhotoImageX = false;
-                    final int xInset = documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage ? dp(4) : 0;
-                    photoImage.setImageCoords(x + xInset, currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO ? linkPreviewY : photoImage.getImageY(), photoImage.getImageWidth(), photoImage.getImageHeight());
+                    photoImage.setImageCoords(x, currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO ? linkPreviewY : photoImage.getImageY(), photoImage.getImageWidth(), photoImage.getImageHeight());
                 }
             }
         } else if (documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC) {
@@ -13472,7 +12559,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 if (isSideMenuLeftMargin()) {
                     buttonX = dp(23 + ChatActivity.SIDE_MENU_WIDTH);
-                } else if (needDrawAvatarOutside()) {
+                } else if (needDrawAvatar()) {
                     buttonX = dp(23 + 48);
                 } else {
                     buttonX = dp(23);
@@ -13495,7 +12582,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 x = dp(35);
                 if (isSideMenuLeftMargin()) {
                     x += dp(ChatActivity.SIDE_MENU_WIDTH);
-                } else if (needDrawAvatarOutside()) {
+                } else if (needDrawAvatar()) {
                     x += dp(48);
                 }
             }
@@ -13528,7 +12615,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     x = dp(15);
                     if (isSideMenuLeftMargin()) {
                         x += dp(ChatActivity.SIDE_MENU_WIDTH);
-                    } else if ((isChat || currentMessageObject.isRepostPreview || currentMessageObject.messageOwner.guestchat_via_from != null) && isAvatarVisibleOutside() && !isPlayingRound) {
+                    } else if ((isChat || currentMessageObject.isRepostPreview || currentMessageObject.messageOwner.guestchat_via_from != null) && isAvatarVisible && !isPlayingRound) {
                         x += dp(48);
                     }
                     if (currentPosition != null && !currentPosition.edge) {
@@ -13548,13 +12635,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (currentMessageObject.type != MessageObject.TYPE_TEXT) {
                 x -= dp(2);
             }
-            if (currentMessageObject.isAnyKindOfSticker()) {
-                if (currentMessageObject.isOutOwner()) {
-                    x += AndroidUtilities.dp(5.5f);
-                } else {
-                    x -= AndroidUtilities.dp(1.2f);
-                }
-            }
             if (compactMediaX) {
                 // album items are placed in chat coordinates, this cell starts at its grid span
                 if (currentPosition == null || currentMessagesGroup == null || currentMessagesGroup.isDocuments) {
@@ -13568,10 +12648,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             if (!transitionParams.imageChangeBoundsTransition || transitionParams.updatePhotoImageX) {
                 transitionParams.updatePhotoImageX = false;
-                final int xInset = documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage ? dp(4) : 0;
-                photoImage.setImageCoords((float) (x + xInset), photoImage.getImageY(), photoImage.getImageWidth(), photoImage.getImageHeight());
+                photoImage.setImageCoords((float) x, photoImage.getImageY(), photoImage.getImageWidth(), photoImage.getImageHeight());
             }
-            buttonX = (int) (photoImage.getImageX() + (photoImage.getImageWidth() - dp(48)) / 2.0f);
+            buttonX = (int) (x + (photoImage.getImageWidth() - dp(48)) / 2.0f);
             buttonY = (int) (photoImage.getImageY() + (photoImage.getImageHeight() - dp(48)) / 2);
             radialProgress.setProgressRect(buttonX, buttonY, buttonX + dp(48), buttonY + dp(48));
             deleteProgressRect.set(buttonX + dp(5), buttonY + dp(5), buttonX + dp(43), buttonY + dp(43));
@@ -13581,7 +12660,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 videoRadialProgress.setProgressRect(videoButtonX, videoButtonY, videoButtonX + dp(24), videoButtonY + dp(24));
             }
         }
-        applyWidePostsImageBoundsAfterLayout();
     }
 
     public boolean needDelayRoundProgressDraw() {
@@ -13827,7 +12905,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             layoutTextXY(false);
             if (!enterTransitionInProgress && currentMessageObject != null && !currentMessageObject.preview) {
                 if (!transitionParams.animateExpandedQuotes || delegate == null || delegate.canDrawOutboundsContent()) {
-                    if (!drawForBlur && !(canvas instanceof SizeNotifierFrameLayout.SimplerCanvas) && animatedEmojiStack != null && ((currentMessageObject.textLayoutBlocks != null && !currentMessageObject.textLayoutBlocks.isEmpty()) || (transitionParams.animateOutTextBlocks != null && !transitionParams.animateOutTextBlocks.isEmpty()))) {
+                    if (animatedEmojiStack != null && ((currentMessageObject.textLayoutBlocks != null && !currentMessageObject.textLayoutBlocks.isEmpty()) || (transitionParams.animateOutTextBlocks != null && !transitionParams.animateOutTextBlocks.isEmpty()))) {
                         animatedEmojiStack.clearPositions();
                     }
                     drawMessageText(canvas);
@@ -13887,7 +12965,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         rectPath.close();
                         canvas.drawPath(rectPath, Theme.chat_replyLinePaint);
                     }
-                    photoImage.setSideClip(dp(currentMessagesGroup.isDocuments ? 6 : 14) * mediaCheckBox.getProgress());
+                    photoImage.setSideClip(dp(14) * mediaCheckBox.getProgress());
                     if (checkBoxAnimationInProgress) {
                         mediaCheckBox.setBackgroundAlpha(checkBoxAnimationProgress);
                     } else {
@@ -13911,11 +12989,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     float top = getY() + getPaddingTop() + photoImage.getImageY();
                     float bottom = top + photoImage.getImageHeight();
                     photoImageOutOfBounds = false;
-                    // if (!SizeNotifierFrameLayout.drawingBlur && (parentBoundsTop != 0 || parentBoundsBottom != 0) && (bottom < parentBoundsTop || top > parentBoundsBottom)) {
-                    //     photoImageOutOfBounds = true;
-                    // }
-                    if (!photoImageOutOfBounds || drawForBlur) {
-                        photoImage.setSkipUpdateFrame(drawForBlur || skipFrameUpdate);
+                    if (!photoImageOutOfBounds) {
+                        photoImage.setSkipUpdateFrame(skipFrameUpdate);
                         if (flipImage) {
                             canvas.save();
                             canvas.scale(-1f, 1, photoImage.getCenterX(), photoImage.getCenterY());
@@ -14028,7 +13103,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 int oldAlpha = ((BitmapDrawable) Theme.chat_msgMediaMenuDrawable).getPaint().getAlpha();
                 Theme.chat_msgMediaMenuDrawable.setAlpha((int) (oldAlpha * controlsAlpha));
                 setDrawableBounds(Theme.chat_msgMediaMenuDrawable, otherX = (int) (photoImage.getImageX() + photoImage.getImageWidth() - dp(14)), otherY = (int) (photoImage.getImageY() + dp(8.1f)));
-                //Theme.chat_msgMediaMenuDrawable.draw(canvas);
+                Theme.chat_msgMediaMenuDrawable.draw(canvas);
                 Theme.chat_msgMediaMenuDrawable.setAlpha(oldAlpha);
             }
         } else if (documentAttachType == DOCUMENT_ATTACH_TYPE_MUSIC) {
@@ -14147,7 +13222,33 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
 
-        drawAuthorProfileAvatarOverMedia(canvas, 1.0f);
+        if (currentMessageObject != null && !currentMessageObject.isOutOwner() && (isForum || isMonoForum && isAllChats) && (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO || currentMessageObject.type == MessageObject.TYPE_STICKER || currentMessageObject.type == MessageObject.TYPE_ANIMATED_STICKER) && isSideMenued) {
+            float avatarAlpha;
+            if (transitionParams.animateDrawingSideMenuEnabled) {
+                avatarAlpha = lerp(!isSideMenuEnabled, isSideMenuEnabled, transitionParams.animateChangeProgress);
+            } else {
+                avatarAlpha = isSideMenuEnabled ? 1.0f : 0.0f;
+            }
+            if (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
+                avatarAlpha *= (1.0f - getVideoTranscriptionProgress());
+            }
+            if (avatarAlpha > 0.0f) {
+                final float wasX = avatarImage.getImageX();
+                final float wasY = avatarImage.getImageY();
+                final float wasWidth = avatarImage.getImageWidth();
+                final float wasHeight = avatarImage.getImageHeight();
+                final float wasAlpha = avatarImage.getAlpha();
+                final float scale = lerp(.1f, 1.0f, avatarAlpha);
+                final boolean wasVisible = avatarImage.getVisible();
+                avatarImage.setVisible(true, false);
+                avatarImage.setImageCoords(photoImage.getImageX() + dp(7), photoImage.getImageY() + dp(7), dp(26) * scale, dp(26) * scale);
+                avatarImage.setAlpha(avatarAlpha);
+                avatarImage.draw(canvas);
+                avatarImage.setImageCoords(wasX, wasY, wasWidth, wasHeight);
+                avatarImage.setAlpha(wasAlpha);
+                avatarImage.setVisible(wasVisible, false);
+            }
+        }
 
         if (captionLayout != null || hasFactCheck() || transitionParams.animateFactCheck) {
             updateCaptionLayout();
@@ -14196,7 +13297,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 canvas.save();
                 float x = -siteNameLeft + (hasInvoicePreview ? 0 : dp(10));
                 canvas.translate(linkX + x, linkPreviewY - dp(3));
-                SpoilerEffect.layoutDrawMaybe(siteNameLayout, canvas);
+                siteNameLayout.draw(canvas);
                 canvas.restore();
                 linkPreviewY += siteNameLayout.getLineBottom(siteNameLayout.getLineCount() - 1);
             }
@@ -14214,7 +13315,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 descriptionY = (int) linkPreviewY - dp(3);
                 canvas.save();
                 canvas.translate(linkX + dp(10) + descriptionX, descriptionY);
-                SpoilerEffect.layoutDrawMaybe(descriptionLayout, canvas);
+                descriptionLayout.draw(canvas);
                 AnimatedEmojiSpan.drawAnimatedEmojis(canvas, descriptionLayout, animatedEmojiDescriptionStack, 0, null, 0, 0, 0, 1f, getAdaptiveEmojiColorFilter(1, descriptionLayout.getPaint().getColor()));
                 canvas.restore();
             }
@@ -14222,6 +13323,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT) {
+            drawPkPass(canvas);
             Drawable menuDrawable;
             if (currentMessageObject.isOutOwner()) {
                 Theme.chat_docNamePaint.setColor(getThemedColor(Theme.key_chat_outFileNameText));
@@ -14251,12 +13353,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
 
                 x = (int) (photoImage.getImageX() + photoImage.getImageWidth() + dp(10));
-                final int titleH = docTitleLayout != null ? docTitleLayout.getHeight() : 0;
-                final int infoH = infoLayout != null ? infoLayout.getHeight() : 0;
-                final int gap = (titleH > 0 && infoH > 0) ? dp(2) : 0;
-                final int blockTop = (int) (photoImage.getImageY() + Math.max(0, ((int) photoImage.getImageHeight() - titleH - gap - infoH) / 2));
-                titleY = blockTop;
-                subtitleY = blockTop + titleH + gap;
+                titleY = (int) (photoImage.getImageY() + dp(8));
+                subtitleY = (int) (photoImage.getImageY() + (docTitleLayout != null ? docTitleLayout.getLineBottom(docTitleLayout.getLineCount() - 1) + dp(13) : dp(8)));
                 if (!imageDrawn) {
                     if (currentMessageObject.isOutOwner()) {
                         radialProgress.setColorKeys(Theme.key_chat_outLoader, Theme.key_chat_outLoaderSelected, Theme.key_chat_outMediaIcon, Theme.key_chat_outMediaIconSelected);
@@ -14264,10 +13362,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         videoRadialProgress.setColorKeys(Theme.key_chat_outLoader, Theme.key_chat_outLoaderSelected, Theme.key_chat_outMediaIcon, Theme.key_chat_outMediaIconSelected);
                         videoRadialProgress.setProgressColor(getThemedColor(isDrawSelectionBackground() ? Theme.key_chat_outFileProgressSelected : Theme.key_chat_outFileProgress));
                     } else if (linkLine != null && hasLinkPreview) {
-                        radialProgress.setColors(linkLine.getColor(), linkLine.getColor(), getLinkPreviewIconColor(.01f), getLinkPreviewIconColor(.05f));
-                        radialProgress.setProgressColor(getLinkPreviewIconColor(.01f));
-                        videoRadialProgress.setColors(linkLine.getColor(), linkLine.getColor(), getLinkPreviewIconColor(.01f), getLinkPreviewIconColor(.05f));
-                        videoRadialProgress.setProgressColor(getLinkPreviewIconColor(.01f));
+                        radialProgress.setColors(linkLine.getColor(), linkLine.getColor(), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .01f)), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .05f)));
+                        radialProgress.setProgressColor(Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .01f)));
+                        videoRadialProgress.setColors(linkLine.getColor(), linkLine.getColor(), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .01f)), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .05f)));
+                        videoRadialProgress.setProgressColor(Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .01f)));
                     } else {
                         radialProgress.setColorKeys(Theme.key_chat_inLoader, Theme.key_chat_inLoaderSelected, Theme.key_chat_inMediaIcon, Theme.key_chat_inMediaIconSelected);
                         radialProgress.setProgressColor(getThemedColor(isDrawSelectionBackground() ? Theme.key_chat_inFileProgressSelected : Theme.key_chat_inFileProgress));
@@ -14275,8 +13373,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         videoRadialProgress.setProgressColor(getThemedColor(isDrawSelectionBackground() ? Theme.key_chat_inFileProgressSelected : Theme.key_chat_inFileProgress));
                     }
 
-                    final float docSideClip = photoImage.getSideClip();
-                    rect.set(photoImage.getImageX() + docSideClip, photoImage.getImageY() + docSideClip, photoImage.getImageX() + photoImage.getImageWidth() - docSideClip, photoImage.getImageY() + photoImage.getImageHeight() - docSideClip);
+                    rect.set(photoImage.getImageX(), photoImage.getImageY(), photoImage.getImageX() + photoImage.getImageWidth(), photoImage.getImageY() + photoImage.getImageHeight());
 
                     int[] rad = photoImage.getRoundRadius();
                     rectPath.reset();
@@ -14317,7 +13414,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (transitionParams.animateChangeProgress != 1f && transitionParams.animateShouldDrawMenuDrawable) {
                     menuDrawable.setAlpha((int) (255 * transitionParams.animateChangeProgress));
                 }
-                //menuDrawable.draw(canvas);
+                menuDrawable.draw(canvas);
                 if (transitionParams.animateChangeProgress != 1f && transitionParams.animateShouldDrawMenuDrawable) {
                     menuDrawable.setAlpha(255);
                 }
@@ -14514,7 +13611,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 reactionsLayoutInBubble.x = (int) (getCompactLeft() - (isCompactAlbum() ? compactAlbumCellLeft : currentMessagesGroup != null && currentPosition != null ? getLeft() : 0));
             }
             if (!currentMessageObject.isOutOwner() && currentPosition != null && !isCompactLayout()) {
-                reactionsLayoutInBubble.x -= dp(64 - (needDrawAvatarOutside() ? 48 : 0)) * sideMenuAlpha;
+                reactionsLayoutInBubble.x -= dp(64 - (needDrawAvatar() ? 48 : 0)) * sideMenuAlpha;
             }
             reactionsLayoutInBubble.y = getBackgroundDrawableBottom() - dp(10) - reactionsLayoutInBubble.height;
             reactionsLayoutInBubble.y -= (drawCommentButton ? (isCompactLayout() ? getCommentButtonHeight() : dp(currentMessageObject.type == MessageObject.TYPE_PAID_MEDIA && hasCaptionLayout() ? 28 : 43)) : 0);
@@ -14542,7 +13639,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     timeYOffset = -(drawCommentButton ? (isCompactLayout() ? getCommentButtonHeight() : dp(43)) : 0);
                 }
             }
-            reactionsLayoutInBubble.y = (int) (shouldDrawTimeOnMedia() ? getPhotoBottom() + additionalTimeOffsetY - dp(7.3f) - timeLayout.getHeight() : layoutHeight - dp(pinnedBottom || pinnedTop ? 7.5f : 6.5f) - timeLayout.getHeight() + timeYOffset);
+            reactionsLayoutInBubble.y = (int) (isCompactTimeInName() ? getCompactNameTimeY() : shouldDrawTimeOnMedia() ? getPhotoBottom() + additionalTimeOffsetY - dp(7.3f) - timeLayout.getHeight() : layoutHeight - dp(pinnedBottom || pinnedTop ? 7.5f : 6.5f) - timeLayout.getHeight() + timeYOffset);
             reactionsLayoutInBubble.y += timeLayout.getHeight() / 2f - dp(7);
             reactionsLayoutInBubble.x = (int) timeX;
         }
@@ -14571,14 +13668,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             return photoImage.getImageY2();
         }
-    }
-
-    private int getLinkPreviewIconColor(float tint) {
-        final int color = linkLine.getColor();
-        if (ColorUtils.calculateContrast(Color.WHITE, ColorUtils.setAlphaComponent(color, 0xFF)) < 1.8f) {
-            return ColorUtils.blendARGB(color, Color.BLACK, .75f);
-        }
-        return Theme.blendOver(0xffffffff, Theme.multAlpha(color, tint));
     }
 
     public void drawVoiceOnce(Canvas canvas, float progress, Runnable drawRadialProgress) {
@@ -14670,10 +13759,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             oncePeriod.diameterDp = 14 * scale;
             oncePeriod.setTextSize(10 * scale);
-            final int onceColor = radialProgress.iconColorKey >= 0 ? getThemedColor(radialProgress.iconColorKey) : radialProgress.iconColor;
-            if (oncePeriod.strokeColor != onceColor) {
-                oncePeriod.updateColors(onceColor, 0, 0);
-            }
             canvas.saveLayerAlpha(rcx - dp(10), rcy - dp(10), rcx + dp(10), rcy + dp(10), 0xFF, Canvas.ALL_SAVE_FLAG);
             canvas.drawCircle(rcx, rcy, dp(10) * scale, radialProgress.circlePaint);
             oncePeriod.setClear(AndroidUtilities.computePerceivedBrightness(radialProgress.circlePaint.getColor()) > .8f);
@@ -14883,10 +13968,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawMessageText(float textX, float textY, Canvas canvas, ArrayList<MessageObject.TextLayoutBlock> textLayoutBlocks, float rtlOffset, boolean origin, float alpha, boolean drawAllBlocks, boolean drawOnlyText, boolean caption, boolean explanation) {
-        if (textLayoutBlocks == null || textLayoutBlocks.isEmpty() || alpha <= 0 || Float.isNaN(alpha)) {
+        if (textLayoutBlocks == null || textLayoutBlocks.isEmpty() || alpha == 0) {
             return;
         }
-        alpha = Math.min(alpha, 1f);
 
         int firstVisibleBlockNum;
         int lastVisibleBlockNum;
@@ -14990,7 +14074,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else {
                     end = backgroundDrawableLeft + firstLineWidth;
                 }
-                end -= getExtraTextX() + dp(8 + (isAvatarVisibleOutside() ? 48 : 0));
+                end -= getExtraTextX() + dp(8 + (isAvatarVisible ? 48 : 0));
                 right = end;
             }
             right -= dp(10 + (currentMessageObject.isOutOwner() && !mediaBackground && !drawPinnedBottom ? 6 : 0)) + getExtraTextX();
@@ -15308,7 +14392,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 captionX = backgroundDrawableLeft + dp(currentMessageObject.isOutOwner() || mediaBackground || drawPinnedBottom ? 11 : 17) + captionOffsetX;
             }
-            captionYBelow = totalHeight - captionHeight - dp(drawPinnedTop ? 9 : 10) - (drawCommentButton && drawSideButton != 3 ? getCommentButtonHeight() : 0) - (!reactionsLayoutInBubble.isEmpty && !reactionsLayoutInBubble.isSmall ? dp(currentMessageObject.type == MessageObject.TYPE_FILE && currentPosition == null && !isCompactLayout() ? (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage ? 6 : 10) : 0) + reactionsLayoutInBubble.totalHeight : 0);
+            captionYBelow = totalHeight - captionHeight - dp(drawPinnedTop ? 9 : 10) - (drawCommentButton && drawSideButton != 3 ? getCommentButtonHeight() : 0) - (!reactionsLayoutInBubble.isEmpty && !reactionsLayoutInBubble.isSmall ? reactionsLayoutInBubble.totalHeight : 0);
             captionY = AndroidUtilities.lerp(
                 captionYBelow,
                 dp(9) + namesOffset,
@@ -15365,14 +14449,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
-    private int getFileIcon() {
-        if (currentMessageObject == null || currentMessageObject.getDocument() == null) {
-            return MediaActionDrawable.ICON_FILE;
-        }
-        final String path = ChatUtils.getInstance().getPathToMessage(currentMessageObject);
-        return ExteraFileHandler.getFileIcon(TextUtils.isEmpty(path) ? null : new File(path), currentMessageObject.getDocumentName(), currentMessageObject);
-    }
-
     int getIconForCurrentState() {
         if (currentMessageObject == null || currentMessageObject.hasExtendedMedia()) {
             return MediaActionDrawable.ICON_NONE;
@@ -15386,7 +14462,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (currentMessageObject.isOutOwner()) {
                 radialProgress.setColorKeys(Theme.key_chat_outLoader, Theme.key_chat_outLoaderSelected, Theme.key_chat_outMediaIcon, Theme.key_chat_outMediaIconSelected);
             } else if (linkLine != null && hasLinkPreview) {
-                radialProgress.setColors(linkLine.getColor(), linkLine.getColor(), getLinkPreviewIconColor(.01f), getLinkPreviewIconColor(.05f));
+                radialProgress.setColors(linkLine.getColor(), linkLine.getColor(), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .01f)), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .05f)));
             } else {
                 radialProgress.setColorKeys(Theme.key_chat_inLoader, Theme.key_chat_inLoaderSelected, Theme.key_chat_inMediaIcon, Theme.key_chat_inMediaIconSelected);
             }
@@ -15403,12 +14479,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (currentMessageObject.isOutOwner()) {
                     radialProgress.setColorKeys(Theme.key_chat_outLoader, Theme.key_chat_outLoaderSelected, Theme.key_chat_outMediaIcon, Theme.key_chat_outMediaIconSelected);
                 } else if (linkLine != null && hasLinkPreview) {
-                    radialProgress.setColors(linkLine.getColor(), linkLine.getColor(), getLinkPreviewIconColor(.01f), getLinkPreviewIconColor(.05f));
+                    radialProgress.setColors(linkLine.getColor(), linkLine.getColor(), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .01f)), Theme.blendOver(0xffffffff, Theme.multAlpha(linkLine.getColor(), .05f)));
                 } else {
                     radialProgress.setColorKeys(Theme.key_chat_inLoader, Theme.key_chat_inLoaderSelected, Theme.key_chat_inMediaIcon, Theme.key_chat_inMediaIconSelected);
                 }
                 if (buttonState == -1) {
-                    return getFileIcon();
+                    return MediaActionDrawable.ICON_FILE;
                 } else if (buttonState == 0) {
                     return MediaActionDrawable.ICON_DOWNLOAD;
                 } else if (buttonState == 1) {
@@ -15429,7 +14505,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 } else if (buttonState == -1) {
                     if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT) {
-                        return (drawPhotoImage && (currentPhotoObject != null || currentPhotoObjectThumb != null || SvgDocumentPreview.THUMB_FILTER.equals(photoImage.getImageFilter())) && (photoImage.hasBitmapImage() || currentMessageObject.mediaExists() || currentMessageObject.attachPathExists)) ? MediaActionDrawable.ICON_NONE : getFileIcon();
+                        return (drawPhotoImage && (currentPhotoObject != null || currentPhotoObjectThumb != null) && (photoImage.hasBitmapImage() || currentMessageObject.mediaExists() || currentMessageObject.attachPathExists)) ? MediaActionDrawable.ICON_NONE : MediaActionDrawable.ICON_FILE;
                     } else if (currentMessageObject.needDrawBluredPreview()) {
                         return MediaActionDrawable.ICON_FIRE;
                     } else if (hasEmbed) {
@@ -15465,15 +14541,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public int getMaxNameWidth() {
-        if (isWidePostsMediaProfileHeader()) {
-            return Math.max(dp(100), getWidePostsBubbleTargetRight(currentMessageObject) - dp(28));
+        if (isCompactIn() && currentMessagesGroup == null) {
+            // compact mode: the name's line spans the chat, whatever the size of the media under it
+            return getCompactContentWidth();
         }
         if (documentAttachType == DOCUMENT_ATTACH_TYPE_STICKER || documentAttachType == DOCUMENT_ATTACH_TYPE_WALLPAPER || currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
             int maxWidth;
             if (AndroidUtilities.isTablet()) {
-                maxWidth = AndroidUtilities.getMinTabletSide() - dp(isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : needDrawAvatarOutside() ? 42 : 0);
+                maxWidth = AndroidUtilities.getMinTabletSide() - dp(isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : needDrawAvatar() ? 42 : 0);
             } else {
-                maxWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : needDrawAvatarOutside() ? 42 : 0);
+                maxWidth = Math.min(getParentWidth(), AndroidUtilities.displaySize.y) - dp(isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : needDrawAvatar() ? 42 : 0);
             }
             if (currentMessageObject != null && currentMessageObject.isSaved && currentMessageObject.isOutOwner() && checkNeedDrawShareButton(currentMessageObject)) {
                 maxWidth -= dp(25);
@@ -15489,9 +14566,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (currentMessagesGroup != null && !currentMessagesGroup.isDocuments) {
             int dWidth;
-            if (isWidePostsBackground()) {
-                dWidth = getGroupPhotosWidth();
-            } else if (AndroidUtilities.isTablet()) {
+            if (AndroidUtilities.isTablet()) {
                 dWidth = AndroidUtilities.getMinTabletSide();
             } else {
                 dWidth = getParentWidth();
@@ -15505,13 +14580,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     break;
                 }
             }
-            return firstLineWidth - dp(31 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : needDrawAvatarOutside() ? 48 : 0));
+            return firstLineWidth - dp(31 + (isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : needDrawAvatar() ? 48 : 0));
         } else if (currentMessageObject.type == MessageObject.TYPE_EMOJIS) {
-            return Math.max(currentMessageObject.textWidth, (int) ((AndroidUtilities.displaySize.x - dp(52) - (isAvatarVisibleOutside() ? dp(48) : 0)) * .5f));
+            return Math.max(currentMessageObject.textWidth, (int) ((AndroidUtilities.displaySize.x - dp(52) - (isAvatarVisible ? dp(48) : 0)) * .5f));
         } else {
-            int width = isWidePostsBackground() && currentMessagesGroup == null
-                    ? currentMessageObject.getMaxMessageTextWidth() + dp(31)
-                    : backgroundWidth;
+            int width = backgroundWidth;
             if (currentMessageObject != null && currentMessageObject.isSaved && currentMessageObject.isOutOwner() && checkNeedDrawShareButton(currentMessageObject)) {
                 width -= dp(25);
             }
@@ -15534,7 +14607,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject == null) {
             return;
         }
-        seekBar.setWavyPlaying(MediaController.getInstance().isPlayingMessage(currentMessageObject) && !MediaController.getInstance().isMessagePaused(), animated);
         if (currentMessageObject.type == MessageObject.TYPE_STORY && currentMessageObject.isVideoStory()) {
             buttonState = 2;
             getIconForCurrentState();
@@ -16227,6 +15299,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     public void onSuccessDownload(String fileName) {
+        if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPkPass && !pkPassReady && currentMessageObject != null) {
+            requestPkPass(currentMessageObject);
+        }
         if (documentAttachType == DOCUMENT_ATTACH_TYPE_STICKER && currentMessageObject.isDice()) {
             DownloadController.getInstance(currentAccount).removeLoadingFileObserver(this);
             setCurrentDiceValue(true);
@@ -16274,8 +15349,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         photoImage.stopAnimation();
                     }
                     autoPlayingMedia = true;
-                } else if (documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage) {
-                    SvgDocumentPreview.setThumbnail(photoImage, currentMessageObject, ImageLocation.getForObject(currentPhotoObjectThumb, currentMessageObject.photoThumbsObject), currentPhotoFilter, currentPhotoObjectThumbStripped);
                 }
             }
             if (currentMessageObject.type == MessageObject.TYPE_TEXT) {
@@ -16557,7 +15630,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
      * time it is (an album's), `editDate` the latest edit. Also a widget's estimate of the corner its time takes
      * before a cell lays it out (RichWidgetBlock#estimateSafeArea).
      */
-    public static CharSequence timeString(MessageObject current, MessageObject message, boolean edited, int editDate) {
+    public static String timeString(MessageObject current, MessageObject message, boolean edited, int editDate) {
         if (current.notime || current.isSponsored() || current.isQuickReply() || current.isWelcomeMessage()) {
             return "";
         } else if (current.scheduled && current.messageOwner.date == 0x7FFFFFFE) {
@@ -16567,20 +15640,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else if (current.isRepostPreview) {
             return LocaleController.formatSmallDateChat(message.messageOwner.date) + ", " + LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
         } else if (edited) {
-            boolean replaceEditedWithIcon = ExteraConfig.getReplaceEditedWithIcon();
             if (AppGlobalConfig.getInstance(current.currentAccount).messagePrimaryEditedDate.get()) {
                 if (editDate == 0 && current.isEditing()) {
                     editDate = ConnectionsManager.getInstance(current.currentAccount).getCurrentTime();
                 }
-                return replaceEditedWithIcon ?
-                        new SpannableStringBuilder(ChatUtils.getEditedIcon())
-                                .append(" ")
-                                .append(LocaleController.formatDateAudio(editDate, true)) :
-                        LocaleController.formatPmEditedDate(editDate);
+                return LocaleController.formatPmEditedDate(editDate);
             }
-            return new SpannableStringBuilder(replaceEditedWithIcon ? ChatUtils.getEditedIcon() : getString(R.string.EditedMessage))
-                    .append(" ")
-                    .append(LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000));
+            return getString(R.string.EditedMessage) + " " + LocaleController.getInstance().getFormatterDay().format((long) (message.messageOwner.date) * 1000);
         } else if (current.isSaved && current.messageOwner.fwd_from != null && (current.messageOwner.fwd_from.date != 0 || current.messageOwner.fwd_from.saved_date != 0)
                 // A widget keeps its time alone in Saved Messages: the pill over its corner stays short.
                 && !(MessageObject.getMedia(current.messageOwner) instanceof TLRPC.TL_messageMediaWidget)) {
@@ -16595,56 +15661,30 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     void measureTime(MessageObject messageObject) {
         CharSequence signString;
-        boolean signAfterTime = false;
         MessageObject primaryMessageObject = getPrimaryMessageObject();
-        if (primaryMessageObject == null) {
-            primaryMessageObject = messageObject;
-        }
-        boolean commentsChannelPost = widePostsEmbeddedProfileAvatar
-                && WidePosts.isCommentsChannelPost(primaryMessageObject);
-        TLRPC.Message signatureMessage = commentsChannelPost
-                ? primaryMessageObject.messageOwner
-                : messageObject.messageOwner;
-        boolean importedSignature = signatureMessage.fwd_from != null && signatureMessage.fwd_from.imported;
-        boolean drawFeedAuthorSignature = WidePosts.shouldDrawFeedAuthorSignature(primaryMessageObject);
-        String feedPostAuthor = drawFeedAuthorSignature
-                ? WidePosts.getFeedPostAuthor(primaryMessageObject)
-                : null;
-        String commentsPostAuthor = commentsChannelPost
-                ? WidePosts.getCommentsPostAuthor(primaryMessageObject)
-                : null;
         long fromId = messageObject.getFromChatId();
         if (messageObject.scheduled) {
             signString = null;
         } else if (primaryMessageObject.messageOwner.via_business_bot_id != 0) {
-            signAfterTime = true;
             TLRPC.User botUser = MessagesController.getInstance(messageObject.currentAccount).getUser(primaryMessageObject.messageOwner.via_business_bot_id);
             if (botUser == null) {
                 signString = null;
             } else {
                 signString = UserObject.getUserName(botUser);
             }
-        } else if (drawFeedAuthorSignature) {
-            signString = feedPostAuthor != null ? feedPostAuthor.replace("\n", "") : null;
-        } else if (signatureMessage.post_author != null) {
+        } else if (messageObject.messageOwner.post_author != null) {
             if (isMegagroup && messageObject.getFromChatId() == messageObject.getDialogId()) {
                 signString = null;
             } else {
-                signString = signatureMessage.post_author.replace("\n", "");
+                signString = messageObject.messageOwner.post_author.replace("\n", "");
             }
-        } else if (commentsPostAuthor != null) {
-            signString = commentsPostAuthor.replace("\n", "");
-        } else if (!commentsChannelPost
-                && signatureMessage.fwd_from != null
-                && signatureMessage.fwd_from.post_author != null) {
-            signString = signatureMessage.fwd_from.post_author.replace("\n", "");
-        } else if (!commentsChannelPost
-                && signatureMessage.fwd_from != null
-                && signatureMessage.fwd_from.imported) {
-            if (signatureMessage.fwd_from.date == signatureMessage.date) {
+        } else if (messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.post_author != null) {
+            signString = messageObject.messageOwner.fwd_from.post_author.replace("\n", "");
+        } else if (messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.imported) {
+            if (messageObject.messageOwner.fwd_from.date == messageObject.messageOwner.date) {
                 signString = getString("ImportedMessage", R.string.ImportedMessage);
             } else {
-                signString = LocaleController.formatImportedDate(signatureMessage.fwd_from.date) + " " + getString("ImportedMessage", R.string.ImportedMessage);
+                signString = LocaleController.formatImportedDate(messageObject.messageOwner.fwd_from.date) + " " + getString("ImportedMessage", R.string.ImportedMessage);
             }
         } else if (!messageObject.isOutOwner() && fromId > 0 && messageObject.messageOwner.post) {
             TLRPC.User signUser = MessagesController.getInstance(currentAccount).getUser(fromId);
@@ -16658,11 +15698,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (messageObject.getDialogId() < 0) {
             TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-messageObject.getDialogId());
-            if (!drawFeedAuthorSignature && chat != null && chat.signature_profiles && (messageObject.messageOwner.flags & 256) != 0) {
+            if (chat != null && chat.signature_profiles && (messageObject.messageOwner.flags & 256) != 0) {
                 signString = null;
             }
         }
-        CharSequence timeString;
+        String timeString;
         TLRPC.User author = null;
         if (currentMessageObject.isFromUser()) {
             author = MessagesController.getInstance(currentAccount).getUser(fromId);
@@ -16675,12 +15715,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             edited = false;
             hasReplies = currentMessagesGroup.messages.get(0).hasReplies();
-            if (!(messageObject.scheduled || messageObject.isLiveLocation() || messageObject.isPoll() || messageObject.getDialogId() == 777000 || messageObject.messageOwner.via_bot_id != 0 || messageObject.messageOwner.via_bot_name != null || author != null && author.bot)) {
+            if (!currentMessagesGroup.messages.get(0).messageOwner.edit_hide) {
                 for (int a = 0, size = currentMessagesGroup.messages.size(); a < size; a++) {
                     MessageObject object = currentMessagesGroup.messages.get(a);
-                    if (object.messageOwner.edit_hide) {
-                        continue;
-                    }
                     if ((object.messageOwner.flags & TLRPC.MESSAGE_FLAG_EDITED) != 0 || object.isEditing()) {
                         edited = true;
                         break;
@@ -16692,60 +15729,58 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject.messageOwner.video_processing_pending) {
             timeString = formatString(R.string.ScheduledTimeApprox, timeString);
         }
-
-        int additionalDrawableWidth = 0;
-        if (edited && ExteraConfig.getReplaceEditedWithIcon()) {
-            additionalDrawableWidth = Theme.chat_pencilIconDrawable.getIntrinsicWidth();
+        if (signString != null) {
+            if (messageObject.messageOwner.via_business_bot_id != 0) {
+                currentTimeString = timeString + ", ";
+            } else if (messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.imported) {
+                currentTimeString = " " + timeString;
+            } else {
+                currentTimeString = ", " + timeString;
+            }
+        } else {
+            currentTimeString = timeString;
         }
-
-        currentTimeString = new SpannableStringBuilder(timeString);
         if (currentMessageObject.isStakedDice()) {
-            currentTimeString = SpannableStringBuilder.valueOf(TextUtils.concat("💎", StarsIntroActivity.formatTON(currentMessageObject.getStakedDiceAmount()), "  ", currentTimeString));
+            currentTimeString = TextUtils.concat("💎", StarsIntroActivity.formatTON(currentMessageObject.getStakedDiceAmount()), "  ", currentTimeString);
             currentTimeString = StarsIntroActivity.replaceDiamond(currentTimeString, 0.55f, null, 0, dp(-.33f), 1.05f);
         }
         final long starsPrice = currentMessageObject.getDialogId() < 0 ? getStarsPrice() : 0;
         if (starsPrice > 0) {
-            currentTimeString = new SpannableStringBuilder(TextUtils.concat("⭐️", AndroidUtilities.formatWholeNumber((int) starsPrice, 0), "  ", currentTimeString));
+            currentTimeString = TextUtils.concat("⭐️", AndroidUtilities.formatWholeNumber((int) starsPrice, 0), "  ", currentTimeString);
             currentTimeString = StarsIntroActivity.replaceStars(currentTimeString, 0.8f, null, 0, dp(-.33f), 0.94f);
         }
         if (currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.schedule_repeat_period != 0) {
             final int period = currentMessageObject.messageOwner.schedule_repeat_period;
-            final CharSequence repeatString;
             if (period == 365 * 86400) {
-                repeatString = TextUtils.concat(getString(R.string.MessageScheduledRepeatYearly), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(getString(R.string.MessageScheduledRepeatYearly), ", ", currentTimeString);
             } else if (period == 182 * 86400) {
-                repeatString = TextUtils.concat(formatPluralString("MessageScheduledRepeatMonthlyMany", 6), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(formatPluralString("MessageScheduledRepeatMonthlyMany", 6), ", ", currentTimeString);
             } else if (period == 91 * 86400) {
-                repeatString = TextUtils.concat(formatPluralString("MessageScheduledRepeatMonthlyMany", 3), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(formatPluralString("MessageScheduledRepeatMonthlyMany", 3), ", ", currentTimeString);
             } else if (period == 30 * 86400) {
-                repeatString = TextUtils.concat(getString(R.string.MessageScheduledRepeatMonthly), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(getString(R.string.MessageScheduledRepeatMonthly), ", ", currentTimeString);
             } else if (period == 14 * 86400) {
-                repeatString = TextUtils.concat(getString(R.string.MessageScheduledRepeatBiweekly), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(getString(R.string.MessageScheduledRepeatBiweekly), ", ", currentTimeString);
             } else if (period == 7 * 86400) {
-                repeatString = TextUtils.concat(getString(R.string.MessageScheduledRepeatWeekly), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(getString(R.string.MessageScheduledRepeatWeekly), ", ", currentTimeString);
             } else if (period == 86400) {
-                repeatString = TextUtils.concat(getString(R.string.MessageScheduledRepeatDaily), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(getString(R.string.MessageScheduledRepeatDaily), ", ", currentTimeString);
             } else {
-                repeatString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
+                currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
             }
-            currentTimeString = SpannableStringBuilder.valueOf(repeatString);
         }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
-        if (additionalDrawableWidth != 0) {
-            timeTextWidth = timeWidth += additionalDrawableWidth;
-        }
         if (currentMessageObject.scheduled && currentMessageObject.messageOwner.date == 0x7FFFFFFE || currentMessageObject.notime) {
             timeWidth -= dp(8);
         }
 
         final boolean isInWelcomeMessages = delegate != null && delegate.getChatMode() == ChatActivity.MODE_WELCOME_MESSAGES;
-        if (!hideViews && (messageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 && !isInWelcomeMessages) {
+        if ((messageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 && !isInWelcomeMessages) {
             currentViewsString = String.format("%s", LocaleController.formatShortNumber(Math.max(1, messageObject.messageOwner.views), null));
             viewsTextWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentViewsString));
             float drawableWidth = Theme.chat_msgInViewsDrawable.getIntrinsicWidth() * (Theme.chat_timePaint.getTextSize() - dp(2)) / Theme.chat_msgInViewsDrawable.getIntrinsicHeight();
             timeWidth += viewsTextWidth + drawableWidth + dp(10);
         }
-        timeWidth += forwardsCountUiHelper.measure(getContext(), messageObject, currentMessagesGroup, !isInWelcomeMessages);
         if (messageObject.type == MessageObject.TYPE_EXTENDED_MEDIA_PREVIEW) {
             String str = formatString(R.string.PaymentCheckoutPay, LocaleController.getInstance().formatCurrencyString(messageObject.messageOwner.media.total_amount, messageObject.messageOwner.media.currency).toUpperCase(Locale.ROOT));
             currentUnlockString = str.length() >= 2 ? str.substring(0, 1).toUpperCase(Locale.ROOT) + str.substring(1).toLowerCase(Locale.ROOT) : str;
@@ -16798,9 +15833,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (availableTimeWidth == 0) {
                 availableTimeWidth = dp(1000);
             }
-            String separator = TextUtils.isEmpty(currentTimeString) ? "" : signAfterTime || importedSignature ? " " : ", ";
-            int separatorWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(separator));
-            int widthForSign = availableTimeWidth - timeWidth - separatorWidth;
+            int widthForSign = availableTimeWidth - timeWidth;
             if (messageObject.isOutOwner()) {
                 if (messageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
                     widthForSign -= dp(20);
@@ -16810,31 +15843,27 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             signString = Emoji.replaceEmoji(signString, Theme.chat_timePaint.getFontMetricsInt(), false);
             int width = (int) Math.ceil(Theme.chat_timePaint.measureText(signString, 0, signString.length()));
-            if (widthForSign <= 0) {
-                signString = null;
-                width = 0;
-            } else if (width > widthForSign) {
-                signString = TextUtils.ellipsize(signString, Theme.chat_timePaint, widthForSign, TextUtils.TruncateAt.END);
-                width = Math.min(widthForSign, (int) Math.ceil(Theme.chat_timePaint.measureText(signString, 0, signString.length())));
-            }
-            if (!TextUtils.isEmpty(signString)) {
-                signWidth = width;
-                SpannableStringBuilder currentTimeStringBuilder = new SpannableStringBuilder();
-                if (signAfterTime) {
-                    currentTimeStringBuilder.append(currentTimeString);
-                    currentTimeStringBuilder.append(separator);
-                    currentTimeStringBuilder.append(signString);
+            signWidth = Math.min(width, widthForSign);
+            if (width > widthForSign) {
+                if (widthForSign <= 0) {
+                    signString = "";
+                    width = 0;
                 } else {
-                    currentTimeStringBuilder.append(signString);
-                    currentTimeStringBuilder.append(separator);
-                    currentTimeStringBuilder.append(currentTimeString);
+                    signString = TextUtils.ellipsize(signString, Theme.chat_timePaint, widthForSign, TextUtils.TruncateAt.END);
+                    width = widthForSign;
                 }
-                currentTimeString = currentTimeStringBuilder;
-                timeTextWidth += width + separatorWidth;
-                timeWidth += width + separatorWidth;
-            } else {
-                signWidth = 0;
             }
+            SpannableStringBuilder currentTimeStringBuilder = new SpannableStringBuilder();
+            if (messageObject.messageOwner.via_business_bot_id != 0) {
+                currentTimeStringBuilder.append(currentTimeString);
+                currentTimeStringBuilder.append(signString);
+            } else {
+                currentTimeStringBuilder.append(signString);
+                currentTimeStringBuilder.append(currentTimeString);
+            }
+            currentTimeString = currentTimeStringBuilder;
+            timeTextWidth += width;
+            timeWidth += width;
         } else {
             signWidth = 0;
         }
@@ -16869,10 +15898,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     protected boolean checkNeedDrawShareButton(MessageObject messageObject) {
-        if (messageObject == null || isReportChat) return false;
-        if (messageObject.deleted && !messageObject.deletedByThanos) return false;
-        if (WidePosts.shouldHideAuxiliaryActions(messageObject)) return false;
-        if (messageObject.isSponsored()) return false;
+        if (isReportChat) return false;
+        if (currentMessageObject.deleted && !currentMessageObject.deletedByThanos) return false;
+        if (currentMessageObject.isSponsored()) return false;
         if (currentMessageObject.isEphemeral()) return false;
         if (currentMessagesGroup != null && currentPosition != null) {
             final boolean last = (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0 && (currentPosition.flags & (messageObject.isOutOwner() ? MessageObject.POSITION_FLAG_LEFT : MessageObject.POSITION_FLAG_RIGHT)) != 0;
@@ -16881,10 +15909,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         return messageObject.needDrawShareButton();
-    }
-
-    protected boolean shouldHideShareButton(MessageObject messageObject, boolean drawAvatar) {
-        return ExteraConfig.getHideShareButton() || drawAvatar;
     }
 
     public boolean isInsideBackground(float x, float y) {
@@ -16975,7 +15999,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     void setMessageObjectInternal(MessageObject messageObject) {
-        replyAttachType = BlendedReplyFileText.AttachType.UNKNOWN;
         if (((messageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0 || messageObject.messageOwner.replies != null) && !currentMessageObject.scheduled && !currentMessageObject.isSponsored()) {
             if (!currentMessageObject.viewsReloaded) {
                 MessagesController.getInstance(currentAccount).addToViewsQueue(currentMessageObject);
@@ -17053,14 +16076,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         boolean needAuthorName = isNeedAuthorName();
         boolean viaBot = (messageObject.messageOwner.fwd_from == null || messageObject.type == MessageObject.TYPE_MUSIC) && viaUsername != null;
         boolean viaGuestBot = messageObject.messageOwner.guestchat_via_from != null;
-        if (!hasPsaHint && (needAuthorName || viaBot || viaGuestBot) && (currentPosition == null || currentPosition.minY == 0)) {
+        if (!hasPsaHint && (needAuthorName || viaBot || viaGuestBot)) {
             drawNameLayout = true;
-            drawNameAvatar = !messageObject.isOutOwner()
-                    && ((isForum || isMonoForum) && isSideMenuEnabled
-                    || widePostsEmbeddedProfileAvatar && needAuthorName
-                    || hasCompactNameAvatar())
-                    && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_TOP) != 0)
-                    && (!isForumMediaAvatarMessage(messageObject) || widePostsEmbeddedProfileAvatar);
+            drawNameAvatar = !messageObject.isOutOwner() && ((isForum || isMonoForum) && isSideMenuEnabled || hasCompactNameAvatar()) && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_TOP) != 0) && (isCompactIn() || !(messageObject.type == MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_STICKER || messageObject.type == MessageObject.TYPE_ANIMATED_STICKER));
             nameWidth = getMaxNameWidth();
             if (nameWidth < 0) {
                 nameWidth = dp(100);
@@ -17068,6 +16086,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (drawNameAvatar) {
                 nameWidth -= getNameAvatarOffset();
             }
+            // compact mode: the time follows the name on its line
+            nameWidth -= getCompactNameTimeWidth();
             if (drawTopic && topicButton != null) {
                 nameWidth -= topicButton.width + dp(8);
             }
@@ -17075,21 +16095,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             boolean isAdmin = false, isOwner = false, isTag = false;
             SpannableStringBuilder adminString = null;
             String adminLabel;
-            boolean embeddedCommentsPost = widePostsEmbeddedProfileAvatar
-                    && WidePosts.isCommentsChannelPost(currentMessageObject);
-            adminLayoutIsEmbeddedCommentsChannelIcon = false;
-            if (embeddedCommentsPost) {
-                if (!currentMessageObject.shouldDrawWithoutBackground()) {
-                    adminString = new SpannableStringBuilder().append(ChatUtils.getChannelIcon());
-                    adminLayoutIsEmbeddedCommentsChannelIcon = true;
-                }
-            } else if (messageObject.isWelcomeMessage()) {
+            if (messageObject.isWelcomeMessage()) {
                 adminString = null;
             } else if (isMegagroup && currentChat != null && messageObject.messageOwner.post_author != null && currentChat.id == -currentMessageObject.getFromChatId()) {
                 adminString = new SpannableStringBuilder(messageObject.messageOwner.post_author.replace("\n", ""));
-            } else if (isMegagroup && currentChat != null && (currentMessageObject.isForwardedChannelPost() || currentMessageObject.messageOwner.peer_id != null && currentMessageObject.messageOwner.peer_id.channel_id != 0 && !currentMessageObject.isOutOwner())) {
-                adminString = new SpannableStringBuilder().append(ChatUtils.getChannelIcon());
-            } else if ((currentUser != null || currentChat != null) && !currentMessageObject.isOutOwner() && !currentMessageObject.isAnyKindOfSticker() && currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO && delegate != null) {
+            } else if (isMegagroup && currentChat != null && currentMessageObject.isForwardedChannelPost()) {
+                adminString = new SpannableStringBuilder(getString(R.string.DiscussChannel));
+            } else if ((currentUser != null || currentChat != null) && !currentMessageObject.isOutOwner() && (isCompactIn() || !currentMessageObject.isAnyKindOfSticker() && currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO) && delegate != null) {
                 adminLabel = delegate.getAdminRank(currentUser != null ? currentUser.id : currentChat.id);
                 if (messageObject.messageOwner.from_rank != null) {
                     adminLabel = messageObject.messageOwner.from_rank;
@@ -17131,22 +16143,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             currentNameStatus = null;
             nameStatusSlug = null;
             currentNameBotVerificationId = 0;
-            currentNameBotVerificationIsBadge = false;
             if (messageObject.customName != null) {
                 currentNameString = messageObject.customName;
             } else if (needAuthorName) {
                 currentNameString = getAuthorName();
                 currentNameStatus = getAuthorStatus();
-                BadgeDTO secondaryBadge = getAuthorSecondaryBadge();
-                if (secondaryBadge != null && currentNameStatus != null && !(currentNameStatus instanceof BadgeDTO)) {
-                    currentNameBotVerificationId = secondaryBadge.getDocumentId();
-                    currentNameBotVerificationIsBadge = true;
-                } else {
-                    currentNameBotVerificationId = getAuthorBotVerificationId();
-                }
+                currentNameBotVerificationId = getAuthorBotVerificationId();
             } else {
                 currentNameString = "";
             }
+            int additionalWidth = dp(currentMessageObject.isSponsored() ? -24 : 0);
+            CharSequence nameStringFinal = AndroidUtilities.removeDiacritics(currentNameString.replace('\n', ' ').replace('\u200F', ' '));
+            try {
+                nameStringFinal = Emoji.replaceEmoji(nameStringFinal, Theme.chat_namePaint.getFontMetricsInt(), false);
+            } catch (Exception ignore) {}
             if (currentNameStatus != null && !viaBot) {
                 nameWidth -= dp(4 + 12 + 4);
             }
@@ -17156,19 +16166,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (adminString != null) {
                 nameWidth -= dp(8);
             }
-            if (widePostsEmbeddedProfileAvatar) {
-                nameWidth = Math.max(dp(10), nameWidth);
-            }
-            int additionalWidth = dp(currentMessageObject.isSponsored() ? -24 : 0);
-            int availableHeaderWidth = Math.max(dp(1), nameWidth + additionalWidth);
-            int availableNameWidth = Math.max(0, availableHeaderWidth - (viaBot ? viaWidth : 0));
-            CharSequence nameStringFinal = AndroidUtilities.removeDiacritics(currentNameString.replace('\n', ' ').replace('\u200F', ' '));
-            try {
-                nameStringFinal = Emoji.replaceEmoji(nameStringFinal, Theme.chat_namePaint.getFontMetricsInt(), false);
-            } catch (Exception ignore) {}
-            nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, availableNameWidth, TextUtils.TruncateAt.END);
+            nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth - (viaBot ? viaWidth : 0), TextUtils.TruncateAt.END);
 
-            DialogCell.FixedWidthSpan nameStatusSpan = null;
             if (viaGuestBot) {
                 int colorKey;
                 if (currentMessageObject.shouldDrawWithoutBackground()) {
@@ -17191,8 +16190,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 stringBuilder.setSpan(new ForegroundColorSpanThemable(colorKey), 0, stringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
 
                 nameStringFinal = stringBuilder;
-                nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, availableHeaderWidth, TextUtils.TruncateAt.END);
+                nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth, TextUtils.TruncateAt.END);
             } else if (viaBot) {
+                viaNameWidth = (int) Math.ceil(Theme.chat_namePaint.measureText(nameStringFinal, 0, nameStringFinal.length()));
+                if (viaNameWidth != 0) {
+                    viaNameWidth += dp(4);
+                }
                 int color;
                 if (currentMessageObject.shouldDrawWithoutBackground()) {
                     color = getThemedColor(Theme.key_chat_stickerViaBotNameText);
@@ -17205,7 +16208,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     stringBuilder.append(nameStringFinal).append(" ").append(viaBotString).append(" ").append(viaUsername);
                     stringBuilder.setSpan(viaSpan1 = new TypefaceSpan(Typeface.DEFAULT, 0, color), nameStringFinal.length() + 1, nameStringFinal.length() + 1 + viaBotString.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     if (currentNameStatus != null) {
-                        stringBuilder.setSpan(nameStatusSpan = new DialogCell.FixedWidthSpan(dp(4 + 20 + 4)), nameStringFinal.length(), nameStringFinal.length() + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        viaNameWidth += dp(4 + 20 + 4);
+                        stringBuilder.setSpan(new DialogCell.FixedWidthSpan(dp(4 + 20 + 4)), nameStringFinal.length(), nameStringFinal.length() + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     }
                     stringBuilder.setSpan(viaSpan2 = new TypefaceSpan(AndroidUtilities.bold(), 0, color), nameStringFinal.length() + 2 + viaBotString.length(), stringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     nameStringFinal = stringBuilder;
@@ -17217,43 +16221,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     stringBuilder.setSpan(viaSpan2 = new TypefaceSpan(AndroidUtilities.bold(), 0, color), 1 + viaBotString.length(), stringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     nameStringFinal = stringBuilder;
                 }
-                nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, availableHeaderWidth, TextUtils.TruncateAt.END);
+                nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth, TextUtils.TruncateAt.END);
             }
             try {
-                nameLayout = new StaticLayout(nameStringFinal, Theme.chat_namePaint, availableHeaderWidth + dp(2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+                nameLayout = new StaticLayout(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth + dp(2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                 if (nameLayout.getLineCount() > 0) {
                     nameWidth = nameLayoutWidth = (int) Math.ceil(nameLayout.getLineWidth(0));
-                    if (!messageObject.isAnyKindOfSticker() || widePostsEmbeddedProfileAvatar) {
+                    if (!messageObject.isAnyKindOfSticker() || isCompactIn()) {
+                        // compact mode names stickers above them too, like any other message
                         namesOffset += getNameHeight();
                     }
                     nameOffsetX = nameLayout.getLineLeft(0);
                 } else {
                     nameWidth = nameLayoutWidth = 0;
                     nameOffsetX = 0;
-                }
-                nameTextBounds.set(nameOffsetX, 0, nameOffsetX + nameLayoutWidth, nameLayout.getHeight());
-                nameStatusOffsetX = nameLayoutWidth;
-                drawNameStatus = currentNameStatus != null && !viaBot;
-                if (viaBot && nameLayout.getText() instanceof Spanned) {
-                    if (headerTextPath == null) {
-                        headerTextPath = new Path();
-                    }
-                    Spanned text = (Spanned) nameLayout.getText();
-                    int viaStart = viaSpan1 != null ? text.getSpanStart(viaSpan1) : -1;
-                    int authorEnd = viaStart > 0 ? viaStart - 1 : -1;
-                    int statusStart = nameStatusSpan != null ? text.getSpanStart(nameStatusSpan) : -1;
-                    int statusEnd = nameStatusSpan != null ? text.getSpanEnd(nameStatusSpan) : -1;
-                    if (currentNameStatus != null && statusStart >= 0 && statusEnd > statusStart) {
-                        nameLayout.getSelectionPath(statusStart, statusEnd, headerTextPath);
-                        headerTextPath.computeBounds(rect, true);
-                        nameStatusOffsetX = rect.left - nameOffsetX + dp(2);
-                        drawNameStatus = !rect.isEmpty();
-                        authorEnd = statusStart;
-                    }
-                    if (authorEnd >= 0) {
-                        nameLayout.getSelectionPath(0, authorEnd, headerTextPath);
-                        headerTextPath.computeBounds(nameTextBounds, true);
-                    }
                 }
                 if (drawNameAvatar) {
                     nameWidth += getNameAvatarOffset() + dp(4);
@@ -17284,7 +16265,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     adminLayoutIsAdmin = false;
                     adminLayoutIsOwner = false;
                     adminLayoutIsTag = false;
-                    adminLayoutIsEmbeddedCommentsChannelIcon = false;
                     boostCounterBounds = null;
                 }
             } catch (Exception e) {
@@ -17301,12 +16281,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     currentNameStatusDrawable.set((Drawable) null, false);
                 } else if (currentNameStatus instanceof Long) {
                     currentNameStatusDrawable.set((long) currentNameStatus, false);
-                } else if (currentNameStatus instanceof BadgeDTO badge) {
-                    currentNameStatusDrawable.set(badge.getDocumentId(), false);
                 } else if (currentNameStatus instanceof Drawable) {
                     currentNameStatusDrawable.set((Drawable) currentNameStatus, false);
                 }
-                currentNameStatusDrawable.setParticles(currentNameStatus instanceof BadgeDTO, false, 5);
             }
             if (currentNameEmojiStatusDrawable == null && currentNameBotVerificationId != 0) {
                 currentNameEmojiStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, true, dp(18));
@@ -17320,7 +16297,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else {
                     currentNameEmojiStatusDrawable.set(currentNameBotVerificationId, false);
                 }
-                currentNameEmojiStatusDrawable.setParticles(currentNameBotVerificationIsBadge, false, 5);
             }
             if (currentNameString.length() == 0) {
                 currentNameString = null;
@@ -17331,12 +16307,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             nameWidth = 0;
             nameOffsetX = 0;
         }
-        if (currentNameStatusDrawable != null) {
-            currentNameStatusDrawable.setSecondParent(isWidePostsMediaProfileHeader() ? this : null);
-        }
-        if (currentNameEmojiStatusDrawable != null) {
-            currentNameEmojiStatusDrawable.setSecondParent(isWidePostsMediaProfileHeader() ? this : null);
-        }
+
         currentForwardUser = null;
         currentForwardNameString = null;
         currentForwardChannel = null;
@@ -17426,7 +16397,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     SpannableStringBuilder stringBuilder;
                     if (viaString != null) {
                         stringBuilder = new SpannableStringBuilder(String.format("%s %s %s", fromString, getString("ViaBot", R.string.ViaBot), viaUsername));
-                        stringBuilder.setSpan(forwardedViaBotSpan = new Annotation("via", ""), fromString.length() + 1, stringBuilder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        viaNameWidth = (int) Math.ceil(Theme.chat_forwardNamePaint.measureText(fromString, 0, verified ? verifiedIndex - 1 : fromString.length())) + verifiedWidth;
                         stringBuilder.setSpan(new TypefaceSpan(AndroidUtilities.bold()), stringBuilder.length() - viaUsername.length() - 1, stringBuilder.length(), Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                     } else {
                         stringBuilder = new SpannableStringBuilder(fromString);
@@ -17462,11 +16433,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     forwardNameOffsetX[0] = forwardedNameLayout[0].getLineLeft(0);
                     forwardNameOffsetX[1] = forwardedNameLayout[1].getLineLeft(0);
-                    if (isSideMenued && !drawBackground || messageObject.type != MessageObject.TYPE_ROUND_VIDEO && !messageObject.isAnyKindOfSticker() || messageObject.type == MessageObject.TYPE_EMOJIS || shouldReserveWidePostsMediaMetadata()) {
+                    if (isSideMenued && !drawBackground || messageObject.type != MessageObject.TYPE_ROUND_VIDEO && !messageObject.isAnyKindOfSticker() || messageObject.type == MessageObject.TYPE_EMOJIS) {
                         namesOffset += dp(8) + Theme.chat_forwardNamePaint.getTextSize() * 2;
-                        if (shouldReserveWidePostsMediaMetadata() && drawNameLayout && nameLayout != null) {
-                            namesOffset += dp(8);
-                        }
                         if (messageObject.type == MessageObject.TYPE_EMOJIS) {
                             namesOffset += dp(8);
                         }
@@ -17479,7 +16447,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         if ((!messageObject.isGiveawayResults() && (!isThreadChat || messageObject.isQuickReply() || isSavedChat || messageObject.getReplyTopMsgId(isForum) != 0 || isForumGeneral || isMonoForum) && messageObject.hasValidReplyMessageObject() || messageObject.messageOwner.fwd_from != null && messageObject.isDice() || (messageObject.messageOwner.reply_to != null && (messageObject.messageOwner.reply_to.story_id != 0 || !TextUtils.isEmpty(messageObject.messageOwner.reply_to.quote_text) || messageObject.messageOwner.reply_to.reply_from != null))) && !messageObject.isRepostPreview) {
             if (currentPosition == null || currentPosition.minY == 0) {
-                if (isSideMenued && !drawBackground || !messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_EMOJIS || shouldReserveWidePostsMediaMetadata()) {
+                if (isSideMenued && !drawBackground || !messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_EMOJIS) {
                     namesOffset += dp(20) + (Theme.chat_replyTextPaint.getTextSize() + Theme.chat_replyNamePaint.getTextSize());
                     if (messageObject.type == MessageObject.TYPE_EMOJIS && !drawForwardedName) {
                         namesOffset += dp(12);
@@ -17492,7 +16460,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
 
                 int maxWidth = getMaxNameWidth();
-                if (!messageObject.shouldDrawWithoutBackground() || isWidePostsMediaProfileHeader()) {
+                if (!messageObject.shouldDrawWithoutBackground()) {
                     maxWidth -= dp(messageObject.isOutOwner() ? 20 : 10);
                     if (messageObject.type != MessageObject.TYPE_TEXT || messageObject.needDrawShareButton()) {
                         maxWidth -= dp(messageObject.isSaved && messageObject.isOutOwner() ? 35 : 10);
@@ -17500,12 +16468,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else if (messageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
                     maxWidth += dp(13);
                 }
-                if (maxWidth < 0) {
-                    maxWidth = dp(10);
-                }
 
                 CharSequence stringFinalText = null;
-                boolean replyNameHasForwardIcon = false;
 
                 CharSequence name = null;
                 hasReplyQuote = messageObject.messageOwner.reply_to != null && (messageObject.messageOwner.reply_to.flags & 64) != 0 && messageObject.messageOwner.reply_to.quote_text != null;
@@ -17595,15 +16559,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (thumbPhotoSize == photoSize) {
                             thumbPhotoSize = null;
                         }
-                        if (photoImageLocation == null && !messageObject.replyMessageObject.isAnimatedEmoji() && !messageObject.replyMessageObject.isDice() && (messageObject.replyMessageObject.isSticker() || messageObject.replyMessageObject.isAnimatedSticker())) {
-                            final TLRPC.Document document = messageObject.replyMessageObject.getDocument();
-                            if (document != null) {
-                                photoImageLocation = ImageLocation.getForDocument(document);
-                                photoImageThumb = DocumentObject.getSvgThumb(document, Theme.key_chat_serviceBackground, 1.0f);
-                                photoSize = null;
-                                thumbPhotoSize = null;
-                            }
-                        }
                     }
                     if (messageObject.messageOwner != null && messageObject.messageOwner.reply_to != null && messageObject.messageOwner.reply_to.reply_media != null) {
                         if (messageObject.messageOwner.reply_to.reply_media.document != null) {
@@ -17623,23 +16578,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             needReplyImage = true;
                             maxWidth -= dp(isReplyQuote ? 3 : 7) + Theme.chat_replyNamePaint.getTextSize() + Theme.chat_replyTextPaint.getTextSize();
                         }
-                    } else if (photoSize == null && photoImageLocation == null || messageObject.replyMessageObject == null || messageObject.replyMessageObject.isAnimatedEmojiStickers() || messageObject.replyMessageObject.isAnimatedEmoji() || messageObject.isAnyKindOfSticker() && !AndroidUtilities.isTablet() || messageObject.replyMessageObject.isSecretMedia() || messageObject.replyMessageObject.isWebpageDocument()) {
+                    } else if (photoSize == null && photoImageLocation == null || messageObject.replyMessageObject == null || messageObject.replyMessageObject.isAnyKindOfSticker() || messageObject.isAnyKindOfSticker() && !AndroidUtilities.isTablet() || messageObject.replyMessageObject.isSecretMedia() || messageObject.replyMessageObject.isWebpageDocument()) {
                         replyImageReceiver.setImageBitmap((Drawable) null);
                         needReplyImage = false;
                     } else {
                         if (messageObject.replyMessageObject.isRoundVideo()) {
                             replyImageReceiver.setRoundRadius(dp(32));
                         } else {
-                            replyImageReceiver.setRoundRadius(dp(6));
+                            replyImageReceiver.setRoundRadius(dp(4));
                         }
                         currentReplyPhoto = photoSize;
                         if (photoImageLocation != null) {
-                            replyImageReceiver.setImage(photoImageLocation, loopStickers() ? "50_50" : "50_50_firstframe", photoImageThumb, 0, null, messageObject.replyMessageObject, cacheType);
+                            replyImageReceiver.setImage(photoImageLocation, "50_50", photoImageThumb, 0, null, messageObject.replyMessageObject, cacheType);
                         } else {
                             replyImageReceiver.setImage(ImageLocation.getForObject(photoSize, photoObject), hasReplySpoiler ? "5_5_b" : "50_50", ImageLocation.getForObject(thumbPhotoSize, photoObject), hasReplySpoiler ? "50_50_b4" : "50_50_b", size, null, messageObject.replyMessageObject, cacheType);
-                        }
-                        if (messageObject.replyMessageObject.useCustomPhoto) {
-                            replyImageReceiver.setImageBitmap(getResources().getDrawable(messageObject.replyMessageObject.isAnyKindOfSticker() ? R.drawable.sticker : R.drawable.theme_preview_image));
                         }
                         needReplyImage = true;
                         maxWidth -= dp(isReplyQuote ? 3 : 7) + Theme.chat_replyNamePaint.getTextSize() + Theme.chat_replyTextPaint.getTextSize();
@@ -17675,8 +16627,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     } else if (messageObject.replyMessageObject == null && messageObject.messageOwner.reply_to != null && messageObject.messageOwner.reply_to.reply_from != null) {
                         name = messageObject.getReplyQuoteNameWithIcon();
                     } else if (messageObject.replyMessageObject != null) {
-                        name = getReplyForwardedName(messageObject.replyMessageObject);
-                        replyNameHasForwardIcon = name != null;
+                        if (drawForwardedName) {
+                            name = AndroidUtilities.removeDiacritics(messageObject.replyMessageObject.getForwardedName());
+                        }
 
                         if (name == null) {
                             long fromId = messageObject.replyMessageObject.getFromChatId();
@@ -17700,7 +16653,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
 
 
-                    replyAttachType = BlendedReplyFileText.getType(messageObject);
                     if (name == null) {
                         name = getString("Loading", R.string.Loading);
                     }
@@ -17754,14 +16706,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         stringFinalText = new SpannableStringBuilder(mess);
                         stringFinalText = Emoji.replaceEmoji(stringFinalText, textPaint.getFontMetricsInt(), false);
                         if (messageObject.messageOwner.reply_to.quote_entities != null) {
-                            var quoteEntities = new ArrayList<>(messageObject.messageOwner.reply_to.quote_entities);
-                            LocaleUtils.parseCustomEmojis(stringFinalText, quoteEntities);
-                            stringFinalText = MessageObject.replaceAnimatedEmoji(stringFinalText, quoteEntities, textPaint.getFontMetricsInt(), true);
-                            MessageObject.addEntitiesToText(stringFinalText, quoteEntities, currentMessageObject.isOutOwner(), false, false, false);
+                            stringFinalText = MessageObject.replaceAnimatedEmoji(stringFinalText, messageObject.messageOwner.reply_to.quote_entities, textPaint.getFontMetricsInt(), true);
+                            MessageObject.addEntitiesToText(stringFinalText, messageObject.messageOwner.reply_to.quote_entities, currentMessageObject.isOutOwner(), false, false, false);
                         }
-                    } else if (replyAttachType != BlendedReplyFileText.AttachType.UNKNOWN) {
-                        stringFinalText = replyFileText.build(getContext(), messageObject.replyMessageObject, replyAttachType, textPaint.getFontMetricsInt());
-                        stringFinalText = TextUtils.ellipsize(stringFinalText, textPaint, maxWidth, TextUtils.TruncateAt.END);
                     } else if (messageObject.messageOwner.reply_to != null && messageObject.replyMessageObject != null && MessageObject.getMedia(messageObject.replyMessageObject) instanceof TLRPC.TL_messageMediaPoll) {
                         TLRPC.TL_messageMediaPoll poll = (TLRPC.TL_messageMediaPoll) MessageObject.getMedia(messageObject.replyMessageObject);
                         SpannableStringBuilder ssb = new SpannableStringBuilder();
@@ -17786,10 +16733,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                         mess = mess.replace('\n', ' ');
                         stringFinalText = Emoji.replaceEmoji(mess, textPaint.getFontMetricsInt(), true);
-                        if (messageObject.replyMessageObject.messageOwner != null && messageObject.replyMessageObject.messageOwner.entities != null) {
-                            var newEntities = new ArrayList<>(messageObject.replyMessageObject.messageOwner.entities);
-                            LocaleUtils.parseCustomEmojis(stringFinalText, newEntities);
-                            stringFinalText = MessageObject.replaceAnimatedEmoji(stringFinalText, newEntities, textPaint.getFontMetricsInt(), true);
+                        if (messageObject.replyMessageObject.messageOwner != null) {
+                            stringFinalText = MessageObject.replaceAnimatedEmoji(stringFinalText, messageObject.replyMessageObject.messageOwner.entities, textPaint.getFontMetricsInt(), true);
                         }
                         stringFinalText = TextUtils.ellipsize(stringFinalText, textPaint, maxWidth, TextUtils.TruncateAt.END);
                         if (stringFinalText instanceof Spannable && messageObject.replyMessageObject.messageOwner != null) {
@@ -17808,10 +16753,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         mess = AndroidUtilities.removeSpans(mess, QuoteSpan.QuoteStyleSpan.class);
                         mess = AndroidUtilities.replaceNewLines(mess);
                         stringFinalText = Emoji.replaceEmoji(mess, textPaint.getFontMetricsInt(), true);
-                        if (messageObject.replyMessageObject.messageOwner != null && messageObject.replyMessageObject.messageOwner.entities != null) {
-                            var newEntities = new ArrayList<>(messageObject.replyMessageObject.messageOwner.entities);
-                            LocaleUtils.parseCustomEmojis(stringFinalText, newEntities);
-                            stringFinalText = MessageObject.replaceAnimatedEmoji(stringFinalText, newEntities, textPaint.getFontMetricsInt(), true);
+                        if (messageObject.replyMessageObject.messageOwner != null) {
+                            stringFinalText = MessageObject.replaceAnimatedEmoji(stringFinalText, messageObject.replyMessageObject.messageOwner.entities, textPaint.getFontMetricsInt(), true);
                         }
                         stringFinalText = TextUtils.ellipsize(stringFinalText, textPaint, maxWidth, TextUtils.TruncateAt.END);
                         if (stringFinalText instanceof Spannable) {
@@ -17879,25 +16822,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (isReplyQuote) {
                     maxWidth -= dp(24);
                 }
-                if (maxWidth < 0) {
-                    maxWidth = dp(10);
-                }
-                stringFinalName = stringFinalName == null ? "" : AndroidUtilities.replaceCharSequence("\n", stringFinalName, " ");
+                stringFinalName = stringFinalName == null ? "" : TextUtils.ellipsize(AndroidUtilities.replaceCharSequence("\n", stringFinalName, " "), Theme.chat_replyNamePaint, maxWidth, TextUtils.TruncateAt.END);
                 try {
                     if (replyLine == null) {
                         replyLine = new ReplyMessageLine(this);
                     }
                     replyLine.check(currentMessageObject, currentUser, currentChat, resourcesProvider, ReplyMessageLine.TYPE_REPLY);
                     if (replyLine.hasSticker()) {
-                        maxWidth -= dp(28);
-                    }
-                    if (maxWidth < 0) {
-                        maxWidth = dp(10);
+                        maxWidth -= dp(38);
                     }
 
                     replyNameWidth = dp(4) + (needReplyImage ? dp(16) + (int) (textPaint.getTextSize() + Theme.chat_replyNamePaint.getTextSize()) : 0);
                     if (stringFinalName != null) {
-                        replyNameLayout = StaticLayoutEx.createStaticLayout(stringFinalName, Theme.chat_replyNamePaint, maxWidth + dp(6), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false, TextUtils.TruncateAt.END, maxWidth, 1);
+                        replyNameLayout = new StaticLayout(stringFinalName, Theme.chat_replyNamePaint, maxWidth + dp(6), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                         if (replyNameLayout.getLineCount() > 0) {
                             replyNameWidth += (int) Math.ceil(replyNameLayout.getLineWidth(0)) + dp(4);
                             replyNameOffset = (int) replyNameLayout.getLineLeft(0);
@@ -17910,10 +16847,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
 
                     if (replyLine.hasSticker()) {
-                        replyNameWidth += dp(28);
-                    }
-                    if (replyNameHasForwardIcon && !needReplyImage) {
-                        replyNameWidth += dp(8);
+                        replyNameWidth += dp(38);
                     }
                 } catch (Exception e) {
                     FileLog.e(e);
@@ -17929,11 +16863,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                                 sb.removeSpan(span);
                             }
                         }
-                        for (URLSpanMono span : sb.getSpans(0, sb.length(), URLSpanMono.class)) {
-                            sb.setSpan(new TypefaceSpan(Typeface.MONOSPACE), sb.getSpanStart(span), sb.getSpanEnd(span), sb.getSpanFlags(span));
-                            sb.removeSpan(span);
-                            changed = true;
-                        }
                         replyTextRTL = AndroidUtilities.isRTL(sb);
                         if (isReplyQuote && !currentMessageObject.shouldDrawWithoutBackground()) {
                             maxWidth += dp(24 + 12);
@@ -17944,9 +16873,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             sb.setSpan(new LeadingMarginSpan.Standard((int) sz + dp(4), 0), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                             replyTextWidth -= sz;
                             maxWidth += sz;
-                        }
-                        if (maxWidth < 0) {
-                            maxWidth = dp(10);
                         }
                         if (messageObject.type == MessageObject.TYPE_ARTICLE && messageObject.richLayout != null) {
                             // The bubble of a rich message is as wide as its layout allows, and that layout is
@@ -17978,7 +16904,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             replyTextLayout = new StaticLayout(stringFinalText, 0, stringFinalText.length(), textPaint, maxWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false, TextUtils.TruncateAt.END, maxWidth);
                         }
                         replyTextHeight = replyTextLayout.getHeight();
-                        if (isSideMenued && !drawBackground || !messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_EMOJIS || shouldReserveWidePostsMediaMetadata()) {
+                        if (isSideMenued && !drawBackground || (!messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_EMOJIS)) {
                             namesOffset += Math.max(0, replyTextHeight - dp(3.66f) - Theme.chat_replyTextPaint.getTextSize());
                         }
                         if (replyTextLayout.getLineCount() > 0) {
@@ -18010,91 +16936,22 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     FileLog.e(e);
                 }
             }
-        } else if (
-                messageObject.replyMessageObject != null
-                        && messageObject.getReplyMsgId() != messageObject.getTopicId()
-                        && messageObject.replyMessageObject.messageOwner instanceof TLRPC.TL_messageEmpty
-        ) {
-            if (isSideMenued && !drawBackground || !messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_EMOJIS || shouldReserveWidePostsMediaMetadata()) {
-                namesOffset += dp(14 + 4) + (Theme.chat_replyTextPaint.getTextSize() + Theme.chat_replyNamePaint.getTextSize());
-                if (messageObject.type == MessageObject.TYPE_EMOJIS && !drawForwardedName) {
-                    namesOffset += dp(12);
-                } else if (messageObject.type != MessageObject.TYPE_TEXT) {
-                    namesOffset += dp(5);
-                }
-            }
-            needReplyImage = false;
-
-            int maxWidth = getMaxNameWidth();
-            if (!messageObject.shouldDrawWithoutBackground() || isWidePostsMediaProfileHeader()) {
-                maxWidth -= dp(10);
-            } else if (messageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
-                maxWidth += dp(13);
-            }
-            if (maxWidth < 0) {
-                maxWidth = dp(10);
-            }
-
-            var sb = messageObject.type == MessageObject.TYPE_ROUND_VIDEO
-                    ? new SpannableStringBuilder()
-                    : new SpannableStringBuilder(MessageObject.userSpan()).append(" ");
-            sb.append(getString(R.string.StarsTransactionUnknown));
-
-            CharSequence replyName = TextUtils.ellipsize(sb, Theme.chat_replyNamePaint, maxWidth, TextUtils.TruncateAt.END);
-            CharSequence replyText = getString(R.string.DeletedMessage);
-
-            replyNameLayout = new StaticLayout(replyName, 0, replyName.length(), Theme.chat_replyNamePaint, maxWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
-            if (replyNameLayout.getLineCount() > 0) {
-                replyNameWidth += (int) Math.ceil(replyNameLayout.getLineWidth(0)) + dp(8);
-                replyNameOffset = (int) replyNameLayout.getLineLeft(0);
-            }
-
-            replyTextLayout = new StaticLayout(replyText, 0, replyText.length(), Theme.chat_replyTextPaint, maxWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false, TextUtils.TruncateAt.END, maxWidth);
-            replyTextHeight = replyTextLayout.getHeight();
-            replyTextWidth = dp(4);
-
-            if (replyTextLayout.getLineCount() > 0) {
-                int width = 0;
-                replyTextOffset = replyTextLayout.getWidth();
-                for (int i = 0; i < replyTextLayout.getLineCount(); ++i) {
-                    width = Math.max(width, (int) Math.ceil(replyTextLayout.getLineWidth(i)));
-                    int left = (int) Math.ceil(replyTextLayout.getLineLeft(i));
-                    if (i > 0 && (replyTextOffset == 0) != (left == 0)) {
-                        width = replyTextLayout.getWidth();
-                    }
-                    replyTextOffset = Math.min(replyTextOffset, left);
-                }
-                replyTextWidth += width + dp(18);
-            }
-
-            if (messageObject.type != MessageObject.TYPE_ROUND_VIDEO) {
-                // size of span
-                replyNameWidth += dp(16);
-            }
-
-            if (replyNameWidth > replyTextWidth) {
-                replyNameWidth += dp(Math.max(2, SharedConfig.bubbleRadius / 4f));
-            }
         } else if ((!isThreadChat || messageObject.isQuickReply() || isMonoForum) && messageObject.getReplyMsgId() != 0 && !messageObject.isGiveawayResults() && !messageObject.isRepostPreview) {
             if (!(messageObject.replyMessageObject != null && (messageObject.replyMessageObject.messageOwner instanceof TLRPC.TL_messageEmpty ||  messageObject.replyMessageObject.messageOwner != null && messageObject.replyMessageObject.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate)) && (delegate == null || delegate.doNotShowLoadingReply(messageObject))) {
-                if (isSideMenued && !drawBackground || !messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO || messageObject.type == MessageObject.TYPE_EMOJIS || shouldReserveWidePostsMediaMetadata()) {
-                    namesOffset += dp(14 + 4) + (Theme.chat_replyTextPaint.getTextSize() + Theme.chat_replyNamePaint.getTextSize());
-                    if (messageObject.type == MessageObject.TYPE_EMOJIS && !drawForwardedName) {
-                        namesOffset += dp(12);
-                    } else if (messageObject.type != MessageObject.TYPE_TEXT) {
+                if (isSideMenued && !drawBackground || !messageObject.isAnyKindOfSticker() && messageObject.type != MessageObject.TYPE_ROUND_VIDEO) {
+                    // As tall as the loaded reply's header: the message doesn't move when the reply arrives.
+                    namesOffset += dp(20) + (Theme.chat_replyTextPaint.getTextSize() + Theme.chat_replyNamePaint.getTextSize());
+                    if (messageObject.type != MessageObject.TYPE_TEXT) {
                         namesOffset += dp(5);
                     }
                 }
                 needReplyImage = false;
 
                 int maxWidth = getMaxNameWidth();
-                if (!messageObject.shouldDrawWithoutBackground() || isWidePostsMediaProfileHeader()) {
+                if (!messageObject.shouldDrawWithoutBackground()) {
                     maxWidth -= dp(10);
                 } else if (messageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
                     maxWidth += dp(13);
-                }
-                if (maxWidth < 0) {
-                    maxWidth = dp(10);
                 }
 
                 replyNameLayout = new StaticLayout(getString("Loading", R.string.Loading), Theme.chat_replyNamePaint, maxWidth + dp(6), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
@@ -18105,9 +16962,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
 
-        if (shouldStackWidePostsMediaHeader()) {
-            namesOffset = namesOffsetBeforeForwardAndReply + getWidePostsMediaHeaderPillsHeight();
-        }
         setupCompactHeader(messageObject, namesOffsetBeforeForwardAndReply);
 
         if (messageObject.summarized && (currentPosition == null || currentPosition.minY == 0)) {
@@ -18123,7 +16977,138 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             drawSummaryReply = false;
         }
 
+        updatePkPassLayout(messageObject);
+
         requestLayout();
+    }
+
+    private void updatePkPassLayout(MessageObject messageObject) {
+        drawPkPass = false;
+        pkPassOffset = 0;
+        if (messageObject.type != MessageObject.TYPE_FILE || documentAttachType != DOCUMENT_ATTACH_TYPE_DOCUMENT || drawPhotoImage || currentMessagesGroup != null || currentPosition != null) {
+            return;
+        }
+        final TLRPC.Document document = messageObject.getDocument();
+        if (!PkPassLoader.canPreview(currentAccount, document)) {
+            return;
+        }
+        if (pkPassCard == null) {
+            pkPassCard = new PkPassCard();
+        }
+        // the pass is the bubble's own upper part: body width = bubble width without the tail
+        pkPassWidth = backgroundWidth - dp(11);
+        PkPass pass = PkPassLoader.get(document.id);
+        if (pass != null) {
+            try {
+                pkPassHeight = pkPassCard.measure(pass, pkPassWidth);
+            } catch (Throwable e) {
+                // a pass that breaks the layout must not break the chat: show the plain document
+                FileLog.e(e);
+                PkPassLoader.markFailed(document.id);
+                return;
+            }
+        } else {
+            // a 5:7 placeholder until the file is downloaded and parsed
+            pkPassHeight = PkPassCard.placeholderHeight(pkPassWidth);
+            requestPkPass(messageObject);
+        }
+        pkPassReady = pass != null;
+        pkPassAtTop = namesOffset == 0;
+        // a header above (forwarded from, reply, name) needs a gap before the pass
+        pkPassTopGap = pkPassAtTop ? 0 : dp(6);
+        pkPassOffset = pkPassHeight + pkPassTopGap;
+        namesOffset += pkPassOffset;
+        drawPkPass = true;
+    }
+
+    private void requestPkPass(MessageObject messageObject) {
+        PkPassLoader.load(currentAccount, messageObject, () -> {
+            if (currentMessageObject != messageObject || !drawPkPass || delegate == null) {
+                return;
+            }
+            if (PkPassLoader.get(messageObject.getDocument().id) != null) {
+                // from the placeholder height to the card's own one, animated by the list
+                pkPassFromHeight = pkPassHeight;
+                pkPassAnimateIn = true;
+                delegate.forceUpdate(this, false);
+            } else {
+                // not a pass after all: give the place back
+                delegate.forceUpdateNoAnimation(this, false);
+            }
+        });
+    }
+
+    private void drawPkPass(Canvas canvas) {
+        if (!drawPkPass || pkPassCard == null) {
+            return;
+        }
+        final int restoreCount = canvas.getSaveCount();
+        try {
+            drawPkPassInternal(canvas);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            canvas.restoreToCount(restoreCount);
+            drawPkPass = false;
+            PkPassLoader.markFailed(currentMessageObject.getDocument().id);
+            if (delegate != null) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (delegate != null) {
+                        delegate.forceUpdateNoAnimation(this, false);
+                    }
+                });
+            }
+        }
+    }
+
+    private void drawPkPassInternal(Canvas canvas) {
+        final float progress = transitionParams.animateChangeProgress;
+        final boolean animating = pkPassAnimateIn && pkPassReady && progress < 1f;
+        if (!animating && progress >= 1f) {
+            pkPassAnimateIn = false;
+        }
+        if (!transitionParams.animateButton) {
+            // the change animation may end without a frame at progress 1, leaving the file icon where it was mid-way
+            radialProgress.setProgressRect(buttonX, buttonY, buttonX + dp(44), buttonY + dp(44));
+        }
+        final float by = transitionParams.animateButton ? AndroidUtilities.lerp(transitionParams.animateFromButtonY, buttonY, progress) : buttonY;
+        final float height = animating ? AndroidUtilities.lerp(pkPassFromHeight, pkPassHeight, progress) : pkPassHeight;
+
+        // body of the bubble, as MessageDrawable.generatePath builds it: 2dp padding, 8dp on the tail side
+        final Rect b = pkPassBubbleBounds;
+        final boolean out = currentMessageObject.isOutOwner();
+        final boolean media = currentBackgroundDrawable != null && currentBackgroundDrawable.isMediaType();
+        final int padding = dp(2);
+        final float left = b.left + (out || media ? padding : dp(8));
+        final float right = b.right - (!out || media ? padding : dp(8));
+        final float cardTop = by - dp(10) - height - (captionAbove && captionLayout != null ? captionLayout.textHeight(transitionParams) : 0);
+        final float cardBottom = cardTop + height;
+        final float top = pkPassAtTop ? Math.min(cardTop, b.top + padding) : cardTop;
+        pkPassRect.set(left, top, right, cardBottom);
+
+        float far = 0, near = 0;
+        if (pkPassAtTop) {
+            far = dp(SharedConfig.bubbleRadius);
+            near = drawPinnedTop ? dp(Math.min(6, SharedConfig.bubbleRadius)) : far;
+        }
+        final float tl = out ? far : near;
+        final float tr = out ? near : far;
+        pkPassRadii[0] = pkPassRadii[1] = tl;
+        pkPassRadii[2] = pkPassRadii[3] = tr;
+        pkPassRadii[4] = pkPassRadii[5] = pkPassRadii[6] = pkPassRadii[7] = 0;
+        pkPassClip.rewind();
+        pkPassClip.addRoundRect(pkPassRect, pkPassRadii, Path.Direction.CW);
+
+        canvas.save();
+        canvas.clipPath(pkPassClip);
+        final float x = left + (right - left - pkPassWidth) / 2f;
+        final int color = getThemedColor(out ? Theme.key_chat_outFileBackground : Theme.key_chat_inFileBackground);
+        if (!pkPassReady || animating) {
+            PkPassCard.drawPlaceholder(canvas, x, cardTop, pkPassWidth, (int) height, pkPassRect, color, pkPassReady ? 1f - progress : 1f);
+        }
+        if (pkPassReady) {
+            pkPassCard.draw(canvas, x, cardTop, pkPassRect, animating ? progress : 1f);
+        }
+        canvas.restore();
     }
 
     private String getNameFromDialogId(long fromId) {
@@ -18142,20 +17127,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return name;
     }
 
-    protected int getAnimatedEmojiCacheType() {
-        return currentMessageObject.wasJustSent ? AnimatedEmojiDrawable.getCacheTypeForEnterView() : AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES;
-    }
-
     protected boolean isNeedAuthorName() {
-        if (currentMessageObject != null && currentMessageObject.isSponsored()) {
-            return false;
-        }
-        if (widePostsEmbeddedProfileAvatar) {
-            return !pinnedTop;
-        }
-        if (currentMessageObject != null && currentMessageObject.searchType == ChatActivity.SEARCH_FEED) {
-            return !pinnedTop && !currentMessageObject.shouldDrawWithoutBackground();
-        }
         if (currentMessageObject.forceAvatar || currentMessageObject.getDialogId() == UserObject.VERIFY && currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.fwd_from != null) {
             return true;
         }
@@ -18179,44 +17151,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         return (
+            isCompactNameShown() ||
             isPinnedChat && currentMessageObject.type == MessageObject.TYPE_TEXT ||
             !pinnedTop && drawName && isChat && (!currentMessageObject.isOutOwner() || currentMessageObject.isSupergroup() && currentMessageObject.isFromGroup() || currentMessageObject.isRepostPreview) ||
             currentMessageObject.isImportedForward() && currentMessageObject.messageOwner.fwd_from.from_id == null
         );
     }
 
-    String getAuthorName() {
-        if (widePostsEmbeddedProfileAvatar) {
-            String profileName = null;
-            TLRPC.User profileUser = getWidePostsProfileUser();
-            if (profileUser != null) {
-                profileName = UserObject.getUserName(profileUser);
-            } else {
-                TLRPC.Chat profileChat = getWidePostsProfileChat();
-                if (profileChat != null) {
-                    profileName = profileChat.title;
-                }
-            }
-            if (profileName == null && !hasWidePostsProfilePeer()) {
-                if (currentUser != null) {
-                    profileName = UserObject.getUserName(currentUser);
-                } else if (currentChat != null) {
-                    profileName = currentChat.title;
-                }
-            }
-            if (profileName == null) {
-                return "";
-            }
-            return profileName;
-        }
-        if (feedDisplayChannel != null) {
-            return feedDisplayChannel.title;
-        }
+    private String getAuthorName() {
         if (currentUser != null) {
             return UserObject.getUserName(currentUser);
         } else if (currentChat != null) {
             if (currentMessageObject != null && (currentMessageObject.getDialogId() != UserObject.REPLY_BOT) && currentChat.signature_profiles) {
-                long did = DialogObject.getPeerDialogId(currentMessageObject.getSignatureProfileAuthorPeer());
+                long did = DialogObject.getPeerDialogId(currentMessageObject.messageOwner.from_id);
                 if (did >= 0) {
                     TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(did);
                     if (user != null) return UserObject.getUserName(user);
@@ -18232,122 +17179,53 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return "DELETED";
     }
 
-    private TLObject getNamePeerObject() {
-        if (widePostsEmbeddedProfileAvatar) {
-            TLRPC.User user = getWidePostsProfileUser();
-            return user != null ? user : getWidePostsProfileChat();
-        }
-        if (feedDisplayChannel != null) {
-            return feedDisplayChannel;
-        }
-        if (currentMessageObject == null) {
-            return null;
-        }
-        if (currentChat != null
-                && currentMessageObject.isFromChannel()
-                && currentMessageObject.getDialogId() != UserObject.REPLY_BOT
-                && currentChat.signature_profiles) {
-            TLObject author = currentMessageObject.getFromPeerObject();
-            if (author != null) {
-                return author;
-            }
-        }
-        if (currentMessageObject.isFromUser()) {
-            return currentUser;
-        }
-        if (currentMessageObject.isFromChannel()) {
-            return currentChat;
-        }
-        return null;
-    }
-
-    private int getNamePeerColor() {
-        TLObject peer = getNamePeerObject();
-        TLRPC.PeerColor color;
-        int colorId;
-        if (peer instanceof TLRPC.User) {
-            TLRPC.User user = (TLRPC.User) peer;
-            color = user.color;
-            colorId = UserObject.getColorId(user);
-        } else if (peer instanceof TLRPC.Chat) {
-            TLRPC.Chat chat = (TLRPC.Chat) peer;
-            color = chat.color;
-            colorId = ChatObject.getColorId(chat);
-        } else {
-            return Color.TRANSPARENT;
-        }
-        if (color instanceof TLRPC.TL_peerColorCollectible) {
-            TLRPC.TL_peerColorCollectible collectible = (TLRPC.TL_peerColorCollectible) color;
-            boolean dark = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
-            int accentColor = dark && (collectible.flags & 1) != 0 ? collectible.dark_accent_color : collectible.accent_color;
-            return accentColor | 0xFF000000;
-        }
-        if (colorId < 7) {
-            return getThemedColor(Theme.keys_avatar_nameInMessage[colorId]);
-        }
-        MessagesController.PeerColors peerColors = MessagesController.getInstance(currentAccount).peerColors;
-        MessagesController.PeerColor peerColor = peerColors != null ? peerColors.getColor(colorId) : null;
-        return peerColor != null ? peerColor.getColor(0, resourcesProvider) : Color.TRANSPARENT;
-    }
-
     private Object getAuthorStatus() {
-        TLRPC.User authorUser = getOnlineStatusUser();
-        if (authorUser != null) {
-            Long emojiStatusId = UserObject.getEmojiStatusDocumentId(authorUser);
-            var badge = BadgesController.INSTANCE.getBadge(authorUser);
+        if (currentUser != null) {
+            Long emojiStatusId = UserObject.getEmojiStatusDocumentId(currentUser);
             if (emojiStatusId != null) {
-                if (authorUser.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
-                    nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) authorUser.emoji_status).slug;
+                if (currentUser.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
+                    nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) currentUser.emoji_status).slug;
                 }
                 return emojiStatusId;
-            } else if (badge != null) {
-                return badge;
-            } else if ((authorUser == currentUser || widePostsEmbeddedProfileAvatar) && authorUser.premium) {
+            } else if (currentUser.premium) {
                 return ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
             }
-        } else if (feedDisplayChannel != null) {
-            if (feedDisplayChannel.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
-                nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) feedDisplayChannel.emoji_status).slug;
-            }
-            return UserObject.getEmojiStatusDocumentId(feedDisplayChannel.emoji_status);
-        } else if (widePostsEmbeddedProfileAvatar && getWidePostsProfileChat() != null) {
-            TLRPC.Chat chat = getWidePostsProfileChat();
-            if (chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
-                nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) chat.emoji_status).slug;
-            }
-            return UserObject.getEmojiStatusDocumentId(chat.emoji_status);
-        } else if (currentChat != null && currentMessageObject != null && (currentMessageObject.getDialogId() != UserObject.REPLY_BOT) && currentChat.signature_profiles) {
-            long did = DialogObject.getPeerDialogId(currentMessageObject.getSignatureProfileAuthorPeer());
-            if (did < 0) {
-                TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
-                if (chat != null) {
-                    if (chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
-                        nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) chat.emoji_status).slug;
+        } else if (currentChat != null) {
+            if (currentMessageObject != null && (currentMessageObject.getDialogId() != UserObject.REPLY_BOT) && currentChat.signature_profiles) {
+                long did = DialogObject.getPeerDialogId(currentMessageObject.messageOwner.from_id);
+                if (did >= 0) {
+                    TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(did);
+                    if (user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
+                        nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) user.emoji_status).slug;
                     }
-                    return DialogObject.getEmojiStatusDocumentId(chat.emoji_status);
+                    return UserObject.getEmojiStatusDocumentId(user);
+                } else {
+                    TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
+                    if (chat != null) {
+                        if (chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
+                            nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) chat.emoji_status).slug;
+                        }
+                        return DialogObject.getEmojiStatusDocumentId(chat.emoji_status);
+                    }
                 }
             }
         }
         return null;
-    }
-
-    private BadgeDTO getAuthorSecondaryBadge() {
-        return BadgesController.INSTANCE.getSecondaryBadge(getOnlineStatusUser());
     }
 
     private long getAuthorBotVerificationId() {
-        TLRPC.User authorUser = getOnlineStatusUser();
-        if (authorUser != null) {
-            return DialogObject.getBotVerificationIcon(authorUser);
-        } else if (widePostsEmbeddedProfileAvatar && getWidePostsProfileChat() != null) {
-            return DialogObject.getBotVerificationIcon(getWidePostsProfileChat());
-        } else if (feedDisplayChannel != null) {
-            return DialogObject.getBotVerificationIcon(feedDisplayChannel);
-        } else if (currentChat != null && currentMessageObject != null && (currentMessageObject.getDialogId() != UserObject.REPLY_BOT) && currentChat.signature_profiles) {
-            long did = DialogObject.getPeerDialogId(currentMessageObject.getSignatureProfileAuthorPeer());
-            if (did < 0) {
-                TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
-                if (chat != null) return DialogObject.getBotVerificationIcon(chat);
+        if (currentUser != null) {
+            return DialogObject.getBotVerificationIcon(currentUser);
+        } else if (currentChat != null) {
+            if (currentMessageObject != null && (currentMessageObject.getDialogId() != UserObject.REPLY_BOT) && currentChat.signature_profiles) {
+                long did = DialogObject.getPeerDialogId(currentMessageObject.messageOwner.from_id);
+                if (did >= 0) {
+                    TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(did);
+                    if (user != null) return DialogObject.getBotVerificationIcon(user);
+                } else {
+                    TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
+                    if (chat != null) return DialogObject.getBotVerificationIcon(chat);
+                }
             }
         }
         return 0;
@@ -18365,115 +17243,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
-    private CharSequence getReplyForwardedName(MessageObject replyMessageObject) {
-        if (replyMessageObject == null || replyMessageObject.messageOwner == null || replyMessageObject.messageOwner.fwd_from == null) {
-            return null;
-        }
-
-        CharSequence senderName = getReplyForwardedCurrentName(replyMessageObject);
-        CharSequence originName = getReplyForwardedOriginName(replyMessageObject);
-
-        if (TextUtils.isEmpty(originName)) {
-            return null;
-        }
-        TLRPC.MessageFwdHeader fwdFrom = replyMessageObject.messageOwner.fwd_from;
-        boolean isLinkedChannelPost = fwdFrom.from_id instanceof TLRPC.TL_peerChannel && fwdFrom.from_id.channel_id == linkedChatId && fwdFrom.channel_post != 0;
-        if (replyMessageObject.isSaved || TextUtils.isEmpty(senderName) || TextUtils.equals(senderName, originName) || isLinkedChannelPost) {
-            return originName;
-        }
-
-        SpannableStringBuilder builder = new SpannableStringBuilder();
-        builder.append(senderName).append(" d ").append(originName);
-        ColoredImageSpan span = new ColoredImageSpan(ContextCompat.getDrawable(getContext(), R.drawable.mini_forwarded).mutate());
-        span.setAlpha(0.9f);
-        int iconIndex = senderName.length() + 1;
-        builder.setSpan(span, iconIndex, iconIndex + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return builder;
-    }
-
-    private CharSequence getReplyForwardedCurrentName(MessageObject replyMessageObject) {
-        TLRPC.MessageFwdHeader fwdFrom = replyMessageObject.messageOwner.fwd_from;
-        long selfId = UserConfig.getInstance(currentAccount).getClientUserId();
-
-        if (replyMessageObject.isSaved) {
-            return getReplyForwardedOriginName(replyMessageObject);
-        }
-        if (fwdFrom.from_id instanceof TLRPC.TL_peerChannel && (replyMessageObject.getDialogId() == selfId || replyMessageObject.getDialogId() == UserObject.REPLY_BOT)) {
-            return getReplyForwardedPeerName(fwdFrom.from_id);
-        } else if (replyMessageObject.getDialogId() == UserObject.VERIFY) {
-            return getReplyForwardedPeerName(fwdFrom.from_id);
-        } else if (fwdFrom.saved_from_peer != null) {
-            if (fwdFrom.saved_from_peer.user_id != 0) {
-                if (!isSavedChat && fwdFrom.from_id instanceof TLRPC.TL_peerUser) {
-                    return getReplyForwardedPeerName(fwdFrom.from_id);
-                }
-                return getReplyForwardedPeerName(fwdFrom.saved_from_peer);
-            } else if (fwdFrom.saved_from_peer.channel_id != 0) {
-                if (replyMessageObject.isSavedFromMegagroup() && fwdFrom.from_id instanceof TLRPC.TL_peerUser) {
-                    return getReplyForwardedPeerName(fwdFrom.from_id);
-                }
-                return getReplyForwardedPeerName(fwdFrom.saved_from_peer);
-            } else if (fwdFrom.saved_from_peer.chat_id != 0) {
-                if (fwdFrom.from_id instanceof TLRPC.TL_peerUser || fwdFrom.from_id instanceof TLRPC.TL_peerChat || fwdFrom.from_id instanceof TLRPC.TL_peerChannel) {
-                    return getReplyForwardedPeerName(fwdFrom.from_id);
-                }
-                return getReplyForwardedPeerName(fwdFrom.saved_from_peer);
-            }
-        } else if (fwdFrom.from_id instanceof TLRPC.TL_peerUser && (fwdFrom.imported || replyMessageObject.getDialogId() == selfId)) {
-            return getReplyForwardedPeerName(fwdFrom.from_id);
-        } else if (!TextUtils.isEmpty(fwdFrom.saved_from_name) && (fwdFrom.imported || replyMessageObject.getDialogId() == selfId)) {
-            return AndroidUtilities.removeDiacritics(fwdFrom.saved_from_name);
-        } else if (!TextUtils.isEmpty(fwdFrom.from_name) && (fwdFrom.imported || replyMessageObject.getDialogId() == selfId)) {
-            return AndroidUtilities.removeDiacritics(fwdFrom.from_name);
-        }
-
-        if (replyMessageObject.messageOwner.from_id != null) {
-            return getReplyForwardedPeerName(replyMessageObject.messageOwner.from_id);
-        } else if (replyMessageObject.messageOwner.post && replyMessageObject.messageOwner.peer_id != null) {
-            return getReplyForwardedPeerName(replyMessageObject.messageOwner.peer_id);
-        }
-        return null;
-    }
-
-    private CharSequence getReplyForwardedOriginName(MessageObject replyMessageObject) {
-        TLRPC.MessageFwdHeader fwdFrom = replyMessageObject.messageOwner.fwd_from;
-        if (fwdFrom.from_id instanceof TLRPC.TL_peerChannel) {
-            CharSequence name = getReplyForwardedPeerName(fwdFrom.from_id);
-            if (!TextUtils.isEmpty(name) && !TextUtils.isEmpty(fwdFrom.post_author)) {
-                return new SpannableStringBuilder(name).append(" (").append(fwdFrom.post_author).append(")");
-            }
-            return name;
-        } else if (fwdFrom.from_id != null) {
-            return getReplyForwardedPeerName(fwdFrom.from_id);
-        } else if (!TextUtils.isEmpty(fwdFrom.from_name)) {
-            return AndroidUtilities.removeDiacritics(fwdFrom.from_name);
-        } else if (!TextUtils.isEmpty(fwdFrom.saved_from_name)) {
-            return AndroidUtilities.removeDiacritics(fwdFrom.saved_from_name);
-        }
-        String forwardedName = replyMessageObject.getForwardedName();
-        return forwardedName == null ? null : AndroidUtilities.removeDiacritics(forwardedName);
-    }
-
-    private CharSequence getReplyForwardedPeerName(TLRPC.Peer peer) {
-        if (peer instanceof TLRPC.TL_peerUser) {
-            TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(peer.user_id);
-            if (user != null) {
-                return AndroidUtilities.removeDiacritics(UserObject.getUserName(user));
-            }
-        } else if (peer instanceof TLRPC.TL_peerChannel) {
-            TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(peer.channel_id);
-            if (chat != null) {
-                return AndroidUtilities.removeDiacritics(chat.title);
-            }
-        } else if (peer instanceof TLRPC.TL_peerChat) {
-            TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(peer.chat_id);
-            if (chat != null) {
-                return AndroidUtilities.removeDiacritics(chat.title);
-            }
-        }
-        return null;
-    }
-
     public int getExtraInsetHeight() {
         int h = addedCaptionHeight;
         if (hasFactCheck()) {
@@ -18489,171 +17258,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public ImageReceiver getAvatarImage() {
-        return isAvatarVisibleOutside() ? avatarImage : null;
-    }
-
-    private float avatarOnlineProgress;
-    private long avatarOnlineUserId;
-    private boolean avatarOnlineLastOnline;
-
-    private static Paint avatarOnlineClearPaint;
-
-    private void postInvalidateParentOnAnimation() {
-        final View parent = getParent() instanceof View ? (View) getParent() : null;
-        if (parent != null) {
-            parent.postInvalidateOnAnimation();
-        } else {
-            postInvalidateOnAnimation();
-        }
-    }
-
-    public void drawAvatarWithOnlineStatus(Canvas canvas, ImageReceiver imageReceiver) {
-        if (!isAvatarVisibleOutside()) {
-            imageReceiver.draw(canvas);
-            return;
-        }
-
-        if (!imageReceiver.hasBitmapImage()) {
-            imageReceiver.draw(canvas);
-            avatarOnlineProgress = 0f;
-            return;
-        }
-
-        if (delegate != null && !delegate.shouldDrawAvatarOnlineStatus(this)) {
-            imageReceiver.draw(canvas);
-            avatarOnlineProgress = 0f;
-            return;
-        }
-
-        final TLRPC.User user = getOnlineStatusUser();
-        final long userId = user != null ? user.id : 0L;
-
-        if (!ExteraConfig.getShowOnlineStatus() && avatarOnlineProgress == 0f) {
-            imageReceiver.draw(canvas);
-            avatarOnlineUserId = userId;
-            avatarOnlineLastOnline = false;
-            return;
-        }
-
-        final boolean isOnline = isUserOnline(user) && ExteraConfig.getShowOnlineStatus();
-
-        boolean needInvalidate = false;
-
-        if (userId != avatarOnlineUserId) {
-            avatarOnlineUserId = userId;
-            avatarOnlineLastOnline = isOnline;
-            avatarOnlineProgress = isOnline ? 1.0f : 0.0f;
-        } else {
-            if (isOnline != avatarOnlineLastOnline) {
-                avatarOnlineLastOnline = isOnline;
-            }
-            if (isOnline) {
-                if (avatarOnlineProgress < 1.0f) {
-                    avatarOnlineProgress += 16f / 150.0f;
-                    if (avatarOnlineProgress > 1.0f) {
-                        avatarOnlineProgress = 1.0f;
-                    }
-                    needInvalidate = true;
-                }
-            } else {
-                if (avatarOnlineProgress > 0.0f) {
-                    avatarOnlineProgress -= 16f / 150.0f;
-                    if (avatarOnlineProgress < 0.0f) {
-                        avatarOnlineProgress = 0.0f;
-                    }
-                    needInvalidate = true;
-                }
-            }
-        }
-
-        if (Theme.dialogs_onlineCirclePaint == null) {
-            Theme.dialogs_onlineCirclePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        }
-
-        final float avatarW = imageReceiver.getImageX2() - imageReceiver.getImageX();
-        final float avatarH = imageReceiver.getImageY2() - imageReceiver.getImageY();
-        final float avatarSize = Math.min(avatarW, avatarH);
-
-        final float t = ExteraConfig.getAvatarSquareness();
-        final float innerScale = 1f + 0.12f * t;
-
-        final float innerBase = avatarSize * (6f / 54f) * innerScale;
-        final float gapBase = avatarSize * (2f / 54f);
-        final float outerBase = innerBase + gapBase * (1f + 0.3f * t);
-
-        final float innerR = innerBase * avatarOnlineProgress;
-        final float outerR = outerBase * avatarOnlineProgress;
-
-        if (avatarOnlineProgress <= 0.0f) {
-            imageReceiver.draw(canvas);
-            if (needInvalidate) {
-                postInvalidateParentOnAnimation();
-            }
-            return;
-        }
-
-        final float ox = ExteraConfig.getOnlineDotOffset(dp(6f), outerBase);
-        final float oy = ExteraConfig.getOnlineDotOffset(dp(8f), outerBase);
-        final float cx = imageReceiver.getImageX2() - ox;
-        final float cy = imageReceiver.getImageY2() - oy;
-
-        if (avatarOnlineClearPaint == null) {
-            avatarOnlineClearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            avatarOnlineClearPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-        }
-
-        final float left = imageReceiver.getImageX();
-        final float top = imageReceiver.getImageY();
-        final float right = imageReceiver.getImageX2();
-        final float bottom = imageReceiver.getImageY2();
-
-        final int save = canvas.saveLayer(left, top, right, bottom, null);
-        imageReceiver.draw(canvas);
-        canvas.drawCircle(cx, cy, outerR, avatarOnlineClearPaint);
-        canvas.restoreToCount(save);
-
-        Theme.dialogs_onlineCirclePaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_chats_onlineCircle), imageReceiver.getAlpha()));
-        canvas.drawCircle(cx, cy, innerR, Theme.dialogs_onlineCirclePaint);
-
-        if (needInvalidate) {
-            postInvalidateParentOnAnimation();
-        }
-    }
-
-    private TLRPC.User getOnlineStatusUser() {
-        if (widePostsEmbeddedProfileAvatar) {
-            TLRPC.User profileUser = getWidePostsProfileUser();
-            return profileUser != null || hasWidePostsProfilePeer() ? profileUser : currentUser;
-        }
-        if (feedDisplayChannel != null) {
-            return null;
-        }
-        if (currentUser != null) {
-            return currentUser;
-        }
-        if (currentChat != null && currentChat.signature_profiles && currentMessageObject != null && currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.from_id != null) {
-            long did = DialogObject.getPeerDialogId(currentMessageObject.getSignatureProfileAuthorPeer());
-            if (did >= 0) {
-                return MessagesController.getInstance(currentAccount).getUser(did);
-            }
-        }
-        return null;
-    }
-
-    protected boolean isUserOnline(TLRPC.User user) {
-        if (user == null || user.self || user.bot || MessagesController.isSupportUser(user)) {
-            return false;
-        }
-        if (user.status != null && user.status.expires <= 0) {
-            if (MessagesController.getInstance(currentAccount).onlinePrivacy.containsKey(user.id)) {
-                return true;
-            }
-        }
-        return user.status != null && user.status.expires > ConnectionsManager.getInstance(currentAccount).getCurrentTime();
+        return isAvatarVisible ? avatarImage : null;
     }
 
     public float getCheckBoxTranslation() {
-        return widePosts ? 0 : checkBoxTranslation;
+        return checkBoxTranslation;
     }
 
     public boolean shouldDrawAlphaLayer() {
@@ -18696,7 +17305,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawCheckBox(Canvas canvas) {
-        if (widePosts || (currentMessageObject != null && currentMessageObject.isSponsored())) {
+        if (currentMessageObject != null && currentMessageObject.isSponsored()) {
             return;
         }
 
@@ -18766,6 +17375,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 transitionYOffsetForDrawables = (y + h + transitionParams.deltaBottom) - ((int) (y + h + transitionParams.deltaBottom));
             }
             drawable.setBounds((int) (x + transitionParams.deltaLeft), (int) (y + transitionParams.deltaTop), (int) (x + w + transitionParams.deltaRight), (int) (y + h + transitionParams.deltaBottom));
+            if (drawable == currentBackgroundDrawable) {
+                // the bubble drawables are shared between cells: keep this cell's bounds for the pkpass part
+                pkPassBubbleBounds.set(drawable.getBounds());
+            }
         }
     }
 
@@ -18858,11 +17471,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     public int getBoundsLeft() {
         boolean isOut = currentMessageObject != null && currentMessageObject.isOutOwner();
-        int avatarWidth = needDrawAvatarOutside() ? dp(currentPosition != null ? 73 : (currentMessageObject != null && currentMessageObject.isRepostPreview ? 42 : 63)) : 0;
-        boolean hasSideAction = widePosts
-                ? !isWidePostsSponsored() && (drawSideButton != 0 || drawSummarizeButton)
-                : checkNeedDrawShareButton(currentMessageObject) || drawSummarizeButton;
-        int shareButtonWidth = isOut && (hasSideAction || useTranscribeButton) ? dp(48) : 0;
+        int avatarWidth = needDrawAvatar() ? dp(currentPosition != null ? 73 : (currentMessageObject != null && currentMessageObject.isRepostPreview ? 42 : 63)) : 0;
+        int shareButtonWidth = (isOut && (checkNeedDrawShareButton(currentMessageObject) || useTranscribeButton) ? dp(48) : 0);
         int left = getBackgroundDrawableLeft() - avatarWidth - shareButtonWidth;
         if (botButtons != null) {
             int buttonMostLeft = Integer.MAX_VALUE;
@@ -18891,10 +17501,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     public int getBoundsRight() {
         boolean isIn = currentMessageObject != null && !currentMessageObject.isOutOwner();
-        boolean hasSideAction = widePosts
-                ? !isWidePostsSponsored() && (drawSideButton != 0 || drawSummarizeButton)
-                : checkNeedDrawShareButton(currentMessageObject) || drawSummarizeButton;
-        int shareButtonWidth = isIn && (hasSideAction || useTranscribeButton) ? dp(48) : 0;
+        int shareButtonWidth = (isIn && (checkNeedDrawShareButton(currentMessageObject) || useTranscribeButton) ? dp(48) : 0);
         int right = getBackgroundDrawableRight() + shareButtonWidth;
         if (botButtons != null) {
             int buttonMostRight = 0;
@@ -19003,7 +17610,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 right = currentBackgroundDrawable.getBounds().right;
             }
 
-            if (drawSideButton != 0 || drawSummarizeButton) {
+            if (drawSideButton != 0) {
                 if (currentMessageObject.isOutOwner()) {
                     left -= dp(8 + 32);
                 } else {
@@ -19027,9 +17634,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 // compact incoming messages have no bubble: only keep growing content from running past the animated bottom
                 canvas.clipRect(0, 0, getMeasuredWidth(), r.bottom - dp(4));
             } else {
+                // a pkpass fills the bubble body up to its 2dp padding: the usual 4dp inset would cut its edges
+                final int inset = drawPkPass ? dp(2) : dp(4);
                 canvas.clipRect(
-                        r.left + dp(4), r.top + dp(4),
-                        r.right - dp(4), r.bottom - dp(4)
+                        r.left + inset, r.top + inset,
+                        r.right - inset, r.bottom - dp(4)
                 );
             }
             clipContent = true;
@@ -19050,10 +17659,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 replyTextHeight = AndroidUtilities.lerp(transitionParams.animateFromReplyTextHeight, replyTextHeight, transitionParams.animateChangeProgress);
             }
             replyHeight = dp(9) + Theme.chat_replyNamePaint.getTextSize() + Math.max(replyTextHeight - dp(3.66f), Theme.chat_replyTextPaint.getTextSize());
-            if (currentMessageObject.shouldDrawWithoutBackground()
-                    && !isWidePostsMediaProfileHeader()
-                    && currentMessageObject.type != MessageObject.TYPE_EMOJIS
-                    && !isSideMenued) {
+            if (currentMessageObject.shouldDrawWithoutBackground() && currentMessageObject.type != MessageObject.TYPE_EMOJIS && !isSideMenued) {
                 if (currentMessageObject.isOutOwner()) {
                     replyStartX = dp(23);
                     if (isPlayingRound) {
@@ -19071,10 +17677,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     replyStartY = dp(12);
                 }
             } else {
-                if (isWidePostsMediaProfileHeader()) {
-                    replyStartX = backgroundDrawableLeft + dp(mediaBackground || drawPinnedBottom ? 11 : 17)
-                            + getExtraTextX() - dp(6) + dp(7);
-                } else if (currentMessageObject.isOutOwner()) {
+                if (currentMessageObject.isOutOwner()) {
                     replyStartX = backgroundDrawableLeft + dp(12) + getExtraTextX();
                     if (currentMessageObject.type == MessageObject.TYPE_EMOJIS) {
                         replyStartX -= Math.max(0, replyStartX + Math.max(replyNameWidth, replyTextWidth) + dp(14) - AndroidUtilities.displaySize.x);
@@ -19086,19 +17689,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         replyStartX = backgroundDrawableLeft + dp(drawPinnedBottom ? 12 : 18) + getExtraTextX();
                     }
                 }
-                if (currentMessageObject.type == MessageObject.TYPE_EMOJIS && !isWidePostsMediaProfileHeader()) {
+                if (currentMessageObject.type == MessageObject.TYPE_EMOJIS) {
                     replyStartX -= dp(7);
                 }
                 forwardHeight = dp(4) + (int) Theme.chat_forwardNamePaint.getTextSize() * 2;
                 replyStartY = dp(12) + (int) (drawNameLayout && nameLayout != null ? getNameHeightAnimated() + dp(1) : 0) + (drawForwardedName && forwardedNameLayout[0] != null ? dp(4) + forwardHeight : 0);
             }
             replyStartY += dp(.66f);
-            if (isWidePostsMediaProfileHeader() && drawNameLayout && nameLayout != null) {
-                replyStartY = (int) (dp(10) + getNameHeightAnimated()) + dp(WIDE_POSTS_MEDIA_HEADER_GAP) + dp(3);
-                if (drawForwardedName && forwardedNameLayout[0] != null) {
-                    replyStartY += dp(3) + forwardHeight + dp(5) + dp(WIDE_POSTS_MEDIA_HEADER_GAP);
-                }
-            }
             if (ephemeralLayout != null) {
                 replyStartY += dp(EPHEMERAL_HINT_HEIGHT - 4);
             }
@@ -19160,7 +17757,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (selectionOverlayPaint.getAlpha() > 0) {
                 canvas.save();
                 canvas.clipRect(0, 0, getMeasuredWidth(), getMeasuredHeight());
-                currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, selectionOverlayPaint, widePosts);
+                currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, selectionOverlayPaint);
                 canvas.restore();
             }
             selectionOverlayPaint.setAlpha(wasAlpha);
@@ -19401,7 +17998,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentBackgroundShadowDrawable = currentBackgroundDrawable.getShadowDrawable();
             }
 
-            backgroundDrawableLeft = dp(isSideMenuEnabled && !isCompactLayout() ? ChatActivity.SIDE_MENU_WIDTH : (isChat || currentMessageObject != null && (currentMessageObject.isRepostPreview || currentMessageObject.forceAvatar || currentMessageObject.messageOwner.guestchat_via_from != null) || currentMessageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisibleOutside() ? 48 : 0) + dp(!mediaBackground ? 3 : 9) + getCompactInShift();
+            backgroundDrawableLeft = dp(isSideMenuEnabled && !isCompactLayout() ? ChatActivity.SIDE_MENU_WIDTH : (isChat || currentMessageObject != null && (currentMessageObject.isRepostPreview || currentMessageObject.forceAvatar || currentMessageObject.messageOwner.guestchat_via_from != null) || currentMessageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisible ? 48 : 0) + dp(!mediaBackground ? 3 : 9) + getCompactInShift();
             backgroundDrawableRight = backgroundWidth - (mediaBackground ? 0 : dp(3));
             if (currentMessagesGroup != null && !currentMessagesGroup.isDocuments) {
                 if (!currentPosition.edge) {
@@ -19550,7 +18147,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 //                } else {
                 currentSelectedBackgroundAlpha = 0;
                 currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
 //                }
                 if (currentBackgroundShadowDrawable != null && currentPosition == null) {
                     currentBackgroundShadowDrawable.setAlpha((int) (255 * alphaInternal));
@@ -19559,18 +18156,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 if (isHighlightedAnimated) {
                     currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                    currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                    currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
                     currentSelectedBackgroundAlpha = getHighlightAlpha();
                     if (currentPosition == null) {
                         currentBackgroundSelectedDrawable.setAlpha((int) (alphaInternal * currentSelectedBackgroundAlpha * 255));
-                        currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                        currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams);
                     }
                 } else if (selectedBackgroundProgress != 0 && (currentMessageObject == null || !currentMessageObject.preview) && !(currentMessagesGroup != null && currentMessagesGroup.isDocuments)) {
                     currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                    currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                    currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
                     currentSelectedBackgroundAlpha = selectedBackgroundProgress;
                     currentBackgroundSelectedDrawable.setAlpha((int) (currentSelectedBackgroundAlpha * alphaInternal * 255));
-                    currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                    currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams);
                     if (currentBackgroundDrawable.getGradientShader() == null) {
                         currentBackgroundShadowDrawable = null;
                     }
@@ -19582,14 +18179,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                         currentSelectedBackgroundAlpha = 1f;
                         currentBackgroundSelectedDrawable.setAlpha((int) (255 * alphaInternal));
-                        currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                        currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams);
                         if (currentPosition != null) {
                             canvas.restore();
                         }
                     } else {
                         currentSelectedBackgroundAlpha = 0;
                         currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                        currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                        currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
                     }
                 }
                 if (currentBackgroundShadowDrawable != null && currentPosition == null) {
@@ -19621,7 +18218,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         drawable.setBotButtonsBottom(hasInlineBotButtons());
                         float alpha = !mediaBackground && !pinnedBottom ? transitionParams.changePinnedBottomProgress : (1f - transitionParams.changePinnedBottomProgress);
                         drawable.setAlpha((int) (255 * alpha));
-                        drawable.draw(canvas, widePosts);
+                        drawable.draw(canvas);
                         drawable.setAlpha(255);
                         canvas.restore();
                     } else {
@@ -19638,7 +18235,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         canvas.save();
                         canvas.translate(pinnedBottomOffset, 0);
                         canvas.clipRect(rect.left - dp(6), rect.bottom - dp(16), rect.left + dp(6 + 12), rect.bottom);
-                        drawable.draw(canvas, widePosts);
+                        drawable.draw(canvas);
                         drawable.setAlpha(255);
                         canvas.restore();
                     }
@@ -19860,7 +18457,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             (!transitionParams.transitionBotButtons.isEmpty() && transitionParams.animateBotButtonsChanged) ||
             !botButtons.isEmpty() ||
             drawSideButton != 0 ||
-            drawSummarizeButton ||
             drawNameLayout && nameLayout != null && currentNameEmojiStatusDrawable != null && !currentNameEmojiStatusDrawable.isEmpty() ||
             animatedEmojiStack != null && !animatedEmojiStack.holders.isEmpty() ||
             currentNameStatusDrawable != null && !currentNameStatusDrawable.isEmpty() ||
@@ -19901,48 +18497,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return lerp(transitionParams.animateBottomActionPaddingFrom, bottomActionPadding, transitionParams.animateChangeProgress);
         }
         return bottomActionPadding;
-    }
-
-    private void setHeaderTextBounds(StaticLayout layout, int start, int end, float x, float y, RectF bounds) {
-        if (headerTextPath == null) {
-            headerTextPath = new Path();
-        }
-        layout.getSelectionPath(start, end, headerTextPath);
-        headerTextPath.computeBounds(bounds, true);
-        bounds.offset(x, y);
-        bounds.inset(0, -dp(2));
-    }
-
-    private void drawNameOverlays(Canvas canvas, float x, float y, float right, float avatarY, int color) {
-        if (currentNameEmojiStatusDrawable != null) {
-            currentNameEmojiStatusDrawable.setBounds(
-                (int) (x - dp(22)),
-                (int) (y + nameLayout.getHeight() / 2f - dp(9)),
-                (int) (x - dp(4)),
-                (int) (y + nameLayout.getHeight() / 2f + dp(9))
-            );
-            currentNameEmojiStatusDrawable.setColor(ColorUtils.setAlphaComponent(color, 150));
-            currentNameEmojiStatusDrawable.draw(canvas);
-        }
-        if (drawNameStatus && currentNameStatusDrawable != null) {
-            currentNameStatusDrawable.setBounds(
-                (int) (x + nameStatusOffsetX + dp(2)),
-                (int) (y + nameLayout.getHeight() / 2 - dp(10)),
-                (int) (x + nameStatusOffsetX + dp(22)),
-                (int) (y + nameLayout.getHeight() / 2 + dp(10))
-            );
-            currentNameStatusDrawable.setColor(ColorUtils.setAlphaComponent(color, 150));
-            currentNameStatusDrawable.draw(canvas);
-        }
-        final float topicAlpha;
-        if (transitionParams.animateDrawTopic) {
-            topicAlpha = lerp(!drawTopic, drawTopic, transitionParams.animateChangeProgress);
-        } else {
-            topicAlpha = drawTopic ? 1.0f : 0.0f;
-        }
-        if (topicAlpha > 0.0f && topicButton != null) {
-            topicButton.draw(canvas, right - dp(11) - topicButton.width, avatarY, topicAlpha);
-        }
     }
 
     public void drawOutboundsContent(Canvas canvas) {
@@ -20101,7 +18655,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             Choreographer60FpsContent.getInstance().removeFrameCallback(invalidateOutboundsRunnable);
         }
 
-        if (!isWidePostsMediaProfileHeader() && (currentNameStatusDrawable != null || currentNameEmojiStatusDrawable != null || topicButton != null && (drawTopic || transitionParams.animateDrawTopic)) && drawNameLayout && nameLayout != null && (currentPosition == null || currentPosition.minX == 0 && currentPosition.minY == 0) && !(currentMessageObject.deleted && !drawingToBitmap && currentMessagesGroup != null && currentMessagesGroup.messages.size() >= 1)) {
+        if ((currentNameStatusDrawable != null || currentNameEmojiStatusDrawable != null || topicButton != null && (drawTopic || transitionParams.animateDrawTopic)) && drawNameLayout && nameLayout != null && (currentPosition == null || currentPosition.minX == 0 && currentPosition.minY == 0) && !(currentMessageObject.deleted && !drawingToBitmap && currentMessagesGroup != null && currentMessagesGroup.messages.size() >= 1)) {
             int color;
             float nameX, nameY;
             if (currentMessageObject.shouldDrawWithoutBackground()) {
@@ -20118,14 +18672,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 nameX -= nameOffsetX;
             } else {
                 if (mediaBackground || currentMessageObject.isOutOwner()) {
-                    nameX = backgroundDrawableLeft + transitionParams.deltaLeft + dp(isSideMenuEnabled && currentPosition != null && !currentMessageObject.isOutOwner() && currentMessagesGroup != null && !currentMessagesGroup.isDocuments ? -4 : 11) - nameOffsetX + getExtraTextX();
+                    nameX = backgroundDrawableLeft + transitionParams.deltaLeft + dp(isSideMenuEnabled && currentPosition != null && !currentMessageObject.isOutOwner() && currentMessagesGroup != null && !currentMessagesGroup.isDocuments ? -4 : 11) + getExtraTextX();
                 } else {
-                    nameX = backgroundDrawableLeft + transitionParams.deltaLeft + dp(!mediaBackground && drawPinnedBottom ? 11 : 17) - nameOffsetX + getExtraTextX();
+                    nameX = backgroundDrawableLeft + transitionParams.deltaLeft + dp(!mediaBackground && drawPinnedBottom ? 11 : 17) + getExtraTextX();
                 }
                 if (currentNameBotVerificationId != 0) {
                     nameX += dp(20);
                 }
-                int namePeerColor = getNamePeerColor();
                 if (currentMessageObject.isOutOwner() && ChatObject.isChannel(currentChat)) {
                     if (currentBackgroundDrawable != null && currentBackgroundDrawable.hasGradient()) {
                         color = getThemedColor(Theme.key_chat_messageTextOut);
@@ -20134,12 +18687,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 } else if (currentMessageObject.isOutOwner()) {
                     color = getThemedColor(Theme.key_chat_outForwardedNameText);
-                } else if (currentMessageObject.overrideLinkColor >= 0 || currentMessageObject.sponsoredColor != null && currentMessageObject.sponsoredColor.color != -1) {
+                } else if (
+                    currentMessageObject.overrideLinkColor >= 0 ||
+                    currentMessageObject.isFromUser() && currentUser != null ||
+                    currentMessageObject.isFromChannel() && currentChat != null ||
+                    currentMessageObject.sponsoredColor != null && currentMessageObject.sponsoredColor.color != -1
+                ) {
                     int colorId;
                     if (currentMessageObject.overrideLinkColor >= 0) {
                         colorId = currentMessageObject.overrideLinkColor;
-                    } else {
+                    } else if (currentMessageObject.sponsoredColor != null) {
                         colorId = currentMessageObject.sponsoredColor.color;
+                    } else if (currentMessageObject.isFromUser() && currentUser != null) {
+                        colorId = UserObject.getColorId(currentUser);
+                    } else {
+                        colorId = ChatObject.getColorId(currentChat);
                     }
                     if (colorId < 7) {
                         color = getThemedColor(Theme.keys_avatar_nameInMessage[colorId]);
@@ -20152,8 +18714,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             color = getThemedColor(Theme.key_chat_inForwardedNameText);
                         }
                     }
-                } else if (namePeerColor != Color.TRANSPARENT) {
-                    color = namePeerColor;
                 } else {
                     color = getThemedColor(Theme.key_chat_inForwardedNameText);
                 }
@@ -20181,11 +18741,32 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             nx += getNameAvatarOffset() * avatarAlpha;
             final float avatarY = ny;
             final float stackedAvatarAlpha = isCompactMode() ? 0 : avatarAlpha;
-            if (adminLayout == null || adminLayoutIsEmbeddedCommentsChannelIcon) {
+            if (adminLayout == null) {
                 ny += dp(5) * stackedAvatarAlpha;
             } else {
                 ny -= dp(2.33f) * stackedAvatarAlpha;
             }
+            if (currentNameEmojiStatusDrawable != null) {
+                currentNameEmojiStatusDrawable.setBounds(
+                    (int) (Math.abs(nx) - dp(20)),
+                    (int) (ny + nameLayout.getHeight() / 2 - dp(9)),
+                    (int) (Math.abs(nx) - dp(2)),
+                    (int) (ny + nameLayout.getHeight() / 2 + dp(9))
+                );
+                currentNameEmojiStatusDrawable.setColor(ColorUtils.setAlphaComponent(color, 115));
+                currentNameEmojiStatusDrawable.draw(canvas);
+            }
+            if (currentNameStatusDrawable != null) {
+                currentNameStatusDrawable.setBounds(
+                    (int) (Math.abs(nx) + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(2)),
+                    (int) (ny + nameLayout.getHeight() / 2 - dp(10)),
+                    (int) (Math.abs(nx) + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(22)),
+                    (int) (ny + nameLayout.getHeight() / 2 + dp(10))
+                );
+                currentNameStatusDrawable.setColor(ColorUtils.setAlphaComponent(color, 115));
+                currentNameStatusDrawable.draw(canvas);
+            }
+
             float end;
             if (currentMessagesGroup != null && !currentMessagesGroup.isDocuments) {
                 int dWidth = getGroupPhotosWidth();
@@ -20204,7 +18785,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     end = backgroundDrawableLeft + firstLineWidth;
                 }
                 end -= getExtraTextX() + dp(8);
-                if (!currentMessageObject.isOutOwner() && !isWidePostsExternalAvatarSuppressed()) {
+                if (!currentMessageObject.isOutOwner()) {
                     end -= dp(48);
                 }
             } else {
@@ -20226,7 +18807,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             end += transitionParams.deltaRight;
 
-            drawNameOverlays(canvas, nx + nameOffsetX, ny, end, avatarY, color);
+            final float topicAlpha;
+            if (transitionParams.animateDrawTopic) {
+                topicAlpha = lerp(!drawTopic, drawTopic, transitionParams.animateChangeProgress);
+            } else {
+                topicAlpha = drawTopic ? 1.0f : 0.0f;
+            }
+            if (topicAlpha > 0.0f && topicButton != null) {
+                topicButton.draw(canvas, end - dp(11) - topicButton.width, avatarY, topicAlpha);
+            }
         }
 
         if (!transitionParams.transitionBotButtons.isEmpty() && transitionParams.animateBotButtonsChanged) {
@@ -20351,7 +18940,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 end = backgroundDrawableLeft + firstLineWidth;
             }
-            end -= getExtraTextX() + dp(8 + (isAvatarVisibleOutside() ? 48 : 0));
+            end -= getExtraTextX() + dp(8 + (isAvatarVisible ? 48 : 0));
             right = end;
         }
         right -= dp(10 + (currentMessageObject.isOutOwner() && !mediaBackground && !drawPinnedBottom ? 6 : 0)) + getExtraTextX();
@@ -20448,10 +19037,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawSideButton(Canvas canvas, boolean fromQuickShare) {
-        sideButtonVisible = false;
-        if ((hideSideButtonByQuickShare && !fromQuickShare)
-                || drawSideButton == 0 && !drawSummarizeButton
-                || widePostsHideAuxiliaryActions && drawSideButton != SIDE_BUTTON_COMMENT) {
+        if (hideSideButtonByQuickShare && !fromQuickShare || drawSideButton == 0) {
             return;
         }
 
@@ -20463,8 +19049,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (currentMessagesGroup != null) {
                 sideStartX += currentMessagesGroup.transitionParams.offsetLeft - animationOffsetX;
             }
-        } else if (isWidePostsSponsored()) {
-            sideStartX = getBackgroundDrawableRight() + transitionParams.deltaRight - dp(32);
         } else {
             sideStartX = transitionParams.lastBackgroundRight + dp(8);
             if (currentMessagesGroup != null) {
@@ -20475,7 +19059,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 sideStartX = Math.min(sideStartX, getCompactRight() - dp(32));
             }
         }
-        sideStartX = StickerTime.getSideButtonX(stickerTimeRow(), sideStartX);
         if (drawSideButton == SIDE_BUTTON_SPONSORED_CLOSE) {
             sideStartY = dp(6);
         } else {
@@ -20512,7 +19095,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         if (!currentMessageObject.isOutOwner() && isRoundVideo && !hasLinkPreview) {
-            float offsetSize = isAvatarVisibleOutside() ? ((AndroidUtilities.roundPlayingMessageSize(isSideMenued, isCompactMode()) - AndroidUtilities.roundMessageSize) * 0.7f) : dp(50);
+            float offsetSize = isAvatarVisible ? ((AndroidUtilities.roundPlayingMessageSize(isSideMenued, isCompactMode()) - AndroidUtilities.roundMessageSize) * 0.7f) : dp(50);
             float offsetX = isPlayingRound ? offsetSize * (1f - getVideoTranscriptionProgress()) : 0;
             float offsetY = isPlayingRound ? dp(28) * (1f - getVideoTranscriptionProgress()) : 0;
             if (transitionParams.animatePlayingRound) {
@@ -20535,15 +19118,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 drawCommentButton(canvas, 1f);
             }
         } else {
-            if (SizeNotifierFrameLayout.drawingBlur) {
-                return;
-            }
             rect.set(sideStartX, sideStartY, sideStartX + dp(32), sideStartY + dp(drawSideButton2 == SIDE_BUTTON_SPONSORED_MORE ? 64 : 32));
             if (rect.right >= getMeasuredWidth()) {
                 sideButtonVisible = false;
-                return;
-            }
-            if (drawSideButton == 0) {
                 return;
             }
 
@@ -20633,9 +19210,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private SummaryIcon summarizeIcon;
     private int summarizeIconLastColor;
     public void drawSummarizeButton(Canvas canvas) {
-        if (widePostsHideAuxiliaryActions) {
-            return;
-        }
         summarizeButtonX = sideStartX;
         summarizeButtonY = getPaddingTop() + dp(8);
         summarizeButtonY = Math.max(Math.min(-childPosition2 + dp(4), sideStartY - dp(42)), summarizeButtonY);
@@ -20644,7 +19218,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             rect.set(summarizeButtonX, summarizeButtonY, summarizeButtonX + dp(32), summarizeButtonY + dp(32));
 
             applyServiceShaderMatrix();
-            canvas.drawRoundRect(rect, dp(16), dp(16), getThemedPaint(summarizeButtonPressed ? Theme.key_paint_chatActionBackgroundSelected : Theme.key_paint_chatActionBackground));
+            canvas.drawRoundRect(rect, dp(16), dp(16), getThemedPaint(sideButtonPressed ? Theme.key_paint_chatActionBackgroundSelected : Theme.key_paint_chatActionBackground));
             if (hasGradientService()) {
                 canvas.drawRoundRect(rect, dp(16), dp(16), Theme.chat_actionBackgroundGradientDarkenPaint);
             }
@@ -20698,10 +19272,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             int r;
             if (isRoundVideo) {
-                r = dp(isSideMenuLeftMargin() ? ChatActivity.SIDE_MENU_WIDTH : ((isChat || messageObject != null && (messageObject.isRepostPreview || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) || messageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisibleOutside() ? 48 : 0) + 3);
+                r = dp(isSideMenuLeftMargin() ? ChatActivity.SIDE_MENU_WIDTH : ((isChat || messageObject != null && (messageObject.isRepostPreview || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) || messageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisible ? 48 : 0) + 3);
                 r += (int) (dp(6) * (1f - getVideoTranscriptionProgress()));
             } else {
-                r = dp(isSideMenuLeftMargin() ? ChatActivity.SIDE_MENU_WIDTH : ((isChat || messageObject != null && (messageObject.isRepostPreview || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) || messageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisibleOutside() ? 48 : 0)) + dp(!mediaBackground ? 3 : 9);
+                r = dp(isSideMenuLeftMargin() ? ChatActivity.SIDE_MENU_WIDTH : ((isChat || messageObject != null && (messageObject.isRepostPreview || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) || messageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisible ? 48 : 0)) + dp(!mediaBackground ? 3 : 9);
                 r += getCompactInShift();
             }
             if (currentMessagesGroup != null && !currentMessagesGroup.isDocuments) {
@@ -20826,7 +19400,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             currentBackgroundDrawable.setAlpha((int) (getAlpha() * 255));
             currentBackgroundDrawable.setBounds(left, top, right, bottom);
-            currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+            currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams);
             currentBackgroundDrawable.setAlpha(255);
         }
 
@@ -20863,45 +19437,38 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         lastNamesAnimationTime = newAnimationTime;
 
-        nameAvatarBounds.setEmpty();
-        nameViaBotBounds.setEmpty();
-        forwardedViaBotBounds.setEmpty();
-
-        if (!isWidePostsProfileHeaderCell()) {
-            return;
-        }
-
         if (currentMessageObject.deleted && !drawingToBitmap && currentMessagesGroup != null && currentMessagesGroup.messages.size() >= 1) {
             return;
         }
 
         int restore = Integer.MIN_VALUE;
         if (alpha != 1f) {
-            rect.set(0, 0, isWidePostsMediaProfileHeader() ? getMeasuredWidth() : getMaxNameWidth(), getMeasuredHeight());
+            rect.set(0, 0, getMaxNameWidth(), getMeasuredHeight());
             restore = canvas.saveLayerAlpha(rect, (int) (255 * alpha), Canvas.ALL_SAVE_FLAG);
         }
         drawCompactHeader(canvas);
 
-        final float replyForwardAlpha = getReplyForwardAlpha();
-        final float forwardedNameAlpha = replyForwardAlpha;
-        final int mediaHeaderRadius = Math.min(9, SharedConfig.bubbleRadius);
-        float mediaHeaderLeft = backgroundDrawableLeft + transitionParams.deltaLeft
-                + dp(mediaBackground || drawPinnedBottom ? 11 : 17) + getExtraTextX() + animationOffsetX - dp(6);
-        final float nameBackgroundAlpha = isWidePostsMediaProfileHeader()
-                ? (isRoundVideo ? 1f - getVideoTranscriptionProgress() : 1f)
-                : 0f;
+        float replyForwardAlpha = 1f;
+        if (isRoundVideo && !hasLinkPreview) {
+            replyForwardAlpha *= 1f - getVideoTranscriptionProgress();
+            if (transitionParams.animatePlayingRound) {
+                if (isPlayingRound) {
+                    replyForwardAlpha *= (1f - transitionParams.animateChangeProgress);
+                } else {
+                    replyForwardAlpha *= transitionParams.animateChangeProgress;
+                }
+            } else if (isPlayingRound) {
+                replyForwardAlpha = 0;
+            }
+        }
         if ((drawNameLayout || transitionParams.animateDrawNameLayout) && nameLayout != null) {
             float nameAlpha = !transitionParams.animateDrawNameLayout ? 1f : (drawNameLayout ? transitionParams.animateChangeProgress : 1f - transitionParams.animateChangeProgress);
-            final float nameContentAlpha = isWidePostsMediaProfileHeader() ? 1f : nameAlpha;
-            final int nameRestore = canvas.getSaveCount();
-            if (isWidePostsMediaProfileHeader() && nameAlpha != 1f) {
-                canvas.saveLayerAlpha(null, (int) (255 * nameAlpha), Canvas.ALL_SAVE_FLAG);
-            }
             canvas.save();
 
             int oldAlpha;
 
-            if (currentMessageObject.shouldDrawWithoutBackground() && !isWidePostsMediaProfileHeader()) {
+            // compact mode names stickers on their own line above them, as any other message
+            if (currentMessageObject.shouldDrawWithoutBackground() && !isCompactIn()) {
                 Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_stickerNameText));
                 if (currentMessageObject.isOutOwner()) {
                     nameX = dp(28);
@@ -20914,8 +19481,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 nameY = layoutHeight - dp(38);
                 float alphaProgress = currentMessageObject.isOut() && (checkBoxVisible || checkBoxAnimationInProgress) ? (1.0f - checkBoxAnimationProgress) : 1.0f;
 
-                final float nameBackgroundLeft = nameX - (currentNameBotVerificationId != 0 ? dp(20) : 0);
-                rect.set((int) nameBackgroundLeft - dp(12), (int) nameY - dp(5), (int) nameBackgroundLeft + dp(12) + nameWidth, (int) nameY + dp(22));
+                rect.set((int) nameX - dp(12), (int) nameY - dp(5), (int) nameX + dp(12) + nameWidth, (int) nameY + dp(22));
                 applyServiceShaderMatrix();
                 oldAlpha = getThemedPaint(Theme.key_paint_chatActionBackground).getAlpha();
                 getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (alphaProgress * oldAlpha * replyForwardAlpha));
@@ -20948,7 +19514,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (currentNameBotVerificationId != 0) {
                     nameX += dp(20);
                 }
-                int namePeerColor = getNamePeerColor();
                 if (currentMessageObject.isOutOwner() && ChatObject.isChannel(currentChat)) {
                     if (currentBackgroundDrawable != null && currentBackgroundDrawable.hasGradient()) {
                         Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_messageTextOut));
@@ -20957,8 +19522,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 } else if (currentMessageObject.isOutOwner()) {
                     Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_outForwardedNameText));
-                } else if (currentMessageObject.overrideLinkColor >= 0) {
-                    int colorId = currentMessageObject.overrideLinkColor;
+                } else if (
+                    currentMessageObject.overrideLinkColor >= 0 ||
+                    currentMessageObject.isFromUser() && currentUser != null ||
+                    currentMessageObject.isFromChannel() && currentChat != null
+                ) {
+                    int colorId;
+                    if (currentMessageObject.overrideLinkColor >= 0) {
+                        colorId = currentMessageObject.overrideLinkColor;
+                    } else if (currentMessageObject.isFromUser() && currentUser != null) {
+                        colorId = UserObject.getColorId(currentUser);
+                    } else {
+                        colorId = ChatObject.getColorId(currentChat);
+                    }
                     if (colorId < 7) {
                         Theme.chat_namePaint.setColor(getThemedColor(Theme.keys_avatar_nameInMessage[colorId]));
                     } else {
@@ -20970,20 +19546,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_inForwardedNameText));
                         }
                     }
-                } else if (namePeerColor != Color.TRANSPARENT) {
-                    Theme.chat_namePaint.setColor(namePeerColor);
                 } else {
                     Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_inForwardedNameText));
-                }
-                if (nameBackgroundAlpha > 0f) {
-                    Theme.chat_namePaint.setColor(ColorUtils.blendARGB(Theme.chat_namePaint.getColor(), getThemedColor(Theme.key_chat_serviceText), nameBackgroundAlpha));
                 }
                 nameY = dp(drawPinnedTop ? 9 : 10) + compactHeaderHeight;
                 if (viaSpan1 != null || viaSpan2 != null) {
                     int color = getThemedColor(currentMessageObject.isOutOwner() ? Theme.key_chat_outViaBotNameText : Theme.key_chat_inViaBotNameText);
-                    if (nameBackgroundAlpha > 0f) {
-                        color = ColorUtils.blendARGB(color, getThemedColor(Theme.key_chat_serviceText), nameBackgroundAlpha);
-                    }
                     if (viaSpan1 != null) {
                         viaSpan1.setColor(color);
                     }
@@ -21011,26 +19579,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 avatarAlpha = drawNameAvatar ? 1.0f : 0.0f;
             }
-            if (nameBackgroundAlpha > 0f) {
-                final float headerLeft = nx + nameOffsetX - (currentNameBotVerificationId != 0 ? dp(20) : 0);
-                mediaHeaderLeft = headerLeft - dp(6);
-                rect.set(mediaHeaderLeft, ny - dp(5), headerLeft + nameWidth + dp(6), ny + getNameHeightAnimated());
-                applyServiceShaderMatrix();
-                Paint backgroundPaint = getThemedPaint(Theme.key_paint_chatActionBackground);
-                oldAlpha = backgroundPaint.getAlpha();
-                backgroundPaint.setAlpha((int) (oldAlpha * nameBackgroundAlpha));
-                canvas.drawRoundRect(rect, dp(mediaHeaderRadius), dp(mediaHeaderRadius), backgroundPaint);
-                backgroundPaint.setAlpha(oldAlpha);
-                if (hasGradientService()) {
-                    Paint darkenPaint = getThemedPaint(Theme.key_paint_chatActionBackgroundDarken);
-                    oldAlpha = darkenPaint.getAlpha();
-                    darkenPaint.setAlpha((int) (oldAlpha * nameBackgroundAlpha));
-                    canvas.drawRoundRect(rect, dp(mediaHeaderRadius), dp(mediaHeaderRadius), darkenPaint);
-                    darkenPaint.setAlpha(oldAlpha);
-                }
-            }
             if (avatarAlpha > 0.0f) {
-                float avatarX = nx + (isWidePostsMediaProfileHeader() ? nameOffsetX : 0);
+                float avatarX = nx;
                 if (currentNameBotVerificationId != 0) {
                     avatarX -= dp(20);
                 }
@@ -21040,72 +19590,49 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 final float wasHeight = avatarImage.getImageHeight();
                 final float wasAlpha = avatarImage.getAlpha();
                 final float scale = lerp(.1f, 1.0f, avatarAlpha);
-                final float avatarY = ny + dp(13) * (1.0f - scale);
-                final float avatarSize = dp(26) * scale;
                 final boolean wasVisible = avatarImage.getVisible();
                 avatarImage.setVisible(true, false);
                 if (isCompactMode()) {
                     final float size = dp(NAME_AVATAR_COMPACT_SIZE);
                     avatarImage.setImageCoords(avatarX + size / 2f * (1.0f - scale), ny + (nameLayout.getHeight() - size * scale) / 2f, size * scale, size * scale);
                 } else {
-                    avatarImage.setImageCoords(avatarX, avatarY, avatarSize, avatarSize);
+                    avatarImage.setImageCoords(avatarX, ny + dp(13) * (1.0f - scale), dp(26) * scale, dp(26) * scale);
                 }
-                avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(avatarImage.getImageWidth(), true));
                 avatarImage.setAlpha(avatarAlpha);
                 avatarImage.draw(canvas);
-                if (widePostsEmbeddedProfileAvatar && drawNameAvatar && nameAlpha > 0f) {
-                    nameAvatarBounds.set(avatarX, avatarY, avatarX + avatarSize, avatarY + avatarSize);
-                }
                 avatarImage.setImageCoords(wasX, wasY, wasWidth, wasHeight);
-                avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(42));
                 avatarImage.setAlpha(wasAlpha);
                 avatarImage.setVisible(wasVisible, false);
             }
             nx += getNameAvatarOffset() * avatarAlpha;
             // in compact mode the avatar sits inline, the name keeps its line
             final float stackedAvatarAlpha = isCompactMode() ? 0 : avatarAlpha;
-            if (adminLayout == null || adminLayoutIsEmbeddedCommentsChannelIcon) {
+            if (adminLayout == null) {
                 ny += dp(5) * stackedAvatarAlpha;
             } else {
                 ny -= dp(2.33f) * stackedAvatarAlpha;
             }
 
-            if (drawNameLayout && nameAlpha > 0f && viaSpan1 != null && nameLayout.getText() instanceof Spanned) {
-                Spanned text = (Spanned) nameLayout.getText();
-                int start = text.getSpanStart(viaSpan1);
-                int end = text.length();
-                if (start >= 0 && end > start) {
-                    setHeaderTextBounds(nameLayout, start, end, nx, ny, nameViaBotBounds);
-                }
-            }
-
             if (!currentMessageObject.isSponsored()) {
                 int selectorColor = Theme.multAlpha(Theme.chat_namePaint.getColor(), .12f);
-                final int selectorRadius = isWidePostsMediaProfileHeader() ? mediaHeaderRadius : 6;
-                if (nameSelectorsRadius != selectorRadius) {
-                    nameSelectorsRadius = selectorRadius;
-                    Theme.setMaskDrawableRad(nameLayoutSelector, selectorRadius, selectorRadius);
-                    Theme.setMaskDrawableRad(nameStatusSelector, selectorRadius, selectorRadius);
-                    Theme.setMaskDrawableRad(nameBadgeSelector, selectorRadius, selectorRadius);
-                }
                 if (nameLayoutSelector == null) {
-                    nameLayoutSelector = Theme.createRadSelectorDrawable(nameLayoutSelectorColor = selectorColor, selectorRadius, selectorRadius);
+                    nameLayoutSelector = Theme.createRadSelectorDrawable(nameLayoutSelectorColor = selectorColor, 6, 6);
                     nameLayoutSelector.setCallback(this);
                 } else if (nameLayoutSelectorColor != selectorColor) {
                     Theme.setSelectorDrawableColor(nameLayoutSelector, nameLayoutSelectorColor = selectorColor, true);
                 }
                 nameLayoutSelector.setBounds(
-                    (int) (nx + nameTextBounds.left - dp(4)),
-                    (int) (ny + nameTextBounds.top - dp(1.33f)),
-                    (int) (nx + nameTextBounds.right + dp(4)),
-                    (int) (ny + nameTextBounds.bottom + dp(1.33f))
+                    (int) (nx + nameOffsetX - dp(4)),
+                    (int) (ny - dp(1.33f)),
+                    (int) (nx + nameOffsetX + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(4)),
+                    (int) (ny + nameLayout.getHeight() + dp(1.33f))
                 );
-                nameLayoutSelector.setAlpha((int) (0xFF * nameContentAlpha));
+                nameLayoutSelector.setAlpha((int) (0xFF * nameAlpha));
                 nameLayoutSelector.draw(canvas);
 
-                if (drawNameStatus && currentNameStatus != null) {
+                if (currentNameStatus != null) {
                     if (nameStatusSelector == null) {
-                        nameStatusSelector = Theme.createRadSelectorDrawable(nameStatusSelectorColor = selectorColor, selectorRadius, selectorRadius);
+                        nameStatusSelector = Theme.createRadSelectorDrawable(nameStatusSelectorColor = selectorColor, 6, 6);
                         nameStatusSelector.setCallback(this);
                     } else if (nameStatusSelectorColor != selectorColor) {
                         Theme.setSelectorDrawableColor(nameStatusSelector, nameStatusSelectorColor = selectorColor, true);
@@ -21115,36 +19642,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     float starVerticalOffset = isStarDrawable ? 1.5f : 0f;
                     float starHorizontalOffset = isStarDrawable ? -5 : 0;
                     nameStatusSelector.setBounds(
-                        (int) (nx + nameOffsetX + nameStatusOffsetX),
+                        (int) (nx + nameOffsetX + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth)),
                         (int) (ny - dp(1.33f + 2 - starVerticalOffset)),
-                        (int) (nx + nameOffsetX + nameStatusOffsetX + dp(4 + 12 + 4 + 4 + starHorizontalOffset)),
+                        (int) (nx + nameOffsetX + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(4 + 12 + 4 + 4 + starHorizontalOffset)),
                         (int) (ny + nameLayout.getHeight() + dp(1.33f + 2 - starVerticalOffset))
                     );
-                    nameStatusSelector.setAlpha((int) (0xFF * nameContentAlpha));
+                    nameStatusSelector.setAlpha((int) (0xFF * nameAlpha));
                     nameStatusSelector.draw(canvas);
-                }
-                if (currentNameBotVerificationIsBadge) {
-                    if (nameBadgeSelector == null) {
-                        nameBadgeSelector = Theme.createRadSelectorDrawable(nameBadgeSelectorColor = selectorColor, selectorRadius, selectorRadius);
-                        nameBadgeSelector.setCallback(this);
-                    } else if (nameBadgeSelectorColor != selectorColor) {
-                        Theme.setSelectorDrawableColor(nameBadgeSelector, nameBadgeSelectorColor = selectorColor, true);
-                    }
-                    final float badgeX = nx + nameOffsetX;
-                    nameBadgeSelector.setBounds(
-                        (int) (badgeX - dp(24)),
-                        (int) (ny + nameLayout.getHeight() / 2f - dp(11)),
-                        (int) (badgeX - dp(2)),
-                        (int) (ny + nameLayout.getHeight() / 2f + dp(11))
-                    );
-                    nameBadgeSelector.setAlpha((int) (0xFF * nameContentAlpha));
-                    nameBadgeSelector.draw(canvas);
                 }
             }
 
             canvas.translate(nx, ny);
             oldAlpha = Theme.chat_namePaint.getAlpha();
-            Theme.chat_namePaint.setAlpha((int) (oldAlpha * nameContentAlpha));
+            Theme.chat_namePaint.setAlpha((int) (oldAlpha * nameAlpha));
             nameLayout.draw(canvas);
             Theme.chat_namePaint.setAlpha(oldAlpha);
             canvas.restore();
@@ -21169,13 +19679,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 end -= getExtraTextX() + dp(8);
                 if (isSideMenuEnabled) {
                     end -= dp(ChatActivity.SIDE_MENU_WIDTH);
-                } else if (!currentMessageObject.isOutOwner() && !isWidePostsExternalAvatarSuppressed()) {
+                } else if (!currentMessageObject.isOutOwner()) {
                     end -= dp(48);
                 }
             } else {
-                if (isWidePostsMediaProfileHeader()) {
-                    end = backgroundDrawableLeft + transitionParams.deltaLeft + dp(11) + nameWidth;
-                } else if (currentMessageObject.shouldDrawWithoutBackground()) {
+                if (currentMessageObject.shouldDrawWithoutBackground()) {
                     if (currentMessageObject.isOutOwner()) {
                         end = dp(28 + 11) + nameWidth;
                     } else {
@@ -21189,12 +19697,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             end += transitionParams.deltaRight;
 
-            if (isWidePostsMediaProfileHeader()) {
-                drawNameOverlays(canvas, nx + nameOffsetX, ny, end, nameY, Theme.chat_namePaint.getColor());
-            }
             if (adminLayout != null) {
                 int color;
-                if (currentMessageObject.shouldDrawWithoutBackground() && !isWidePostsMediaProfileHeader()) {
+                if (currentMessageObject.shouldDrawWithoutBackground() && !isCompactIn()) {
                     color = getThemedColor(Theme.key_chat_stickerReplyNameText);
                 } else if (currentMessageObject.isOutOwner()) {
                     color = getThemedColor(isDrawSelectionBackground() ? Theme.key_chat_outAdminSelectedText : Theme.key_chat_outAdminText);
@@ -21207,29 +19712,25 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         color = getThemedColor(isDrawSelectionBackground() ? Theme.key_chat_inAdminSelectedText : Theme.key_chat_inAdminText);
                     }
                 }
-                if (nameBackgroundAlpha > 0f) {
-                    color = ColorUtils.blendARGB(color, getThemedColor(Theme.key_chat_serviceText), nameBackgroundAlpha);
-                }
                 Theme.chat_adminPaint.setColor(color);
 
                 canvas.save();
                 final float lineWidth = adminLayout.getLineWidth(0);
-                final float adminAvatarAlpha = adminLayoutIsEmbeddedCommentsChannelIcon ? 0.0f : avatarAlpha;
                 float ax = end - dp(11) - lineWidth - (adminLayoutIsAdmin ? dp(6) : 0);
                 float ax2 = end - dp(11);
-                float ay = (adminLayoutIsEmbeddedCommentsChannelIcon ? ny : nameY) + dp(0.5f);
-                final float adminStackAlpha = isCompactMode() ? 0 : adminAvatarAlpha;
+                float ay = nameY + dp(0.5f);
+                final float adminStackAlpha = isCompactMode() ? 0 : avatarAlpha;
                 ax = lerp(ax, nx, adminStackAlpha);
                 ax2 = lerp(ax2, nx + lineWidth + (adminLayoutIsAdmin ? dp(6) : 0), adminStackAlpha);
                 ay += dp(14) * adminStackAlpha;
                 if (currentNameBotVerificationId != 0) {
                     ax -= dp(20) * adminStackAlpha;
                 }
-                if (isCompactIn() && !currentMessageObject.shouldDrawWithoutBackground()) {
+                if (isCompactIn()) {
                     // compact mode: the label follows the name instead of sitting at the right edge
                     // with "via @bot" the name layout already holds the status gap and the via text
                     float nameEnd = nx + nameOffsetX + nameLayoutWidth;
-                    if (currentNameStatus != null && nameViaBotBounds.isEmpty()) {
+                    if (currentNameStatus != null && viaNameWidth <= 0) {
                         nameEnd += dp(4 + 12 + 4);
                     }
                     // the name was ellipsized to leave the label's width plus 8dp
@@ -21237,15 +19738,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     ax2 = ax + lineWidth + (adminLayoutIsAdmin ? dp(6) : 0);
                 }
 
-                final float adminBadgeTop = -dp(1);
-                final float adminBadgeHeight = dp(19);
-                final float adminBadgeBottom = adminBadgeTop + adminBadgeHeight;
-                final float adminLayoutOffsetY = adminBadgeTop + (adminBadgeHeight - adminLayout.getHeight()) / 2f;
-                final float adminBadgeShiftY = Math.max(0, (adminLayout.getHeight() - dp(15)) / 2f);
-
                 if (boostCounterSpan != null && boostCounterBounds != null) {
                     final float bx = ax + lineWidth + dp(11) - dp(boostCounterSpan.isRtl ? 5f : 7.5f) - boostCounterSpan.getWidth();
-                    boostCounterBounds.set(bx, ay - adminBadgeShiftY + adminLayoutOffsetY, bx + boostCounterSpan.getWidth(), ay - adminBadgeShiftY + adminLayoutOffsetY + adminLayout.getHeight());
+                    boostCounterBounds.set(bx, ay, bx + boostCounterSpan.getWidth(), ay + adminLayout.getHeight());
                     if (boostCounterSpan.margin) {
                         if (boostCounterSpan.isRtl) {
                             boostCounterBounds.right -= dp(8);
@@ -21261,20 +19756,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         Theme.setSelectorDrawableColor(boostCounterLayoutSelector, boostCounterSelectorColor = selectorColor, true);
                     }
                     boostCounterLayoutSelector.setBounds((int) boostCounterBounds.left - dp(4), (int) boostCounterBounds.top, (int) (int) boostCounterBounds.right, (int) boostCounterBounds.bottom);
-                    boostCounterLayoutSelector.setAlpha((int) (0xFF * nameContentAlpha));
+                    boostCounterLayoutSelector.setAlpha((int) (0xFF * nameAlpha));
                     boostCounterLayoutSelector.draw(canvas);
                 }
 
-                adminLayoutRect.set(ax - dp(6), ay - adminBadgeShiftY + adminBadgeTop, ax2, ay - adminBadgeShiftY + adminBadgeBottom);
+                adminLayoutRect.set(ax - dp(6), ay - dp(1), ax2, ay + dp(15));
                 adminLayoutRect.inset(dp(-4), dp(-4));
                 final float scale = adminLayoutBounce == null ? 1.0f : adminLayoutBounce.getScale(.05f);
                 canvas.scale(scale, scale, adminLayoutRect.centerX(), adminLayoutRect.centerY());
-                canvas.translate(ax, ay - adminBadgeShiftY + adminLayoutOffsetY);
+                canvas.translate(ax, ay);
                 if (transitionParams.animateSign) {
                     Theme.chat_adminPaint.setAlpha((int) (Color.alpha(color) * transitionParams.animateChangeProgress));
                 }
                 if (adminLayoutIsAdmin) {
-                    AndroidUtilities.rectTmp.set(-dp(6), adminBadgeTop - adminLayoutOffsetY, adminLayout.getLineWidth(0) + dp(6), adminBadgeBottom - adminLayoutOffsetY);
+                    AndroidUtilities.rectTmp.set(-dp(6), -dp(1), ax2 - ax, dp(15));
                     if (boostCounterSpan != null) {
                         if (boostCounterSpan.isRtl) {
                             AndroidUtilities.rectTmp.left += boostCounterSpan.getWidth();
@@ -21284,16 +19779,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                     final int wasAlpha = Theme.chat_adminPaint.getAlpha();
                     Theme.chat_adminPaint.setAlpha((int) (wasAlpha * 0.12f));
-                    canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(10), dp(10), Theme.chat_adminPaint);
+                    canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(8), dp(8), Theme.chat_adminPaint);
                     Theme.chat_adminPaint.setAlpha(wasAlpha);
                 }
-                canvas.save();
-                canvas.translate(-adminLayout.getLineLeft(0), 0);
                 adminLayout.draw(canvas);
                 canvas.restore();
-                canvas.restore();
             }
-            canvas.restoreToCount(nameRestore);
         }
 
         if (ephemeralLayout != null) {
@@ -21334,15 +19825,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             AndroidUtilities.rectTmp.set(-dp(3.33f), -dp(1.66f), ephemeralLayout.getLineWidth(0) + dp(6), dp(15.66f));
             AndroidUtilities.rectTmp.offset(ax, ay);
 
-            final int ephemeralRestore = canvas.getSaveCount();
-            if (currentMessageObject.shouldDrawWithoutBackground() && timeAlpha * replyForwardAlpha != 1f) {
-                canvas.saveLayerAlpha(AndroidUtilities.rectTmp, (int) (255 * timeAlpha * replyForwardAlpha), Canvas.ALL_SAVE_FLAG);
-            }
             if (currentMessageObject.shouldDrawWithoutBackground()) {
                 applyServiceShaderMatrix();
+                int oldAlpha = getThemedPaint(Theme.key_paint_chatActionBackground).getAlpha();
+                getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (oldAlpha * timeAlpha * replyForwardAlpha));
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(8.66f), dp(8.66f), getThemedPaint(Theme.key_paint_chatActionBackground));
+                getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha(oldAlpha);
                 if (hasGradientService()) {
-                    canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(8.66f), dp(8.66f), getThemedPaint(Theme.key_paint_chatActionBackgroundDarken));
+                    oldAlpha = Theme.chat_actionBackgroundGradientDarkenPaint.getAlpha();
+                    Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha((int) (oldAlpha * timeAlpha * replyForwardAlpha));
+                    canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(8.66f), dp(8.66f), Theme.chat_actionBackgroundGradientDarkenPaint);
+                    Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha(oldAlpha);
                 }
             } else {
                 final int wasAlpha = Theme.chat_ephemeralPaint.getAlpha();
@@ -21355,7 +19848,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             canvas.translate(ax, ay);
             ephemeralLayout.draw(canvas);
             canvas.restore();
-            canvas.restoreToCount(ephemeralRestore);
         }
 
         boolean drawForwardedNameLocal = drawForwardedName || currentMessageObject.type == MessageObject.TYPE_STORY;
@@ -21378,9 +19870,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         int forwardNameRight = -1;
         boolean needDrawReplyBackground = true;
         if (drawForwardedNameLocal && forwardedNameLayoutLocal[0] != null && forwardedNameLayoutLocal[1] != null && (currentPosition == null || currentPosition.minY == 0 && currentPosition.minX == 0)) {
-            if (!isSideMenued
-                    && !isWidePostsMediaProfileHeader()
-                    && (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO || currentMessageObject.isAnyKindOfSticker())) {
+            if (!isSideMenued && (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO || currentMessageObject.isAnyKindOfSticker())) {
                 Theme.chat_forwardNamePaint.setColor(getThemedColor(Theme.key_chat_stickerReplyNameText));
                 if (currentMessageObject.type == MessageObject.TYPE_EMOJIS) {
                     if (currentMessageObject.isOutOwner()) {
@@ -21426,15 +19916,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 int oldAlpha1 = -1, oldAlpha2 = -1;
                 if (hasReply || forwardBg == null) {
                     applyServiceShaderMatrix(getMeasuredWidth(), backgroundHeight, getX(), viewTop);
-                    if (animatingAlpha != 1f || forwardedNameAlpha != 1f) {
+                    if (animatingAlpha != 1f || replyForwardAlpha != 1f) {
                         oldAlpha1 = getThemedPaint(Theme.key_paint_chatActionBackground).getAlpha();
-                        getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (oldAlpha1 * animatingAlpha * forwardedNameAlpha));
+                        getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (oldAlpha1 * animatingAlpha * replyForwardAlpha));
                     }
                     canvas.drawRoundRect(rect, dp(6), dp(6), getThemedPaint(Theme.key_paint_chatActionBackground));
                     if (hasGradientService()) {
-                        if (animatingAlpha != 1f || forwardedNameAlpha != 1f) {
+                        if (animatingAlpha != 1f || replyForwardAlpha != 1f) {
                             oldAlpha2 = Theme.chat_actionBackgroundGradientDarkenPaint.getAlpha();
-                            Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha((int) (oldAlpha2 * animatingAlpha * forwardedNameAlpha));
+                            Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha((int) (oldAlpha2 * animatingAlpha * replyForwardAlpha));
                         }
                         canvas.drawRoundRect(rect, dp(6), dp(6), Theme.chat_actionBackgroundGradientDarkenPaint);
                     }
@@ -21444,15 +19934,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     canvas.translate(forwardNameXLocal, forwardNameY);
                     final float s = forwardBg.bounce.getScale(.02f);
                     canvas.scale(s, s, forwardBg.bounds.centerX(), forwardBg.bounds.centerY());
-                    if (animatingAlpha != 1f || forwardedNameAlpha != 1f) {
+                    if (animatingAlpha != 1f || replyForwardAlpha != 1f) {
                         oldAlpha1 = getThemedPaint(Theme.key_paint_chatActionBackground).getAlpha();
-                        getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (oldAlpha1 * animatingAlpha * forwardedNameAlpha));
+                        getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (oldAlpha1 * animatingAlpha * replyForwardAlpha));
                     }
                     canvas.drawPath(forwardBg.path, getThemedPaint(Theme.key_paint_chatActionBackground));
                     if (hasGradientService()) {
-                        if (animatingAlpha != 1f || forwardedNameAlpha != 1f) {
+                        if (animatingAlpha != 1f || replyForwardAlpha != 1f) {
                             oldAlpha2 = Theme.chat_actionBackgroundGradientDarkenPaint.getAlpha();
-                            Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha((int) (oldAlpha2 * animatingAlpha * forwardedNameAlpha));
+                            Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha((int) (oldAlpha2 * animatingAlpha * replyForwardAlpha));
                         }
                         canvas.drawPath(forwardBg.path, Theme.chat_actionBackgroundGradientDarkenPaint);
                     }
@@ -21466,9 +19956,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             } else {
                 forwardNameY = dp(7) + (int) (drawNameLayout ? getNameHeightAnimated() + dp(1) : 0);
-                if (isWidePostsMediaProfileHeader() && drawNameLayout && nameLayout != null) {
-                    forwardNameY = (int) (dp(10) + getNameHeightAnimated()) + dp(WIDE_POSTS_MEDIA_HEADER_GAP) + dp(3);
-                }
                 if (!drawNameLayout && (currentMessageObject.type == MessageObject.TYPE_GIF || currentMessageObject.type == MessageObject.TYPE_PHOTO || currentMessageObject.type == MessageObject.TYPE_VIDEO || currentMessageObject.type == MessageObject.TYPE_STORY || currentMessageObject.type == MessageObject.TYPE_PAID_MEDIA || currentMessageObject.type == MessageObject.TYPE_FILE)) {
                     forwardNameY += dp(2);
                 }
@@ -21524,23 +20011,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 }
             }
-            if (isWidePostsMediaProfileHeader()) {
-                Theme.chat_forwardNamePaint.setColor(getThemedColor(Theme.key_chat_serviceText));
-                if (forwardBg != null) {
-                    forwardNameXLocal = mediaHeaderLeft - forwardBg.bounds.left;
-                }
-                if (currentMessageObject.needDrawForwarded()) {
-                    forwardNameX = forwardNameXLocal;
-                }
-            }
-            if (drawForwardedName && forwardedNameAlpha > 0f && forwardedViaBotSpan != null && forwardedNameLayoutLocal[1].getText() instanceof Spanned) {
-                Spanned forwardedText = (Spanned) forwardedNameLayoutLocal[1].getText();
-                int start = forwardedText.getSpanStart(forwardedViaBotSpan);
-                if (start >= 0 && forwardedText.length() > start) {
-                    setHeaderTextBounds(forwardedNameLayoutLocal[1], start, forwardedText.length(),
-                            forwardNameXLocal - forwardNameOffsetX[1], forwardNameY + forwardHeight / 2f + dp(1.33f), forwardedViaBotBounds);
-                }
-            }
             boolean clipContent = false;
             if (transitionParams.animateForwardedLayout) {
                 if (currentBackgroundDrawable != null && currentMessagesGroup == null && currentMessageObject.type != MessageObject.TYPE_ROUND_VIDEO && !currentMessageObject.isAnyKindOfSticker()) {
@@ -21561,33 +20031,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             }
 
-            int forwardRestore = canvas.getSaveCount();
-            if (animatingAlpha * forwardedNameAlpha != 1f) {
-                if (forwardBg != null) {
-                    AndroidUtilities.rectTmp.set(forwardBg.bounds);
-                } else {
-                    AndroidUtilities.rectTmp.setEmpty();
-                }
-                AndroidUtilities.rectTmp.union(0, 0, forwardedNameWidth, forwardHeight + Theme.chat_forwardNamePaint.getTextSize());
-                AndroidUtilities.rectTmp.offset(forwardNameXLocal, forwardNameY);
-                canvas.saveLayerAlpha(AndroidUtilities.rectTmp, (int) (255 * animatingAlpha * forwardedNameAlpha), Canvas.ALL_SAVE_FLAG);
-            } else {
-                canvas.save();
-            }
-            if (isWidePostsMediaProfileHeader()) {
-                applyServiceShaderMatrix(getMeasuredWidth(), backgroundHeight, getX() + forwardNameXLocal, viewTop + forwardNameY);
-            }
+            canvas.save();
             canvas.translate(forwardNameXLocal, forwardNameY);
             final boolean forwardLoading = delegate != null && delegate.isProgressLoading(this, ChatActivity.PROGRESS_FORWARD);
             if (forwardBg != null) {
                 final float s = forwardBg.bounce.getScale(.02f);
                 canvas.scale(s, s, forwardBg.bounds.centerX(), forwardBg.bounds.centerY());
-                if (isWidePostsMediaProfileHeader()) {
-                    canvas.drawPath(forwardBg.path, getThemedPaint(Theme.key_paint_chatActionBackground));
-                    if (hasGradientService()) {
-                        canvas.drawPath(forwardBg.path, getThemedPaint(Theme.key_paint_chatActionBackgroundDarken));
-                    }
-                }
                 if (currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO || currentMessageObject.isAnyKindOfSticker()) {
                     forwardBg.setColor(Theme.multAlpha(Theme.getColor(Theme.key_listSelector, resourcesProvider), 1.35f));
                 } else {
@@ -21598,10 +20047,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             for (int a = 0; a < 2; a++) {
                 canvas.save();
                 canvas.translate(-forwardNameOffsetX[a], (forwardHeight / 2f + dp(1.33f)) * a);
-                forwardedNameLayoutLocal[a].draw(canvas);
+                if (animatingAlpha != 1f || replyForwardAlpha != 1f) {
+                    int oldAlpha = forwardedNameLayoutLocal[a].getPaint().getAlpha();
+                    forwardedNameLayoutLocal[a].getPaint().setAlpha((int) (oldAlpha * animatingAlpha * replyForwardAlpha));
+                    forwardedNameLayoutLocal[a].draw(canvas);
+                    forwardedNameLayoutLocal[a].getPaint().setAlpha(oldAlpha);
+                } else {
+                    forwardedNameLayoutLocal[a].draw(canvas);
+                }
                 canvas.restore();
             }
-            canvas.restoreToCount(forwardRestore);
+            canvas.restore();
             if (clipContent) {
                 canvas.restore();
             }
@@ -21643,35 +20099,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         if (hasReply) {
-            final boolean wideMediaHeader = isWidePostsMediaProfileHeader();
-            final float replyPaintAlpha = wideMediaHeader ? 1f : timeAlpha * replyForwardAlpha;
-            final float replyContentAlpha = wideMediaHeader ? 1f : alpha;
-            final int replyRestore = canvas.getSaveCount();
-            if (wideMediaHeader && timeAlpha * replyForwardAlpha != 1f) {
-                canvas.saveLayerAlpha(null, (int) (255 * timeAlpha * replyForwardAlpha), Canvas.ALL_SAVE_FLAG);
-            }
-            float replyStartX;
-            if (wideMediaHeader) {
-                replyStartX = mediaHeaderLeft + dp(7);
-            } else {
-                replyStartX = this.replyStartX;
-                if (currentMessagesGroup != null && currentMessagesGroup.transitionParams.backgroundChangeBounds) {
-                    replyStartX += currentMessagesGroup.transitionParams.offsetLeft;
-                }
-                if (transitionParams.animateBackgroundBoundsInner) {
-                    if (isRoundVideo) {
-                        replyStartX += (currentMessageObject.isOutOwner() ? 0 : transitionParams.deltaLeft) + transitionParams.deltaRight;
-                    } else {
-                        replyStartX += transitionParams.deltaLeft;
-                    }
-                }
-                if (!needDrawReplyBackground) {
-                    replyStartX = forwardNameXLocal;
-                }
-            }
+            float replyStartX = this.replyStartX;
             float replyStartY = this.replyStartY;
+            if (currentMessagesGroup != null && currentMessagesGroup.transitionParams.backgroundChangeBounds) {
+                replyStartX += currentMessagesGroup.transitionParams.offsetLeft;
+            }
             if (transitionParams.animateBackgroundBoundsInner) {
+                if (isRoundVideo) {
+                    replyStartX += (currentMessageObject.isOutOwner() ? 0 : transitionParams.deltaLeft) + transitionParams.deltaRight;
+                } else {
+                    replyStartX += transitionParams.deltaLeft;
+                }
                 replyStartY = AndroidUtilities.lerp(transitionParams.animateFromReplyY, this.replyStartY, transitionParams.animateChangeProgress);
+            }
+            if (!needDrawReplyBackground) {
+                replyStartX = forwardNameXLocal;
             }
             final boolean loading = currentMessageObject != null && delegate != null && delegate.isProgressLoading(this, ChatActivity.PROGRESS_REPLY);
             if (replyPressedFloat == null) {
@@ -21688,15 +20130,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (currentMessageObject.shouldDrawWithoutBackground()) {
                 Theme.chat_replyLinePaint.setColor(getThemedColor(Theme.key_chat_stickerReplyLine));
                 int oldAlpha = Theme.chat_replyLinePaint.getAlpha();
-                Theme.chat_replyLinePaint.setAlpha((int) (oldAlpha * replyPaintAlpha));
+                Theme.chat_replyLinePaint.setAlpha((int) (oldAlpha * timeAlpha * replyForwardAlpha));
                 rippleColor = ColorUtils.setAlphaComponent(Theme.chat_replyLinePaint.getColor(), Color.alpha(rippleColor));
                 Theme.chat_replyNamePaint.setColor(getThemedColor(Theme.key_chat_stickerReplyNameText));
                 oldAlpha = Theme.chat_replyNamePaint.getAlpha();
-                Theme.chat_replyNamePaint.setAlpha((int) (oldAlpha * replyPaintAlpha));
+                Theme.chat_replyNamePaint.setAlpha((int) (oldAlpha * timeAlpha * replyForwardAlpha));
                 Theme.chat_replyTextPaint.setColor(getThemedColor(Theme.key_chat_stickerReplyMessageText));
                 Theme.chat_replyTextPaint.linkColor = getThemedColor(Theme.key_chat_stickerReplyMessageText);
                 oldAlpha = Theme.chat_replyTextPaint.getAlpha();
-                Theme.chat_replyTextPaint.setAlpha((int) (oldAlpha * replyPaintAlpha));
+                Theme.chat_replyTextPaint.setAlpha((int) (oldAlpha * timeAlpha * replyForwardAlpha));
                 if (needDrawReplyBackground) {
                     if (replyBounce == null) {
                         replyBounce = new ButtonBounce(this, 2.0f, 2.0f);
@@ -21704,20 +20146,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     canvas.save();
                     final float s = replyBounce.getScale(0.0125f);
                     int backWidth = Math.max(replyNameWidth, replyTextWidth);
-                    rect.set(replyStartX - dp(7), replyStartY - dp(3), replyStartX - dp(4) + backWidth, replyStartY + dp(3) + replyHeight);
+                    rect.set((int) replyStartX - dp(7), replyStartY - dp(3), (int) replyStartX - dp(4) + backWidth, replyStartY + dp(3) + replyHeight);
                     canvas.scale(s, s, Utilities.clamp(replyBounceX, rect.right, rect.left), Utilities.clamp(replyBounceY, rect.bottom, rect.top));
                     applyServiceShaderMatrix();
-                    final int radius = dp(wideMediaHeader ? mediaHeaderRadius : 4);
                     oldAlpha = getThemedPaint(Theme.key_paint_chatActionBackground).getAlpha();
-                    getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (oldAlpha * replyPaintAlpha));
-                    canvas.drawRoundRect(rect, radius, radius, getThemedPaint(Theme.key_paint_chatActionBackground));
+                    getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha((int) (oldAlpha * timeAlpha * replyForwardAlpha));
+                    canvas.drawRoundRect(rect, dp(4), dp(4), getThemedPaint(Theme.key_paint_chatActionBackground));
                     getThemedPaint(Theme.key_paint_chatActionBackground).setAlpha(oldAlpha);
                     if (hasGradientService()) {
-                        Paint darkenPaint = getThemedPaint(Theme.key_paint_chatActionBackgroundDarken);
-                        oldAlpha = darkenPaint.getAlpha();
-                        darkenPaint.setAlpha((int) (oldAlpha * replyPaintAlpha));
-                        canvas.drawRoundRect(rect, radius, radius, darkenPaint);
-                        darkenPaint.setAlpha(oldAlpha);
+                        oldAlpha = Theme.chat_actionBackgroundGradientDarkenPaint.getAlpha();
+                        Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha((int) (oldAlpha * timeAlpha * replyForwardAlpha));
+                        canvas.drawRoundRect(rect, dp(4), dp(4), Theme.chat_actionBackgroundGradientDarkenPaint);
+                        Theme.chat_actionBackgroundGradientDarkenPaint.setAlpha(oldAlpha);
                     }
                     canvas.restore();
                 }
@@ -21733,9 +20173,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             color = getThemedColor(isDrawSelectionBackground() ? Theme.key_chat_outReplyMediaMessageSelectedText : Theme.key_chat_outReplyMediaMessageText);
                             blendPressed = .6f + (blendPressed * .4f);
                         }
-                        if (replyAttachType != BlendedReplyFileText.AttachType.UNKNOWN) {
-                            color = getThemedColor(Theme.key_chat_outReplyMessageText);
-                        }
                         Theme.chat_replyTextPaint.setColor(ColorUtils.blendARGB(color, Theme.adaptHue(color, Theme.chat_replyNamePaint.getColor()), blendPressed));
                         Theme.chat_replyTextPaint.linkColor = ColorUtils.blendARGB(color, Theme.adaptHue(color, Theme.chat_replyNamePaint.getColor()), Utilities.clamp(blendPressed * 2, 1f, 0f));
                     }
@@ -21750,9 +20187,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             color = getThemedColor(isDrawSelectionBackground() ? Theme.key_chat_inReplyMediaMessageSelectedText : Theme.key_chat_inReplyMediaMessageText);
                             blendPressed = .6f + (blendPressed * .4f);
                         }
-                        if (replyAttachType != BlendedReplyFileText.AttachType.UNKNOWN) {
-                            color = getThemedColor(Theme.key_chat_inReplyMessageText);
-                        }
                         Theme.chat_replyTextPaint.setColor(ColorUtils.blendARGB(color, Theme.adaptHue(color, Theme.chat_replyNamePaint.getColor()), blendPressed));
                         Theme.chat_replyTextPaint.linkColor = ColorUtils.blendARGB(color, Theme.adaptHue(color, Theme.chat_replyNamePaint.getColor()), Utilities.clamp(blendPressed * 2, 1f, 0f));
                     }
@@ -21761,12 +20195,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             Theme.chat_quoteTextPaint.setColor(Theme.chat_replyTextPaint.getColor());
             Theme.chat_quoteTextPaint.linkColor = Theme.chat_replyTextPaint.linkColor;
             int offset = dp(10);
-            if (replyPanelIsForward) {
-                forwardNameX = replyStartX - replyTextOffset + offset + (needReplyImage ? offset + dp(25) : 0);
-            }
+            forwardNameX = replyStartX - replyTextOffset + offset + (needReplyImage ? offset + dp(25) : 0);
             if ((currentPosition == null || currentPosition.minY == 0 && currentPosition.minX == 0) && !(enterTransitionInProgress && !currentMessageObject.isVoice())) {
                 int restoreToCount = -1;
-                float _alpha = wideMediaHeader ? 1f : (transitionParams.ignoreAlpha ? 1f : getAlpha()) * replyForwardAlpha;
+                float _alpha = (transitionParams.ignoreAlpha ? 1f : getAlpha()) * replyForwardAlpha;
                 if (_alpha != 1f) {
                     AndroidUtilities.rectTmp.set(0, 0, getWidth(), getHeight());
                     restoreToCount = canvas.saveLayerAlpha(AndroidUtilities.rectTmp, (int) (0xFF * _alpha), Canvas.ALL_SAVE_FLAG);
@@ -21774,7 +20206,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
                 float leftRad, rightRad, bottomRad = Math.min(4f, SharedConfig.bubbleRadius);
                 if (currentMessageObject.shouldDrawWithoutBackground()) {
-                    rightRad = bottomRad = wideMediaHeader ? mediaHeaderRadius : (needDrawReplyBackground ? 6 : 4);
+                    rightRad = bottomRad = needDrawReplyBackground ? 6 : 4;
                     replySelectorRect.set(
                         (replyStartX - dp(7)),
                         (replyStartY - dp(3)),
@@ -21816,7 +20248,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         } else {
                             end = backgroundDrawableLeft + firstLineWidth;
                         }
-                        end -= getExtraTextX() + dp(8) + lerp(dp(isAvatarVisibleOutside() ? 48 : 0), dp(ChatActivity.SIDE_MENU_WIDTH), sideMenuAlpha);
+                        end -= getExtraTextX() + dp(8) + lerp(dp(isAvatarVisible ? 48 : 0), dp(ChatActivity.SIDE_MENU_WIDTH), sideMenuAlpha);
                         right = end;
                     }
                     right -= dp(10 + (currentMessageObject.isOutOwner() && !mediaBackground && !drawPinnedBottom ? 6 : 0)) + getExtraTextX();
@@ -21846,7 +20278,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 // draw reply background
                 leftRad = bottomRad; // line redesign
                 replyLine.setLoading(loading);
-                replyLine.drawBackground(canvas, replySelectorRect, leftRad, rightRad, bottomRad, replyContentAlpha, isReplyQuote, currentMessageObject.shouldDrawWithoutBackground());
+                replyLine.drawBackground(canvas, replySelectorRect, leftRad, rightRad, bottomRad, alpha, isReplyQuote, currentMessageObject.shouldDrawWithoutBackground());
 
                 if (replySelector == null) {
                     replySelector = Theme.createRadSelectorDrawable(replySelectorColor = rippleColor, 0, 0);
@@ -21861,25 +20293,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 replySelector.draw(canvas);
 
-                if (wideMediaHeader) {
-                    if (replyRoundRectPath == null) {
-                        replyRoundRectPath = new Path();
-                    } else {
-                        replyRoundRectPath.rewind();
-                    }
-                    canvas.save();
-                    replyRoundRectPath.addRoundRect(replySelectorRect, dp(mediaHeaderRadius), dp(mediaHeaderRadius), Path.Direction.CW);
-                    canvas.clipPath(replyRoundRectPath);
-                    replyLine.drawLine(canvas, replySelectorRect);
-                    canvas.restore();
+                if (replyRoundRectPath == null) {
+                    replyRoundRectPath = new Path();
                 } else {
-                    replyLine.drawLine(canvas, replySelectorRect);
+                    replyRoundRectPath.rewind();
                 }
-                replyLine.drawLoadingBackground(canvas, replySelectorRect, leftRad, rightRad, bottomRad, replyContentAlpha);
+                replyLine.drawLine(canvas, replySelectorRect);
+                replyLine.drawLoadingBackground(canvas, replySelectorRect, leftRad, rightRad, bottomRad, alpha);
 
                 float replyImageSz = 0;
                 if (needReplyImage) {
-                    replyImageReceiver.setAlpha(wideMediaHeader ? 1f : replyForwardAlpha);
+                    replyImageReceiver.setAlpha(replyForwardAlpha);
                     replyImageSz = Math.min(replySelectorRect.height() - dp(10), dp(isReplyQuote ? 3 : 7) + Theme.chat_replyNamePaint.getTextSize() + Theme.chat_replyTextPaint.getTextSize());
                     replyImageReceiver.setImageCoords(replySelectorRect.left + dp(8), replySelectorRect.top + dp((isReplyQuote && replyTextLayout != null && replyTextLayout.getLineCount() <= 1 ? 2 : 0) + 5), replyImageSz, replyImageSz);
                     replyImageReceiver.draw(canvas);
@@ -21931,13 +20355,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (replyNameLayout != null) {
                     canvas.save();
                     canvas.translate(replyStartX + offsetX - replyNameOffset + offset + (needReplyImage ? replyImageSz + dp(3) : 0), replyStartY + offsetY);
-                    if (replyNameSpoiler != null && replyNameLayout.getLineCount() > 0) {
-                        replyNameSpoiler.setColor(replyNameLayout.getPaint().getColor());
-                        replyNameSpoiler.setBounds((int) replyNameLayout.getLineLeft(0), replyNameLayout.getLineTop(0), (int) Math.ceil(replyNameLayout.getLineRight(0)), replyNameLayout.getLineBottom(0));
-                        replyNameSpoiler.draw(canvas);
-                    } else {
-                        replyNameLayout.draw(canvas);
-                    }
+                    replyNameLayout.draw(canvas);
                     canvas.restore();
                 }
                 int spoilersColor;
@@ -21966,7 +20384,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     int wasAlpha2 = paint.getAlpha();
                     paint.setAlpha((int) (wasAlpha2 * (1f - transitionParams.animateChangeProgress)));
                     SpoilerEffect.renderWithRipple(this, invalidateSpoilersParent, spoilersColor, -dp(2), spoilersPatchedReplyTextLayout, 0, transitionParams.animateReplyTextLayout, replySpoilers, canvas, false);
-                    AnimatedEmojiSpan.drawAnimatedEmojis(canvas, transitionParams.animateReplyTextLayout, transitionParams.animateOutAnimateEmojiReply, 0, replySpoilers, 0, 0, 0, replyContentAlpha, getAdaptiveEmojiColorFilter(2, paint.getColor()));
+                    AnimatedEmojiSpan.drawAnimatedEmojis(canvas, transitionParams.animateReplyTextLayout, transitionParams.animateOutAnimateEmojiReply, 0, replySpoilers, 0, 0, 0, alpha, getAdaptiveEmojiColorFilter(2, paint.getColor()));
                     paint.setAlpha(wasAlpha2);
                     canvas.restore();
                 }
@@ -21999,7 +20417,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     int wasAlpha2 = paint.getAlpha();
                     paint.setAlpha((int) (wasAlpha2 * (transitionParams.animateReplyTextLayout != null ? transitionParams.animateChangeProgress : 1)));
                     SpoilerEffect.renderWithRipple(this, invalidateSpoilersParent, spoilersColor, -dp(2), spoilersPatchedReplyTextLayout, 0, replyTextLayout, replySpoilers, canvas, false);
-                    AnimatedEmojiSpan.drawAnimatedEmojis(canvas, replyTextLayout, animatedEmojiReplyStack, 0, replySpoilers, 0, 0, 0, replyContentAlpha, getAdaptiveEmojiColorFilter(2, paint.getColor()));
+                    AnimatedEmojiSpan.drawAnimatedEmojis(canvas, replyTextLayout, animatedEmojiReplyStack, 0, replySpoilers, 0, 0, 0, alpha, getAdaptiveEmojiColorFilter(2, paint.getColor()));
                     paint.setAlpha(wasAlpha2);
                     canvas.restore();
                 }
@@ -22011,7 +20429,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     canvas.restoreToCount(restoreToCount);
                 }
             }
-            canvas.restoreToCount(replyRestore);
         }
 
         if (summaryTitle != null && summarySubtitle != null) {
@@ -22042,7 +20459,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     } else {
                         end = backgroundDrawableLeft + firstLineWidth;
                     }
-                    end -= getExtraTextX() + dp(8) + lerp(dp(isAvatarVisibleOutside() ? 48 : 0), dp(ChatActivity.SIDE_MENU_WIDTH), sideMenuAlpha);
+                    end -= getExtraTextX() + dp(8) + lerp(dp(isAvatarVisible ? 48 : 0), dp(ChatActivity.SIDE_MENU_WIDTH), sideMenuAlpha);
                     right = end;
                 }
                 right -= dp(10 + (currentMessageObject.isOutOwner() && !mediaBackground && !drawPinnedBottom ? 6 : 0)) + getExtraTextX();
@@ -22216,10 +20633,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return backgroundDrawable;
     }
 
-    public boolean isBackgroundSelectionVisible() {
-        return backgroundDrawable != null && backgroundDrawable.isSelected();
-    }
-
     public MessageDrawable getCurrentBackgroundDrawable(boolean update) {
         if (update) {
             boolean forceMediaByGroup = currentPosition != null && (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) == 0 && currentMessagesGroup.isDocuments && !drawPinnedBottom;
@@ -22245,8 +20658,34 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return currentMessageObject != null && !currentMessageObject.preview && !currentMessageObject.isSponsored() && (currentPosition == null || (currentMessagesGroup != null && currentMessagesGroup.isDocuments && (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) == 0)) && !transitionParams.animateBackgroundBoundsInner && !(enterTransitionInProgress && currentMessageObject.isVoice());
     }
 
+    boolean isTranscriptionAnimating() {
+        return transcriptionAnimatedDrawable != null && transcriptionAnimatedDrawable.isAnimating();
+    }
+
+    static float getCaptionRtlOffset(MessageObject.TextLayoutBlocks blocks) {
+        if (blocks == null || blocks.textLayoutBlocks.isEmpty()) {
+            return 0f;
+        }
+        MessageObject.TextLayoutBlock block = blocks.textLayoutBlocks.get(0);
+        return block.isRtl() ? blocks.textXOffset - (block.quote ? dp(10) : 0) : 0f;
+    }
+
+    private static void setTranscriptionAnimatedLayout(AnimatedMultilineTextDrawable drawable, MessageObject.TextLayoutBlocks blocks, int width, boolean animated) {
+        if (blocks == null || blocks.textLayoutBlocks.isEmpty()) {
+            drawable.setLayout(null, 0f, animated);
+            return;
+        }
+        if (blocks.textLayoutBlocks.size() == 1) {
+            MessageObject.TextLayoutBlock block = blocks.textLayoutBlocks.get(0);
+            drawable.setLayout(block.textLayout, 0f, animated);
+        } else {
+            drawable.setTextPaint(Theme.chat_msgTextPaint);
+            drawable.setText(blocks.text, width, animated);
+        }
+    }
+
     public void drawCaptionLayout(Canvas canvas, boolean selectionOnly, float alpha) {
-        if (animatedEmojiStack != null && !(canvas instanceof SizeNotifierFrameLayout.SimplerCanvas) && (captionLayout != null || transitionParams.animateOutCaptionLayout != null)) {
+        if (animatedEmojiStack != null && (captionLayout != null || transitionParams.animateOutCaptionLayout != null)) {
             animatedEmojiStack.clearPositions();
         }
         if (transitionParams.animateReplaceCaptionLayout && transitionParams.animateChangeProgress != 1f) {
@@ -22355,7 +20794,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         row.selector.draw(canvas);
         drawCompactLoading(canvas, row, color, delegate != null && delegate.shouldDrawThreadProgress(this, false));
 
-        final Drawable icon = getThemedDrawable(Theme.key_drawable_comment);
+        final Drawable icon = Theme.chat_commentDrawable;
         icon.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
         icon.setBounds((int) x, (int) y, (int) x + size, (int) y + size);
         icon.setAlpha(currentMessageObject.isSent() ? 255 : 127);
@@ -22390,7 +20829,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             compactHeaderTextPaint.setAlpha(255);
             cx += getCompactHeaderLineWidth(compactCommentLayout);
         }
-        final Drawable arrow = getThemedDrawable(Theme.key_drawable_commentArrow);
+        final Drawable arrow = Theme.chat_commentArrowDrawable;
         arrow.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
         arrow.setAlpha(currentMessageObject.isSent() ? 255 : 127);
         // the arrow glyph has transparent padding, pull it towards the text
@@ -22413,8 +20852,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             drawCompactCommentRow(canvas);
             return;
         }
-        final Drawable commentDrawable = getThemedDrawable(Theme.key_drawable_comment);
-        final Drawable commentArrowDrawable = getThemedDrawable(Theme.key_drawable_commentArrow);
         int x;
         if (mediaBackground) {
             x = backgroundDrawableLeft + dp(12) + getExtraTextX();
@@ -22438,10 +20875,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
                 endX += firstLineWidth - dp(9);
             }
-            if (currentMessageObject != null && !currentMessageObject.isOutOwner() && isSideMenuPossibleLeftMargin()) {
-                endX -= dp(ChatActivity.SIDE_MENU_WIDTH);
-            } else if (!isWidePostsExternalAvatarSuppressed()
-                    && (isChat && currentChat != null && currentChat.signature_profiles || isAvatarVisibleOutside())) {
+            if (currentChat != null && currentChat.signature_profiles) {
                 endX -= dp(48);
             }
         } else {
@@ -22477,7 +20911,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 buttonX -= dp(10);
             }
             commentButtonRect.set(
-                    buttonX - dp(!shouldRemoveMessageTail() && (currentMessageObject == null || !currentMessageObject.isOutOwner()) && !drawPinnedBottom && currentPosition == null && (currentMessageObject == null || currentMessageObject.type != MessageObject.TYPE_POLL || poll != null && poll.instantViewTouchesBottom) ? 6 : 0),
+                    buttonX - dp((currentMessageObject == null || !currentMessageObject.isOutOwner()) && !drawPinnedBottom && currentPosition == null && (currentMessageObject == null || currentMessageObject.type != MessageObject.TYPE_POLL || poll != null && poll.instantViewTouchesBottom) ? 6 : 0),
                     (int) buttonY,
                     endX - dp(14),
                     layoutHeight - dp(h) + 1
@@ -22533,7 +20967,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         commentAvatarImages[a].setImageX(ax + toAdd * a);
                         commentAvatarImages[a].setImageY(y - dp(4) + (pinnedBottom ? dp(2) : 0));
                         if (a != commentAvatarImages.length - 1) {
-                            canvas.drawRoundRect(commentAvatarImages[a].getCenterX() - AndroidUtilities.dp(13), commentAvatarImages[a].getCenterY() - AndroidUtilities.dp(13), commentAvatarImages[a].getCenterX() + AndroidUtilities.dp(13), commentAvatarImages[a].getCenterY() + AndroidUtilities.dp(13), ExteraConfig.getAvatarCorners(26), ExteraConfig.getAvatarCorners(26), currentBackgroundDrawable.getPaint());
+                            canvas.drawCircle(commentAvatarImages[a].getCenterX(), commentAvatarImages[a].getCenterY(), dp(13), currentBackgroundDrawable.getPaint());
                         }
                         commentAvatarImages[a].draw(canvas);
                         drawnAvatars = true;
@@ -22586,11 +21020,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     canvas.translate(x + dp(33 + avatarsOffset), y - dp(0.1f) + (pinnedBottom ? dp(2) : 0));
                     if (!currentMessageObject.isSent()) {
                         Theme.chat_commentTextPaint.setAlpha(127);
-                        commentArrowDrawable.setAlpha(127);
-                        commentDrawable.setAlpha(127);
+                        Theme.chat_commentArrowDrawable.setAlpha(127);
+                        Theme.chat_commentDrawable.setAlpha(127);
                     } else {
-                        commentArrowDrawable.setAlpha(255);
-                        commentDrawable.setAlpha(255);
+                        Theme.chat_commentArrowDrawable.setAlpha(255);
+                        Theme.chat_commentDrawable.setAlpha(255);
                     }
                     if (drawCommentNumber || transitionParams.animateComments && transitionParams.animateDrawCommentNumber) {
                         if (drawCommentNumber && transitionParams.animateComments) {
@@ -22645,13 +21079,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     }
                 }
                 if (!drawnAvatars) {
-                    setDrawableBounds(commentDrawable, x, y - dp(4) + (pinnedBottom ? dp(2) : 0));
+                    setDrawableBounds(Theme.chat_commentDrawable, x, y - dp(4) + (pinnedBottom ? dp(2) : 0));
                     if (alpha != 1f) {
-                        commentDrawable.setAlpha((int) (255 * alpha));
-                        commentDrawable.draw(canvas);
-                        commentDrawable.setAlpha(255);
+                        Theme.chat_commentDrawable.setAlpha((int) (255 * alpha));
+                        Theme.chat_commentDrawable.draw(canvas);
+                        Theme.chat_commentDrawable.setAlpha(255);
                     } else {
-                        commentDrawable.draw(canvas);
+                        Theme.chat_commentDrawable.draw(canvas);
                     }
                 }
 
@@ -22691,13 +21125,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     invalidate();
                 }
                 if (!drawProgressDelayed || commentProgressAlpha < 1.0f) {
-                    int aw = commentArrowDrawable.getIntrinsicWidth();
-                    int ah = commentArrowDrawable.getIntrinsicHeight();
+                    int aw = Theme.chat_commentArrowDrawable.getIntrinsicWidth();
+                    int ah = Theme.chat_commentArrowDrawable.getIntrinsicHeight();
                     float acx = commentX + aw / 2;
                     float acy = commentY + ah / 2;
-                    commentArrowDrawable.setBounds((int) (acx - aw / 2 * (1.0f - commentProgressAlpha)), (int) (acy - ah / 2 * (1.0f - commentProgressAlpha)), (int) (acx + aw / 2 * (1.0f - commentProgressAlpha)), (int) (acy + ah / 2 * (1.0f - commentProgressAlpha)));
-                    commentArrowDrawable.setAlpha((int) (255 * (1.0f - commentProgressAlpha) * alpha));
-                    commentArrowDrawable.draw(canvas);
+                    Theme.chat_commentArrowDrawable.setBounds((int) (acx - aw / 2 * (1.0f - commentProgressAlpha)), (int) (acy - ah / 2 * (1.0f - commentProgressAlpha)), (int) (acx + aw / 2 * (1.0f - commentProgressAlpha)), (int) (acy + ah / 2 * (1.0f - commentProgressAlpha)));
+                    Theme.chat_commentArrowDrawable.setAlpha((int) (255 * (1.0f - commentProgressAlpha) * alpha));
+                    Theme.chat_commentArrowDrawable.draw(canvas);
                 }
             }
         }
@@ -22786,6 +21220,144 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return false;
     }
 
+    // [DICTATION] the word being said while a locally transcribed voice message plays (its word timings, see DictationAsr)
+    private LinkPath spokenWordPath;
+    private final Path spokenPrevPath = new Path();
+    private final RectF spokenBounds = new RectF();
+    private Paint spokenWordPaint;
+    private int spokenWordIndex = -1;
+    private MessageObject.TextLayoutBlocks spokenWordLayout;
+    private boolean spokenPrevShown, spokenMoving;
+    private long spokenWordShownAt, spokenPrevHiddenAt, spokenMoveAt;
+    private final RectF spokenMoveFrom = new RectF(), spokenMoveRect = new RectF();
+    private static final long SPOKEN_WORD_ANIMATION = 220, SPOKEN_WORD_MOVE = 160;
+
+    private void drawSpokenWord(Canvas canvas, MessageObject.TextLayoutBlocks layout) {
+        final MessageObject mo = currentMessageObject;
+        final int[] words = mo != null && mo.messageOwner != null && mo.isVoiceTranscriptionOpen() && !mo.translated ? mo.messageOwner.voiceTranscriptionWords : null;
+        final MediaController mc = MediaController.getInstance();
+        final boolean current = words != null && mc.isPlayingMessage(mo);
+        final boolean dragging = words != null && seekBarWaveform != null && seekBarWaveform.isDragging();
+        final boolean playing = current && !mc.isMessagePaused() || dragging;
+        int index = -1;
+        if (current || dragging) {
+            // the player's own position (audioProgress × getDuration() drifts: the duration attribute is whole seconds);
+            // while the waveform is dragged, the position under the finger
+            final MessageObject p = current ? mc.getPlayingMessageObject() : mo;
+            final long ms;
+            if (dragging) {
+                final long duration = p.audioDurationMs > 0 ? p.audioDurationMs : (long) (mo.getDuration() * 1000);
+                ms = (long) (seekBarWaveform.getProgress() * duration);
+            } else {
+                ms = p.audioPositionMs;
+            }
+            for (int i = 0; i + 3 < words.length; i += 4) {
+                if (words[i + 2] > ms) break;
+                index = i; // the last word begun: it stays lit through the pause after it
+            }
+        }
+        final long now = SystemClock.elapsedRealtime();
+        if (index != spokenWordIndex || index >= 0 && layout != spokenWordLayout) {
+            final boolean sameWord = index == spokenWordIndex; // only the layout changed: no animation
+            // swiping the waveform: the highlight slides from word to word instead of leaving and coming back
+            final boolean move = !sameWord && dragging && index >= 0 && spokenWordIndex >= 0 && spokenWordPath != null;
+            if (move) {
+                if (spokenMoving) {
+                    spokenMoveFrom.set(spokenMoveRect); // from where it is mid-slide
+                } else {
+                    spokenWordPath.computeBounds(spokenMoveFrom, false);
+                }
+                spokenMoving = true;
+                spokenMoveAt = now;
+            } else if (!sameWord && spokenWordIndex >= 0 && spokenWordPath != null) {
+                spokenMoving = false;
+                // the word that was lit leaves: 1 → 0.75 while fading out, as the next one comes in
+                spokenPrevPath.set(spokenWordPath);
+                spokenPrevShown = true;
+                spokenPrevHiddenAt = now;
+            }
+            spokenWordIndex = index;
+            spokenWordLayout = layout;
+            if (index >= 0) {
+                if (spokenWordPath == null) {
+                    spokenWordPath = new LinkPath(true);
+                    spokenWordPath.setUseCornerPathImplementation(true);
+                    spokenWordPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                }
+                spokenWordPath.reset();
+                final int start = words[index], end = words[index + 1];
+                for (MessageObject.TextLayoutBlock block : layout.textLayoutBlocks) {
+                    if (block.textLayout == null) continue;
+                    final int s = Math.max(start, block.charactersOffset) - block.charactersOffset;
+                    final int e = Math.min(end, block.charactersEnd) - block.charactersOffset;
+                    if (s >= e || e > block.textLayout.getText().length()) continue;
+                    // a right-to-left block is drawn that much to the left (see drawMessageText): the highlight with it
+                    final float rtl = block.isRtl() ? layout.textXOffset - (block.quote ? dp(10) : 0) : 0;
+                    spokenWordPath.setCurrentLayout(block.textLayout, s, -rtl, block.textYOffset(layout.textLayoutBlocks, transitionParams) + block.padTop);
+                    block.textLayout.getSelectionPath(s, e, spokenWordPath);
+                }
+                spokenWordPath.closeRects();
+                if (!sameWord && !move) spokenWordShownAt = now;
+            }
+        }
+        if (spokenWordPaint == null) return;
+        final int color = getThemedColor(isCompactMode() ? Theme.key_chat_compact_spokenWord : mo != null && mo.isOutOwner() ? Theme.key_chat_outSpokenWord : Theme.key_chat_messageLinkIn);
+        boolean animating = false;
+        if (spokenPrevShown) {
+            final float t = (now - spokenPrevHiddenAt) / (float) SPOKEN_WORD_ANIMATION;
+            if (t >= 1f) {
+                spokenPrevShown = false;
+            } else {
+                drawSpokenWordPath(canvas, spokenPrevPath, 1f - CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(t), color);
+                animating = true;
+            }
+        }
+        if (spokenMoving && spokenWordIndex >= 0 && spokenWordPath != null) {
+            final float t = (now - spokenMoveAt) / (float) SPOKEN_WORD_MOVE;
+            if (t >= 1f) {
+                spokenMoving = false;
+            } else {
+                // a rounded rect sliding between the two words' bounds; the word's own shape once it arrives
+                final float e = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(t);
+                spokenWordPath.computeBounds(spokenBounds, false);
+                spokenMoveRect.set(
+                    AndroidUtilities.lerp(spokenMoveFrom.left, spokenBounds.left, e),
+                    AndroidUtilities.lerp(spokenMoveFrom.top, spokenBounds.top, e),
+                    AndroidUtilities.lerp(spokenMoveFrom.right, spokenBounds.right, e),
+                    AndroidUtilities.lerp(spokenMoveFrom.bottom, spokenBounds.bottom, e)
+                );
+                spokenWordPaint.setColor(Theme.multAlpha(color, .2f));
+                spokenWordPaint.setPathEffect(null);
+                // shrinks to 0.8 halfway and back to 1 as it lands
+                final float sc = 1f - .2f * (float) Math.sin(Math.PI * t);
+                canvas.save();
+                canvas.scale(sc, sc, spokenMoveRect.centerX(), spokenMoveRect.centerY());
+                canvas.drawRoundRect(spokenMoveRect, LinkPath.getRadius(), LinkPath.getRadius(), spokenWordPaint);
+                canvas.restore();
+                animating = true;
+            }
+        }
+        if (!spokenMoving && spokenWordIndex >= 0 && spokenWordPath != null) {
+            final float t = Math.min(1f, (now - spokenWordShownAt) / (float) SPOKEN_WORD_ANIMATION);
+            drawSpokenWordPath(canvas, spokenWordPath, CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(t), color);
+            animating |= t < 1f;
+        }
+        if (playing || animating) invalidate();
+    }
+
+    /** The highlight at {@code v} (0..1) of its appearance: scaled 0.75 → 1 about its centre, faded in with it. */
+    private void drawSpokenWordPath(Canvas canvas, Path path, float v, int color) {
+        if (v <= 0f) return;
+        path.computeBounds(spokenBounds, false);
+        final float s = .75f + .25f * v;
+        canvas.save();
+        canvas.scale(s, s, spokenBounds.centerX(), spokenBounds.centerY());
+        spokenWordPaint.setColor(Theme.multAlpha(color, .2f * v));
+        spokenWordPaint.setPathEffect(LinkPath.getRoundedEffect()); // the corner-path outline gets its rounding here
+        canvas.drawPath(path, spokenWordPaint);
+        canvas.restore();
+    }
+
     private void drawCaptionLayout(Canvas canvas, MessageObject.TextLayoutBlocks captionLayout, boolean origin, boolean selectionOnly, float alpha) {
         int x;
         if (mediaBackground) {
@@ -22843,6 +21415,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 captionY = this.captionY * transitionParams.animateChangeProgress + transitionParams.captionFromY * (1f - transitionParams.animateChangeProgress);
             } else if ((!currentMessageObject.isVoice() && !currentMessageObject.isRoundVideo()) || !TextUtils.isEmpty(currentMessageObject.caption)) {
                 captionX += transitionParams.deltaLeft;
+            } else if (currentMessageObject.isVoiceTranscriptionOpen()) {
+                captionX += captionLayout.hasRtl ? transitionParams.deltaRight : transitionParams.deltaLeft;
             }
         }
 
@@ -22880,6 +21454,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         canvas.save();
         canvas.translate(captionX, captionY);
+        drawSpokenWord(canvas, captionLayout);
 
 //        if (links.draw(canvas)) {
 //            invalidate();
@@ -22916,7 +21491,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             );
         }
         if (!selectionOnly) {
-            if (transitionParams.animateMediaAbove && transitionParams.animateChangeProgress != 1f) {
+            if (origin && transcriptionAnimatedDrawable != null && transcriptionAnimatedDrawable.isAnimating()) {
+                final float rtlOffset = getCaptionRtlOffset(captionLayout);
+                canvas.save();
+                canvas.translate(captionX - rtlOffset, captionY + transitionYOffsetForDrawables);
+                transcriptionAnimatedDrawable.setAlpha((int) (255 * alpha));
+                transcriptionAnimatedDrawable.draw(canvas);
+                canvas.restore();
+            } else if (transitionParams.animateMediaAbove && transitionParams.animateChangeProgress != 1f) {
                 final float captionYTop, captionYBottom;
                 if (
                     currentMessageObject.type == MessageObject.TYPE_PHOTO ||
@@ -23065,39 +21647,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return !forceNotDrawTime && (currentMessageObject == null || currentMessageObject.type != MessageObject.TYPE_JOINED_CHANNEL);
     }
 
-    private final StickerTime.Row stickerTimeRow = new StickerTime.Row();
-    private float stickerTimeOffsetX;
-    private float stickerTimeTargetX;
-
-    private float sideButtonTouchLeft() {
-        return StickerTime.getSideButtonTouchLeft(stickerTimeRow(), dp(24));
-    }
-
-    private float sideButtonTouchRight() {
-        return StickerTime.getSideButtonTouchRight(stickerTimeRow(), dp(40));
-    }
-
-    private StickerTime.Row stickerTimeRow() {
-        stickerTimeRow.message = currentMessageObject;
-        stickerTimeRow.overStickerOffsetX = -dp(STICKER_STATUS_OFFSET);
-        stickerTimeRow.timeWidth = timeWidth;
-        stickerTimeRow.stickerLeft = photoImage.getImageX();
-        stickerTimeRow.stickerRight = photoImage.getImageX2();
-        stickerTimeRow.stickerWidth = photoImage.getImageWidth();
-        stickerTimeRow.anchorY = getPhotoBottom() + additionalTimeOffsetY;
-        stickerTimeRow.cellWidth = getMeasuredWidth();
-        stickerTimeRow.sideButton = drawSideButton != 0
-                && !hideSideButtonByQuickShare
-                && !(widePostsHideAuxiliaryActions && drawSideButton != SIDE_BUTTON_COMMENT)
-                && !(currentPosition != null && currentMessagesGroup != null && currentMessagesGroup.isDocuments && !currentPosition.last);
-        stickerTimeRow.hasName = drawNameLayout && nameLayout != null;
-        stickerTimeRow.nameLeft = nameX;
-        stickerTimeRow.nameWidth = nameWidth;
-        stickerTimeRow.nameTop = nameY;
-        stickerTimeRow.nameHeight = nameLayout != null ? nameLayout.getHeight() : 0;
-        return stickerTimeRow;
-    }
-
     public boolean shouldDrawTimeOnMedia() {
         if (overideShouldDrawTimeOnMedia != 0) {
             return overideShouldDrawTimeOnMedia == 1;
@@ -23115,13 +21664,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawTime(Canvas canvas, float alpha, boolean fromParent) {
-        boolean hideStickerTime = StickerTime.isHidden(currentMessageObject);
-        boolean stickerTimeSelectionVisible = isBackgroundSelectionVisible();
-        boolean blockedByPinchOverlay = !drawFromPinchToZoom && delegate != null && delegate.getPinchToZoomHelper() != null && delegate.getPinchToZoomHelper().isInOverlayModeFor(this) && shouldDrawTimeOnMedia();
-        if (blockedByPinchOverlay) {
-            return;
-        }
-        if (hideStickerTime && !stickerTimeSelectionVisible) {
+        if (!drawFromPinchToZoom && delegate != null && delegate.getPinchToZoomHelper() != null && delegate.getPinchToZoomHelper().isInOverlayModeFor(this) && shouldDrawTimeOnMedia()) {
             return;
         }
         if (currentMessageObject != null && currentMessageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
@@ -23232,6 +21775,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             }
         }
+        if (isCompactTimeInName()) {
+            // compact mode: on the name's line, in the member tag's gray
+            Theme.chat_timePaint.setColor(getThemedColor(drawSelectionBackground ? Theme.key_chat_inAdminSelectedText : Theme.key_chat_inAdminText));
+        }
         if (getTransitionParams().animateDrawingTimeAlpha) {
             alpha *= getTransitionParams().animateChangeProgress;
         }
@@ -23239,7 +21786,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             Theme.chat_timePaint.setAlpha((int) (Theme.chat_timePaint.getAlpha() * alpha));
         }
         canvas.save();
-        if (drawPinnedBottom && !shouldDrawTimeOnMedia()) {
+        if (drawPinnedBottom && !shouldDrawTimeOnMedia() && !isCompactTimeInName()) {
             canvas.translate(0, dp(2));
         }
         boolean bigRadius = false;
@@ -23272,8 +21819,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
 
         int timeYOffset;
-        stickerTimeOffsetX = StickerTime.getTimeOffsetX(stickerTimeRow(), timeX);
-        stickerTimeTargetX = this.timeX + StickerTime.getTimeOffsetX(stickerTimeRow(), this.timeX);
         if (shouldDrawTimeOnMedia()) {
             timeYOffset = -(drawCommentButton ? (isCompactLayout() ? getCommentButtonHeight() : dp(41.3f)) : 0);
             Paint paint;
@@ -23295,27 +21840,25 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (currentMessageObject != null && currentMessageObject.sendPreview) {
                 alpha *= effectDrawable == null ? 0f : effectDrawable.isNotEmpty();
             }
-            paint.setAlpha((int) (oldAlpha * timeAlpha * alpha * (Theme.isCurrentThemeMonet(resourcesProvider) ? 1f : .6f)));
+            paint.setAlpha((int) (oldAlpha * timeAlpha * alpha * .6f));
 
-            boolean useDefaultStickerTimeSpacing = currentMessageObject != null && currentMessageObject.shouldDrawWithoutBackground() && ExteraConfig.getStickerShape() == 2;
             int r;
             if (widgetTimeOver()) {
                 // The widget's bottom corner under the time follows the bubble's (RichWidgetBlock#cornerRadii).
                 r = Math.min(dp(8), SharedConfig.bubbleRadius > 2 ? dp(SharedConfig.bubbleRadius - 2) : dp(SharedConfig.bubbleRadius));
                 bigRadius = SharedConfig.bubbleRadius >= 10;
-            } else if ((documentAttachType != DOCUMENT_ATTACH_TYPE_ROUND && documentAttachType != DOCUMENT_ATTACH_TYPE_STICKER && currentMessageObject.type != MessageObject.TYPE_EMOJIS) || (documentAttachType == DOCUMENT_ATTACH_TYPE_STICKER && ExteraConfig.getStickerShape() == 2)) {
+            } else if (documentAttachType != DOCUMENT_ATTACH_TYPE_ROUND && documentAttachType != DOCUMENT_ATTACH_TYPE_STICKER && currentMessageObject.type != MessageObject.TYPE_EMOJIS) {
                 int[] rad = photoImage.getRoundRadius();
                 r = Math.min(dp(8), Math.max(rad[2], rad[3]));
                 bigRadius = SharedConfig.bubbleRadius >= 10;
             } else {
                 r = dp(4) + (currentMessageObject != null && currentMessageObject.isAnyKindOfSticker() ? dp(8) : 0);
             }
-            boolean useBigRadiusTimeSpacing = bigRadius && !useDefaultStickerTimeSpacing;
-            timeX += stickerTimeOffsetX;
+            timeX += (currentMessageObject != null && currentMessageObject.isAnyKindOfSticker() ? dp(-STICKER_STATUS_OFFSET) : 0);
             if (effectId != 0) {
                 timeX -= dp(14 + 4);
             }
-            float x1 = timeX - dp(useBigRadiusTimeSpacing ? 6 : 4);
+            float x1 = timeX - dp(bigRadius ? 6 : 4);
             float offsetX = (currentMessageObject != null && currentMessageObject.isAnyKindOfSticker()) ? dp(2) : 0;
             float timeY;
             if (documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND && (currentMessageObject == null || !currentMessageObject.isRoundOnce())) {
@@ -23325,7 +21868,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             float y1 = timeY - dp(23);
             float timeHeight = Math.max(dp(17), Theme.chat_timePaint.getTextSize() + dp(5));
-            rect.set(x1 - offsetX, y1, offsetX + x1 + timeWidth + dp((useBigRadiusTimeSpacing ? 12 : 8) + (currentMessageObject.isOutOwner() ? 20 + (currentMessageObject.type == MessageObject.TYPE_EMOJIS ? 4 : 0) : 0)), y1 + timeHeight);
+            rect.set(x1 - offsetX, y1, offsetX + x1 + timeWidth + dp((bigRadius ? 12 : 8) + (currentMessageObject.isOutOwner() ? 20 + (currentMessageObject.type == MessageObject.TYPE_EMOJIS ? 4 : 0) : 0)), y1 + timeHeight);
 
             if (groupMedia != null) {
                 groupMedia.drawBlurRect(canvas, rect, r, .5f * timeAlpha * alpha);
@@ -23361,7 +21904,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             alpha = oldAlpha3;
 
-            float additionalX = -timeLayout.getLineLeft(0) + stickerTimeOffsetX;
+            float additionalX = -timeLayout.getLineLeft(0) + (currentMessageObject != null && currentMessageObject.isAnyKindOfSticker() ? dp(-STICKER_STATUS_OFFSET) : 0);
             if (currentMessageObject.shouldDrawReactions() && reactionsLayoutInBubble.isSmall) {
                 updateReactionLayoutPosition();
                 reactionsLayoutInBubble.setScrimProgress(0, false);
@@ -23421,7 +21964,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             canvas.save();
             canvas.translate(drawTimeX = timeTitleTimeX + additionalX, drawTimeY = timeY - dp(7.3f) - timeLayout.getHeight());
-            SpoilerEffect.layoutDrawMaybe(timeLayout, canvas);
+            timeLayout.draw(canvas);
             canvas.restore();
             Theme.chat_timePaint.setAlpha(255);
         } else {
@@ -23433,6 +21976,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 timeYOffset = -(drawCommentButton ? (isCompactLayout() ? getCommentButtonHeight() : dp(43)) : 0);
             }
+            // compact mode: the time may follow the name on its line instead
+            final float timeTextY = isCompactTimeInName() ? getCompactNameTimeY() : layoutHeight - dp(pinnedBottom || pinnedTop ? 7.5f : 6.5f) - timeLayout.getHeight() + timeYOffset;
             float additionalX = -timeLayout.getLineLeft(0);
             if (currentMessageObject.shouldDrawReactions() && reactionsLayoutInBubble.isSmall) {
                 updateReactionLayoutPosition();
@@ -23492,28 +22037,28 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             canvas.save();
             if (transitionParams.animateEditedEnter && transitionParams.animateChangeProgress != 1f) {
                 if (transitionParams.animateEditedLayout != null) {
-                    canvas.translate(timeTitleTimeX + additionalX, layoutHeight - dp(pinnedBottom || pinnedTop ? 7.5f : 6.5f) - timeLayout.getHeight() + timeYOffset);
+                    canvas.translate(timeTitleTimeX + additionalX, timeTextY);
                     int oldAlpha = Theme.chat_timePaint.getAlpha();
                     Theme.chat_timePaint.setAlpha((int) (oldAlpha * transitionParams.animateChangeProgress));
                     transitionParams.animateEditedLayout.draw(canvas);
                     Theme.chat_timePaint.setAlpha(oldAlpha);
-                    SpoilerEffect.layoutDrawMaybe(transitionParams.animateTimeLayout, canvas);
+                    transitionParams.animateTimeLayout.draw(canvas);
                 } else {
                     int oldAlpha = Theme.chat_timePaint.getAlpha();
                     canvas.save();
-                    canvas.translate(transitionParams.animateFromTimeX + additionalX, layoutHeight - dp(pinnedBottom || pinnedTop ? 7.5f : 6.5f) - timeLayout.getHeight() + timeYOffset);
+                    canvas.translate(transitionParams.animateFromTimeX + additionalX, timeTextY);
                     Theme.chat_timePaint.setAlpha((int) (oldAlpha * (1f - transitionParams.animateChangeProgress)));
-                    SpoilerEffect.layoutDrawMaybe(transitionParams.animateTimeLayout, canvas);
+                    transitionParams.animateTimeLayout.draw(canvas);
                     canvas.restore();
 
-                    canvas.translate(timeTitleTimeX + additionalX, layoutHeight - dp(pinnedBottom || pinnedTop ? 7.5f : 6.5f) - timeLayout.getHeight() + timeYOffset);
+                    canvas.translate(timeTitleTimeX + additionalX, timeTextY);
                     Theme.chat_timePaint.setAlpha((int) (oldAlpha * (transitionParams.animateChangeProgress)));
-                    SpoilerEffect.layoutDrawMaybe(timeLayout, canvas);
+                    timeLayout.draw(canvas);
                     Theme.chat_timePaint.setAlpha(oldAlpha);
                 }
             } else {
-                canvas.translate(drawTimeX = timeTitleTimeX + additionalX, drawTimeY = layoutHeight - dp(pinnedBottom || pinnedTop ? 7.5f : 6.5f) - timeLayout.getHeight() + timeYOffset);
-                SpoilerEffect.layoutDrawMaybe(timeLayout, canvas);
+                canvas.translate(drawTimeX = timeTitleTimeX + additionalX, drawTimeY = timeTextY);
+                timeLayout.draw(canvas);
             }
             canvas.restore();
         }
@@ -23603,7 +22148,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             Theme.chat_msgUnlockDrawable.setBounds(0, 0, Theme.chat_msgUnlockDrawable.getIntrinsicWidth(), Theme.chat_msgUnlockDrawable.getIntrinsicHeight());
             Theme.chat_msgUnlockDrawable.draw(canvas);
             canvas.translate(dp(6) + Theme.chat_msgUnlockDrawable.getIntrinsicWidth(), 0);
-            SpoilerEffect.layoutDrawMaybe(unlockLayout, canvas);
+            unlockLayout.draw(canvas);
             canvas.restore();
 
             if (videoInfoLayout != null && photoImage.getVisible() && imageBackgroundSideColor == 0) {
@@ -23622,7 +22167,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
                 canvas.save();
                 canvas.translate(x + (bigRadius ? 2 : 0), y);
-                SpoilerEffect.layoutDrawMaybe(videoInfoLayout, canvas);
+                videoInfoLayout.draw(canvas);
                 canvas.restore();
             }
         }
@@ -23766,6 +22311,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public float getTimeY(float timeYOffset) {
+        if (isCompactTimeInName() && timeLayout != null) {
+            return getCompactNameTimeY();
+        }
         if (shouldDrawTimeOnMedia() && documentAttachType != DOCUMENT_ATTACH_TYPE_ROUND) {
             return getPhotoBottom() + additionalTimeOffsetY - dp(7.3f) - timeLayout.getHeight();
         }
@@ -23793,9 +22341,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         float offsetX = reactionsLayoutInBubble.isSmall ? reactionsLayoutInBubble.getCurrentWidth(1f) : 0;
         int timeAlpha = Theme.chat_timePaint.getAlpha();
         float timeY = getTimeY(timeYOffset);
-        offsetX += forwardsCountUiHelper.draw(canvas, this, timeX, timeY, offsetX, alpha, progress, drawSelectionBackground);
         if (repliesLayout != null || transitionParams.animateReplies) {
-            float repliesX = (transitionParams.shouldAnimateTimeX ? stickerTimeTargetX : timeX) + offsetX;
+            float repliesX = (transitionParams.shouldAnimateTimeX ? this.timeX : timeX) + offsetX;
             boolean inAnimation = transitionParams.animateReplies && transitionParams.animateRepliesLayout == null && repliesLayout != null;
             boolean outAnimation = transitionParams.animateReplies && transitionParams.animateRepliesLayout != null && repliesLayout == null;
             boolean replaceAnimation = transitionParams.animateReplies && transitionParams.animateRepliesLayout != null && repliesLayout != null;
@@ -23844,9 +22391,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 float cx = repliesX + (w + dp(3) + repliesTextWidth) / 2f;
                 canvas.scale(scale, scale, cx, repliesDrawable.getBounds().centerY());
             }
-            canvas.save();
-            ChatMessageCellUiHelper.drawTimeIcon(canvas, repliesDrawable, this);
-            canvas.restore();
+            repliesDrawable.draw(canvas);
             repliesDrawable.setAlpha(255);
 
             if (transitionParams.animateReplies) {
@@ -23881,7 +22426,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             transitionParams.lastTimeXReplies = repliesX;
         }
         if (viewsLayout != null) {
-            float viewsX = (transitionParams.shouldAnimateTimeX ? stickerTimeTargetX : timeX) + offsetX;
+            float viewsX = (transitionParams.shouldAnimateTimeX ? this.timeX : timeX) + offsetX;
             if (!(isRoundVideo && transitionParams.animateDrawBackground)) {
                 if (transitionParams.shouldAnimateTimeX) {
                     viewsX = transitionParams.animateFromTimeXViews * (1f - transitionParams.animateChangeProgress) + viewsX * transitionParams.animateChangeProgress;
@@ -23917,21 +22462,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 canvas.scale(scale, scale, cx, viewsDrawable.getBounds().centerY());
             }
             viewsDrawable.setAlpha((int) (255 * alpha));
-            ChatMessageCellUiHelper.drawTimeIcon(canvas, viewsDrawable, this);
+            viewsDrawable.draw(canvas);
             viewsDrawable.setAlpha(255);
 
             if (transitionParams.animateViewsLayout != null) {
                 canvas.save();
                 Theme.chat_timePaint.setAlpha((int) (timeAlpha * (1.0 - transitionParams.animateChangeProgress)));
                 canvas.translate(viewsX + w + dp(3), y);
-                SpoilerEffect.layoutDrawMaybe(transitionParams.animateViewsLayout, canvas);
+                transitionParams.animateViewsLayout.draw(canvas);
                 canvas.restore();
                 Theme.chat_timePaint.setAlpha((int) (timeAlpha * transitionParams.animateChangeProgress));
             }
 
             canvas.save();
             canvas.translate(viewsX + w + dp(3), y);
-            SpoilerEffect.layoutDrawMaybe(viewsLayout, canvas);
+            viewsLayout.draw(canvas);
             canvas.restore();
             if (useScale) {
                 canvas.restore();
@@ -23945,7 +22490,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             transitionParams.lastTimeXViews = viewsX;
         }
         if (isPinned || transitionParams.animatePinned) {
-            float pinnedX = (transitionParams.shouldAnimateTimeX ? stickerTimeTargetX : timeX) + offsetX;
+            float pinnedX = (transitionParams.shouldAnimateTimeX ? this.timeX : timeX) + offsetX;
             boolean inAnimation = transitionParams.animatePinned && isPinned;
             boolean outAnimation = transitionParams.animatePinned && !isPinned;
             if (!isRoundVideo) {
@@ -23998,7 +22543,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 float cx = pinnedX + w / 2f;
                 canvas.scale(scale, scale, cx, pinnedDrawable.getBounds().centerY());
             }
-            ChatMessageCellUiHelper.drawTimeIcon(canvas, pinnedDrawable, this);
+            pinnedDrawable.draw(canvas);
             pinnedDrawable.setAlpha(255);
 
             if (useScale) {
@@ -24022,20 +22567,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         timeY -= dp(8.5f);
 
-        boolean useDefaultStickerTimeSpacing = currentMessageObject != null && currentMessageObject.shouldDrawWithoutBackground() && ExteraConfig.getStickerShape() == 2;
-        boolean useBigRadiusTimeSpacing = bigRadius && !useDefaultStickerTimeSpacing;
-        float offsetX = stickerTimeOffsetX;
+        float offsetX = currentMessageObject != null && currentMessageObject.isAnyKindOfSticker() ? dp(-STICKER_STATUS_OFFSET) : 0;
         if (drawClock) {
             MsgClockDrawable drawable = Theme.chat_msgClockDrawable;
             int color;
             if (shouldDrawTimeOnMedia()) {
                 if (currentMessageObject.shouldDrawWithoutBackground()) {
                     color = getThemedColor(Theme.key_chat_serviceText);
-                    setDrawableBounds(drawable, layoutWidth - dp(useBigRadiusTimeSpacing ? 24 : 22) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
+                    setDrawableBounds(drawable, layoutWidth - dp(bigRadius ? 24 : 22) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
                     drawable.setAlpha((int) (255 * timeAlpha * alpha));
                 } else {
                     color = getThemedColor(Theme.key_chat_mediaSentClock);
-                    setDrawableBounds(drawable, layoutWidth - dp(useBigRadiusTimeSpacing ? 24 : 22) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
+                    setDrawableBounds(drawable, layoutWidth - dp(bigRadius ? 24 : 22) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
                     drawable.setAlpha((int) (255 * alpha));
                 }
             } else {
@@ -24068,9 +22611,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (moveCheck) {
                             canvas.translate(dp(4.8f) * (1f - progress), 0);
                         }
-                        setDrawableBounds(drawable, layoutWidth - dp(useBigRadiusTimeSpacing ? 28.3f : 26.3f) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
+                        setDrawableBounds(drawable, layoutWidth - dp(bigRadius ? 28.3f : 26.3f) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
                     } else {
-                        setDrawableBounds(drawable, layoutWidth - dp(useBigRadiusTimeSpacing ? 23.5f : 21.5f) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
+                        setDrawableBounds(drawable, layoutWidth - dp(bigRadius ? 23.5f : 21.5f) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
                     }
                     drawable.setAlpha((int) (255 * timeAlpha * alpha));
                 } else {
@@ -24078,13 +22621,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         if (moveCheck) {
                             canvas.translate(dp(4.8f) * (1f - progress), 0);
                         }
-                        setDrawableBounds(Theme.chat_msgMediaCheckDrawable, layoutWidth - dp(useBigRadiusTimeSpacing ? 28.3f : 26.3f) - Theme.chat_msgMediaCheckDrawable.getIntrinsicWidth(), timeY - Theme.chat_msgMediaCheckDrawable.getIntrinsicHeight() + timeYOffset);
+                        setDrawableBounds(Theme.chat_msgMediaCheckDrawable, layoutWidth - dp(bigRadius ? 28.3f : 26.3f) - Theme.chat_msgMediaCheckDrawable.getIntrinsicWidth(), timeY - Theme.chat_msgMediaCheckDrawable.getIntrinsicHeight() + timeYOffset);
                     } else {
-                        setDrawableBounds(Theme.chat_msgMediaCheckDrawable, layoutWidth - dp(useBigRadiusTimeSpacing ? 23.5f : 21.5f) - Theme.chat_msgMediaCheckDrawable.getIntrinsicWidth(), timeY - Theme.chat_msgMediaCheckDrawable.getIntrinsicHeight() + timeYOffset);
+                        setDrawableBounds(Theme.chat_msgMediaCheckDrawable, layoutWidth - dp(bigRadius ? 23.5f : 21.5f) - Theme.chat_msgMediaCheckDrawable.getIntrinsicWidth(), timeY - Theme.chat_msgMediaCheckDrawable.getIntrinsicHeight() + timeYOffset);
                     }
                     Theme.chat_msgMediaCheckDrawable.setAlpha((int) (255 * timeAlpha * alpha));
                     drawable = Theme.chat_msgMediaCheckDrawable;
-                    Theme.setDrawableColor(drawable, getThemedColor(Theme.key_chat_mediaSentCheck));
                 }
                 if (useScale) {
                     canvas.save();
@@ -24131,10 +22673,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (drawCheck1) {
             if (shouldDrawTimeOnMedia()) {
                 Drawable drawable = currentMessageObject.shouldDrawWithoutBackground() ? getThemedDrawable(Theme.key_drawable_msgStickerHalfCheck) : Theme.chat_msgMediaHalfCheckDrawable;
-                if (!currentMessageObject.shouldDrawWithoutBackground()) {
-                    Theme.setDrawableColor(drawable, getThemedColor(Theme.key_chat_mediaSentCheck));
-                }
-                setDrawableBounds(drawable, layoutWidth - dp(useBigRadiusTimeSpacing ? 23.5f : 21.5f) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
+                setDrawableBounds(drawable, layoutWidth - dp(bigRadius ? 23.5f : 21.5f) - drawable.getIntrinsicWidth() + offsetX, timeY - drawable.getIntrinsicHeight() + timeYOffset);
                 drawable.setAlpha((int) (255 * timeAlpha * alpha));
                 if (useScale || moveCheck) {
                     canvas.save();
@@ -24174,9 +22713,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             rect.set(x, y, x + dp(14), y + dp(14));
             int oldAlpha = Theme.chat_msgErrorPaint.getAlpha();
             Theme.chat_msgErrorPaint.setAlpha((int) (oldAlpha * alpha));
-            canvas.drawRoundRect(rect, dp(3), dp(3), Theme.chat_msgErrorPaint);
-            setDrawableBounds(Theme.chat_msgErrorDrawable, x + dp(6), y + dp(2));
+            canvas.drawRoundRect(rect, dp(1), dp(1), Theme.chat_msgErrorPaint);
             Theme.chat_msgErrorPaint.setAlpha(oldAlpha);
+            setDrawableBounds(Theme.chat_msgErrorDrawable, x + dp(6), y + dp(2));
             Theme.chat_msgErrorDrawable.setAlpha((int) (255 * alpha));
             if (useScale) {
                 canvas.save();
@@ -24239,7 +22778,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             Theme.chat_msgMediaMenuDrawable.setAlpha((int) (oldAlpha * controlsAlpha));
                         }
                         setDrawableBounds(Theme.chat_msgMediaMenuDrawable, otherX = (int) (photoImage.getImageX() + photoImage.getImageWidth() - dp(14)), otherY = (int) (photoImage.getImageY() + dp(8.1f)));
-                        //Theme.chat_msgMediaMenuDrawable.draw(canvas);
+                        Theme.chat_msgMediaMenuDrawable.draw(canvas);
                         Theme.chat_msgMediaMenuDrawable.setAlpha(oldAlpha);
                     }
                 }
@@ -24319,7 +22858,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
                             canvas.save();
                             int oldAlpha = getThemedPaint(Theme.key_paint_chatTimeBackground).getAlpha();
-                            getThemedPaint(Theme.key_paint_chatTimeBackground).setAlpha((int) (oldAlpha * controlsAlpha * loadingProgressAlpha * (!Theme.isCurrentThemeMonet(resourcesProvider) && currentMessageObject.needDrawBluredPreview() ? .4f : 1f)));
+                            getThemedPaint(Theme.key_paint_chatTimeBackground).setAlpha((int) (oldAlpha * controlsAlpha * loadingProgressAlpha * (currentMessageObject.needDrawBluredPreview() ? .4f : 1f)));
                             rect.set(x1, y1, x1 + w, y1 + dp(16.5f + 15.5f * alpha));
                             int[] rad = photoImage.getRoundRadius();
                             int r = Math.min(dp(8), Math.max(rad[0], rad[1]));
@@ -24350,7 +22889,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                             }
                             if (imageW != 0 && (!drawLoadingProgress || drawDocTitleLayout)) {
                                 canvas.save();
-                                Theme.setDrawableColor(Theme.chat_msgNoSoundDrawable, getThemedColor(Theme.key_chat_mediaTimeText));
                                 Theme.chat_msgNoSoundDrawable.setAlpha((int) (255 * animatingNoSoundProgress * animatingNoSoundProgress * controlsAlpha));
                                 int size = dp(14 * animatingNoSoundProgress);
                                 int y = (dp(14) - size) / 2;
@@ -24681,7 +23219,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 SpannableStringBuilder sensitiveTextString = new SpannableStringBuilder("x " + getString(R.string.MessageSensitiveContent));
                 ColoredImageSpan span = new ColoredImageSpan(R.drawable.filled_sensitive);
                 sensitiveTextString.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                sensitiveText = new Text(sensitiveTextString, 14, AndroidUtilities.bold());
+                sensitiveText = new Text(sensitiveTextString, 14, AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
             }
             int textPadding = 13, textHeight = 32;
             Text text = sensitiveText;
@@ -24690,14 +23228,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     SpannableStringBuilder sensitiveTextString = new SpannableStringBuilder("x " + getString(R.string.MessageSensitiveContentShort));
                     ColoredImageSpan span = new ColoredImageSpan(R.drawable.filled_sensitive);
                     sensitiveTextString.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    sensitiveTextShort = new Text(sensitiveTextString, 14, AndroidUtilities.bold());
+                    sensitiveTextShort = new Text(sensitiveTextString, 14, AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
                 }
                 text = sensitiveTextShort;
             }
             if (photoImage.getImageWidth() < 2 * dp(textPadding + textPadding) + text.getCurrentWidth()) {
                 if (sensitiveTextShort2 == null) {
                     SpannableStringBuilder sensitiveTextString = new SpannableStringBuilder(getString(R.string.MessageSensitiveContentShort));
-                    sensitiveTextShort2 = new Text(sensitiveTextString, 13, AndroidUtilities.bold());
+                    sensitiveTextShort2 = new Text(sensitiveTextString, 13, AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
                 }
                 text = sensitiveTextShort2;
                 textPadding = 10;
@@ -24775,7 +23313,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return dp(3) + this.layoutWidth - backgroundWidth;
         } else if (isSideMenuEnabled) {
             return dp(11 + ChatActivity.SIDE_MENU_WIDTH);
-        } else if (needDrawAvatarOutside()) {
+        } else if (needDrawAvatar()) {
             return dp(11 + 48);
         } else {
             return dp(11);
@@ -24825,9 +23363,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (drawPhotoImage && currentMessageObject != null && currentMessageObject.hasMediaSpoilers() && currentMessageObject.isSensitive() && (!currentMessageObject.isMediaSpoilersRevealed || mediaSpoilerRevealProgress != 0 && mediaSpoilerRevealProgress < 1)) {
             radialProgress.iconScale *= mediaSpoilerRevealProgress;
         }
-        radialProgress.drawScale = documentAttachType == DOCUMENT_ATTACH_TYPE_DOCUMENT && drawPhotoImage && photoImage.getImageWidth() > 0
-                ? (photoImage.getImageWidth() - 2 * photoImage.getSideClip()) / photoImage.getImageWidth()
-                : 1f;
         radialProgress.draw(canvas);
 
         if (withPeriod) {
@@ -24994,7 +23529,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         if (action == AccessibilityNodeInfo.ACTION_CLICK) {
             int icon = getIconForCurrentState();
-            if (icon != MediaActionDrawable.ICON_NONE && icon != MediaActionDrawable.ICON_FILE && !MediaActionDrawable.isCustomFileIcon(icon)) {
+            if (icon != MediaActionDrawable.ICON_NONE && icon != MediaActionDrawable.ICON_FILE) {
                 didPressButton(true, false);
             } else if (currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
                 delegate.didPressOther(this, otherX, otherY);
@@ -25056,7 +23591,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public float getEventX(MotionEvent event) {
         return event.getX();
     }
-
+    
     public float getEventY(MotionEvent event) {
         return event.getY() - starsPriceTopPadding - topicSeparatorTopPadding - suggestionOfferTopPadding;
     }
@@ -25075,15 +23610,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         int y = (int) getEventY(event);
         if (event.getAction() == MotionEvent.ACTION_HOVER_ENTER || event.getAction() == MotionEvent.ACTION_HOVER_MOVE) {
             for (int i = 0; i < accessibilityVirtualViewBounds.size(); i++) {
-                int id = accessibilityVirtualViewBounds.keyAt(i);
-                if (id == ChatMessageAccessibilityNodeProvider.REPLY && (replyNameLayout == null || getReplyForwardAlpha() <= 0f)) {
-                    if (currentFocusedVirtualView == id) {
-                        currentFocusedVirtualView = 0;
-                    }
-                    continue;
-                }
                 Rect rect = accessibilityVirtualViewBounds.valueAt(i);
                 if (rect.contains(x, y)) {
+                    int id = accessibilityVirtualViewBounds.keyAt(i);
                     if (id != currentFocusedVirtualView) {
                         currentFocusedVirtualView = id;
                         sendAccessibilityEventForVirtualView(id, AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUSED);
@@ -25228,13 +23757,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             phoneCall = new ChatMessagePhoneCall(this);
         }
         return phoneCall;
-    }
-
-    public boolean isTranscribeIconReady() {
-        if (!useTranscribeButton || documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND && hasLinkPreview) {
-            return true;
-        }
-        return ensureAudio().ensureTranscribeButton().isIconReady();
     }
 
     ChatMessageAudio ensureAudio() {
@@ -25421,13 +23943,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return;
         }
         float tx = slidingOffsetX + animationOffsetX;
-        if ((!currentMessageObject.isOutOwner() || currentMessageObject.hasWideCode) && !widePosts) {
+        if (!currentMessageObject.isOutOwner() || currentMessageObject.hasWideCode) {
             tx += checkBoxTranslation;
         }
         if (isCompactLayout()) {
             tx += getCompactSideMenuShift();
         } else if (isSideMenued && !currentMessageObject.isOutOwner() && currentPosition != null) {
-            tx += dp(ChatActivity.SIDE_MENU_WIDTH - (needDrawAvatarOutside() ? 48 : 0)) * sideMenuAlpha;
+            tx += dp(ChatActivity.SIDE_MENU_WIDTH - (needDrawAvatar() ? 48 : 0)) * sideMenuAlpha;
         }
         setTranslationX(tx);
     }
@@ -25441,13 +23963,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (currentMessageObject.type == MessageObject.TYPE_ARTICLE && getCurrentBackgroundRight() + dp(35) > getWidth())
                     checkBoxTranslation = 0;
             }
-            if (!widePosts) {
-                tx += checkBoxTranslation;
-            }
+            tx += checkBoxTranslation;
             if (isCompactLayout()) {
                 tx += getCompactSideMenuShift();
             } else if (isSideMenued && currentPosition != null) {
-                tx += dp(ChatActivity.SIDE_MENU_WIDTH - (needDrawAvatarOutside() ? 48 : 0)) * sideMenuAlpha;
+                tx += dp(ChatActivity.SIDE_MENU_WIDTH - (needDrawAvatar() ? 48 : 0)) * sideMenuAlpha;
             }
         }
         return tx;
@@ -25648,10 +24168,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return AndroidUtilities.displaySize.x;
     }
 
-    protected int getBotButtonsParentWidth() {
-        return getParentWidth();
-    }
-
     public int getThemedColor(int key) {
         return Theme.getColor(key, resourcesProvider);
     }
@@ -25659,15 +24175,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     Drawable getThemedDrawable(String key) {
         Drawable drawable = resourcesProvider != null ? resourcesProvider.getDrawable(key) : null;
         return drawable != null ? drawable : Theme.getThemeDrawable(key);
-    }
-
-    private void applyMonoSpansResourcesProvider(CharSequence text) {
-        if (!(text instanceof Spanned spanned)) {
-            return;
-        }
-        for (URLSpanMono span : spanned.getSpans(0, spanned.length(), URLSpanMono.class)) {
-            span.setResourcesProvider(resourcesProvider);
-        }
     }
 
     public Paint getThemedPaint(String paintKey) {
@@ -25690,16 +24197,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public int getNameStatusX() {
-        if (isWidePostsMediaProfileHeader() && currentNameStatusDrawable != null && !currentNameStatusDrawable.getBounds().isEmpty()) {
-            return currentNameStatusDrawable.getBounds().centerX();
-        }
-        return (int) (nameX + nameOffsetX + nameStatusOffsetX + dp(2) + dp(4 + 12 + 4) / 2);
+        return (int) (nameX + nameOffsetX + (viaNameWidth > 0 ? viaNameWidth - dp(4 + 28) : nameLayoutWidth) + dp(2) + dp(4 + 12 + 4) / 2);
     }
 
     public int getNameStatusY() {
-        if (isWidePostsMediaProfileHeader() && currentNameStatusDrawable != null && !currentNameStatusDrawable.getBounds().isEmpty()) {
-            return currentNameStatusDrawable.getBounds().centerY();
-        }
         return (int) (nameY + (nameLayout == null ? 0 : nameLayout.getHeight()) / 2);
     }
 
@@ -25860,8 +24361,68 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return isCompactIn() ? dp(MessageObject.COMPACT_IN_HORIZONTAL_PADDING) - dp(3 + 17) - getExtraTextX() : 0;
     }
 
+    // compact mode: incoming messages name their sender with an inline avatar in every chat, private chats and channels too
     private boolean hasCompactNameAvatar() {
-        return isCompactIn() && needDrawAvatarIgnoringCompact();
+        return isCompactIn() && currentMessageObject.type != MessageObject.TYPE_JOINED_CHANNEL && !currentMessageObject.isSponsored();
+    }
+
+    /** Compact mode: the first message of a run from one sender shows its name and avatar on top, whatever its type. */
+    private boolean isCompactNameShown() {
+        return isCompactIn() && !pinnedTop
+            && currentMessageObject.type != MessageObject.TYPE_PHONE_CALL
+            && currentMessageObject.type != MessageObject.TYPE_JOINED_CHANNEL
+            && !currentMessageObject.isExpiredStory()
+            && !currentMessageObject.isSponsored()
+            // someone to name: the theme previews' incoming messages have no sender
+            && (currentMessageObject.customName != null || currentMessageObject.getFromChatId() != 0 || currentMessageObject.messageOwner.post)
+            && (currentPosition == null || (currentPosition.flags & MessageObject.POSITION_FLAG_TOP) != 0);
+    }
+
+    /**
+     * Compact mode: the time (with views, replies and the pin) follows the name, admin label and via on the name's line,
+     * so it takes no line of its own at the bottom. Albums keep it at the bottom: their name and time are in different cells.
+     */
+    boolean isCompactTimeInName() {
+        return currentMessageObject != null && currentMessagesGroup == null && !hasPsaHint && isCompactNameShown() && isNeedAuthorName();
+    }
+
+    private static final int COMPACT_NAME_TIME_GAP = 6;
+
+    /** Where the name's line ends: after the avatar, the name with its via and status, and the admin label (see drawNamesLayout). */
+    private float getCompactNameTimeX() {
+        float x = getCompactLeft();
+        if (drawNameAvatar) {
+            x += getNameAvatarOffset();
+        }
+        if (currentNameBotVerificationId != 0) {
+            x += dp(20);
+        }
+        if (nameLayout != null) {
+            x += nameLayoutWidth;
+        }
+        if (currentNameStatus != null && viaNameWidth <= 0) {
+            x += dp(4 + 12 + 4);
+        }
+        if (adminLayout != null) {
+            x += dp(8) + adminLayout.getLineWidth(0) + (adminLayoutIsAdmin ? dp(6) : 0);
+        }
+        return x + dp(COMPACT_NAME_TIME_GAP);
+    }
+
+    /** The time's top on the name's line, sharing the name's baseline (nameY in drawNamesLayout). */
+    private float getCompactNameTimeY() {
+        float y = dp(drawPinnedTop ? 9 : 10) + compactHeaderHeight + transitionParams.deltaTop;
+        if (nameLayout != null && timeLayout != null && nameLayout.getLineCount() > 0 && timeLayout.getLineCount() > 0) {
+            y += nameLayout.getLineBaseline(0) - timeLayout.getLineBaseline(0);
+        }
+        if (currentMessagesGroup != null && currentMessagesGroup.transitionParams.backgroundChangeBounds) {
+            y += currentMessagesGroup.transitionParams.offsetTop - getTranslationY();
+        }
+        return y;
+    }
+
+    private int getCompactNameTimeWidth() {
+        return isCompactTimeInName() && timeWidth > 0 ? timeWidth + dp(COMPACT_NAME_TIME_GAP) : 0;
     }
 
     private float getNameAvatarOffset() {
@@ -26036,20 +24597,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private int getNameHeight() {
-        int height;
         if (drawNameAvatar && !isCompactMode()) {
-            if (adminLayout == null || adminLayoutIsEmbeddedCommentsChannelIcon) {
-                height = dp(5 + 26);
+            if (adminLayout == null) {
+                return dp(5 + 26);
             } else {
-                height = dp(5 + 26 + 6.66f);
+                return dp(5 + 26 + 6.66f);
             }
         } else {
-            height = (int) (dp(5) + Theme.chat_namePaint.getTextSize());
+            return (int) (dp(5) + Theme.chat_namePaint.getTextSize());
         }
-        if (isWidePostsMediaProfileHeader() && nameLayout != null) {
-            height = Math.max(height, nameLayout.getHeight() + dp(drawNameAvatar ? 10 : 5));
-        }
-        return height;
     }
 
     private float getNameHeightAnimated() {
@@ -26059,22 +24615,20 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             avatarAlpha = drawNameAvatar ? 1.0f : 0.0f;
         }
-        float height = lerp(
+        return lerp(
             (dp(5) + Theme.chat_namePaint.getTextSize()),
-            dp(adminLayout == null || adminLayoutIsEmbeddedCommentsChannelIcon ? 5 + 26 : 5 + 26 + 4),
+            dp(adminLayout == null ? 5 + 26 : 5 + 26 + 4),
             isCompactMode() ? 0 : avatarAlpha
         );
-        if (isWidePostsMediaProfileHeader() && nameLayout != null) {
-            height = Math.max(height, nameLayout.getHeight() + dp(5) + dp(5) * avatarAlpha);
-        }
-        return height;
     }
 
     private TL_stars.StarGift instantViewTypeIsGiftAuction;
 
+    
+    
     private static boolean isSmallImageLinkPreviewType(String type) {
         return "app".equals(type) || "profile".equals(type) ||
-                "article".equals(type) || "telegram_bot".equals(type) ||
+                "article".equals(type) || "telegram_bot".equals(type) || "telegram_botinvite".equals(type) ||
                 "telegram_user".equals(type) || "telegram_channel".equals(type) || "telegram_channel_direct".equals(type) ||
                 "telegram_megagroup".equals(type) || "telegram_voicechat".equals(type) || "telegram_videochat".equals(type) ||
                 "telegram_livestream".equals(type) || "telegram_channel_boost".equals(type) || "telegram_group_boost".equals(type) ||

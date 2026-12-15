@@ -9,6 +9,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.view.View;
+import android.widget.ImageView;
 
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
@@ -17,10 +18,9 @@ import androidx.core.content.ContextCompat;
 
 import java.util.ArrayList;
 
-public class ReplaceableIconDrawable extends Drawable implements Animator.AnimatorListener, Drawable.Callback {
+public class ReplaceableIconDrawable extends Drawable implements Animator.AnimatorListener {
 
     private Context context;
-    private final int maxIconSize;
     private ColorFilter colorFilter;
     private int currentResId = 0;
 
@@ -33,13 +33,9 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
     public boolean exactlyBounds;
 
     public ReplaceableIconDrawable(Context context) {
-        this(context, 0);
+        this.context = context;
     }
 
-    public ReplaceableIconDrawable(Context context, int maxIconSize) {
-        this.context = context;
-        this.maxIconSize = maxIconSize;
-    }
 
     public void setIcon(@DrawableRes int resId, boolean animated) {
         if (currentResId == resId) {
@@ -55,9 +51,6 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
 
     public void setIcon(Drawable drawable, boolean animated) {
         if (drawable == null) {
-            if (currentDrawable != null) {
-                currentDrawable.setCallback(null);
-            }
             currentDrawable = null;
             outDrawable = null;
             invalidateSelf();
@@ -74,15 +67,8 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
         }
 
         currentResId = 0;
-
-        if (currentDrawable != null) {
-            currentDrawable.setCallback(null);
-        }
-
         outDrawable = currentDrawable;
         currentDrawable = drawable;
-
-        currentDrawable.setCallback(this);
         currentDrawable.setColorFilter(colorFilter);
 
         updateBounds(currentDrawable, getBounds());
@@ -96,7 +82,6 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
         if (!animated) {
             progress = 1f;
             outDrawable = null;
-            invalidateSelf();
             return;
         }
 
@@ -109,6 +94,7 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
         animation.setDuration(150);
         animation.start();
     }
+
 
     @Override
     protected void onBoundsChange(Rect bounds) {
@@ -125,34 +111,28 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
             d.setBounds(bounds);
             return;
         }
-        int intrinsicWidth = d.getIntrinsicWidth();
-        int intrinsicHeight = d.getIntrinsicHeight();
-        if (maxIconSize > 0 && Math.min(intrinsicWidth, intrinsicHeight) > 0 && Math.max(intrinsicWidth, intrinsicHeight) > maxIconSize) {
-            float scale = (float) maxIconSize / Math.max(intrinsicWidth, intrinsicHeight);
-            intrinsicWidth = Math.round(intrinsicWidth * scale);
-            intrinsicHeight = Math.round(intrinsicHeight * scale);
-        }
         int left;
         int right;
         int bottom;
         int top;
 
-        if (intrinsicHeight < 0) {
+        if (d.getIntrinsicHeight() < 0) {
             top = bounds.top;
             bottom = bounds.bottom;
         } else {
-            int offset = (bounds.height() - intrinsicHeight) / 2;
+            int offset = (bounds.height() - d.getIntrinsicHeight()) / 2;
             top = bounds.top + offset;
-            bottom = bounds.top + offset + intrinsicHeight;
+            bottom = bounds.top + offset + d.getIntrinsicHeight();
         }
 
-        if (intrinsicWidth < 0) {
+
+        if (d.getIntrinsicWidth() < 0) {
             left = bounds.left;
             right = bounds.right;
         } else {
-            int offset = (bounds.width() - intrinsicWidth) / 2;
+            int offset = (bounds.width() - d.getIntrinsicWidth()) / 2;
             left = bounds.left + offset;
-            right = bounds.left + offset + intrinsicWidth;
+            right = bounds.left + offset + d.getIntrinsicWidth();
         }
         d.setBounds(left, top, right, bottom);
     }
@@ -188,8 +168,7 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
 
     @Override
     public void setAlpha(int alpha) {
-        if (currentDrawable != null) currentDrawable.setAlpha(alpha);
-        if (outDrawable != null) outDrawable.setAlpha(alpha);
+
     }
 
     @Override
@@ -220,6 +199,7 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
 
     }
 
+
     @Override
     public void onAnimationCancel(Animator animation) {
 
@@ -248,20 +228,5 @@ public class ReplaceableIconDrawable extends Drawable implements Animator.Animat
 
     public void removeView(View view) {
         parentViews.remove(view);
-    }
-
-    @Override
-    public void invalidateDrawable(@NonNull Drawable who) {
-        invalidateSelf();
-    }
-
-    @Override
-    public void scheduleDrawable(@NonNull Drawable who, @NonNull Runnable what, long when) {
-        scheduleSelf(what, when);
-    }
-
-    @Override
-    public void unscheduleDrawable(@NonNull Drawable who, @NonNull Runnable what) {
-        unscheduleSelf(what);
     }
 }

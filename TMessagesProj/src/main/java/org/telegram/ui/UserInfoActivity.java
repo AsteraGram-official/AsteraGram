@@ -20,12 +20,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.api.model.NowPlayingServiceType;
-import com.asteragram.messenger.badges.BadgesController;
-import com.asteragram.messenger.nowplaying.NowPlayingController;
-import com.asteragram.messenger.nowplaying.ui.SetupNowPlayingActivity;
-
 import androidx.annotation.Keep;
 
 import org.telegram.PhoneFormat.PhoneFormat;
@@ -57,7 +51,6 @@ import org.telegram.ui.Cells.EditTextCell;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.IconBackgroundColors;
-import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
 import org.telegram.ui.Components.RecyclerListView;
@@ -98,7 +91,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         getNotificationCenter().addWeakObserver(this, NotificationCenter.userInfoDidLoad);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.privacyRulesUpdated);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.updateInterfaces);
-        getNotificationCenter().addWeakObserver(this, NotificationCenter.nowPlayingUpdated);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.updatedChatbot);
         getContactsController().loadPrivacySettings();
         BusinessChatbotController.getInstance(currentAccount).load(null);
@@ -110,7 +102,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         getNotificationCenter().removeObserver(this, NotificationCenter.userInfoDidLoad);
         getNotificationCenter().removeObserver(this, NotificationCenter.privacyRulesUpdated);
         getNotificationCenter().removeObserver(this, NotificationCenter.updateInterfaces);
-        getNotificationCenter().removeObserver(this, NotificationCenter.nowPlayingUpdated);
         getNotificationCenter().removeObserver(this, NotificationCenter.updatedChatbot);
         super.onFragmentDestroy();
         if (!wasSaved) {
@@ -306,7 +297,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
     private static final int INFO_BIRTHDAY = 9;
     private static final int BUTTON_ADD_ACCOUNT = 10;
     private static final int BUTTON_LOGOUT = 11;
-    private static final int BUTTON_NOW_PLAYING = 12;
 
     private final ArrayList<Integer> accountNumbers = new ArrayList<>();
     private void updateAccounts() {
@@ -403,9 +393,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         }
         items.add(UItem.asShadow(birthdayInfo));
 
-        if (BadgesController.INSTANCE.hasBadge() && nowPlayingService != null) {
-            items.add(SettingsActivity.SettingCell.Factory.of(BUTTON_NOW_PLAYING, IconBackgroundColors.CYAN.top, IconBackgroundColors.CYAN.bottom, R.drawable.msg_filled_data_music, getString(R.string.ScrobblingService), null, nowPlayingService.getDisplayName()));
-        }
         channelRow = items.size();
         if (channel == null) {
             items.add(SettingsActivity.SettingCell.Factory.of(BUTTON_CHANNEL, IconBackgroundColors.ORANGE.top, IconBackgroundColors.ORANGE.bottom, R.drawable.msg_filled_menu_channels, getString(R.string.EditProfileChannelTitle), null, getString(R.string.EditProfileChannelAdd)));
@@ -554,8 +541,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
 //            }));
         } else if (item.id == BUTTON_LOCATION) {
             presentFragment(new LocationActivity());
-        } else if (item.id == BUTTON_NOW_PLAYING) {
-            presentFragment(new SetupNowPlayingActivity());
         } else if (item.id == BUTTON_HOURS) {
             presentFragment(new OpeningHoursActivity());
         } else if (item.id == BUTTON_AI) {
@@ -571,29 +556,7 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
 
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
-        final TLRPC.User user = getUserConfig().getCurrentUser();
-        final String value;
-        final int copiedText;
-        if (item.id == INFO_PHONE && user != null && !TextUtils.isEmpty(user.phone)) {
-            value = "+" + user.phone;
-            copiedText = R.string.PhoneCopied;
-        } else if (item.id == INFO_USERNAME && !TextUtils.isEmpty(UserObject.getPublicUsername(user))) {
-            value = "@" + UserObject.getPublicUsername(user);
-            copiedText = R.string.UsernameCopied;
-        } else {
-            return false;
-        }
-        ItemOptions.makeOptions(this, view)
-                .setScrimViewBackground(listView.getClipBackground(view))
-                .add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
-                    AndroidUtilities.addToClipboard(value);
-                    if (AndroidUtilities.shouldShowClipboardToast()) {
-                        BulletinFactory.of(this).createCopyBulletin(getString(copiedText)).show();
-                    }
-                })
-                .setGravity(Gravity.LEFT)
-                .show();
-        return true;
+        return false;
     }
 
     @Override
@@ -604,14 +567,8 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
             if (listView != null) {
                 listView.adapter.update(true);
             }
-        } else if (id == NotificationCenter.privacyRulesUpdated || id == NotificationCenter.nowPlayingUpdated) {
-            if (id == NotificationCenter.nowPlayingUpdated) {
-                if (args[0] instanceof NowPlayingServiceType) {
-                    nowPlayingService = (NowPlayingServiceType) args[0];
-                }
-            } else {
-                updateBioInfo();
-            }
+        } else if (id == NotificationCenter.privacyRulesUpdated) {
+            updateBioInfo();
             if (listView != null) {
                 listView.adapter.update(true);
             }
@@ -646,7 +603,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
     private TL_account.TL_birthday currentBirthday;
     private long currentChannel;
 
-    private NowPlayingServiceType nowPlayingService;
     private TL_account.TL_birthday birthday;
     private TLRPC.Chat channel;
 
@@ -687,14 +643,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
         }
         hadHours = userFull.business_work_hours != null;
         hadLocation = userFull.business_location != null;
-
-        NowPlayingController.getNowPlayingInfo(dto -> AndroidUtilities.runOnUIThread(() -> {
-            nowPlayingService = dto == null ? null : dto.getServiceType();
-            if (listView != null) {
-                listView.adapter.update(true);
-            }
-        }, 100));
-
         checkDone(true);
 
         if (listView != null && listView.adapter != null) {
@@ -839,7 +787,6 @@ public class UserInfoActivity extends UniversalFragment implements NotificationC
                     wasSaved = true;
                     requestsReceived[0]++;
                     if (requestsReceived[0] == requests.size()) {
-                        if (ExteraConfig.getTitleText() == 2) NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.currentUserPremiumStatusChanged);
                         finishFragment();
                     }
                 }

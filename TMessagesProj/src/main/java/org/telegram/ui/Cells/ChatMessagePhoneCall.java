@@ -197,7 +197,7 @@ class ChatMessagePhoneCall {
         if (cell.currentMessageObject.isOutOwner()) {
             x = cell.layoutWidth - cell.backgroundWidth + dp(16);
         } else {
-            if (cell.needDrawAvatarOutside()) {
+            if (cell.needDrawAvatar()) {
                 x = dp(74);
             } else {
                 x = dp(25);

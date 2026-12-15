@@ -630,8 +630,8 @@ public class SavedMessagesController {
         }
         int limit = (
             UserConfig.getInstance(currentAccount).isPremium() ?
-                MessagesController.getInstance(currentAccount).savedDialogsPinnedLimitPremium :
-                MessagesController.getInstance(currentAccount).savedDialogsPinnedLimitDefault
+                MessagesController.getInstance(currentAccount).config.savedDialogsPinnedLimitPremium.get() :
+                MessagesController.getInstance(currentAccount).config.savedDialogsPinnedLimitDefault.get()
         );
         if (newOrder.size() > limit) {
             return false;
@@ -653,8 +653,8 @@ public class SavedMessagesController {
         ArrayList<Long> currentOrder = getCurrentPinnedOrder(allDialogs);
         int limit = (
             UserConfig.getInstance(currentAccount).isPremium() ?
-                MessagesController.getInstance(currentAccount).savedDialogsPinnedLimitPremium :
-                MessagesController.getInstance(currentAccount).savedDialogsPinnedLimitDefault
+                MessagesController.getInstance(currentAccount).config.savedDialogsPinnedLimitPremium.get() :
+                MessagesController.getInstance(currentAccount).config.savedDialogsPinnedLimitDefault.get()
         );
         if (newOrder.size() > limit) {
             return false;
@@ -830,7 +830,6 @@ public class SavedMessagesController {
                         TLRPC.Message message = TLRPC.Message.TLdeserialize(buffer, buffer.readInt32(true), true);
                         MessagesStorage.addUsersAndChatsFromMessage(message, usersToLoad, chatsToLoad, emojiToLoad);
                         d.message = new MessageObject(currentAccount, message, null, null, null, null, null, false, false, 0, false, false, true);
-                        buffer.reuse();
                     }
                     cursor2.dispose();
 
@@ -906,8 +905,6 @@ public class SavedMessagesController {
                         TLRPC.Message message = TLRPC.Message.TLdeserialize(buffer, buffer.readInt32(true), true);
                         MessagesStorage.addUsersAndChatsFromMessage(message, usersToLoad, chatsToLoad, emojiToLoad);
                         newMessages.put(d.dialogId, message);
-
-                        buffer.reuse();
                     } else {
                         dialogsToDelete.add(d.dialogId);
                     }
@@ -1151,12 +1148,7 @@ public class SavedMessagesController {
             if (whenDone != null) whenDone.run(true);
             return;
         }
-        if (!DialogObject.isUserDialog(did) && !DialogObject.isChatDialog(did)) {
-            if (whenDone != null) {
-                whenDone.run(false);
-            }
-            return;
-        }
+
         ArrayList<Utilities.Callback<Boolean>> existingCallbacks = checkMessagesCallbacks.get(did);
         if (existingCallbacks != null) {
             if (whenDone != null) existingCallbacks.add(whenDone);
@@ -1174,7 +1166,6 @@ public class SavedMessagesController {
         req.offset_date = Integer.MAX_VALUE;
         req.add_offset = -1;
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
-            boolean hasMessages = false;
             if (res instanceof TLRPC.messages_Messages) {
                 TLRPC.messages_Messages r = (TLRPC.messages_Messages) res;
                 int count = r.messages.size();
@@ -1186,7 +1177,7 @@ public class SavedMessagesController {
                 MessagesController.getInstance(currentAccount).putChats(r.chats, false);
                 MessagesStorage.getInstance(currentAccount).putUsersAndChats(r.users, r.chats, true, true);
 
-                hasMessages = count > 0;
+                boolean hasMessages = count > 0;
                 if (count > 0) {
                     if (!updatedDialogCount(did, count, true)) {
                         if (!r.messages.isEmpty()) {
@@ -1200,12 +1191,13 @@ public class SavedMessagesController {
                         update();
                     }
                 }
-            }
-            ArrayList<Utilities.Callback<Boolean>> callbacks = checkMessagesCallbacks.get(did);
-            checkMessagesCallbacks.remove(did);
-            if (callbacks != null) {
-                for (int i = 0; i < callbacks.size(); ++i) {
-                    callbacks.get(i).run(hasMessages);
+
+                ArrayList<Utilities.Callback<Boolean>> callbacks = checkMessagesCallbacks.get(did);
+                checkMessagesCallbacks.remove(did);
+                if (callbacks != null) {
+                    for (int i = 0; i < callbacks.size(); ++i) {
+                        callbacks.get(i).run(hasMessages);
+                    }
                 }
             }
         }));

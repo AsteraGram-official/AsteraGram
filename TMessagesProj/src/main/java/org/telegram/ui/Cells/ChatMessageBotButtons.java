@@ -4,7 +4,6 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
@@ -33,10 +32,8 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_keyboard;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ChatActivity;
-import org.telegram.ui.LinkManager;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.ColoredImageSpan;
-import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.Text;
 import org.telegram.ui.Stars.StarsIntroActivity;
 
@@ -59,7 +56,7 @@ class ChatMessageBotButtons {
         this.cell = cell;
     }
 
-    void layoutButtons(MessageObject messageObject, BotInlineKeyboard.Source inlineButtons, int separatorHeight, boolean drawAvatar, boolean groupedMedia) {
+    void layoutButtons(MessageObject messageObject, BotInlineKeyboard.Source inlineButtons, int separatorHeight, boolean drawAvatar) {
         int rows, separators;
 
         if (inlineButtons != null) {
@@ -75,19 +72,16 @@ class ChatMessageBotButtons {
             separators = 0;
         }
         cell.substractBackgroundHeight = cell.keyboardHeight = dp(44 + 4) * rows + dp(1) + separatorHeight * separators;
-        int botButtonsBackgroundWidth = cell.isWidePostsBackground() && !groupedMedia
-                ? cell.getWidePostsBubbleWidth()
-                : cell.backgroundWidth;
-        cell.widthForButtons = botButtonsBackgroundWidth - dp(cell.mediaBackground ? 0 : 9);
+        cell.widthForButtons = cell.backgroundWidth - dp(cell.mediaBackground ? 0 : 9);
         boolean fullWidth = false;
         if (messageObject.wantedBotKeyboardWidth > cell.widthForButtons) {
             int maxButtonWidth = -dp(10 + (cell.isSideMenued ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 52 : 0));
             if (AndroidUtilities.isTablet()) {
                 maxButtonWidth += AndroidUtilities.getMinTabletSide();
             } else {
-                maxButtonWidth += Math.min(cell.getBotButtonsParentWidth(), AndroidUtilities.displaySize.y) - dp(5);
+                maxButtonWidth += Math.min(cell.getParentWidth(), AndroidUtilities.displaySize.y) - dp(5);
             }
-            cell.widthForButtons = Math.max(botButtonsBackgroundWidth, Math.min(messageObject.wantedBotKeyboardWidth, maxButtonWidth));
+            cell.widthForButtons = Math.max(cell.backgroundWidth, Math.min(messageObject.wantedBotKeyboardWidth, maxButtonWidth));
         }
         if (cell.isCompactLayout()) {
             // compact: under bare media the buttons match the media, otherwise they span the text width
@@ -130,18 +124,13 @@ class ChatMessageBotButtons {
 
                     final long emojiId = inlineButton.getIconEmoji();
                     final int iconRes = inlineButton.getIconRes();
-                    if (emojiId != 0 || iconRes != 0) {
-                        final ColorFilter tint = new PorterDuffColorFilter(cell.getThemedColor(Theme.key_chat_botButtonText), PorterDuff.Mode.SRC_IN);
-                        if (emojiId != 0) {
-                            botButton.animatedEmojiDrawable = new AnimatedEmojiDrawable(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, cell.currentAccount, emojiId);
-                            if (cell.isCellAttachedToWindow()) {
-                                botButton.animatedEmojiDrawable.addView(cell.botButtonEmojiInvalidateHolder);
-                            }
-                            botButton.animatedEmojiDrawable.setColorFilter(tint);
-                        } else {
-                            botButton.iconDrawable = cell.getResources().getDrawable(iconRes);
-                            botButton.iconDrawable.setColorFilter(tint);
-                        }
+                    if (emojiId != 0) {
+                        botButton.animatedEmojiDrawable = new AnimatedEmojiDrawable(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, cell.currentAccount, emojiId);
+                        botButton.animatedEmojiDrawable.addView(cell::invalidateOutbounds);
+                        botButton.animatedEmojiDrawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+                    } else if (iconRes != 0) {
+                        botButton.iconDrawable = cell.getResources().getDrawable(iconRes);
+                        botButton.iconDrawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
                     }
 
                     String key = botButton.button != null ? Utilities.bytesToHex(botButton.button.getData()) : "";
@@ -225,9 +214,6 @@ class ChatMessageBotButtons {
                             ));
                         } catch (Exception ignore) {
                         }
-                    }
-                    if (buttonTypeUrl != null) {
-                        botButton.isWebAppLink = LinkManager.isWebAppLink(buttonTypeUrl.url);
                     }
                 }
                 if (inlineButtons.hasSeparator(row)) {
@@ -349,9 +335,6 @@ class ChatMessageBotButtons {
     }
 
     void drawButtons(Canvas canvas, ArrayList<BotButton> botButtons, int alpha) {
-        if (SizeNotifierFrameLayout.drawingBlur) {
-            return;
-        }
         final int widthForButtons = cell.getWidthForButtons();
         int addX;
         if (cell.currentMessageObject != null && cell.currentMessageObject.isOutOwner()) {

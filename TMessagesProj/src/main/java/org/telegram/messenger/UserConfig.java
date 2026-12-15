@@ -8,8 +8,6 @@
 
 package org.telegram.messenger;
 
-import static org.telegram.messenger.LocaleController.getString;
-
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
@@ -20,9 +18,6 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
-import org.telegram.ui.ActionBar.BaseFragment;
-import org.telegram.ui.Components.Bulletin;
-import org.telegram.ui.Components.BulletinFactory;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -30,8 +25,8 @@ import java.util.Arrays;
 public class UserConfig extends BaseController {
 
     public static int selectedAccount;
-    public final static int MAX_ACCOUNT_DEFAULT_COUNT = 8;
-    public final static int MAX_ACCOUNT_COUNT = 16;
+    public final static int MAX_ACCOUNT_DEFAULT_COUNT = 3;
+    public final static int MAX_ACCOUNT_COUNT = 4;
 
     private final Object sync = new Object();
     private volatile boolean configLoaded;
@@ -65,10 +60,9 @@ public class UserConfig extends BaseController {
 
     public boolean notificationsSettingsLoaded;
     public boolean notificationsSignUpSettingsLoaded;
-    public boolean syncContacts = false;
-    public boolean suggestContacts = false;
+    public boolean syncContacts = true;
+    public boolean suggestContacts = true;
     public boolean showCallsTab;
-    public boolean showContactsTab = true;
     public boolean hasSecureData;
     public int loginTime;
     public TLRPC.TL_help_termsOfService unacceptedTermsOfService;
@@ -168,7 +162,6 @@ public class UserConfig extends BaseController {
                     editor.putInt("loginTime", loginTime);
                     editor.putBoolean("syncContacts", syncContacts);
                     editor.putBoolean("showCallsTab", showCallsTab);
-                    editor.putBoolean("showContactsTab", showContactsTab);
                     editor.putBoolean("suggestContacts", suggestContacts);
                     editor.putBoolean("hasSecureData", hasSecureData);
                     editor.putBoolean("notificationsSettingsLoaded4", notificationsSettingsLoaded);
@@ -321,7 +314,6 @@ public class UserConfig extends BaseController {
             loginTime = preferences.getInt("loginTime", currentAccount);
             syncContacts = preferences.getBoolean("syncContacts", true);
             showCallsTab = preferences.getBoolean("showCallsTab", false);
-            showContactsTab = preferences.getBoolean("showContactsTab", true);
             suggestContacts = preferences.getBoolean("suggestContacts", true);
             hasSecureData = preferences.getBoolean("hasSecureData", false);
             notificationsSettingsLoaded = preferences.getBoolean("notificationsSettingsLoaded4", false);
@@ -522,7 +514,7 @@ public class UserConfig extends BaseController {
     }
 
     public void setPinnedDialogsLoaded(int folderId, boolean loaded) {
-        getPreferences().edit().putBoolean("2pinnedDialogsLoaded" + folderId, loaded).apply();
+        getPreferences().edit().putBoolean("2pinnedDialogsLoaded" + folderId, loaded).commit();
     }
 
     public void clearPinnedDialogsLoaded() {
@@ -547,7 +539,7 @@ public class UserConfig extends BaseController {
     }
 
     public void setTotalDialogsCount(int folderId, int totalDialogsLoadCount) {
-        getPreferences().edit().putInt("2totalDialogsLoadCount" + (folderId == 0 ? "" : folderId), totalDialogsLoadCount).apply();
+        getPreferences().edit().putInt("2totalDialogsLoadCount" + (folderId == 0 ? "" : folderId), totalDialogsLoadCount).commit();
     }
 
     public long[] getDialogLoadOffsets(int folderId) {
@@ -570,7 +562,7 @@ public class UserConfig extends BaseController {
         editor.putLong("2dialogsLoadOffsetChannelId" + (folderId == 0 ? "" : folderId), dialogsLoadOffsetChannelId);
         editor.putLong("2dialogsLoadOffsetAccess" + (folderId == 0 ? "" : folderId), dialogsLoadOffsetAccess);
         editor.putBoolean("hasValidDialogLoadIds", true);
-        editor.apply();
+        editor.commit();
     }
 
     public void setShowCallsTab(boolean show) {
@@ -578,26 +570,6 @@ public class UserConfig extends BaseController {
             showCallsTab = show;
             saveConfig(false);
         }
-    }
-
-    public void setShowContactsTab(BaseFragment fragment, boolean show) {
-        if (show == showContactsTab) {
-            return;
-        }
-
-        showContactsTab = show;
-        saveConfig(false);
-        getNotificationCenter().postNotificationName(NotificationCenter.contactsTabVisibleToggled);
-
-        var f = fragment != null ? BulletinFactory.of(fragment) : BulletinFactory.global();
-        f.createSimpleBulletin(
-                R.raw.contact_check,
-                getString(show ? R.string.ContactsTabWasShownTitle : R.string.ContactsTabWasHiddenTitle),
-                getString(R.string.UndoNoCaps),
-                Bulletin.DURATION_PROLONG,
-                true,
-                () -> getUserConfig().setShowContactsTab(fragment, !show)
-        ).setDuration(Bulletin.DURATION_PROLONG).show();
     }
 
     public boolean isPremium() {

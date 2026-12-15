@@ -7,8 +7,6 @@ import android.text.TextUtils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.FileLog;
@@ -30,27 +28,11 @@ public class SearchEngine {
     @NonNull
     public final String name;
     @Nullable
-    public final String homepage;
-    @Nullable
     public final String search_url;
     @Nullable
     public final String autocomplete_url;
     @Nullable
     public final String privacy_policy_url;
-
-    public SearchEngine(
-            @NonNull String name,
-            @Nullable String homepage,
-            @Nullable String search_url,
-            @Nullable String autocomplete_url,
-            @Nullable String privacy_policy_url
-    ) {
-        this.name = name;
-        this.homepage = homepage;
-        this.search_url = search_url;
-        this.autocomplete_url = autocomplete_url;
-        this.privacy_policy_url = privacy_policy_url;
-    }
 
     public SearchEngine(
         @NonNull  String name,
@@ -59,7 +41,6 @@ public class SearchEngine {
         @Nullable String privacy_policy_url
     ) {
         this.name = name;
-        this.homepage = null;
         this.search_url = search_url;
         this.autocomplete_url = autocomplete_url;
         this.privacy_policy_url = privacy_policy_url;
@@ -75,11 +56,6 @@ public class SearchEngine {
         return autocomplete_url + URLEncoder.encode(query);
     }
 
-    @Nullable
-    public String getHomepage() {
-        return homepage;
-    }
-
     public String getPrivacyPolicyURL() {
         return privacy_policy_url;
     }
@@ -93,7 +69,7 @@ public class SearchEngine {
                 array.add(suggs.getString(i));
             }
         } catch (Exception e) {
-            FileLog.e(e);
+            FileLog.e(e, false);
             try {
                 JSONObject obj = new JSONObject(json);
                 JSONArray arr = obj.getJSONObject("gossip").getJSONArray("results");
@@ -101,7 +77,7 @@ public class SearchEngine {
                     array.add(arr.getJSONObject(i).getString("key"));
                 }
             } catch (Exception e2) {
-                FileLog.e(e2);
+                FileLog.e(e2, false);
                 try {
                     JSONArray arr = new JSONArray(json);
                     for (int i = 0; i < arr.length(); ++i) {
@@ -111,7 +87,7 @@ public class SearchEngine {
                         }
                     }
                 } catch (Exception e3) {
-                    FileLog.e(e3);
+                    FileLog.e(e3, false);
                 }
             }
         }
@@ -130,7 +106,6 @@ public class SearchEngine {
                 final String privacy_policy_url = nullable(getString("SearchEngine" + i + "PrivacyPolicyURL"));
                 searchEngines.add(new SearchEngine(name, search_url, autocomplete_url, privacy_policy_url));
             }
-            searchEngines.add(1, ExteraConfig.getYandexSearchEngine());
         }
         return searchEngines;
     }

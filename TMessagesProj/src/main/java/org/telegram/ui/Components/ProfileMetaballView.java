@@ -22,13 +22,11 @@ import android.view.View;
 
 import androidx.annotation.RequiresApi;
 
-import com.asteragram.messenger.ExteraConfig;
 import com.google.zxing.common.detector.MathUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.ImageReceiver;
-import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ProfileActivity;
 
@@ -110,7 +108,6 @@ public class ProfileMetaballView extends View {
         );
         gradientPaint.setShader(gradientShader);
 
-        usingRenderNode &= SharedConfig.useNewBlur;
         if (usingRenderNode) {
             setLayerType(View.LAYER_TYPE_HARDWARE, null);
         }
@@ -387,13 +384,10 @@ public class ProfileMetaballView extends View {
         float scaledRadius;
 
         if (!isBackward && !imageView.hasStories) {
-            var cornersRadius = ExteraConfig.getAvatarCorners(44);
-            imageView.setRoundRadiusCollapse(lerp(cornersRadius, radius, Utilities.clamp01((vr - dp(34)) / dp(6))));
-
+            imageView.setRoundRadiusCollapse(lerp(dp(22), radius, Utilities.clamp01((vr - dp(34)) / dp(6))));
             scaledRadius = vr / dp(22) * imageView.roundRadiusCollapse;
         } else {
-            var cornersRadius = ExteraConfig.getAvatarCorners(42);
-            scaledRadius = vr / cornersRadius * radius;
+            scaledRadius = vr / dp(21) * radius;
         }
 
         if (createMetaballPath(r, vr, v)) {

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp" android:height="108dp"
-    android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="@color/ic_foreground_monet" android:pathData="M36.392,45.568 C47.490,41.662 59.394,37.570 70.678,32.796 C74.088,31.556 77.126,34.036 76.072,37.570 C72.600,48.172 66.586,64.478 62.804,73.158 C61.440,76.878 57.968,76.196 55.860,73.406 C49.846,64.044 41.600,56.914 34.594,52.884 C31.432,51.024 31.618,47.676 33.726,46.560 C34.532,46.188 35.586,45.816 36.392,45.568 Z" />
-</vector>

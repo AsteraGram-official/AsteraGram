@@ -6,7 +6,7 @@ preserve_hierarchy: true
 
 files:
   - source: /TMessagesProj/src/main/res/values/asteragram.xml
-    dest: "/asteragram (1).xml"
+    dest: "/asteragram-telegram-base.xml"
     translation: /TMessagesProj/src/main/res/values-%locale%/asteragram.xml
     languages_mapping:
       locale:

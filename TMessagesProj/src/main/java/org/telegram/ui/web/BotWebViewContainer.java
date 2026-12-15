@@ -81,10 +81,6 @@ import androidx.webkit.WebMessageCompat;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
-import com.asteragram.messenger.adblock.WebAdBlocker;
-import com.asteragram.messenger.export.ui.ExportBrowser;
-import com.asteragram.messenger.utils.ui.WebAppSectionStyle;
-
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -457,7 +453,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         } else {
             webView.setBackgroundColor(getColor(Theme.key_windowBackgroundWhite));
         }
-        if (!MessagesController.getInstance(currentAccount).disableBotFullscreenBlur) {
+        if (!MessagesController.getInstance(currentAccount).config.disableBotFullscreenBlur.get()) {
             webView.setLayerType(LAYER_TYPE_HARDWARE, null);
         }
         webView.setContainers(this, webViewScrollListener);
@@ -3522,7 +3518,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         try {
             JSONObject object = BotWebViewSheet.makeThemeParams(resourcesProvider, true);
             if (object != null) {
-                WebAppSectionStyle.apply(object, bot ? botUser : null);
                 return new JSONObject().put("theme_params", object);
             }
         } catch (Exception e) {
@@ -3910,7 +3905,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
             }
             sb.append(parts[i].replaceAll("\\-", "-h"));
         }
-        sb.append(".").append(MessagesController.getInstance(UserConfig.selectedAccount).tonProxyAddress);
+        sb.append(".").append(MessagesController.getInstance(UserConfig.selectedAccount).config.tonProxyAddress.get());
         return sb.toString();
     }
 
@@ -3954,8 +3949,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
     }
 
     public static class MyWebView extends WebView {
-        public final WebAdBlocker adBlocker;
-
         private final int tag = tags++;
         private boolean isPageLoaded;
         private Runnable whenPageLoaded;
@@ -4003,7 +3996,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
             this.bot = bot;
             d("created new webview " + this);
 
-            adBlocker = bot ? null : new WebAdBlocker(this);
             setOnLongClickListener(new View.OnLongClickListener() {
                 @Override
                 public boolean onLongClick(View v) {
@@ -4021,7 +4013,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                                         formattedUrl = Browser.replaceHostname(uri, Browser.IDN_toUnicode(uri.getHost()), null);
                                     }
                                 } catch (Exception e) {
-                                    FileLog.e(e);
+                                    FileLog.e(e, false);
                                 }
                                 formattedUrl = URLDecoder.decode(formattedUrl.replaceAll("\\+", "%2b"), "UTF-8");
                             } catch (Exception e) {
@@ -4069,7 +4061,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                                     Uri uri = Uri.parse(formattedUrl);
                                     formattedUrl = Browser.replaceHostname(uri, Browser.IDN_toUnicode(uri.getHost()), null);
                                 } catch (Exception e) {
-                                    FileLog.e(e);
+                                    FileLog.e(e, false);
                                 }
                                 formattedUrl = URLDecoder.decode(formattedUrl.replaceAll("\\+", "%2b"), "UTF-8");
                             } catch (Exception e) {
@@ -4140,10 +4132,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                     d("shouldInterceptRequest " + (request == null ? null : request.getUrl()));
-                    if (!bot && request != null && ExportBrowser.isExportUri(request.getUrl())) {
-                        firstRequest = false;
-                        return ExportBrowser.intercept(request.getUrl(), request.getRequestHeaders());
-                    }
                     if (request != null && isTonsite(request.getUrl())) {
                         d("proxying ton");
                         firstRequest = false;
@@ -4215,14 +4203,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                         }
                     }
                     firstRequest = false;
-
-                    if (adBlocker != null && request != null) {
-                        final WebResourceResponse adBlockResponse = adBlocker.interceptRequest(request);
-                        if (adBlockResponse != null) {
-                            return adBlockResponse;
-                        }
-                    }
-
                     return super.shouldInterceptRequest(view, request);
                 }
 
@@ -4242,14 +4222,11 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                     }
                     if (!bot) {
                         injectedJS = true;
-                        evaluateJS(readRes(R.raw.webview_ext).replace("$DEBUG$", "false"));
+                        evaluateJS(readRes(R.raw.webview_ext).replace("$DEBUG$", "" + BuildVars.DEBUG_VERSION));
                         evaluateJS(readRes(R.raw.webview_share));
                     } else {
                         injectedJS = true;
-                        evaluateJS(readRes(R.raw.webview_app_ext).replace("$DEBUG$", "false"));
-                    }
-                    if (adBlocker != null) {
-                        adBlocker.injectCosmetics(url);
+                        evaluateJS(readRes(R.raw.webview_app_ext).replace("$DEBUG$", "" + BuildVars.DEBUG_VERSION));
                     }
                     super.onPageCommitVisible(view, url);
                 }
@@ -4275,9 +4252,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                     d("shouldInterceptRequest " + url);
-                    if (!bot && ExportBrowser.isExportUrl(url)) {
-                        return ExportBrowser.intercept(Uri.parse(url), null);
-                    }
                     if (isTonsite(url)) {
                         d("proxying ton");
                         return proxyTON("GET", url, null);
@@ -4316,14 +4290,13 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, String url) {
                     if (url == null) return false;
-                    final BotWebViewContainer container = botWebViewContainer;
                     if (url.trim().startsWith("sms:")) {
                         return false;
                     }
                     if (url.trim().startsWith("tel:")) {
                         if (opener != null) {
-                            if (container != null && container.delegate != null) {
-                                container.delegate.onInstantClose();
+                            if (botWebViewContainer.delegate != null) {
+                                botWebViewContainer.delegate.onInstantClose();
                             } else if (onCloseListener != null) {
                                 onCloseListener.run();
                                 onCloseListener = null;
@@ -4337,8 +4310,8 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                         if (Browser.openInExternalApp(context, url, true)) {
                             d("shouldOverrideUrlLoading("+url+") = true (openInExternalBrowser)");
                             if (!isPageLoaded && !canGoBack()) {
-                                if (container != null && container.delegate != null) {
-                                    container.delegate.onInstantClose();
+                                if (botWebViewContainer.delegate != null) {
+                                    botWebViewContainer.delegate.onInstantClose();
                                 } else if (onCloseListener != null) {
                                     onCloseListener.run();
                                     onCloseListener = null;
@@ -4364,15 +4337,16 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                             return true;
                         }
                     }
-                    if (container != null && Browser.isInternalUri(uriNew, null)) {
+                    if (botWebViewContainer != null && Browser.isInternalUri(uriNew, null)) {
                         if (!bot && "1".equals(uriNew.getQueryParameter("embed")) && "t.me".equals(uriNew.getAuthority())) {
                             return false;
                         }
-                        if (MessagesController.getInstance(container.currentAccount).webAppAllowedProtocols != null &&
-                            MessagesController.getInstance(container.currentAccount).webAppAllowedProtocols.contains(uriNew.getScheme())) {
+                        if (MessagesController.getInstance(botWebViewContainer.currentAccount).webAppAllowedProtocols != null &&
+                            MessagesController.getInstance(botWebViewContainer.currentAccount).webAppAllowedProtocols.contains(uriNew.getScheme())) {
+                            final BotWebViewContainer botWebViewContainerLocal = botWebViewContainer;
                             if (opener != null) {
-                                if (container.delegate != null) {
-                                    container.delegate.onInstantClose();
+                                if (botWebViewContainer.delegate != null) {
+                                    botWebViewContainer.delegate.onInstantClose();
                                 } else if (onCloseListener != null) {
                                     onCloseListener.run();
                                     onCloseListener = null;
@@ -4381,7 +4355,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                                     opener.botWebViewContainer.delegate.onCloseToTabs();
                                 }
                             }
-                            container.onOpenUri(uriNew);
+                            botWebViewContainerLocal.onOpenUri(uriNew);
                         }
                         d("shouldOverrideUrlLoading("+url+") = true");
                         return true;
@@ -4413,20 +4387,13 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                     }
                     currentHistoryEntry = null;
                     currentUrl = url;
-                    if (adBlocker != null) {
-                        adBlocker.onPageStarted(url);
-                    }
                     lastSiteName = null;
                     lastActionBarColorGot = false;
                     lastBackgroundColorGot = false;
                     lastFaviconGot = false;
                     d("onPageStarted " + url);
                     if (botWebViewContainer != null && errorShown && (errorShownAt == null || !TextUtils.equals(errorShownAt, url))) {
-                        var delay = 40;
-                        if (adBlocker != null && adBlocker.consumePageBlocked()) {
-                            delay += 500;
-                        }
-                        AndroidUtilities.runOnUIThread(resetErrorRunnable, delay);
+                        AndroidUtilities.runOnUIThread(resetErrorRunnable, 40);
                     }
                     if (botWebViewContainer != null) {
                         botWebViewContainer.onURLChanged(dangerousUrl ? urlFallback : url, !canGoBack(), !canGoForward());
@@ -4468,9 +4435,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                     saveHistory();
                     if (botWebViewContainer != null) {
                         botWebViewContainer.onURLChanged(dangerousUrl ? urlFallback : getUrl(), !canGoBack(), !canGoForward());
-                    }
-                    if (adBlocker != null) {
-                        adBlocker.injectCosmetics(url);
                     }
 //                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
 //                        CookieManager.getInstance().flush();
@@ -5050,9 +5014,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                     @Override
                     public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
                         d("onDownloadStart " + url + " " + userAgent + " " + contentDisposition + " " + mimeType + " " + contentLength);
-                        if (adBlocker != null) {
-                            adBlocker.onDownloadStart();
-                        }
                         try {
                             if (url.startsWith("blob:")) {
                                 // we can't get blob binary from webview :(
@@ -5550,7 +5511,7 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
         if (rotatedTONHosts == null) return url;
         if (url == null) return url;
         String host = AndroidUtilities.getHostAuthority(url);
-        if (host == null || !host.endsWith("." + MessagesController.getInstance(UserConfig.selectedAccount).tonProxyAddress)) {
+        if (host == null || !host.endsWith("." + MessagesController.getInstance(UserConfig.selectedAccount).config.tonProxyAddress.get())) {
             return url;
         }
         String tonsite_host = rotatedTONHosts.get(host);

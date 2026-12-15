@@ -22,8 +22,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
@@ -434,12 +432,12 @@ public class CaptionPhotoViewer extends CaptionContainerView {
 
     @Override
     protected int getCaptionDefaultLimit() {
-        return MessagesController.getInstance(currentAccount).captionLengthLimitDefault;
+        return MessagesController.getInstance(currentAccount).config.captionLengthLimitDefault.get();
     }
 
     @Override
     protected int getCaptionPremiumLimit() {
-        return MessagesController.getInstance(currentAccount).captionLengthLimitPremium;
+        return MessagesController.getInstance(currentAccount).config.captionLengthLimitPremium.get();
     }
 
     @Override
@@ -531,7 +529,7 @@ public class CaptionPhotoViewer extends CaptionContainerView {
 
     private boolean shownAiButton;
     private void showAiButton(boolean show_) {
-        final boolean show = show_ && ExteraConfig.getTelegramAiEditor();
+        final boolean show = show_;
 
         if (shownAiButton == show) return;
         if (show) {

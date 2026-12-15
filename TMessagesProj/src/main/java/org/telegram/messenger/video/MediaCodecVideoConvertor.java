@@ -65,6 +65,7 @@ public class MediaCodecVideoConvertor {
         return endPresentationTime;
     }
 
+    @TargetApi(18)
     private boolean convertVideoInternal(
         ConvertVideoParams convertVideoParams,
         boolean increaseTimeout,

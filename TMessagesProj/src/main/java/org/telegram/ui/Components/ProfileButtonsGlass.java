@@ -31,7 +31,7 @@ import me.vkryl.core.reference.ReferenceList;
 
 /**
  * The glass of the profile's buttons: the action buttons, the music pills and the header's buttons are made of the same thing.
- * Over the colored header it is the button color of the peer over the header (a tint, or a radial gradient with a profile color),
+ * Over the colored header it is the picture of the profile's cards (or the button color of the peer: a tint, or a radial gradient),
  * over the expanded photo it is the photo under the button, blurred, more saturated and darker. The header's buttons go over
  * to the glass of the simple screens when the header becomes one.
  * <p>
@@ -74,21 +74,6 @@ public final class ProfileButtonsGlass {
         public int getStrokeColorBottom() {
             return 0;
         }
-
-        @Override
-        public int getStrokeColorFull() {
-            return 0;
-        }
-
-        @Override
-        public int getOutlineColor() {
-            return 0;
-        }
-
-        @Override
-        public int getOutlineShadowColor() {
-            return 0;
-        }
     };
 
     /** {@link GlassCaptureSourceCanvas} (Android 12+), null without a capture. */
@@ -107,15 +92,19 @@ public final class ProfileButtonsGlass {
     /** The menus of the header's buttons: the glass of the button going over to the frosted glass of the open menu. */
     public final BlurredBackgroundDrawableViewFactory menuFactory;
     public final GlassSourceCrossfade menuSource;
+    /** The tabs of the media: the cards' picture over the colours, the glass of the simple screens otherwise; no lens. */
+    public final BlurredBackgroundDrawableViewFactory tabsFactory;
 
     private final ReferenceList<View> views = new ReferenceList<>();
     private final ReferenceList<BlurredBackgroundDrawable> drawables = new ReferenceList<>();
 
     private int buttonColor;
     private boolean hasColorById;
+    @Nullable
+    private GlassSource coloredSource;
     private float photoProgress;
     private float simpleProgress;
-    private int actionsBackdropColor;
+    private float coloredProgress;
 
     public ProfileButtonsGlass(@NonNull GlassEngine engine, @NonNull BaseFragmentSimpleGlass simpleGlass) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -137,6 +126,8 @@ public final class ProfileButtonsGlass {
         menuSource = new GlassSourceCrossfade(headerSource, new SettingsSource(simpleGlass.frostedFactory));
         menuFactory = createFactory(engine, menuSource);
         menuFactory.setLiquidGlassEffectAllowed(true);
+
+        tabsFactory = createFactory(engine, new TabsSource(new SettingsSource(simpleGlass.factory)));
     }
 
     private BlurredBackgroundDrawableViewFactory createFactory(GlassEngine engine, GlassSource source) {
@@ -166,15 +157,34 @@ public final class ProfileButtonsGlass {
         }
     }
 
-    public int getButtonColor() {
-        return buttonColor;
-    }
-
-    public void setActionsBackdropColor(int color) {
-        if (actionsBackdropColor != color) {
-            actionsBackdropColor = color;
+    /**
+     * The profile's colours under the buttons over the colored header, in the coordinates of the screen: the picture of
+     * the cards of the list, so the buttons are of their colour. Without it, the button color.
+     */
+    public void setColoredSource(@Nullable GlassSource source) {
+        if (coloredSource != source) {
+            coloredSource = source;
             invalidate();
         }
+    }
+
+    /** How much the profile's colours are on the screen: the tabs go over from the simple glass to the colored source. */
+    public void setColoredProgress(float progress) {
+        if (coloredProgress != progress) {
+            coloredProgress = progress;
+            invalidate();
+        }
+    }
+
+    /** The colored source has a new picture. */
+    public void invalidateColoredSource() {
+        if (coloredSource != null && hasColorById) {
+            invalidate();
+        }
+    }
+
+    public int getButtonColor() {
+        return buttonColor;
     }
 
     /** 0 over the colored header, 1 over the expanded photo. */
@@ -212,6 +222,31 @@ public final class ProfileButtonsGlass {
             out[i] = AndroidUtilities.lerp(from[i], to[i], t);
         }
         return out;
+    }
+
+    private final class TabsSource implements GlassSource {
+        private final GlassSource simpleSource;
+
+        private TabsSource(GlassSource simpleSource) {
+            this.simpleSource = simpleSource;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas, float left, float top, float right, float bottom) {
+            final float colored = coloredSource != null ? coloredProgress : 0f;
+            if (colored < 1f) {
+                simpleSource.draw(canvas, left, top, right, bottom);
+            }
+            if (colored > 0f) {
+                if (colored < 1f) {
+                    canvas.saveLayerAlpha(left, top, right, bottom, (int) (0xFF * colored));
+                }
+                coloredSource.draw(canvas, left, top, right, bottom);
+                if (colored < 1f) {
+                    canvas.restore();
+                }
+            }
+        }
     }
 
     /** The source of a factory for the glass settings as they are now. */
@@ -288,18 +323,13 @@ public final class ProfileButtonsGlass {
             if (simple < 1f) {
                 // the photo ignores the blur setting: the button color over the photo is a blot (white in the light theme)
                 final boolean photo = photoSource != null && canvas.isHardwareAccelerated();
-                final boolean backdrop = simpleSource == null && actionsBackdropColor != 0;
                 if (photo) {
                     photoSource.draw(canvas, left, top, right, bottom);
-                } else if (photoProgress > 0 && !backdrop) {
+                } else if (photoProgress > 0) {
                     dimPaint.setColor(Theme.multAlpha(0xFF000000, (1f - PHOTO_BRIGHTNESS) * photoProgress));
                     canvas.drawRect(left, top, right, bottom, dimPaint);
                 }
-                if (backdrop && photoProgress > 0) {
-                    dimPaint.setColor(Theme.multAlpha(actionsBackdropColor, photoProgress));
-                    canvas.drawRect(left, top, right, bottom, dimPaint);
-                }
-                final float fill = backdrop ? 1f : 1f - photoProgress;
+                final float fill = 1f - photoProgress;
                 if (fill > 0) {
                     drawFill(canvas, left, top, right, bottom, fill, 0);
                 }
@@ -382,9 +412,21 @@ public final class ProfileButtonsGlass {
             }
         }
 
-        /** The button over the colored header, as {@link ProfileActionsView} had it; the rect goes beyond its bounds by outset. */
+        /**
+         * The button over the colored header: the colored source, else as {@link ProfileActionsView} had it; the rect goes
+         * beyond its bounds by outset.
+         */
         private void drawFill(Canvas canvas, float left, float top, float right, float bottom, float alpha, float outset) {
-            if (hasColorById) {
+            if (hasColorById && coloredSource != null) {
+                final float l = left - outset, t = top - outset, r = right + outset, b = bottom + outset;
+                if (alpha < 1f) {
+                    canvas.saveLayerAlpha(l, t, r, b, (int) (0xFF * alpha));
+                }
+                coloredSource.draw(canvas, l, t, r, b);
+                if (alpha < 1f) {
+                    canvas.restore();
+                }
+            } else if (hasColorById) {
                 final float width = right - left;
                 final float radius = Math.max(1f, width * 0.65f);
                 if (gradient == null || gradientColor != buttonColor || gradientRadius != radius) {

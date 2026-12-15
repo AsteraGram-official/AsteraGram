@@ -53,7 +53,6 @@ import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.Insets;
-import androidx.core.content.ContextCompat;
 import androidx.core.math.MathUtils;
 import androidx.core.util.Consumer;
 import androidx.core.view.ViewCompat;
@@ -64,10 +63,7 @@ import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaDataController;
@@ -105,9 +101,6 @@ public class Bulletin {
     public static final int TYPE_ERROR_SUBTITLE = 4;
     public static final int TYPE_APP_ICON = 5;
     public static final int TYPE_SUCCESS = 6;
-    public static final int TYPE_STICKER_SAVED = 10;
-    public static final int TYPE_EMOJI_SAVED = 11;
-    public static final int TYPE_GIF_SAVED = 12;
 
     public int tag;
     public int hash;
@@ -180,6 +173,18 @@ public class Bulletin {
     private int duration;
 
     private boolean allowBlurAnimation;
+    public static final int TAG_CHANNEL_MEMBERSHIP = 0x4e455753;
+
+    private boolean pillStyle;
+
+    public Bulletin setPillStyle(boolean value) {
+        pillStyle = value;
+        layout.pillStyle = value;
+        layout.updateSize();
+        return this;
+    }
+
+    public boolean isPillStyle() { return pillStyle; }
     private boolean showing;
     private boolean canHide;
     private boolean loaded = true;
@@ -355,6 +360,10 @@ public class Bulletin {
                         if (currentDelegate != null) {
                             currentDelegate.onShow(Bulletin.this);
                         }
+                        if (fragment != null) {
+                            // over a simple glass screen: on its glass, unless the delegate gave a background
+                            fragment.setupBulletinGlass(Bulletin.this);
+                        }
                         if (isTransitionsEnabled() && !skipShowAnimation) {
                             ensureLayoutTransitionCreated();
                             layout.transitionRunningEnter = true;
@@ -455,7 +464,7 @@ public class Bulletin {
                     layout.transitionRunningExit = true;
                     layout.delegate = currentDelegate;
                     layout.invalidate();
-                    if (duration >= 0) {
+                    if (duration >= 0 && !pillStyle) {
                         Layout.DefaultTransition transition = new Layout.DefaultTransition();
                         transition.duration = duration;
                         layoutTransition = transition;
@@ -840,13 +849,47 @@ public class Bulletin {
         public void setBackground(int color, int rounding) {
             if (!hasCustomBackground) {
                 background = Theme.createRoundRectDrawable(dp(rounding), color);
+                backgroundColor = color;
             }
         }
 
+        private int backgroundColor;
         private boolean hasCustomBackground;
         public void setCustomBackground(Drawable drawable) {
             background = drawable;
             hasCustomBackground = true;
+        }
+
+        private Drawable glassBackground;
+        private Drawable backgroundBeforeGlass;
+        private Runnable onGlassBackgroundRemoved;
+
+        /** The usual background: no background of its own (a color, a custom drawable) that a glass would replace. */
+        public boolean canHaveGlassBackground() {
+            return !hasCustomBackground && glassBackground == null && backgroundColor == getThemedColor(Theme.key_undo_background);
+        }
+
+        /** A glass of the screen in place of the background while attached to this bulletin, then the background is back and onRemoved runs. */
+        public void setGlassBackground(@NonNull Drawable glass, @Nullable Runnable onRemoved) {
+            backgroundBeforeGlass = background;
+            background = glass;
+            glassBackground = glass;
+            onGlassBackgroundRemoved = onRemoved;
+            invalidate();
+        }
+
+        private void removeGlassBackground() {
+            if (glassBackground == null) {
+                return;
+            }
+            background = backgroundBeforeGlass;
+            backgroundBeforeGlass = null;
+            glassBackground = null;
+            final Runnable onRemoved = onGlassBackgroundRemoved;
+            onGlassBackgroundRemoved = null;
+            if (onRemoved != null) {
+                onRemoved.run();
+            }
         }
 
         public final static FloatPropertyCompat<Layout> IN_OUT_OFFSET_Y = new FloatPropertyCompat<Layout>("offsetY") {
@@ -887,7 +930,13 @@ public class Bulletin {
             }
         }
 
+        private boolean pillStyle;
+
         private void updateSize() {
+            if (pillStyle) {
+                setLayoutParams(LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (top ? Gravity.TOP : Gravity.BOTTOM) | Gravity.CENTER_HORIZONTAL));
+                return;
+            }
             final boolean isWideScreen = isWideScreen();
             setLayoutParams(LayoutHelper.createFrame(isWideScreen ? wideScreenWidth : LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, isWideScreen ? (top ? Gravity.TOP : Gravity.BOTTOM) | wideScreenGravity : (top ? Gravity.TOP : Gravity.BOTTOM)));
         }
@@ -952,6 +1001,7 @@ public class Bulletin {
         @CallSuper
         protected void onDetach() {
             this.bulletin = null;
+            removeGlassBackground();
             for (int i = 0, size = callbacks.size(); i < size; i++) {
                 callbacks.get(i).onDetach(this);
             }
@@ -1382,7 +1432,7 @@ public class Bulletin {
             textView.setDisablePaddingsOffsetY(true);
             textView.setSingleLine();
             ThemeBind.textColor(textView, Theme.key_undo_infoColor, resourcesProvider);
-            textView.setTypeface(AndroidUtilities.regular());
+            textView.setTypeface(Typeface.SANS_SERIF);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
             addView(textView, LayoutHelper.createFrameRelatively(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.START | Gravity.CENTER_VERTICAL, 56, 0, 16, 0));
         }
@@ -1446,7 +1496,7 @@ public class Bulletin {
             ThemeBind.textColor(subtitleTextView, Theme.key_undo_infoColor, resourcesProvider);
             ThemeBind.linkTextColor(subtitleTextView, Theme.key_undo_cancelColor, resourcesProvider);
             subtitleTextView.setMovementMethod(new LinkMovementMethod());
-            subtitleTextView.setTypeface(AndroidUtilities.regular());
+            subtitleTextView.setTypeface(Typeface.SANS_SERIF);
             subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             linearLayout.addView(subtitleTextView);
         }
@@ -1463,7 +1513,6 @@ public class Bulletin {
 
     public static class TwoLineLottieLayout extends ButtonLayout {
 
-        public final StickerImageView stickerImageView;
         public final RLottieImageView imageView;
         public final LinkSpanDrawable.LinksTextView titleTextView;
         public final LinkSpanDrawable.LinksTextView subtitleTextView;
@@ -1475,12 +1524,6 @@ public class Bulletin {
             super(context, resourcesProvider);
             this.textColor = getThemedColor(Theme.key_undo_infoColor);
             setBackground(getThemedColor(Theme.key_undo_background));
-
-            stickerImageView = new StickerImageView(context, UserConfig.selectedAccount);
-            stickerImageView.setStickerPackName(ExteraConfig.PLACEHOLDERS);
-            stickerImageView.setVisibility(GONE);
-            stickerImageView.setSize(AndroidUtilities.dp(32), AndroidUtilities.dp(32));
-            addView(stickerImageView, LayoutHelper.createFrameRelatively(56, 48, Gravity.START | Gravity.CENTER_VERTICAL));
 
             imageView = new RLottieImageView(context);
             imageView.setScaleType(ImageView.ScaleType.CENTER);
@@ -1504,7 +1547,7 @@ public class Bulletin {
             subtitleTextView.setPadding(dp(4), 0, dp(4), 0);
             ThemeBind.textColor(subtitleTextView, Theme.key_undo_infoColor, resourcesProvider);
             ThemeBind.linkTextColor(subtitleTextView, Theme.key_undo_cancelColor, resourcesProvider);
-            subtitleTextView.setTypeface(AndroidUtilities.regular());
+            subtitleTextView.setTypeface(Typeface.SANS_SERIF);
             subtitleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             linearLayout.addView(subtitleTextView);
         }
@@ -1513,12 +1556,6 @@ public class Bulletin {
         protected void onShow() {
             super.onShow();
             imageView.playAnimation();
-        }
-
-        public void setSticker(int num) {
-            stickerImageView.setStickerNum(num);
-            stickerImageView.setVisibility(VISIBLE);
-            imageView.setVisibility(GONE);
         }
 
         public void setAnimation(int resId, String... layers) {
@@ -1538,10 +1575,6 @@ public class Bulletin {
             for (String layer : layers) {
                 imageView.setLayerColor(layer, textColor);
             }
-        }
-
-        public void setDrawable(int icon) {
-            imageView.setImageDrawable(ContextCompat.getDrawable(getContext(), icon));
         }
 
         public CharSequence getAccessibilityText() {
@@ -1741,6 +1774,7 @@ public class Bulletin {
             subtitleTextView = new AnimatedTextView(context, true, true, true);
             subtitleTextView.setPadding(dp(4), 0, dp(4), 0);
             ThemeBind.textColor(subtitleTextView, Theme.key_undo_infoColor, resourcesProvider);
+            subtitleTextView.setTypeface(Typeface.SANS_SERIF);
             subtitleTextView.setTextSize(dp(13));
             subtitleTextView.setEllipsizeByGradient(true);
             linearLayout.addView(subtitleTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 18));
@@ -1978,6 +2012,7 @@ public class Bulletin {
             progressView.addView(imageView, LayoutHelper.createFrame(28, 28, Gravity.CENTER));
 
             textView = new AnimatedTextView(context);
+            textView.setTypeface(Typeface.SANS_SERIF);
             textView.setTextSize(dp(15));
             textView.setPadding(0, dp(8), 0, dp(8));
             addView(textView, LayoutHelper.createFrameRelatively(LayoutHelper.WRAP_CONTENT, 18, Gravity.START | Gravity.CENTER_VERTICAL, 56, 0, 8, 0));
@@ -2038,7 +2073,7 @@ public class Bulletin {
             };
             NotificationCenter.listenEmojiLoading(textView);
             textView.setSingleLine();
-            textView.setTypeface(AndroidUtilities.regular());
+            textView.setTypeface(Typeface.SANS_SERIF);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
             textView.setEllipsize(TextUtils.TruncateAt.END);
             textView.setPadding(0, dp(8), 0, dp(8));
@@ -2083,10 +2118,6 @@ public class Bulletin {
             for (String layer : layers) {
                 imageView.setLayerColor(layer, textColor);
             }
-        }
-
-        public void setDrawable(int icon) {
-            imageView.setImageDrawable(ContextCompat.getDrawable(ApplicationLoader.applicationContext, icon));
         }
 
         public void setIconPaddingBottom(int paddingBottom) {
@@ -2316,7 +2347,7 @@ public class Bulletin {
 
             if (text) {
                 undoTextView = new TextView(context);
-                undoTextView.setBackground(Theme.createRadSelectorDrawable((undoCancelColor & 0x00ffffff) | 0x19000000, 12, 12));
+                undoTextView.setBackground(Theme.createSelectorDrawable((undoCancelColor & 0x00ffffff) | 0x19000000, Theme.RIPPLE_MASK_ROUNDRECT_6DP));
                 undoTextBackground = undoTextView.getBackground();
                 undoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 undoTextView.setTypeface(AndroidUtilities.bold());
@@ -2340,7 +2371,6 @@ public class Bulletin {
             }
 
             setOnClickListener(v -> undo());
-            ScaleStateListAnimator.apply(this);
         }
 
         public UndoButton setText(CharSequence text) {

@@ -13,6 +13,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -196,7 +198,7 @@ public class WalletSendSelectSender extends UniversalFragment {
     private final ClipboardManager.OnPrimaryClipChangedListener clipboardListener = () -> refreshClipboard(true);
     private FrameLayout buttonContainer;
     private ImageView addressResultAvatar;
-    private CombinedDrawable addressResultDrawable;
+    private Drawable addressResultCircle;
     private int lastButtonContainerColor;
 
     @Override
@@ -214,9 +216,11 @@ public class WalletSendSelectSender extends UniversalFragment {
                     });
                 }
             }
-            if (addressResultDrawable != null) {
-                WalletRecipientView.updateGramAvatarColors(addressResultDrawable, getResourceProvider());
-                addressResultAvatar.invalidate();
+            if (addressResultCircle != null) {
+                Theme.setDrawableColor(addressResultCircle, getThemedColor(Theme.key_featuredStickers_addButton));
+                if (addressResultAvatar != null) {
+                    addressResultAvatar.invalidate();
+                }
             }
         } catch (Exception e) {
             FileLog.e(e);
@@ -374,8 +378,6 @@ public class WalletSendSelectSender extends UniversalFragment {
         pasteButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         pasteButton.setTypeface(AndroidUtilities.bold());
         pasteButton.setGravity(Gravity.CENTER);
-        pasteButton.setSingleLine(true);
-        pasteButton.setPadding(dp(12), 0, dp(12), 0);
         final int pasteColor = Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlueText), 0.10f);
         ThemeBind.selectorBackground(pasteButton, Theme.createSimpleSelectorRoundRectDrawable(
                 dp(16),
@@ -385,7 +387,7 @@ public class WalletSendSelectSender extends UniversalFragment {
         pasteButton.setOnClickListener(v -> pasteRecipient());
         ScaleStateListAnimator.apply(pasteButton, 0.04f, 1.2f);
         row.addView(pasteButton, LayoutHelper.createFrame(
-                LayoutHelper.WRAP_CONTENT,
+                58,
                 32,
                 Gravity.RIGHT | Gravity.CENTER_VERTICAL,
                 0, 0, 62, 0
@@ -468,16 +470,11 @@ public class WalletSendSelectSender extends UniversalFragment {
             animateRecipientButton(scanButton, empty, animated);
         }
         final FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) recipientEdit.getLayoutParams();
-        final int rightMargin = pasteButtonVisible ? dp(62 + 8) + getPasteButtonWidth() : dp(scanButtonVisible ? 60 : 8);
+        final int rightMargin = dp(pasteButtonVisible ? 128 : scanButtonVisible ? 60 : 8);
         if (params.rightMargin != rightMargin) {
             params.rightMargin = rightMargin;
             recipientEdit.setLayoutParams(params);
         }
-    }
-
-    private int getPasteButtonWidth() {
-        final int textWidth = (int) Math.ceil(pasteButton.getPaint().measureText(pasteButton.getText().toString()));
-        return textWidth + pasteButton.getPaddingLeft() + pasteButton.getPaddingRight();
     }
 
     private void animateRecipientButton(View button, boolean visible, boolean animated) {
@@ -837,8 +834,10 @@ public class WalletSendSelectSender extends UniversalFragment {
         final int start = rtl ? Gravity.RIGHT : Gravity.LEFT;
         final ImageView avatar = new ImageView(getContext());
         addressResultAvatar = avatar;
-        addressResultDrawable = WalletRecipientView.createGramAvatar(getContext(), 46, getResourceProvider());
-        avatar.setImageDrawable(addressResultDrawable);
+        avatar.setImageDrawable(new CombinedDrawable(
+                addressResultCircle = Theme.createCircleDrawable(dp(46), getThemedColor(Theme.key_featuredStickers_addButton)),
+                getContext().getResources().getDrawable(R.drawable.menu_gram_24).mutate()
+        ));
         row.addView(avatar, LayoutHelper.createFrame(46, 46, start | Gravity.CENTER_VERTICAL, rtl ? 0 : 11, 0, rtl ? 11 : 0, 0));
         final TextView title = addressResultTitle = new TextView(getContext());
         title.setText(getString(R.string.WalletGramWalletAddress));

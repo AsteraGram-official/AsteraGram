@@ -28,7 +28,6 @@ public class RLottieImageView extends ImageView {
     private RLottieDrawable drawable;
     private ImageReceiver imageReceiver;
     private boolean autoRepeat;
-    private int autoRepeatCount = -1;
     private boolean attachedToWindow;
     private boolean playing;
     private boolean startOnAttach;
@@ -94,9 +93,6 @@ public class RLottieImageView extends ImageView {
         drawable.setMasterParent(this);
         if (autoRepeat) {
             drawable.setAutoRepeat(1);
-        }
-        if (autoRepeatCount != -1) {
-            drawable.setAutoRepeatCount(autoRepeatCount);
         }
         if (layerColors != null) {
             drawable.beginApplyLayerColors();
@@ -166,9 +162,6 @@ public class RLottieImageView extends ImageView {
             imageReceiver.setAllowStartAnimation(true);
         } else {
             imageReceiver.setAutoRepeat(0);
-        }
-        if (autoRepeatCount != -1) {
-            imageReceiver.setAutoRepeatCount(autoRepeatCount);
         }
         imageReceiver.setLayerNum(layerNum != null ? layerNum : 7);
         imageReceiver.clip = false;
@@ -262,10 +255,6 @@ public class RLottieImageView extends ImageView {
         autoRepeat = repeat;
     }
 
-    public void setAutoRepeatCount(int n) {
-        autoRepeatCount = n;
-    }
-    
     public void setProgress(float progress) {
         if (drawable != null) {
             drawable.setProgress(progress);

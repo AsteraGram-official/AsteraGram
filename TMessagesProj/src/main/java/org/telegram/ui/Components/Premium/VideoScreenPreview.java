@@ -287,7 +287,9 @@ public class VideoScreenPreview extends FrameLayout implements PagerHeaderView, 
 
         float horizontalPadding = (measuredWidth - w) / 2f;
         roundRadius = size * 0.0671f;
-        aspectRatioFrameLayout.invalidateOutline();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            aspectRatioFrameLayout.invalidateOutline();
+        }
         if (fromTop) {
             AndroidUtilities.rectTmp.set(horizontalPadding, 0, measuredWidth - horizontalPadding, h);
         } else {
@@ -518,10 +520,6 @@ public class VideoScreenPreview extends FrameLayout implements PagerHeaderView, 
             helloParticlesDrawable.recycle();
             helloParticlesDrawable = null;
         }
-        stopVideoPlayer();
-    }
-
-    public void onDestroy() {
         stopVideoPlayer();
     }
 

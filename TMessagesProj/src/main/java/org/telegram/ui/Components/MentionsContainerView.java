@@ -4,6 +4,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -14,10 +15,12 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
@@ -25,8 +28,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
-
-import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -47,11 +48,11 @@ import org.telegram.ui.Adapters.PaddedListAdapter;
 import org.telegram.ui.Business.QuickRepliesActivity;
 import org.telegram.ui.Cells.ContextLinkCell;
 import org.telegram.ui.Cells.MentionCell;
+import org.telegram.ui.Cells.StickerCell;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.ContentPreviewViewer;
 import org.telegram.ui.PhotoViewer;
 
-import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 
 public class MentionsContainerView extends FrameLayout implements NotificationCenter.NotificationCenterDelegate {
@@ -64,15 +65,15 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
 
     private PaddedListAdapter paddedAdapter;
     private MentionsAdapter adapter;
-    WeakReference<BaseFragment> baseFragment;
+    BaseFragment baseFragment;
 
     private float containerTop, containerBottom, containerPadding, listViewPadding;
     private RecyclerListView.OnItemClickListener mentionsOnItemClickListener;
-    private WeakReference<Delegate> delegate;
+    private Delegate delegate;
 
     public MentionsContainerView(@NonNull Context context, long dialogId, long threadMessageId, BaseFragment baseFragment, Theme.ResourcesProvider resourcesProvider) {
         super(context);
-        this.baseFragment = new WeakReference<>(baseFragment);
+        this.baseFragment = baseFragment;
         this.resourcesProvider = resourcesProvider;
         setVisibility(View.GONE);
         setWillNotDraw(false);
@@ -203,7 +204,7 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
             public void onItemCountUpdate(int oldCount, int newCount) {
                 if (listView.getLayoutManager() != gridLayoutManager && shown) {
                     AndroidUtilities.cancelRunOnUIThread(updateVisibilityRunnable);
-                    AndroidUtilities.runOnUIThread(updateVisibilityRunnable, MentionsContainerView.this.baseFragment != null && MentionsContainerView.this.baseFragment.get() != null && MentionsContainerView.this.baseFragment.get().getFragmentBeginToShow() ? 0 : 100);
+                    AndroidUtilities.runOnUIThread(updateVisibilityRunnable, baseFragment.getFragmentBeginToShow() ? 0 : 100);
                 }
             }
 
@@ -436,7 +437,7 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
         if (listViewTranslationAnimator != null) {
             listViewTranslationAnimator.cancel();
         }
-        AndroidUtilities.runOnUIThread(updateVisibilityRunnable, (baseFragment != null && baseFragment.get() != null && baseFragment.get().getFragmentBeginToShow()) ? 0 : 100);
+        AndroidUtilities.runOnUIThread(updateVisibilityRunnable, (baseFragment != null && baseFragment.getFragmentBeginToShow()) ? 0 : 100);
         if (show) {
             onOpen();
         } else {
@@ -593,17 +594,17 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
 
         @Override
         public void sendButtonPressed(int index, VideoEditedInfo videoEditedInfo, boolean notify, int scheduleDate, int scheduleRepeatPeriod, boolean forceDocument) {
-            if (index < 0 || index >= botContextResults.size() || delegate == null || delegate.get() == null) {
+            if (index < 0 || index >= botContextResults.size()) {
                 return;
             }
-            delegate.get().sendBotInlineResult((TLRPC.BotInlineResult) botContextResults.get(index), notify, scheduleDate);
+            delegate.sendBotInlineResult((TLRPC.BotInlineResult) botContextResults.get(index), notify, scheduleDate);
         }
     };
 
     public void withDelegate(Delegate delegate) {
-        this.delegate = new WeakReference<>(delegate);
+        this.delegate = delegate;
         getListView().setOnItemClickListener(mentionsOnItemClickListener = (view, position) -> {
-            if (position == 0 || getAdapter().isBannedInline() || this.delegate == null || this.delegate.get() == null) {
+            if (position == 0 || getAdapter().isBannedInline()) {
                 return;
             }
             position--;
@@ -622,40 +623,44 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
                 return;
             }
             if (object instanceof TLRPC.TL_document) {
+                MessageObject.SendAnimationData sendAnimationData = null;
+                if (view instanceof StickerCell) {
+                    sendAnimationData = ((StickerCell) view).getSendAnimationData();
+                }
                 TLRPC.TL_document document = (TLRPC.TL_document) object;
                 Object parent = getAdapter().getItemParent(position);
                 String query = MessageObject.findAnimatedEmojiEmoticon(document);
-                this.delegate.get().onStickerSelected(document, query, parent);
+                delegate.onStickerSelected(document, query, parent);
             } else if (object instanceof TLRPC.Chat) {
                 TLRPC.Chat chat = (TLRPC.Chat) object;
                 String username = ChatObject.getPublicUsername(chat);
                 if (username != null) {
-                    this.delegate.get().replaceText(start, len, "@" + username + (ExteraConfig.getAddCommaAfterMention() ? ", " : " "), false);
+                    delegate.replaceText(start, len, "@" + username + " " , false);
                 }
             } else if (object instanceof TLRPC.User) {
                 TLRPC.User user = (TLRPC.User) object;
 
                 if (UserObject.getPublicUsername(user) != null) {
-                    this.delegate.get().replaceText(start, len, "@" + UserObject.getPublicUsername(user) + (ExteraConfig.getAddCommaAfterMention() ? ", " : " "), false);
+                    delegate.replaceText(start, len, "@" + UserObject.getPublicUsername(user) + " ", false);
                 } else {
                     String name = UserObject.getFirstName(user, false);
-                    Spannable spannable = new SpannableString(name + (ExteraConfig.getAddCommaAfterMention() ? ", " : " "));
-                    spannable.setSpan(new URLSpanUserMention("" + user.id, 3), 0, name.length() + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    this.delegate.get().replaceText(start, len, spannable, false);
+                    Spannable spannable = new SpannableString(name + " ");
+                    spannable.setSpan(new URLSpanUserMention("" + user.id, 3), 0, spannable.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    delegate.replaceText(start, len, spannable, false);
                 }
             } else if (object instanceof String) {
-                this.delegate.get().replaceText(start, len, object + " ", false);
+                delegate.replaceText(start, len, object + " ", false);
             } else if (object instanceof MediaDataController.KeywordResult) {
                 String code = ((MediaDataController.KeywordResult) object).emoji;
-                this.delegate.get().addEmojiToRecent(code);
+                delegate.addEmojiToRecent(code);
                 if (code != null && code.startsWith("animated_")) {
                     try {
                         Paint.FontMetricsInt fontMetrics = null;
                         try {
-                            fontMetrics = this.delegate.get().getFontMetrics();
+                            fontMetrics = delegate.getFontMetrics();
                            // chatActivityEnterView.getEditField().getPaint().getFontMetricsInt();
                         } catch (Exception e) {
-                            FileLog.e(e);
+                            FileLog.e(e, false);
                         }
                         long documentId = Long.parseLong(code.substring(9));
                         TLRPC.Document document = AnimatedEmojiDrawable.findDocument(UserConfig.selectedAccount, documentId);
@@ -667,12 +672,12 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
                             span = new AnimatedEmojiSpan(documentId, fontMetrics);
                         }
                         emoji.setSpan(span, 0, emoji.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        this.delegate.get().replaceText(start, len, emoji, false);
+                        delegate.replaceText(start, len, emoji, false);
                     } catch (Exception ignore) {
-                        this.delegate.get().replaceText(start, len, code, true);
+                        delegate.replaceText(start, len, code, true);
                     }
                 } else {
-                    this.delegate.get().replaceText(start, len, code, true);
+                    delegate.replaceText(start, len, code, true);
                 }
                 updateVisibility(false);
             } if (object instanceof TLRPC.BotInlineResult) {
@@ -681,10 +686,10 @@ public class MentionsContainerView extends FrameLayout implements NotificationCe
                         result.type.equals("gif") && (result.document != null || result.content != null) ||
                         result.type.equals("video") && (result.document != null/* || result.content_url != null*/))) {
                     ArrayList<Object> arrayList = botContextResults = new ArrayList<>(getAdapter().getSearchResultBotContext());
-                    PhotoViewer.getInstance().setParentActivity(baseFragment != null ? baseFragment.get() : null, resourcesProvider);
+                    PhotoViewer.getInstance().setParentActivity(baseFragment, resourcesProvider);
                     PhotoViewer.getInstance().openPhotoForSelect(arrayList, getAdapter().getItemPosition(position), 3, false, botContextProvider, null);
                 } else {
-                    this.delegate.get().sendBotInlineResult(result, true, 0);
+                    delegate.sendBotInlineResult(result, true, 0);
                 }
             }
         });

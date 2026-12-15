@@ -518,7 +518,9 @@ public class AcceptDeclineView extends View {
             } else {
                 nodeInfo = AccessibilityNodeInfo.obtain(hostView, virtualViewId);
                 nodeInfo.setPackageName(hostView.getContext().getPackageName());
-                nodeInfo.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+                if (Build.VERSION.SDK_INT >= 21) {
+                    nodeInfo.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+                }
                 nodeInfo.setText(getVirtualViewText(virtualViewId));
                 nodeInfo.setClassName(Button.class.getName());
                 if (Build.VERSION.SDK_INT >= 24) {

@@ -251,9 +251,8 @@ public class StoriesStorage {
                 fillSkippedStories(DialogObject.getPeerDialogId(stories.peer), stories);
             }
             if (!isNext) {
-                SQLiteCursor cursor = null;
                 try {
-                    cursor = database.queryFinalized("SELECT DISTINCT dialog_id FROM stories");
+                    SQLiteCursor cursor = database.queryFinalized("SELECT DISTINCT dialog_id FROM stories");
 
                     ArrayList<Long> dialogsToDelete = new ArrayList<>();
                     while (cursor.next()) {
@@ -282,10 +281,6 @@ public class StoriesStorage {
                     database.executeFast(String.format(Locale.US, "DELETE FROM stories WHERE dialog_id IN(%s)", TextUtils.join(",", dialogsToDelete))).stepThis().dispose();
                 } catch (Throwable e) {
                     storage.checkSQLException(e);
-                } finally {
-                    if (cursor != null) {
-                        cursor.dispose();
-                    }
                 }
             }
             for (int i = 0; i < user_stories.size(); i++) {
@@ -421,10 +416,10 @@ public class StoriesStorage {
             FileLog.e("StoriesStorage: try write expired story");
         }
         SQLiteDatabase database = storage.getDatabase();
-        SQLitePreparedStatement state = null;
+        SQLitePreparedStatement state;
         try {
             state = database.executeFast("REPLACE INTO stories VALUES(?, ?, ?, ?)");
-//            state.requery();
+            state.requery();
 
             state.bindLong(1, dialogId);
             state.bindLong(2, storyItem.id);
@@ -445,10 +440,6 @@ public class StoriesStorage {
             data.reuse();
         } catch (Exception e) {
             FileLog.e(e);
-        } finally {
-            if (state != null) {
-                state.dispose();
-            }
         }
     }
 
@@ -720,40 +711,25 @@ public class StoriesStorage {
                             if (localState == null) {
                                 continue;
                             }
-
-                            NativeByteBuffer data = null;
-                            try {
-                                data = new NativeByteBuffer(messageObject.messageOwner.replyStory.getObjectSize());
-                                messageObject.messageOwner.replyStory.serializeToStream(data);
-                                localState.requery();
-                                localState.bindByteBuffer(1, data);
-                                localState.bindInteger(2, messageObject.getId());
-                                localState.bindLong(3, messageObject.getDialogId());
-                                localState.step();
-                            } finally {
-                                if (data != null) {
-                                    data.reuse();
-                                }
-                            }
+                            NativeByteBuffer data = new NativeByteBuffer(messageObject.messageOwner.replyStory.getObjectSize());
+                            messageObject.messageOwner.replyStory.serializeToStream(data);
+                            localState.requery();
+                            localState.bindByteBuffer(1, data);
+                            localState.bindInteger(2, messageObject.getId());
+                            localState.bindLong(3, messageObject.getDialogId());
+                            localState.step();
                         } else {
                             SQLitePreparedStatement localState = k == 0 ? state2 : topicState2;
                             if (localState == null) {
                                 continue;
                             }
-                            NativeByteBuffer data = null;
-                            try {
-                                data = new NativeByteBuffer(messageObject.messageOwner.getObjectSize());
-                                messageObject.messageOwner.serializeToStream(data);
-                                localState.requery();
-                                localState.bindByteBuffer(1, data);
-                                localState.bindInteger(2, messageObject.getId());
-                                localState.bindLong(3, messageObject.getDialogId());
-                                localState.step();
-                            } finally {
-                                if (data != null) {
-                                    data.reuse();
-                                }
-                            }
+                            NativeByteBuffer data = new NativeByteBuffer(messageObject.messageOwner.getObjectSize());
+                            messageObject.messageOwner.serializeToStream(data);
+                            localState.requery();
+                            localState.bindByteBuffer(1, data);
+                            localState.bindInteger(2, messageObject.getId());
+                            localState.bindLong(3, messageObject.getDialogId());
+                            localState.step();
                         }
                     }
                 }
@@ -801,10 +777,6 @@ public class StoriesStorage {
                 }
             } catch (Exception e) {
                 storage.checkSQLException(e);
-            } finally {
-                if (cursor != null) {
-                    cursor.dispose();
-                }
             }
             AndroidUtilities.runOnUIThread(() -> {
                 consumer.run(longSparseIntArray);

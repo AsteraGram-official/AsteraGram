@@ -33,8 +33,6 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.LaunchActivity;
 
-import java.util.HashMap;
-
 public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
 
     public enum ActionBarType {
@@ -496,7 +494,6 @@ public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
 
             actionBar.setCastShadows(true);
             actionBar.setTitle(getTitle());
-            actionBar.setForceDisableCenterTitle(true);
             actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
                 @Override
                 public void onItemClick(int id) {
@@ -593,8 +590,6 @@ public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
         RecyclerListView.SelectionAdapter adapter = createAdapter(recyclerListView);
         RecyclerListView.SelectionAdapter wrapperAdapter = new RecyclerListView.SelectionAdapter() {
 
-            private final HashMap<RecyclerView.AdapterDataObserver, RecyclerView.AdapterDataObserver> forwardingObservers = new HashMap<>();
-
             @Override
             public boolean isEnabled(RecyclerView.ViewHolder holder) {
                 return adapter.isEnabled(holder);
@@ -631,7 +626,7 @@ public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
 
             @Override
             public void registerAdapterDataObserver(@NonNull RecyclerView.AdapterDataObserver observer) {
-                final RecyclerView.AdapterDataObserver forwarding = new RecyclerView.AdapterDataObserver() {
+                adapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
                     @Override
                     public void onChanged() {
                         observer.onChanged();
@@ -661,17 +656,7 @@ public abstract class BottomSheetWithRecyclerListView extends BottomSheet {
                     public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
                         observer.onItemRangeMoved(fromPosition + (reverseLayout ? 0 : 1), toPosition + (reverseLayout ? 0 : 1), itemCount);
                     }
-                };
-                forwardingObservers.put(observer, forwarding);
-                adapter.registerAdapterDataObserver(forwarding);
-            }
-
-            @Override
-            public void unregisterAdapterDataObserver(@NonNull RecyclerView.AdapterDataObserver observer) {
-                final RecyclerView.AdapterDataObserver forwarding = forwardingObservers.remove(observer);
-                if (forwarding != null) {
-                    adapter.unregisterAdapterDataObserver(forwarding);
-                }
+                });
             }
         };
         recyclerListView.setAdapter(wrapperAdapter);

@@ -149,9 +149,8 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     @UiThread
     private void uiRunnableNoFrameImpl() {
-        // chekDestroyDecoder() gates on loadFrameTask == null, so clear it first.
-        loadFrameTask = null;
         chekDestroyDecoder();
+        loadFrameTask = null;
         if (pendingSeekToUI >= 0 && pendingSeekTo == -1) {
             pendingSeekToUI = -1;
             invalidateAfter = 0;
@@ -176,7 +175,11 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
             loadFrameTask = null;
             BitmapsCache.incrementTaskCounter();
             RLottieDrawable.lottieCacheGenerateQueue.postRunnable(cacheGenRunnable = () -> {
-                bitmapsCache.createCache();
+                try {
+                    bitmapsCache.createCache();
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
                 AndroidUtilities.runOnUIThread(() -> {
                     if (cacheGenRunnable != null) {
                         BitmapsCache.decrementTaskCounter();
@@ -192,12 +195,6 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     @UiThread
     private void chekDestroyDecoder() {
-        // recycle() defers the decoder teardown when a decode task is still in flight;
-        // this is the only place that picks it back up once the task has finished.
-        if (loadFrameTask == null && destroyWhenDone && mDecoder != null && !generatingCache) {
-            mDecoder.recycle();
-            mDecoder = null;
-        }
         if (!canLoadFrames()) {
             if (renderingBuffer != null) {
                 renderingBuffer.recycle();
@@ -230,8 +227,6 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
 
     @UiThread
     private void uiRunnableImpl() {
-        // chekDestroyDecoder() gates on loadFrameTask == null, so clear it first.
-        loadFrameTask = null;
         chekDestroyDecoder();
         if (stream != null && pendingRemoveLoading) {
             FileLoader.getInstance(currentAccount).removeLoadingVideo(stream.getDocument(), false, false);
@@ -246,6 +241,7 @@ public final class AnimatedFileDrawable extends BitmapDrawable implements Animat
         } else {
             forceDecodeAfterNextFrame = false;
         }
+        loadFrameTask = null;
 
         if (pendingSeekToUI >= 0) {
             nextRenderingBuffer = backgroundBuffer;

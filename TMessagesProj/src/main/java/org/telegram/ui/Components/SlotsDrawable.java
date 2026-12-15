@@ -6,7 +6,6 @@ import android.text.TextUtils;
 import androidx.annotation.WorkerThread;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.DispatchQueuePoolBackground;
 import org.telegram.messenger.DownloadController;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
@@ -17,7 +16,6 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Cells.ChatMessageCell;
 
 import java.io.File;
-import java.util.ArrayList;
 
 public final class SlotsDrawable extends RLottieDiceDrawable {
 
@@ -392,7 +390,7 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
         if (loadingInBackground || secondLoadingInBackground) {
             destroyAfterLoading = true;
         } else if (loadFrameTask == null) {
-            recycleInternal(true, uiThread);
+            recycleInternal(true);
             recycleResources();
         } else {
             destroyWhenDone = true;
@@ -419,42 +417,12 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
     }
 
     private void recycleInternal(boolean resetParent) {
-        final ArrayList<RLottieNative> toRecycle = detachNatives(resetParent);
-        for (int a = 0; a < toRecycle.size(); a++) {
-            toRecycle.get(a).recycle();
-        }
-    }
-
-    /**
-     * Same as {@link #recycleInternal(boolean)}, but frees the animations off the calling thread —
-     * a slots drawable holds up to eight of them, and tearing them all down at once is too slow to
-     * do on the UI thread. Mirrors {@link RLottieDrawable#recycleNativePtr(boolean)}.
-     */
-    private void recycleInternal(boolean resetParent, boolean uiThread) {
-        final ArrayList<RLottieNative> toRecycle = detachNatives(resetParent);
-        if (toRecycle.isEmpty()) {
-            return;
-        }
-        final Runnable recycleImpl = () -> {
-            for (int a = 0; a < toRecycle.size(); a++) {
-                toRecycle.get(a).recycle();
-            }
-        };
-        if (uiThread) {
-            DispatchQueuePoolBackground.execute(recycleImpl);
-        } else {
-            Utilities.globalQueue.postRunnable(recycleImpl);
-        }
-    }
-
-    private ArrayList<RLottieNative> detachNatives(boolean resetParent) {
-        final ArrayList<RLottieNative> detached = new ArrayList<>();
         for (int a = 0; a < lottieNatives.length; a++) {
             if (lottieNatives[a] != null) {
                 if (resetParent && lottieNatives[a] == nativePtr) {
                     nativePtr = null;
                 }
-                detached.add(lottieNatives[a]);
+                lottieNatives[a].recycle();
                 lottieNatives[a] = null;
             }
         }
@@ -463,10 +431,9 @@ public final class SlotsDrawable extends RLottieDiceDrawable {
                 if (resetParent && secondLottieNatives[a] == secondNativePtr) {
                     secondNativePtr = null;
                 }
-                detached.add(secondLottieNatives[a]);
+                secondLottieNatives[a].recycle();
                 secondLottieNatives[a] = null;
             }
         }
-        return detached;
     }
 }

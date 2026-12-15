@@ -36,12 +36,6 @@ abstract class TelegramStringsTask : DefaultTask() {
         )
 
         private const val STRING_RESOURCE_ID_BASE = 0x7F0FFFFE
-
-        private val LEGACY_LANGUAGE_CODES = mapOf(
-            "in" to "id",
-            "iw" to "he",
-            "ji" to "yi"
-        )
     }
 
     @get:Input
@@ -53,15 +47,7 @@ abstract class TelegramStringsTask : DefaultTask() {
 
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val keptStringsXml: ConfigurableFileCollection
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val localizationFiles: ConfigurableFileCollection
-
-    @get:InputFiles
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val keptLocalizationFiles: ConfigurableFileCollection
 
     @get:OutputDirectory
     abstract val stringsOutputDir: DirectoryProperty
@@ -97,8 +83,7 @@ abstract class TelegramStringsTask : DefaultTask() {
 
         // The plugin runs on the application now, so the default localization
         // is composed from two values/strings.xml files.
-        val keptFiles = keptStringsXml.files + keptLocalizationFiles.files
-        val defaultLocalizationFiles = (stringsXml.files + keptStringsXml.files).toList()
+        val defaultLocalizationFiles = stringsXml.files.toList()
 
 
         // Union of all string resources defined in all localizations.
@@ -111,7 +96,7 @@ abstract class TelegramStringsTask : DefaultTask() {
             )
         }
 
-        val localizationInputFiles = (localizationFiles.files + keptLocalizationFiles.files).toList()
+        val localizationInputFiles = localizationFiles.files.toList()
 
         for (file in localizationInputFiles) {
             collectStrings(
@@ -162,19 +147,9 @@ abstract class TelegramStringsTask : DefaultTask() {
 
         // Declare the entire string namespace in generated.xml and force-discard
         // the same generated placeholders from resource shrinker's safe-mode heuristics.
-        val keptStrings = sortedSetOf<String>()
-
-        for (file in keptFiles) {
-            collectStrings(
-                file = file,
-                destination = keptStrings
-            )
-        }
-
         generateResourceShrinkerRules(
             stringsDir = stringsDir,
-            strings = allStrings,
-            keptStrings = keptStrings
+            strings = allStrings
         )
 
         generateStableIds(
@@ -274,15 +249,14 @@ abstract class TelegramStringsTask : DefaultTask() {
 
     private fun generateResourceShrinkerRules(
         stringsDir: File,
-        strings: Set<String>,
-        keptStrings: Set<String>
+        strings: Set<String>
     ) {
         val rawDir = stringsDir.resolve("raw")
         rawDir.mkdirs()
 
         val discard = strings
             .asSequence()
-            .filterNot { GENERATED_EXCLUSIONS.contains(it) || keptStrings.contains(it) }
+            .filterNot { GENERATED_EXCLUSIONS.contains(it) }
             .joinToString(", ") { "@string/$it" }
 
         rawDir.resolve("strings_discard.xml")
@@ -517,16 +491,10 @@ abstract class TelegramStringsTask : DefaultTask() {
         if (regionIndex != -1) {
             val language = qualifier.substring(0, regionIndex)
             val region = qualifier.substring(regionIndex + 2)
-            return "${normalizeLanguage(language)}-$region"
+            return "$language-$region"
         }
 
-        return normalizeLanguage(qualifier)
-    }
-
-    private fun normalizeLanguage(
-        language: String
-    ): String {
-        return LEGACY_LANGUAGE_CODES[language] ?: language
+        return if (qualifier == "in") "id" else qualifier
     }
 
     private fun formatHash(

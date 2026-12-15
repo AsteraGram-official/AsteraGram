@@ -54,7 +54,7 @@ public class PermanentLinkBottomSheet extends BottomSheet {
         setAllowNestedScroll(true);
         setApplyBottomPadding(false);
         setApplyTopPadding(false);
-        fixNavigationBarKey(Theme.key_dialogBackground);
+        fixNavigationBarKey(Theme.key_windowBackgroundWhite);
 
         LinearLayout linearLayout = new LinearLayout(context);
         linearLayout.setOrientation(LinearLayout.VERTICAL);

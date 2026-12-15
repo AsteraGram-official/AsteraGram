@@ -5,7 +5,6 @@ import android.graphics.Canvas;
 import android.opengl.GLES20;
 import android.opengl.GLES11Ext;
 import android.util.Size;
-import android.util.SparseArray;
 
 import androidx.annotation.NonNull;
 
@@ -58,7 +57,8 @@ final class RoundVideoOverlayRenderer {
     private static final int TEXTURE_NORMAL = 0;
     private static final int TEXTURE_BUFFER_WATERMARK = 8;
 
-    private static final SparseArray<WatermarkAtlas> cachedWatermarks = new SparseArray<>();
+    private static WatermarkAtlas cachedWatermark360;
+    private static WatermarkAtlas cachedWatermark480;
 
     private static final String TEXTURE_VERTEX_SHADER =
             "attribute vec4 aPosition;\n" +
@@ -971,7 +971,9 @@ final class RoundVideoOverlayRenderer {
     }
 
     private static synchronized WatermarkAtlas getWatermarkAtlas(int outputSize) {
-        WatermarkAtlas cached = cachedWatermarks.get(outputSize);
+        WatermarkAtlas cached = outputSize == 360
+                ? cachedWatermark360
+                : outputSize == 480 ? cachedWatermark480 : null;
         if (cached != null) return cached;
 
         int textSize = Math.round(outputSize * 372f / 1536f);
@@ -1027,7 +1029,8 @@ final class RoundVideoOverlayRenderer {
         atlasBitmap.recycle();
         frameBitmap.recycle();
         lottie.recycle();
-        cachedWatermarks.put(outputSize, result);
+        if (outputSize == 360) cachedWatermark360 = result;
+        else if (outputSize == 480) cachedWatermark480 = result;
         return result;
     }
 

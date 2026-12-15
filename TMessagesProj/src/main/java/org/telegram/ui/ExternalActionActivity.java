@@ -193,9 +193,7 @@ public class ExternalActionActivity extends Activity implements INavigationLayou
 
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.closeOtherAppActivities, this);
 
-        if (actionBarLayout != null) {
-            actionBarLayout.removeAllFragments();
-        }
+        actionBarLayout.removeAllFragments();
         if (layersActionBarLayout != null) {
             layersActionBarLayout.removeAllFragments();
         }
@@ -235,9 +233,7 @@ public class ExternalActionActivity extends Activity implements INavigationLayou
 
     public void onFinishLogin() {
         handleIntent(passcodeSaveIntent, passcodeSaveIntentIsNew, passcodeSaveIntentIsRestore, true, passcodeSaveIntentAccount, passcodeSaveIntentState);
-        if (actionBarLayout != null) {
-            actionBarLayout.removeAllFragments();
-        }
+        actionBarLayout.removeAllFragments();
         if (layersActionBarLayout != null) {
             layersActionBarLayout.removeAllFragments();
         }
@@ -577,7 +573,7 @@ public class ExternalActionActivity extends Activity implements INavigationLayou
                     }
                 }
             };
-            if (SharedConfig.appLocked || SharedConfig.autoLockIn == Integer.MAX_VALUE) {
+            if (SharedConfig.appLocked) {
                 AndroidUtilities.runOnUIThread(lockRunnable, 1000);
             } else if (SharedConfig.autoLockIn != 0) {
                 AndroidUtilities.runOnUIThread(lockRunnable, (long) SharedConfig.autoLockIn * 1000 + 1000);

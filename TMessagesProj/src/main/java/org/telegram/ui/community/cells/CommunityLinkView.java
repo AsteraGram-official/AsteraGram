@@ -19,9 +19,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
-import com.asteragram.messenger.AvatarCornerType;
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.MessagesController;
@@ -48,7 +45,7 @@ public class CommunityLinkView extends FrameLayout implements Theme.Colorable {
         this.resourcesProvider = resourcesProvider;
 
         avatarView = new BackupImageView(context);
-        avatarView.setRoundRadius(ExteraConfig.getAvatarCorners(32, false, AvatarCornerType.COMMUNITY));
+        avatarView.setRoundRadius(dp(9));
         addView(avatarView, LayoutHelper.createFrame(32, 32, Gravity.LEFT | Gravity.CENTER_VERTICAL, 20, 0, 0, 0));
 
         final LinearLayout textBlock = new LinearLayout(context);
@@ -87,10 +84,7 @@ public class CommunityLinkView extends FrameLayout implements Theme.Colorable {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable,
-                avatarView.getLeft() + avatarView.getWidth() / 2f,
-                avatarView.getTop() + avatarView.getHeight() / 2f,
-                avatarView.getHeight());
+        DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable, avatarView.getLeft() + avatarView.getWidth() / 2f, avatarView.getTop() + avatarView.getHeight() / 2f, avatarView.getHeight());
         super.dispatchDraw(canvas);
     }
 

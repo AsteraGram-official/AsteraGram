@@ -9,7 +9,6 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 
-import java.lang.ref.WeakReference;
 import java.util.Random;
 
 public class AudioVisualizerDrawable {
@@ -26,7 +25,7 @@ public class AudioVisualizerDrawable {
 
     private final Paint p1;
 
-    private WeakReference<View> parentView;
+    private View parentView;
     private final Random random = new Random();
 
     public float IDLE_RADIUS = AndroidUtilities.dp(6) * 0.33f;
@@ -100,7 +99,7 @@ public class AudioVisualizerDrawable {
             } else {
                 animateTo[i] = waveform[i];
             }
-            if (parentView == null || parentView.get() == null) {
+            if (parentView == null) {
                 current[i] = animateTo[i];
             } else if (i == 6) {
                 dt[i] = (animateTo[i] - current[i]) / (ANIMATION_DURATION + 80);
@@ -162,9 +161,7 @@ public class AudioVisualizerDrawable {
                 if ((dt[i] > 0 && current[i] > animateTo[i]) || (dt[i] < 0 && current[i] < animateTo[i])) {
                     current[i] = animateTo[i];
                 }
-                if (parentView != null && parentView.get() != null) {
-                    parentView.get().invalidate();
-                }
+                parentView.invalidate();
             }
         }
 
@@ -224,11 +221,11 @@ public class AudioVisualizerDrawable {
     }
 
     public void setParentView(View parentView) {
-        this.parentView = new WeakReference<>(parentView);
+        this.parentView = parentView;
     }
 
     public View getParentView() {
-        return parentView == null ? null : parentView.get();
+        return parentView;
     }
 
     public void setColor(int color) {

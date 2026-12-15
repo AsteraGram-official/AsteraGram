@@ -140,14 +140,6 @@ public class GiftInfoBottomSheet extends BottomSheetWithRecyclerListView {
     }
 
     @Override
-    public void dismissInternal() {
-        super.dismissInternal();
-
-        // fix official memory leak
-        Bulletin.removeDelegate(container);
-    }
-
-    @Override
     protected CharSequence getTitle() {
         return isUnused ? LocaleController.getString(R.string.BoostingGiftLink)
                 : LocaleController.getString(R.string.BoostingUsedGiftLink);

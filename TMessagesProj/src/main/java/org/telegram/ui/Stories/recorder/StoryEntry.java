@@ -614,13 +614,13 @@ public class StoryEntry {
                         FileOutputStream stream = new FileOutputStream(filterFile);
                         rotatedBitmap.compress(supportTransparent ? Bitmap.CompressFormat.WEBP : Bitmap.CompressFormat.JPEG, 90, stream);
                     } catch (Exception e) {
-                        FileLog.e(e);
+                        FileLog.e(e, false);
                         if (supportTransparent) {
                             try {
                                 FileOutputStream stream = new FileOutputStream(filterFile);
                                 rotatedBitmap.compress(Bitmap.CompressFormat.PNG, 90, stream);
                             } catch (Exception e2) {
-                                FileLog.e(e2);
+                                FileLog.e(e2, false);
                             }
                         }
                     }

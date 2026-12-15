@@ -25,8 +25,6 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.Emoji;
@@ -84,7 +82,7 @@ public class HintDialogCell extends FrameLayout implements Theme.Colorable {
         this.drawCheckbox = drawCheckbox;
 
         imageView = new BackupImageView(context);
-        imageView.setRoundRadius(ExteraConfig.getAvatarCorners(54));
+        imageView.setRoundRadius(AndroidUtilities.dp(27));
         addView(imageView, LayoutHelper.createFrame(54, 54, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 7, 0, 0));
 
         nameTextView = new TextView(context) {
@@ -305,18 +303,7 @@ public class HintDialogCell extends FrameLayout implements Theme.Colorable {
             int cy = imageView.getTop() + imageView.getMeasuredHeight() / 2;
             Theme.checkboxSquare_checkPaint.setColor(Theme.getColor(Theme.key_dialogRoundCheckBox));
             Theme.checkboxSquare_checkPaint.setAlpha((int) (checkBox.getProgress() * 255));
-            float avatarScale = imageView.getScaleX();
-            float cornerRadius = Math.max(0, imageView.getImageReceiver().getRoundRadius()[0] * avatarScale
-                    + AndroidUtilities.dp(28) - imageView.getMeasuredWidth() / 2f * avatarScale);
-            canvas.drawRoundRect(
-                    cx - AndroidUtilities.dp(28),
-                    cy - AndroidUtilities.dp(28),
-                    cx + AndroidUtilities.dp(28),
-                    cy + AndroidUtilities.dp(28),
-                    cornerRadius,
-                    cornerRadius,
-                    Theme.checkboxSquare_checkPaint
-            );
+            canvas.drawCircle(cx, cy, AndroidUtilities.dp(28), Theme.checkboxSquare_checkPaint);
         }
     }
 

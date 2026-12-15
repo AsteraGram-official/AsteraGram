@@ -10,6 +10,7 @@ import android.text.style.CharacterStyle;
 import android.text.style.URLSpan;
 import android.text.util.Linkify;
 import android.util.LongSparseArray;
+import android.util.SparseBooleanArray;
 
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
@@ -18,37 +19,8 @@ import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.MessagePreviewView;
 
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.IdentityHashMap;
 
 public class MessagePreviewParams {
-
-    private static final class SelectionKey {
-        final long dialogId;
-        final int messageId;
-
-        SelectionKey(long dialogId, int messageId) {
-            this.dialogId = dialogId;
-            this.messageId = messageId;
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (this == obj) {
-                return true;
-            }
-            if (!(obj instanceof SelectionKey)) {
-                return false;
-            }
-            SelectionKey other = (SelectionKey) obj;
-            return dialogId == other.dialogId && messageId == other.messageId;
-        }
-
-        @Override
-        public int hashCode() {
-            return 31 * Long.hashCode(dialogId) + messageId;
-        }
-    }
 
     private static ArrayList<MessageObject> singletonArrayList(MessageObject obj) {
         ArrayList<MessageObject> list = new ArrayList<MessageObject>();
@@ -64,9 +36,7 @@ public class MessagePreviewParams {
         public LongSparseArray<MessageObject.GroupedMessages> groupedMessagesMap = new LongSparseArray<>();
         public ArrayList<MessageObject> messages;
         public ArrayList<MessageObject> previewMessages = new ArrayList<>();
-        private final HashSet<SelectionKey> messageKeys = new HashSet<>();
-        private final HashSet<SelectionKey> selectedIds = new HashSet<>();
-        private final IdentityHashMap<MessageObject, SelectionKey> previewSelectionKeys = new IdentityHashMap<>();
+        public SparseBooleanArray selectedIds = new SparseBooleanArray();
         public ArrayList<TLRPC.PollAnswerVoters> pollChosenAnswers = new ArrayList<>();
         public boolean hasSpoilers;
         public boolean hasText;
@@ -79,21 +49,21 @@ public class MessagePreviewParams {
             this(out, type, singletonArrayList(message), newDialogId, null);
         }
 
-        public Messages(Boolean out, int type, ArrayList<MessageObject> messages, long newDialogId, Messages pastMessages) {
+        public Messages(Boolean out, int type, ArrayList<MessageObject> messages, long newDialogId, SparseBooleanArray pastSelectedIds) {
             this.out = out;
             this.type = type;
             this.dialogId = newDialogId;
             this.messages = messages;
+            if (pastSelectedIds != null) {
+                selectedIds = pastSelectedIds;
+            }
             for (int i = 0; i < messages.size(); i++) {
                 MessageObject messageObject = messages.get(i);
-                SelectionKey selectionKey = new SelectionKey(messageObject.getDialogId(), messageObject.getId());
-                messageKeys.add(selectionKey);
-                if (type == 0 && (pastMessages == null || !pastMessages.messageKeys.contains(selectionKey) || pastMessages.selectedIds.contains(selectionKey))) {
-                    selectedIds.add(selectionKey);
+                if (type == 0 && pastSelectedIds == null) {
+                    selectedIds.put(messageObject.getId(), true);
                 }
 
                 MessageObject previewMessage = toPreviewMessage(messageObject, out, type);
-                previewSelectionKeys.put(previewMessage, selectionKey);
                 if (!hasSpoilers) {
                     for (TLRPC.MessageEntity e : previewMessage.messageOwner.entities) {
                         if (e instanceof TLRPC.TL_messageEntitySpoiler) {
@@ -158,38 +128,12 @@ public class MessagePreviewParams {
             }
         }
 
-        public boolean isSelected(MessageObject messageObject) {
-            SelectionKey key = previewSelectionKeys.get(messageObject);
-            if (key == null && messageObject != null) {
-                key = new SelectionKey(messageObject.getDialogId(), messageObject.getId());
-            }
-            return key != null && selectedIds.contains(key);
-        }
-
-        public void setSelected(MessageObject messageObject, boolean selected) {
-            SelectionKey key = previewSelectionKeys.get(messageObject);
-            if (key == null && messageObject != null) {
-                key = new SelectionKey(messageObject.getDialogId(), messageObject.getId());
-            }
-            if (key == null) {
-                return;
-            }
-            if (selected) {
-                selectedIds.add(key);
-            } else {
-                selectedIds.remove(key);
-            }
-        }
-
-        public int getSelectedCount() {
-            return selectedIds.size();
-        }
-
         public void getSelectedMessages(ArrayList<MessageObject> messagesToForward) {
             messagesToForward.clear();
             for (int i = 0; i < messages.size(); i++) {
                 MessageObject messageObject = messages.get(i);
-                if (selectedIds.contains(new SelectionKey(messageObject.getDialogId(), messageObject.getId()))) {
+                int id = messageObject.getId();
+                if (selectedIds.get(id, false)) {
                     messagesToForward.add(messageObject);
                 }
             }
@@ -343,7 +287,7 @@ public class MessagePreviewParams {
                     message.reply_to.quote_text = replyQuote.getText();
                     message.reply_to.flags |= 64;
 
-                    message.reply_to.quote_entities = replyQuote.getFilteredEntities();
+                    message.reply_to.quote_entities = replyQuote.getEntities();
                     if (message.reply_to.quote_entities != null) {
                         message.reply_to.flags |= 128;
                     }
@@ -458,7 +402,7 @@ public class MessagePreviewParams {
                     }
                 }
             }
-            this.forwardMessages = new Messages(true, 0, forwardMessages, dialogId, this.forwardMessages);
+            this.forwardMessages = new Messages(true, 0, forwardMessages, dialogId, this.forwardMessages != null ? this.forwardMessages.selectedIds : null);
             if (this.forwardMessages.messages.isEmpty()) {
                 this.forwardMessages = null;
             }
@@ -491,7 +435,7 @@ public class MessagePreviewParams {
 
     public int getForwardedMessagesCount() {
         if (forwardMessages == null) return 0;
-        return forwardMessages.getSelectedCount();
+        return forwardMessages.selectedIds.size();
     }
 
     private MessageObject toPreviewMessage(MessageObject messageObject, Boolean out, final int msgtype) {

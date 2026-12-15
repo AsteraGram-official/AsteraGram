@@ -39,7 +39,6 @@ public class BackDrawable extends Drawable {
     private float animationTime = 300.0f;
     private boolean rotated = true;
     private int arrowRotation;
-    private boolean centered;
 
     public float getRotation() {
         return finalRotation;
@@ -52,13 +51,6 @@ public class BackDrawable extends Drawable {
         prevPaint.setStrokeWidth(AndroidUtilities.dp(2));
         prevPaint.setColor(Color.RED);
         alwaysClose = close;
-    }
-
-    public void setCentered(boolean value) {
-        if (centered != value) {
-            centered = value;
-            invalidateSelf();
-        }
     }
 
     public void setColor(int value) {
@@ -135,9 +127,7 @@ public class BackDrawable extends Drawable {
             canvas.rotate(arrowRotation);
         }
         float rotation = currentRotation;
-        if (!centered) {
-            canvas.translate(-AndroidUtilities.dp(0.66f)/* * (rotation)*/, 0);
-        }
+        canvas.translate(-AndroidUtilities.dp(0.66f)/* * (rotation)*/, 0);
         if (!alwaysClose) {
             canvas.rotate(currentRotation * (reverseAngle ? -225 : 135));
         } else {

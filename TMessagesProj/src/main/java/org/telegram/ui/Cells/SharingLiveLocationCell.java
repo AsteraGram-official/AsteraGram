@@ -29,8 +29,6 @@ import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ApplicationLoader;
@@ -118,7 +116,7 @@ public class SharingLiveLocationCell extends FrameLayout implements Theme.Colora
         this.padding = padding;
 
         avatarImageView = new BackupImageView(context);
-        avatarImageView.setRoundRadius(ExteraConfig.getAvatarCorners(42));
+        avatarImageView.setRoundRadius(dp(21));
 
         avatarDrawable = new AvatarDrawable();
 

@@ -23,10 +23,8 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
     private ColorProvider shadowColor;
     private ColorProvider strokeColorTop;
     private ColorProvider strokeColorBottom;
-    private ColorProvider strokeColorFull;
     private ColorProvider backgroundColor;
     private float strokeWidthTop, strokeWidthBottom, shadowRadius, shadowDx, shadowDy;
-    private boolean shadowAlwaysVisible;
 
     public BlurredBackgroundProviderBuilder setShadowColor(@ColorInt int light, @ColorInt int dark) {
         shadowColor = create(light, dark);
@@ -40,16 +38,6 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
 
     public BlurredBackgroundProviderBuilder setStrokeColorBottom(@ColorInt int light, @ColorInt int dark) {
         strokeColorBottom = create(light, dark);
-        return this;
-    }
-
-    public BlurredBackgroundProviderBuilder setStrokeColorFull(@ColorInt int light, @ColorInt int dark) {
-        strokeColorFull = create(light, dark);
-        return this;
-    }
-
-    public BlurredBackgroundProviderBuilder setStrokeColorFull(ColorProvider colorProvider) {
-        strokeColorFull = colorProvider;
         return this;
     }
 
@@ -86,11 +74,6 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
         return this;
     }
 
-    public BlurredBackgroundProviderBuilder setShadowAlwaysVisible() {
-        shadowAlwaysVisible = true;
-        return this;
-    }
-
 
 
     @Override
@@ -111,11 +94,6 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
     @Override
     public int getStrokeColorBottom() {
         return get(strokeColorBottom, 0);
-    }
-
-    @Override
-    public int getStrokeColorFull() {
-        return strokeColorFull != null ? get(strokeColorFull, 0) : Theme.getDividerColor(resourcesProvider);
     }
 
     @Override
@@ -141,11 +119,6 @@ public class BlurredBackgroundProviderBuilder implements BlurredBackgroundProvid
     @Override
     public float getShadowDy() {
         return shadowDy;
-    }
-
-    @Override
-    public boolean isShadowAlwaysVisible() {
-        return shadowAlwaysVisible;
     }
 
 

@@ -35,7 +35,7 @@ import androidx.annotation.UiThread;
 import androidx.annotation.WorkerThread;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BuildVars;
+import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.DispatchQueue;
 import org.telegram.messenger.DispatchQueuePoolBackground;
 import org.telegram.messenger.FileLog;
@@ -132,7 +132,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
     private static final Executor loadFrameRunnableQueue = Executors.newFixedThreadPool(4, r -> new Thread(r, "Lottie-" + threadId.getAndIncrement()));
     private static final Executor loadFrameRunnableQueueLimitFps = Executors.newFixedThreadPool(2, r -> new Thread(r, "LottieLow-" + threadId2.getAndIncrement()));
 
-    public static DispatchQueue lottieCacheGenerateQueue;
+    public static volatile DispatchQueue lottieCacheGenerateQueue;
 
     private File file;
     private boolean precache;
@@ -210,8 +210,16 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
     BitmapsCache bitmapsCache;
     int generateCacheFramePointer;
 
+    // BitmapsCache keeps shared static generator state, so there must be exactly one generator thread
     public static void createCacheGenQueue() {
-        lottieCacheGenerateQueue = new DispatchQueue("cache generator queue");
+        if (lottieCacheGenerateQueue != null) {
+            return;
+        }
+        synchronized (RLottieDrawable.class) {
+            if (lottieCacheGenerateQueue == null) {
+                lottieCacheGenerateQueue = new DispatchQueue("cache generator queue");
+            }
+        }
     }
 
     protected final void checkRunningTasks() {
@@ -598,7 +606,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
             metaData[1] = (int) fr;
         } catch (Exception e) {
             // ignore app center, try handle by old method
-            FileLog.e(e);
+            FileLog.e(e, false);
 
             final RLottieNative lottieNative = RLottieNative.createFromFile(
                 file.getAbsolutePath(),
@@ -654,7 +662,7 @@ public class RLottieDrawable extends BitmapDrawable implements Animatable, Bitma
         } else {
             isSingleChannel = false;
 
-            if (BuildVars.DEBUG_PRIVATE_VERSION) {
+            if (BuildConfig.DEBUG_PRIVATE_VERSION) {
                 throw new IllegalArgumentException("rawRes not found");
             }
 

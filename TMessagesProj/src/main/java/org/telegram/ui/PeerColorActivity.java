@@ -60,8 +60,6 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -358,7 +356,6 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             });
             listView.setLayoutManager(layoutManager);
             listView.setAdapter(listAdapter = new RecyclerListView.SelectionAdapter() {
-
                 @Override
                 public boolean isEnabled(RecyclerView.ViewHolder holder) {
                     return holder.getItemViewType() == VIEW_TYPE_ICON || holder.getItemViewType() == VIEW_TYPE_TEXT || holder.getItemViewType() == VIEW_TYPE_GIFT || holder.getItemViewType() == VIEW_TYPE_GIFT_FOREIGN;
@@ -556,8 +553,8 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                                         resaleGifts.cancel();
                                         resaleGifts = null;
                                     }
-                                } else if (resaleGifts == null || resaleGifts.gift_id != selectedTabGift.id) {
-                                    resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update());
+                                } else if (resaleGifts == null || !resaleGifts.containsCollection(selectedTabGift.id)) {
+                                    resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update()).offchainOnly();
                                     resaleGifts.load();
                                 }
                                 updateAfterGiftTabSelected();
@@ -860,8 +857,8 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                                 resaleGifts.cancel();
                                 resaleGifts = null;
                             }
-                        } else if (resaleGifts == null || resaleGifts.gift_id != selectedTabGift.id) {
-                            resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update());
+                        } else if (resaleGifts == null || !resaleGifts.containsCollection(selectedTabGift.id)) {
+                            resaleGifts = new ResaleGiftsFragment.ResaleGiftsList(currentAccount, selectedTabGift.id, first -> update()).offchainOnly();
                             resaleGifts.load();
                         }
                         updateAfterGiftTabSelected();
@@ -1059,7 +1056,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     } else {
                         yoff = -(cell.getHeight() - AndroidUtilities.rectTmp2.centerY()) - AndroidUtilities.dp(16);
                     }
-                    xoff = AndroidUtilities.rectTmp2.centerX() - (cell.getRight() - popupWidth);
+                    xoff = AndroidUtilities.rectTmp2.centerX() - (AndroidUtilities.displaySize.x - popupWidth) + dp(12);
                 }
             }
             SelectAnimatedEmojiDialog popupLayout = new SelectAnimatedEmojiDialog(PeerColorActivity.this, getContext(), true, xoff, type == PAGE_NAME ? SelectAnimatedEmojiDialog.TYPE_SET_REPLY_ICON : SelectAnimatedEmojiDialog.TYPE_SET_REPLY_ICON_BOTTOM, true, getResourceProvider(), type == PAGE_NAME ? 24 : 16, cell.getColor()) {
@@ -1248,7 +1245,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                 final AmountUtils.Amount stars = gift.getResellAmount(AmountUtils.Currency.STARS);
                 if (gift.resale_ton_only) {
                     final AmountUtils.Amount ton = gift.getResellAmount(AmountUtils.Currency.TON);
-                    buttonState.text = StarsIntroActivity.whiteGram(true, StarsIntroActivity.replaceStars(true, LocaleController.formatString(R.string.ResellGiftBuyTON, ton.asFormatString())), getResourceProvider());
+                    buttonState.text = StarsIntroActivity.whiteGram(true, StarsIntroActivity.replaceStars(true, LocaleController.formatString(R.string.ResellGiftBuyTON, ton.asFormatString())));
                     buttonState.subText = StarsIntroActivity.replaceStars(formatPluralStringComma("ResellGiftBuyEq", (int) stars.asDecimal()));
                 } else {
                     buttonState.text = StarsIntroActivity.replaceStars(formatPluralStringComma("ResellGiftBuy", (int) stars.asDecimal()));
@@ -1960,6 +1957,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             finishFragment();
         } else {
             final TLRPC.User me = getUserConfig().getCurrentUser();
+            final ArrayList<TL_account.updateColor> colorRequests = new ArrayList<>();
             if (me.color == null) {
                 me.color = new TLRPC.TL_peerColor();
                 me.color.flags |= 1;
@@ -1996,7 +1994,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                         me.color.background_emoji_id = 0;
                     }
                 }
-                getConnectionsManager().sendRequest(req, null);
+                colorRequests.add(req);
             }
             if (
                     profilePage.selectedColor != UserObject.getProfileColorId(me) ||
@@ -2035,7 +2033,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     me.profile_color.flags &=~ 2;
                     me.profile_color.background_emoji_id = 0;
                 }
-                getConnectionsManager().sendRequest(req, null);
+                colorRequests.add(req);
             }
             if (!eq(me.emoji_status, profilePage.selectedEmojiCollectible) && (profilePage.selectedEmojiCollectible != null || DialogObject.isEmojiStatusCollectible(me.emoji_status))) {
                 TLRPC.EmojiStatus new_emoji_status = new TLRPC.TL_emojiStatusEmpty();
@@ -2055,7 +2053,17 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     status.collectible_id = gift.id;
                     new_emoji_status = status;
                 }
-                getMessagesController().updateEmojiStatus(0, new_emoji_status, gift);
+                // the colours go after the status: sent together, the server may keep the status it had
+                final ArrayList<TL_account.updateColor> afterStatus = new ArrayList<>(colorRequests);
+                colorRequests.clear();
+                getMessagesController().updateEmojiStatus(0, new_emoji_status, gift, afterStatus.isEmpty() ? null : () -> {
+                    for (TL_account.updateColor req : afterStatus) {
+                        sendColorRequest(req);
+                    }
+                });
+            }
+            for (TL_account.updateColor req : colorRequests) {
+                sendColorRequest(req);
             }
             getMessagesController().putUser(me, false);
             getUserConfig().saveConfig(true);
@@ -2064,6 +2072,13 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         }
         applying = true;
         getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
+    }
+
+    /** An own change: answers that race it do not bring the user back as it was, see MessagesController.beginSelfEdit. */
+    private void sendColorRequest(TL_account.updateColor req) {
+        final MessagesController controller = getMessagesController();
+        controller.beginSelfEdit();
+        getConnectionsManager().sendRequest(req, (res, err) -> AndroidUtilities.runOnUIThread(controller::endSelfEdit));
     }
 
     private void showBulletin() {
@@ -2117,10 +2132,6 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         getNotificationCenter().removeObserver(this, NotificationCenter.currentUserPremiumStatusChanged);
         getNotificationCenter().removeObserver(this, NotificationCenter.starUserGiftsLoaded);
         getNotificationCenter().removeObserver(this, NotificationCenter.starGiftsLoaded);
-        // fix official memory leak
-        // onFragmentClosed doesn't called
-        // when we close fragment by swipe
-        Bulletin.removeDelegate(this);
     }
 
     private List<TLRPC.TL_availableReaction> getAvailableReactions() {
@@ -2236,7 +2247,6 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
         private final float lockScale = .875f;
         private final Drawable lock;
         private final PremiumGradient.PremiumGradientTools gradientTools;
-        private int foregroundColor = Integer.MIN_VALUE;
 
         public LevelLock(Context context, int lvl, Theme.ResourcesProvider resourcesProvider) {
             this(context, false, lvl, resourcesProvider);
@@ -2246,6 +2256,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
             this.resourcesProvider = resourcesProvider;
             text = new Text(LocaleController.formatPluralString(plus ? "BoostLevelPlus" : "BoostLevel", lvl), 12, AndroidUtilities.bold());
             lock = context.getResources().getDrawable(R.drawable.mini_switch_lock).mutate();
+            lock.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
             gradientTools = new PremiumGradient.PremiumGradientTools(Theme.key_premiumGradient1, Theme.key_premiumGradient2, -1, -1, -1, resourcesProvider);
         }
 
@@ -2264,14 +2275,9 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     (int) (left + dp(3.33f) + lock.getIntrinsicWidth() * lockScale),
                     (int) (cy + lock.getIntrinsicHeight() * lockScale / 2f)
             );
-            final int foregroundColor = Theme.isCurrentThemeMonet(resourcesProvider) ? Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider) : Color.WHITE;
-            if (this.foregroundColor != foregroundColor) {
-                this.foregroundColor = foregroundColor;
-                lock.setColorFilter(new PorterDuffColorFilter(foregroundColor, PorterDuff.Mode.SRC_IN));
-            }
             lock.draw(canvas);
 
-            text.draw(canvas, left + dp(3.66f) + lock.getIntrinsicWidth() * lockScale, cy, foregroundColor, 1f);
+            text.draw(canvas, left + dp(3.66f) + lock.getIntrinsicWidth() * lockScale, cy, Color.WHITE, 1f);
         }
 
         @Override
@@ -2346,22 +2352,22 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     minlvl = Math.min(minlvl, mc.peerColors.minLevel());
                     maxlvl = Math.max(maxlvl, mc.peerColors.minLevel());
                 }
-                minlvl = Math.min(minlvl, mc.channelBgIconLevelMin);
-                maxlvl = Math.min(maxlvl, mc.channelBgIconLevelMin);
+                minlvl = Math.min(minlvl, mc.config.channelBgIconLevelMin.get());
+                maxlvl = Math.min(maxlvl, mc.config.channelBgIconLevelMin.get());
                 if (mc.profilePeerColors != null) {
                     minlvl = Math.min(minlvl, mc.profilePeerColors.maxLevel());
                     maxlvl = Math.max(maxlvl, mc.profilePeerColors.maxLevel());
                     minlvl = Math.min(minlvl, mc.profilePeerColors.minLevel());
                     maxlvl = Math.max(maxlvl, mc.profilePeerColors.minLevel());
                 }
-                minlvl = Math.min(minlvl, mc.channelProfileIconLevelMin);
-                maxlvl = Math.max(maxlvl, mc.channelProfileIconLevelMin);
-                minlvl = Math.min(minlvl, mc.channelEmojiStatusLevelMin);
-                maxlvl = Math.max(maxlvl, mc.channelEmojiStatusLevelMin);
-                minlvl = Math.min(minlvl, mc.channelWallpaperLevelMin);
-                maxlvl = Math.max(maxlvl, mc.channelWallpaperLevelMin);
-                minlvl = Math.min(minlvl, mc.channelCustomWallpaperLevelMin);
-                maxlvl = Math.max(maxlvl, mc.channelCustomWallpaperLevelMin);
+                minlvl = Math.min(minlvl, mc.config.channelProfileIconLevelMin.get());
+                maxlvl = Math.max(maxlvl, mc.config.channelProfileIconLevelMin.get());
+                minlvl = Math.min(minlvl, mc.config.channelEmojiStatusLevelMin.get());
+                maxlvl = Math.max(maxlvl, mc.config.channelEmojiStatusLevelMin.get());
+                minlvl = Math.min(minlvl, mc.config.channelWallpaperLevelMin.get());
+                maxlvl = Math.max(maxlvl, mc.config.channelWallpaperLevelMin.get());
+                minlvl = Math.min(minlvl, mc.config.channelCustomWallpaperLevelMin.get());
+                maxlvl = Math.max(maxlvl, mc.config.channelCustomWallpaperLevelMin.get());
                 int currentLevel = chat == null ? 0 : chat.level;
                 if (currentLevel < maxlvl) {
                     lock = new LevelLock(context, true, Math.max(currentLevel, minlvl), resourcesProvider);
@@ -2728,7 +2734,7 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                         }
                         if (closePaint == null) {
                             closePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                            closePaint.setColor(Theme.isCurrentThemeMonet() ? Theme.key_chats_actionIcon : Color.WHITE);
+                            closePaint.setColor(0xffffffff);
                             closePaint.setStyle(Paint.Style.STROKE);
                             closePaint.setStrokeCap(Paint.Cap.ROUND);
                         }
@@ -3635,12 +3641,12 @@ public class PeerColorActivity extends BaseFragment implements NotificationCente
                     1.0f
             );
 
-            imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(rectF.width(), true, isForum));
+            imageReceiver.setRoundRadius(isForum ? dp(18) : dp(54));
             imageReceiver.setImageCoords(rectF);
             imageReceiver.draw(canvas);
 
             final float r = rectF.width() / 2f + dp(4);
-            final float rr = ExteraConfig.getAvatarCorners(r * 2f, true, isForum);
+            final float rr = dp(isForum ? 22 : 58);
             canvas.drawRoundRect(
                     rectF.centerX() - r,
                     rectF.centerY() - r,

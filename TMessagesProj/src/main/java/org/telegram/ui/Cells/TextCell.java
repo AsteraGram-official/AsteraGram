@@ -54,7 +54,7 @@ import org.telegram.ui.Stories.recorder.HintView2;
 public class TextCell extends FrameLayout implements Theme.Colorable {
 
     public final SimpleTextView textView;
-    public final SimpleTextView subtitleView;
+    private final SimpleTextView subtitleView;
     public final AnimatedTextView valueTextView;
     public final SimpleTextView valueSpoilersTextView;
     public final RLottieImageView imageView;
@@ -62,11 +62,9 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     private ImageView valueImageView;
     public int leftPadding;
     private boolean needDivider;
-    private int valueAvailableWidth;
     public int offsetFromImage = 71;
     public int heightDp = 50;
     public int imageLeft = 21;
-    public int valueImageRight;
     private boolean inDialogs;
     private boolean prioritizeTitleOverValue;
     private Theme.ResourcesProvider resourcesProvider;
@@ -81,14 +79,12 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
 
     private int lastWidth;
 
-    private boolean isIcon;
-
     public TextCell(Context context) {
-        this(context, 21, false, false, null);
+        this(context, 20, false, false, null);
     }
 
     public TextCell(Context context, Theme.ResourcesProvider resourcesProvider) {
-        this(context, 21, false, false, resourcesProvider);
+        this(context, 20, false, false, resourcesProvider);
     }
 
     public TextCell(Context context, int left, boolean dialog) {
@@ -100,7 +96,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
 
         this.resourcesProvider = resourcesProvider;
         leftPadding = left;
-        valueImageRight = left;
 
         textView = new SimpleTextView(context);
         ThemeBind.textColor(textView, dialog ? Theme.key_dialogTextBlack : Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
@@ -122,6 +117,7 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setTextSize(dp(16));
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT);
         valueTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+        valueTextView.setTranslationY(dp(-2));
         addView(valueTextView);
 
         valueSpoilersTextView = new SimpleTextView(context);
@@ -142,13 +138,13 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         valueImageView.setScaleType(ImageView.ScaleType.CENTER);
         addView(valueImageView);
 
-        checkBox = new Switch(context, resourcesProvider);
-        checkBox.setVisibility(GONE);
-        checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-        addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+        if (needCheck) {
+            checkBox = new Switch(context, resourcesProvider);
+            checkBox.setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
+            addView(checkBox, LayoutHelper.createFrame(37, 20, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 22, 0, 22, 0));
+        }
 
         setFocusable(true);
-        setClipChildren(false);
     }
 
     public boolean isChecked() {
@@ -210,18 +206,10 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             subtitleView.measure(MeasureSpec.makeMeasureSpec(width - dp(71 + leftPadding) - valueWidth, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
         }
         if (imageView.getVisibility() == VISIBLE) {
-            if (isIcon) {
-                imageView.measure(MeasureSpec.makeMeasureSpec(dp(24), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(31), MeasureSpec.EXACTLY));
-            } else {
-                imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
-            }
+            imageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
         }
         if (valueImageView.getVisibility() == VISIBLE) {
-            if (isIcon) {
-                valueImageView.measure(MeasureSpec.makeMeasureSpec(dp(24), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(31), MeasureSpec.EXACTLY));
-            } else {
-                valueImageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
-            }
+            valueImageView.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST));
         }
         if (checkBox != null) {
             checkBox.measure(MeasureSpec.makeMeasureSpec(dp(37), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(20), MeasureSpec.EXACTLY));
@@ -244,15 +232,11 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             subtitleView.animate().alpha(enabled ? 1.0f : 0.5f).start();
             valueTextView.animate().alpha(enabled ? 1.0f : 0.5f).start();
             valueSpoilersTextView.animate().alpha(enabled ? 1.0f : 0.5f).start();
-            imageView.animate().alpha(enabled ? 1.0f : 0.5f).start();
-            valueImageView.animate().alpha(enabled ? 1.0f : 0.5f).start();
         } else {
             textView.setAlpha(enabled ? 1.0f : 0.5f);
             subtitleView.setAlpha(enabled ? 1.0f : 0.5f);
             valueTextView.setAlpha(enabled ? 1.0f : 0.5f);
             valueSpoilersTextView.setAlpha(enabled ? 1.0f : 0.5f);
-            imageView.setAlpha(enabled ? 1.0f : 0.5f);
-            valueImageView.setAlpha(enabled ? 1.0f : 0.5f);
         }
     }
 
@@ -272,12 +256,12 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         int width = right - left;
 
         int viewTop = (height - Math.max(valueSpoilersTextView.getTextHeight(), valueTextView.getTextHeight())) / 2 + 1;
-        int viewLeft = LocaleController.isRTL ? dp(leftPadding) : width - valueTextView.getMeasuredWidth() - dp(leftPadding);
+        int viewLeft = LocaleController.isRTL ? dp(leftPadding - 6) : width - valueTextView.getMeasuredWidth() - dp(leftPadding - 6);
         if (prioritizeTitleOverValue && !LocaleController.isRTL) {
             viewLeft = width - valueTextView.getMeasuredWidth() - dp(leftPadding);
         }
         valueTextView.layout(viewLeft, viewTop, viewLeft + valueTextView.getMeasuredWidth(), viewTop + valueTextView.getMeasuredHeight());
-        viewLeft = LocaleController.isRTL ? dp(leftPadding) : width - valueSpoilersTextView.getMeasuredWidth() - dp(leftPadding);
+        viewLeft = LocaleController.isRTL ? dp(leftPadding - 6) : width - valueSpoilersTextView.getMeasuredWidth() - dp(leftPadding - 6);
         valueSpoilersTextView.layout(viewLeft, viewTop, viewLeft + valueSpoilersTextView.getMeasuredWidth(), viewTop + valueSpoilersTextView.getMeasuredHeight());
 
         if (LocaleController.isRTL) {
@@ -287,12 +271,12 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         }
         if (subtitleView.getVisibility() == View.VISIBLE) {
             int margin = heightDp > 50 ? 4 : 2;
-            viewTop = (height - textView.getTextHeight() - subtitleView.getTextHeight() - dp(margin)) / 2 + 1;
+            viewTop = (height - textView.getTextHeight() - subtitleView.getTextHeight() - dp(margin)) / 2 + dp(1);
             textView.layout(viewLeft, viewTop, viewLeft + textView.getMeasuredWidth(), viewTop + textView.getMeasuredHeight());
             viewTop = viewTop + textView.getTextHeight() + dp(margin);
             subtitleView.layout(viewLeft, viewTop, viewLeft + subtitleView.getMeasuredWidth(), viewTop + subtitleView.getMeasuredHeight());
         } else {
-            viewTop = (height - textView.getTextHeight()) / 2 + 1;
+            viewTop = (height - textView.getTextHeight()) / 2 + dp(1);
             textView.layout(viewLeft, viewTop, viewLeft + textView.getMeasuredWidth(), viewTop + textView.getMeasuredHeight());
         }
         if (imageView.getVisibility() == VISIBLE) {
@@ -303,10 +287,10 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
 
         if (valueImageView.getVisibility() == VISIBLE) {
             viewTop = (height - valueImageView.getMeasuredHeight()) / 2 + dp(1);
-            viewLeft = LocaleController.isRTL ? dp(valueImageRight) : width - valueImageView.getMeasuredWidth() - dp(valueImageRight);
+            viewLeft = LocaleController.isRTL ? dp(23) : width - valueImageView.getMeasuredWidth() - dp(23);
             valueImageView.layout(viewLeft, viewTop, viewLeft + valueImageView.getMeasuredWidth(), viewTop + valueImageView.getMeasuredHeight());
         }
-        if (checkBox.getVisibility() == VISIBLE) {
+        if (checkBox != null && checkBox.getVisibility() == VISIBLE) {
             viewTop = (height - checkBox.getMeasuredHeight()) / 2;
             viewLeft = LocaleController.isRTL ? dp(22) : width - checkBox.getMeasuredWidth() - dp(22);
             checkBox.layout(viewLeft, viewTop, viewLeft + checkBox.getMeasuredWidth(), viewTop + checkBox.getMeasuredHeight());
@@ -346,7 +330,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             if (color != lastIconKeyColor || imageView.getColorFilter() != lastIconKeyFilter) {
                 lastIconKeyColor = color;
                 imageView.setColorFilter(lastIconKeyFilter = new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
-                valueImageView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
             }
         }
         subtitleView.setTextColor(processColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, resourcesProvider)));
@@ -361,7 +344,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         if (icon >= 0) {
             imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(icon, resourcesProvider), PorterDuff.Mode.SRC_IN));
             imageView.setTag(icon);
-            valueImageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(icon, resourcesProvider), PorterDuff.Mode.MULTIPLY));
             iconKeyColors = true;
         }
         applyColorKeys();
@@ -483,7 +465,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         imageLeft = 18;
         textView.setText(text);
         textView.setRightDrawable(null);
-        valueAvailableWidth = 0;
         valueTextView.setText(valueText = value, false);
         imageView.setColorFilter(null);
         if (drawable instanceof RLottieDrawable) {
@@ -520,7 +501,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         textView.setText(text);
         textView.setRightDrawable(null);
         valueText = value;
-        valueAvailableWidth = 0;
         valueTextView.setText(valueText == null ? null : TextUtils.ellipsize(valueText, valueTextView.getPaint(), AndroidUtilities.displaySize.x / 2.5f, TextUtils.TruncateAt.END), animated);
         valueTextView.setVisibility(VISIBLE);
         valueSpoilersTextView.setVisibility(GONE);
@@ -536,12 +516,8 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         }
     }
 
-    public void setValue(CharSequence value) {
-        valueTextView.setText(value);
-    }
-
     public void setValue(CharSequence value, boolean animated) {
-        valueTextView.setText(value == null ? "" : TextUtils.ellipsize(valueText = value, valueTextView.getPaint(), valueAvailableWidth > 0 ? valueAvailableWidth : AndroidUtilities.displaySize.x / 2.5f, TextUtils.TruncateAt.END), animated);
+        valueTextView.setText(value == null ? "" : TextUtils.ellipsize(valueText = value, valueTextView.getPaint(), AndroidUtilities.displaySize.x / 2.5f, TextUtils.TruncateAt.END), animated);
     }
 
     public void setTextAndValueAndColorfulIcon(String text, CharSequence value, boolean animated, int resId, int colorTop, int colorBottom, boolean divider) {
@@ -549,7 +525,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         offsetFromImage = getOffsetFromImage(false);
         textView.setText(text);
         textView.setRightDrawable(null);
-        valueAvailableWidth = 0;
         valueTextView.setText(value == null ? "" : TextUtils.ellipsize(valueText = value, valueTextView.getPaint(), AndroidUtilities.displaySize.x / 2.5f, TextUtils.TruncateAt.END), animated);
         valueTextView.setVisibility(VISIBLE);
         valueSpoilersTextView.setVisibility(GONE);
@@ -644,9 +619,9 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         textView.setText(text);
         textView.setRightDrawable(null);
         imageView.setVisibility(VISIBLE);
-        valueAvailableWidth = (int) Math.max(1, AndroidUtilities.displaySize.x - (dp(offsetFromImage) + HintView2.measureCorrectly(text, textView.getTextPaint()) + dp(16)));
         if (value != null) {
-            valueTextView.setText(TextUtils.ellipsize(valueText = value, valueTextView.getPaint(), valueAvailableWidth, TextUtils.TruncateAt.END), animated);
+            int availableWidth = (int) Math.max(1, AndroidUtilities.displaySize.x - (dp(offsetFromImage) + HintView2.measureCorrectly(text, textView.getTextPaint()) + dp(16)));
+            valueTextView.setText(value == null ? "" : TextUtils.ellipsize(valueText = value, valueTextView.getPaint(), availableWidth, TextUtils.TruncateAt.END), animated);
         } else {
             valueTextView.setText("", animated);
         }
@@ -690,21 +665,17 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public void setColorfulIcon(int colorTop, int colorBottom, int resId) {
-        setColorfulIcon(colorTop, colorBottom, resId, true);
-    }
-
-    public void setColorfulIcon(int colorTop, int colorBottom, int resId, boolean filter) {
         offsetFromImage = getOffsetFromImage(true);
         imageView.setVisibility(VISIBLE);
         imageView.setPadding(dp(2), dp(2), dp(2), dp(2));
         imageView.setTranslationX(dp(LocaleController.isRTL ? 0 : -3));
         imageView.setImageResource(resId);
         iconKeyColors = false;
-        imageView.setColorFilter(filter ? new PorterDuffColorFilter(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chats_actionIcon) : Color.WHITE, PorterDuff.Mode.SRC_IN) : null);
+        imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
 
         final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
         SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
-        drawable.setColor(colorTop, colorBottom, filter && Theme.isCurrentThemeMonet());
+        drawable.setColor(colorTop, colorBottom);
         drawable.setDrawBorder(border);
         imageView.setBackground(drawable);
     }
@@ -735,8 +706,10 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setVisibility(GONE);
         valueSpoilersTextView.setVisibility(GONE);
         valueImageView.setVisibility(GONE);
-        checkBox.setVisibility(VISIBLE);
-        checkBox.setChecked(checked, false);
+        if (checkBox != null) {
+            checkBox.setVisibility(VISIBLE);
+            checkBox.setChecked(checked, false);
+        }
         imageView.setVisibility(VISIBLE);
         imageView.setPadding(0, dp(7), 0, 0);
         imageView.setImageResource(resId);
@@ -922,7 +895,8 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             if (paint == null) {
                 paint = Theme.dividerPaint;
             }
-            canvas.drawLine(LocaleController.isRTL ? 0 : dp(imageView.getVisibility() == VISIBLE ? (inDialogs ? 72 : 68) : 20), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dp(imageView.getVisibility() == VISIBLE ? (inDialogs ? 72 : 68) : 20) : 0), getMeasuredHeight() - 1, paint);
+            final int dividerLeft = dp(imageView.getVisibility() == VISIBLE ? (inDialogs ? 72 : offsetFromImage) : leftPadding);
+            canvas.drawLine(LocaleController.isRTL ? 0 : dividerLeft, getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dividerLeft : 0), getMeasuredHeight() - 1, paint);
         }
     }
 
@@ -1068,79 +1042,6 @@ public class TextCell extends FrameLayout implements Theme.Colorable {
             subtitleView.setText(charSequence);
         } else {
             subtitleView.setVisibility(View.GONE);
-        }
-    }
-
-    public void reset() {
-        textView.setText("");
-        subtitleView.setText("");
-        valueTextView.setText("", false);
-        valueSpoilersTextView.setText("");
-
-        imageView.setVisibility(GONE);
-        valueTextView.setVisibility(GONE);
-        valueSpoilersTextView.setVisibility(GONE);
-        valueImageView.setVisibility(GONE);
-        subtitleView.setVisibility(GONE);
-        if (checkBox != null) {
-            checkBox.setVisibility(GONE);
-        }
-
-        imageView.setImageDrawable(null);
-        imageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(inDialogs ? Theme.key_dialogIcon : Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider), PorterDuff.Mode.MULTIPLY));
-        imageView.setBackground(null);
-        if (emojiDrawable != null) {
-            emojiDrawable.set((Drawable) null, false);
-        }
-
-        textView.setRightDrawable(null);
-        prioritizeTitleOverValue = false;
-        offsetFromImage = 71;
-        heightDp = 50;
-        imageLeft = 21;
-        valueImageRight = leftPadding;
-
-        isIcon = false;
-        imageView.setScaleType(ImageView.ScaleType.CENTER);
-    }
-
-    public void setIsIcon(boolean isIcon) {
-        this.isIcon = isIcon;
-        imageView.setScaleType(isIcon ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER);
-        valueImageView.setScaleType(isIcon ? ImageView.ScaleType.FIT_CENTER : ImageView.ScaleType.CENTER);
-    }
-
-    public void setTextAndIconAndValueDrawable(CharSequence text, Drawable icon, Drawable valueDrawable, boolean divider) {
-        offsetFromImage = 71;
-        imageLeft = 21;
-
-        textView.setText(text);
-        textView.setRightDrawable(null);
-
-        valueTextView.setText(valueText = null, false);
-        valueTextView.setVisibility(GONE);
-        valueSpoilersTextView.setVisibility(GONE);
-
-        imageView.setColorFilter(null);
-        if (icon instanceof RLottieDrawable) {
-            imageView.setAnimation((RLottieDrawable) icon);
-        } else {
-            imageView.setImageDrawable(icon);
-        }
-        imageView.setVisibility(VISIBLE);
-        imageView.setPadding(0, dp(6), 0, 0);
-
-        valueImageView.setVisibility(VISIBLE);
-        valueImageView.setImageDrawable(valueDrawable);
-
-        needDivider = divider;
-        setWillNotDraw(!needDivider);
-
-        if (checkBox != null) {
-            checkBox.setVisibility(GONE);
-        }
-        if (emojiDrawable != null) {
-            emojiDrawable.set((Drawable) null, false);
         }
     }
 }

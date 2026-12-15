@@ -12,14 +12,11 @@ import org.telegram.messenger.R;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.ToIntFunction;
 
 public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
     private State currentState;
     private TransitState animatingState;
     private final int sizeDp;
-    private final ToIntFunction<State> staticIconResource;
-    private final ReplaceableIconDrawable staticIconDrawable;
 
     private boolean formatMode;
     private Drawable formatDrawable;
@@ -46,19 +43,8 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
     }
 
     public ChatActivityEnterViewAnimatedIconView(Context context, int sizeDp) {
-        this(context, sizeDp, null);
-    }
-
-    public ChatActivityEnterViewAnimatedIconView(Context context, int sizeDp, @Nullable ToIntFunction<State> staticIconResource) {
         super(context);
         this.sizeDp = sizeDp;
-        this.staticIconResource = staticIconResource;
-        if (staticIconResource != null) {
-            staticIconDrawable = new ReplaceableIconDrawable(context, AndroidUtilities.dp(sizeDp));
-            setImageDrawable(staticIconDrawable);
-        } else {
-            staticIconDrawable = null;
-        }
     }
 
     public void setState(State state, boolean animate) {
@@ -67,9 +53,7 @@ public class ChatActivityEnterViewAnimatedIconView extends RLottieImageView {
         }
         State fromState = currentState;
         currentState = state;
-        if (staticIconDrawable != null) {
-            staticIconDrawable.setIcon(staticIconResource.applyAsInt(state), animate && fromState != null);
-        } else if (!animate || fromState == null || getState(fromState, currentState) == null) {
+        if (!animate || fromState == null || getState(fromState, currentState) == null) {
             RLottieDrawable drawable = stateMap.get(getAnyState(currentState));
             drawable.stop();
 

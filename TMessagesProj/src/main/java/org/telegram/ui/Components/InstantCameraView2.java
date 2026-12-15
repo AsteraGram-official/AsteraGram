@@ -19,7 +19,6 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.os.SystemClock;
 import android.view.Gravity;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.TextureView;
 import android.view.View;
@@ -31,9 +30,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
-
-import com.asteragram.messenger.camera.InstantCameraZoomSlider;
-import com.asteragram.messenger.camera.RoundVideoUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -64,12 +60,12 @@ import java.util.ArrayList;
 public final class InstantCameraView2 extends InstantCameraViewBase {
 
     private static final long MINIMUM_DURATION_MS = 800L;
+    private static final float ZOOM_GESTURE_EFFORT = 1.5f;
     private static final int SWITCH_PREVIEW_BITMAP_SIZE = 180;
-    private static final int SWITCH_SNAPSHOT_BITMAP_SIZE = 480;
     private static final long UI_FRAME_FALLBACK_DELAY_NS = 70_000_000L;
     private static final long CAMERA_FLIP_MINIMUM_DURATION_MS = 580L;
 
-    private final InstantCameraView.Delegate delegate;
+    private final Delegate delegate;
     private final Theme.ResourcesProvider resourcesProvider;
     private final int currentAccount = UserConfig.selectedAccount;
     private final int recordingGuid;
@@ -85,7 +81,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final FlashViews.ImageViewInvertable flashButton;
     private final ImageView muteImageView;
     private final FlashViews flashViews;
-    private final InstantCameraZoomSlider zoomSlider;
     private final int[] screenPosition = new int[2];
     private final Matrix previewBitmapMatrix = new Matrix();
     private final float[] previewBitmapMatrixValues = new float[9];
@@ -96,7 +91,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
     private RoundVideoSession session;
     private RoundVideoSession.OutputResolution activeOutputResolution;
-    private int activeOutputSize;
     private RoundVideoSession.StateInfo stateInfo;
     private RoundVideoSession.CameraCapabilities capabilities;
     private TelegramRoundVideoUpload upload;
@@ -106,6 +100,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     /** The host destroyed the view while a send was finishing; the session completes detached. */
     private boolean sendDetached;
     private AnimatorSet visibilityAnimator;
+    private ValueAnimator zoomResetAnimator;
     private ValueAnimator cameraFlipAnimator;
     private RLottieDrawable switchCameraDrawable;
     private RLottieDrawable flashOnDrawable;
@@ -114,7 +109,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private boolean resumeNotificationPending;
     private boolean stopNotificationSent;
     private boolean muted;
-    private boolean requestedFrontface = true;
     private boolean sent;
     private boolean opened;
     private boolean setVisibilityFromPause;
@@ -126,15 +120,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private boolean cameraFlipAnimationCompleted;
     private long cameraFlipStartedRealtimeMs;
     private int cameraFlipGeneration;
-    private boolean cameraFlipEdgePassed;
-    private RoundVideoSession.CameraFacing cameraFlipTargetFacing;
-    private Bitmap pendingSwitchSnapshot;
     private Bitmap lastBitmap;
     private long lastVisibleDurationMs;
     private float panTranslationY;
     private float animationTranslationY;
     private float pinchStartDistance;
-    private float pinchStartZoomRatio;
+    private float zoomProgress;
     private int zoomPointerId1 = -1;
     private int zoomPointerId2 = -1;
 
@@ -157,7 +148,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
     public InstantCameraView2(
             Context context,
-            InstantCameraView.Delegate delegate,
+            Delegate delegate,
             Theme.ResourcesProvider resourcesProvider,
             boolean isNewDesign
     ) {
@@ -170,7 +161,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         setWillNotDraw(false);
 
         flashViews = new FlashViews(context, null, this, null);
-        RoundVideoUiHelper.applyFlashSettings(flashViews);
+        flashViews.setWarmth(0.5f);
         addView(flashViews.backgroundView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT,
                 LayoutHelper.MATCH_PARENT,
@@ -266,21 +257,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         flashButton.setScaleType(ImageView.ScaleType.CENTER);
         buttonsLayout.addView(flashButton, LayoutHelper.createLinear(44, 44));
         flashButton.setOnClickListener(view -> toggleFlash());
-        flashButton.setOnLongClickListener(view -> {
-            if (session == null || stateInfo == null || capabilities == null
-                    || capabilities.getFlashType() != RoundVideoSession.FlashType.SCREEN
-                    || !stateInfo.canControlCamera()) {
-                return false;
-            }
-            boolean wasEnabled = stateInfo.isFlashEnabled();
-            if (!wasEnabled) toggleFlash();
-            RoundVideoUiHelper.showFlashOptions(this, resourcesProvider, flashButton, flashViews, () -> {
-                if (!wasEnabled && session != null && session.setFlashEnabled(false)) {
-                    updateFlashIcon();
-                }
-            });
-            return true;
-        });
 
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
@@ -307,22 +283,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         muteImageView.setAlpha(0f);
         addView(muteImageView, LayoutHelper.createFrame(48, 48, Gravity.CENTER));
 
-        zoomSlider = new InstantCameraZoomSlider(context, resourcesProvider);
-        zoomSlider.setOpenAlpha(0f);
-        addView(zoomSlider, LayoutHelper.createFrame(
-                LayoutHelper.WRAP_CONTENT,
-                LayoutHelper.WRAP_CONTENT,
-                Gravity.CENTER
-        ));
-        RoundVideoUiHelper.addDebugOverlay(this, builder -> RoundVideoUiHelper.populateDebugOverlay(
-                builder,
-                getContext(),
-                session,
-                stateInfo,
-                capabilities,
-                zoomSlider
-        ));
-
         textureView.setOnTouchListener(this::handleZoomTouch);
         super.setVisibility(INVISIBLE);
     }
@@ -336,38 +296,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         drawable.setPadding(dp(6));
         drawable.setRadius(dp(21));
         buttonsLayout.setBackground(drawable);
-        zoomSlider.setBlurBackground(factory.create(zoomSlider, colorProvider));
     }
 
     @Override
     public void setInternalPadding(int padding) {
         setPadding(0, 0, 0, padding);
-    }
-
-    @Override
-    public void setFrontface(boolean frontface) {
-        requestedFrontface = frontface;
-    }
-
-    @Override
-    public boolean isCameraReady() {
-        return session != null && stateInfo != null && stateInfo.canControlCamera();
-    }
-
-    @Override
-    public InstantCameraZoomSlider getZoomSlider() {
-        return zoomSlider;
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN && isCameraReady()) {
-                zoomSlider.stepZoom(keyCode == KeyEvent.KEYCODE_VOLUME_UP);
-            }
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
     }
 
     @Override
@@ -381,7 +314,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         muteImageView.setAlpha(0f);
         muteImageView.setScaleX(1f);
         muteImageView.setScaleY(1f);
-        zoomSlider.setOpenAlpha(0f);
         progressView.getPaint().setAlpha(0);
         try {
             Activity activity = (Activity) getContext();
@@ -399,7 +331,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     public void destroy(boolean async) {
         setRecordingUiFrameClockActive(false);
         cancelCameraFlipAnimation();
-        zoomSlider.unbindSession();
+        if (zoomResetAnimator != null) zoomResetAnimator.cancel();
         if (session != null && isSendFinishing()) {
             // The output is still being produced: the session keeps finishing on its own and
             // the message is sent from onCompleted, so neither the session nor the upload goes.
@@ -458,7 +390,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         showInitialPlaceholder();
         upload = new TelegramRoundVideoUpload(currentAccount, secretChat);
         activeOutputResolution = SharedSettings.roundVideoOutputResolution.get();
-        RoundVideoSession.Builder builder = new RoundVideoSession.Builder(getContext(), textureView)
+        session = new RoundVideoSession.Builder(getContext(), textureView)
                 .setOutputDirectory(new File(ApplicationLoader.getFilesDirFixed(), "cache"))
                 .setInitialFacing(SharedSettings.roundVideoLastCamera.get())
                 .setOutputResolution(activeOutputResolution)
@@ -466,12 +398,11 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 .setCameraResolution(SharedSettings.roundVideoCameraResolution.get())
                 .setFrameRate(SharedSettings.roundVideoFrameRate.get())
                 .setCompositionEnabled(SharedSettings.roundVideoComposition.get())
+                .setAppendOnlyOutput(secretChat)
                 .setListener(sessionListener)
                 .setOutputListener(upload)
-                .setScreenFlashController(this::setScreenFlashEnabled);
-        RoundVideoUiHelper.applySessionSettings(builder, requestedFrontface);
-        session = builder.build();
-        activeOutputSize = session.getOutputSize();
+                .setScreenFlashController(this::setScreenFlashEnabled)
+                .build();
         MediaController.getInstance().requestRecordAudioFocus(true);
         session.start();
         startAnimation(true, fromPaused);
@@ -484,8 +415,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             visibilityAnimator.removeAllListeners();
             visibilityAnimator.cancel();
         }
-        PipRoundVideoView pipRoundVideoView = PipRoundVideoView.getInstance();
-        if (pipRoundVideoView != null) pipRoundVideoView.showTemporary(!open);
+        MediaController.getInstance().setRoundPipHidden(open);
         if (open && !opened) {
             cameraContainer.setTranslationX(0f);
             animationTranslationY = fromPaused ? 0f : getMeasuredHeight() * 0.5f;
@@ -515,7 +445,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 ObjectAnimator.ofFloat(cameraContainer, View.SCALE_Y, open ? 1f : 0.1f),
                 ObjectAnimator.ofFloat(cameraContainer, View.TRANSLATION_X, targetTranslationX),
                 ObjectAnimator.ofFloat(muteImageView, View.ALPHA, muted && open ? 1f : 0f),
-                ObjectAnimator.ofFloat(zoomSlider, InstantCameraZoomSlider.OPEN_ALPHA, open ? 1f : 0f),
                 translationYAnimator
         );
         visibilityAnimator.setDuration(180L);
@@ -741,7 +670,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             cameraContainer.getLayoutParams().width = newSize + dp(28);
             cameraContainer.getLayoutParams().height = newSize + dp(28);
             ((LayoutParams) muteImageView.getLayoutParams()).topMargin = newSize / 2 - dp(24);
-            zoomSlider.setTextureViewSize(newSize);
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         int width = MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY);
@@ -828,9 +756,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                     && info.getState() == RoundVideoSession.State.PAUSING) {
                 postRecordStopped(2);
             }
-            if (info.getState() == RoundVideoSession.State.PAUSING) {
-                zoomSlider.unbindSession();
-            }
             updateButtons();
             if (pendingSend != null && !finishRequested) {
                 AndroidUtilities.runOnUIThread(InstantCameraView2.this::finishPendingSend);
@@ -846,17 +771,13 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         ) {
             capabilities = cameraCapabilities;
             if (cameraCapabilities.getActiveFacing() != null) {
-                RoundVideoUiHelper.onActiveFacingChanged(cameraCapabilities.getActiveFacing());
-            }
-            if (session != null) {
-                zoomSlider.bindSession(session, cameraCapabilities);
+                SharedSettings.roundVideoLastCamera.set(cameraCapabilities.getActiveFacing());
             }
             updateButtons();
         }
 
         @Override
         public void onCameraSwitchStarted(@NonNull RoundVideoSession.CameraFacing facing) {
-            zoomSlider.beginCameraSwitch();
             startCameraFlipAnimation(facing);
         }
 
@@ -873,13 +794,13 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             cameraFlipFirstFrameReady = true;
             FileLog.d("RoundVideo camera flip first frame: elapsedMs="
                     + getCameraFlipElapsedMs());
-            if (!cameraFlipInProgress || cameraFlipEdgePassed) hideCameraSwitchPlaceholder(true);
+            hideCameraSwitchPlaceholder(true);
             maybeFinishCameraFlip();
         }
 
         @Override
         public void onPreviewReady(long durationMs, long trimStartMs, long trimEndMs) {
-            progressView.setProgress(durationMs / (float) stateInfo.getMaximumDurationMs());
+            progressView.setProgress(durationMs / 60_000f);
             muted = false;
             muteImageView.setAlpha(0f);
             // A send deferred while pausing finishes right away; the host already left the
@@ -904,15 +825,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         @Override
         public void onPreviewFirstFrame() {
             hideInitialPlaceholder();
-        }
-
-        @Override
-        public void onAudioAmplitude(double amplitude) {
-            NotificationCenter.getInstance(currentAccount).postNotificationName(
-                    NotificationCenter.recordProgressChanged,
-                    recordingGuid,
-                    amplitude
-            );
         }
 
         @Override
@@ -1060,9 +972,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         info.framerate = session == null || session.getActiveFrameRate() == null
                 ? RoundVideoSession.FrameRate.FPS_30.getValue()
                 : session.getActiveFrameRate().getValue();
-        int outputSize = activeOutputSize > 0
-                ? activeOutputSize
-                : RoundVideoSession.OutputResolution.P480.getSize();
+        int outputSize = activeOutputResolution == null
+                ? RoundVideoSession.OutputResolution.P480.getSize()
+                : activeOutputResolution.getSize();
         info.resultWidth = info.originalWidth = outputSize;
         info.resultHeight = info.originalHeight = outputSize;
         info.originalPath = file.getAbsolutePath();
@@ -1084,12 +996,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 capabilities.getRequestedFacing() == RoundVideoSession.CameraFacing.FRONT
                         ? RoundVideoSession.CameraFacing.BACK
                         : RoundVideoSession.CameraFacing.FRONT;
-        pendingSwitchSnapshot = captureCameraSnapshot(SWITCH_SNAPSHOT_BITMAP_SIZE);
         if (session.setCameraFacing(facing)) {
             switchCameraDrawable.setCurrentFrame(0);
             switchCameraDrawable.start();
-        } else {
-            pendingSwitchSnapshot = null;
         }
     }
 
@@ -1153,14 +1062,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             return false;
         }
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-            zoomSlider.cancelZoomAnimation();
+            if (zoomResetAnimator != null) zoomResetAnimator.cancel();
             pinchZoomActive = false;
             zoomPointerId1 = event.getPointerId(0);
             zoomPointerId2 = -1;
             if (stateInfo.getState() == RoundVideoSession.State.PREVIEWING) {
                 togglePreviewMuted();
-            } else if (stateInfo.canControlCamera() && view.getWidth() > 0 && view.getHeight() > 0) {
-                session.setFocusPoint(event.getX() / view.getWidth(), event.getY() / view.getHeight());
             }
             return true;
         }
@@ -1171,10 +1078,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             zoomPointerId2 = event.getPointerId(1);
             pinchStartDistance = pointerDistance(event, 0, 1);
             pinchZoomActive = pinchStartDistance > 0f;
-            if (pinchZoomActive) {
-                pinchStartZoomRatio = zoomSlider.getZoom();
-                zoomSlider.beginPinchZoomGesture();
-            }
+            zoomProgress = 0f;
             return true;
         }
         if (event.getActionMasked() == MotionEvent.ACTION_MOVE && pinchZoomActive) {
@@ -1185,7 +1089,19 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
                 return true;
             }
             float scale = pointerDistance(event, index1, index2) / pinchStartDistance;
-            zoomSlider.setCameraXZoomRatio(pinchStartZoomRatio * scale * scale);
+            float maximumZoomRatio = capabilities == null
+                    ? 1f
+                    : capabilities.getMaximumZoomRatio();
+            float requestedZoomRatio = 1f
+                    + Math.max(0f, scale - 1f) / ZOOM_GESTURE_EFFORT;
+            zoomProgress = maximumZoomRatio <= 1f
+                    ? 0f
+                    : clamp(
+                            (requestedZoomRatio - 1f) / (maximumZoomRatio - 1f),
+                            0f,
+                            1f
+                    );
+            session.setZoom(zoomProgress);
             return true;
         }
         if (event.getActionMasked() == MotionEvent.ACTION_POINTER_UP && pinchZoomActive) {
@@ -1215,7 +1131,19 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         pinchZoomActive = false;
         zoomPointerId1 = -1;
         zoomPointerId2 = -1;
-        zoomSlider.finishPinchZoomGesture();
+        animateZoomReset();
+    }
+
+    private void animateZoomReset() {
+        if (session == null) return;
+        if (zoomResetAnimator != null) zoomResetAnimator.cancel();
+        zoomResetAnimator = ValueAnimator.ofFloat(zoomProgress, 0f);
+        zoomResetAnimator.setDuration(350L);
+        zoomResetAnimator.addUpdateListener(animation -> {
+            zoomProgress = (float) animation.getAnimatedValue();
+            if (session != null) session.setZoom(zoomProgress);
+        });
+        zoomResetAnimator.start();
     }
 
     private void setScreenFlashEnabled(boolean enabled) {
@@ -1241,7 +1169,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
     private void updateTranslationY() {
         cameraContainer.setTranslationY(animationTranslationY + panTranslationY);
-        zoomSlider.setBaseTranslationY(animationTranslationY + panTranslationY);
     }
 
     private void showInitialPlaceholder() {
@@ -1277,38 +1204,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     }
 
     private void showCameraSwitchPlaceholder() {
-        Bitmap snapshot = pendingSwitchSnapshot;
-        pendingSwitchSnapshot = null;
-        if (snapshot == null) snapshot = captureCameraSnapshot(SWITCH_SNAPSHOT_BITMAP_SIZE);
-        if (snapshot == null) return;
-        storeLastCameraBitmap(Bitmap.createScaledBitmap(
-                snapshot,
-                SWITCH_PREVIEW_BITMAP_SIZE,
-                SWITCH_PREVIEW_BITMAP_SIZE,
-                true
-        ), false);
-        showSwitchPlaceholderBitmap(snapshot);
-    }
-
-    private void showIncomingCameraSide() {
-        cameraFlipEdgePassed = true;
-        if (cameraFlipFirstFrameReady) {
-            hideCameraSwitchPlaceholder(false);
-            return;
-        }
-        Bitmap thumb = cameraFlipTargetFacing == null
-                ? null
-                : RoundVideoUiHelper.getCameraThumb(cameraFlipTargetFacing);
-        if (thumb != null) {
-            showSwitchPlaceholderBitmap(thumb);
-        } else {
-            textureOverlayView.setImageResource(R.drawable.icplaceholder);
-            showSwitchPlaceholderBitmap(null);
-        }
-    }
-
-    private void showSwitchPlaceholderBitmap(Bitmap bitmap) {
-        if (bitmap != null) textureOverlayView.setImageBitmap(bitmap);
+        saveLastCameraBitmap(false);
+        if (lastBitmap == null) return;
+        textureOverlayView.setImageBitmap(lastBitmap);
         switchPlaceholderVisible = true;
         textureOverlayView.animate().cancel();
         textureOverlayView.setAlpha(1f);
@@ -1327,8 +1225,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         cameraFlipSessionReady = false;
         cameraFlipFirstFrameReady = false;
         cameraFlipAnimationCompleted = false;
-        cameraFlipEdgePassed = false;
-        cameraFlipTargetFacing = facing;
         cameraFlipStartedRealtimeMs = SystemClock.elapsedRealtime();
         showCameraSwitchPlaceholder();
         previewContainer.animate().cancel();
@@ -1342,14 +1238,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             if (generation != cameraFlipGeneration) return;
             float progress = (float) animation.getAnimatedValue();
             float rotation = progress < 0.5f ? progress : progress - 1f;
-            if (progress >= 0.5f && !cameraFlipEdgePassed) showIncomingCameraSide();
             previewContainer.setRotationY(rotation * 180f);
         });
         cameraFlipAnimator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
                 if (generation != cameraFlipGeneration) return;
-                if (!cameraFlipEdgePassed) showIncomingCameraSide();
                 previewContainer.setRotationY(0f);
                 cameraFlipAnimationCompleted = true;
                 cameraFlipAnimator = null;
@@ -1392,9 +1286,6 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         cameraFlipSessionReady = false;
         cameraFlipFirstFrameReady = false;
         cameraFlipAnimationCompleted = false;
-        cameraFlipEdgePassed = false;
-        cameraFlipTargetFacing = null;
-        pendingSwitchSnapshot = null;
         hideCameraSwitchPlaceholder(false);
     }
 
@@ -1420,37 +1311,36 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     }
 
     private void saveLastCameraBitmap(boolean persist) {
-        Bitmap bitmap = captureCameraSnapshot(SWITCH_PREVIEW_BITMAP_SIZE);
-        if (bitmap != null) storeLastCameraBitmap(bitmap, persist);
-    }
-
-    private void storeLastCameraBitmap(@NonNull Bitmap bitmap, boolean persist) {
-        Utilities.stackBlurBitmap(bitmap, 15);
-        lastBitmap = bitmap;
-        if (capabilities != null && capabilities.getActiveFacing() != null) {
-            RoundVideoUiHelper.storeCameraThumb(capabilities.getActiveFacing(), bitmap);
-        }
-        if (persist) {
-            try (FileOutputStream stream = new FileOutputStream(
-                    new File(ApplicationLoader.getFilesDirFixed(), "icthumb.jpg")
-            )) {
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
-            } catch (Throwable ignore) {
+        if (!textureView.isAvailable()) return;
+        Bitmap bitmap = textureView.getBitmap(
+                SWITCH_PREVIEW_BITMAP_SIZE,
+                SWITCH_PREVIEW_BITMAP_SIZE
+        );
+        if (bitmap == null) return;
+        try {
+            if (bitmap.getWidth() == 0
+                    || bitmap.getHeight() == 0
+                    || bitmap.getPixel(bitmap.getWidth() / 2, bitmap.getHeight() / 2) == 0) {
+                return;
             }
+            bitmap = applyPreviewBitmapTransform(bitmap);
+            Utilities.stackBlurBitmap(bitmap, 15);
+            Bitmap previous = lastBitmap;
+            lastBitmap = bitmap;
+            if (previous != null && previous != bitmap && !previous.isRecycled()) {
+                previous.recycle();
+            }
+            if (persist) {
+                try (FileOutputStream stream = new FileOutputStream(
+                        new File(ApplicationLoader.getFilesDirFixed(), "icthumb.jpg")
+                )) {
+                    bitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                } catch (Throwable ignore) {
+                }
+            }
+        } finally {
+            if (bitmap != lastBitmap) bitmap.recycle();
         }
-    }
-
-    private Bitmap captureCameraSnapshot(int size) {
-        if (!textureView.isAvailable()) return null;
-        Bitmap bitmap = textureView.getBitmap(size, size);
-        if (bitmap == null) return null;
-        if (bitmap.getWidth() == 0
-                || bitmap.getHeight() == 0
-                || bitmap.getPixel(bitmap.getWidth() / 2, bitmap.getHeight() / 2) == 0) {
-            bitmap.recycle();
-            return null;
-        }
-        return applyPreviewBitmapTransform(bitmap);
     }
 
     private Bitmap applyPreviewBitmapTransform(@NonNull Bitmap source) {
@@ -1510,6 +1400,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         } finally {
             handlingPreviewTextureInvalidate = false;
         }
+    }
+
+    private static float clamp(float value, float minimum, float maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
     }
 
     private final class CameraContainer extends InstantCameraViewBase.InstantViewCameraContainer {

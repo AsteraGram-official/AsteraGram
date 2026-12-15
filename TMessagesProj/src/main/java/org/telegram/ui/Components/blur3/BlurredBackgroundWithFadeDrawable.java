@@ -1,7 +1,7 @@
 package org.telegram.ui.Components.blur3;
 
-import static com.asteragram.messenger.debug.DebugConfig.getDisableChatFadeWallpaperBlend;
-
+import org.telegram.messenger.FileLog;
+import org.telegram.ui.ActionBar.Theme;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
@@ -28,9 +28,7 @@ import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
-import org.telegram.messenger.FileLog;
 import org.telegram.messenger.utils.DrawableUtils;
-import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.utils.glass.source.GlassSource;
 import org.telegram.utils.glass.source.GlassSourceBitmap;
@@ -47,22 +45,11 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
     private final Matrix matrixTmp = new Matrix();
 
     private Shader gradientShader;
-    private Shader overrideFadeShader;
-    private Shader overrideMaskShader;
-    private Shader overrideComposeShader;
     private BitmapShader bitmapShader;
     private Shader composeShader;
     private final Matrix bitmapMatrix = new Matrix();
     private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint overrideFadePaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
     private Bitmap lastBitmap;
-    private int overrideFadeColor;
-    private boolean overrideFadeEnabled;
-    private int lastOverrideFadeColor;
-    private int lastOverrideFadeHeight;
-
-    private static final float OVERRIDE_FADE_BLUR_TINT = 0.8f;
-    private static final float OVERRIDE_FADE_BLUR_MASK = 0.75f;
 
     private int fadeHeight;
     private boolean opacity;
@@ -124,23 +111,10 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
         this.ignoreFastWay = ignoreFastWay;
     }
 
-    public void setOverrideFadeColor(int color) {
-        if (overrideFadeColor != color) {
-            overrideFadeColor = color;
-            overrideFadeShader = null;
-        }
-        overrideFadeEnabled = true;
-        invalidateSelf();
-    }
-
     @Override
     public void draw(@NonNull Canvas canvas) {
         final Rect bounds = getBounds();
         if (bounds.isEmpty() || alpha == 0) {
-            return;
-        }
-        if (overrideFadeEnabled) {
-            drawOverrideFade(canvas, bounds);
             return;
         }
 
@@ -233,58 +207,6 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
         canvas.restoreToCount(save);
     }
 
-    private void drawOverrideFade(@NonNull Canvas canvas, Rect bounds) {
-        final int overrideFadeHeight = Math.max(1, bounds.height());
-        if (lastOverrideFadeColor != overrideFadeColor || lastOverrideFadeHeight != overrideFadeHeight || overrideFadeShader == null) {
-            lastOverrideFadeColor = overrideFadeColor;
-            lastOverrideFadeHeight = overrideFadeHeight;
-            overrideFadeShader = createOverrideFadeGradient(overrideFadeColor, overrideFadeHeight, 1f);
-            overrideMaskShader = createOverrideFadeGradient(Color.BLACK, overrideFadeHeight, OVERRIDE_FADE_BLUR_MASK);
-            overrideComposeShader = null;
-            overrideFadePaint.setShader(overrideFadeShader);
-        }
-
-        matrixTmp.reset();
-        matrixTmp.postTranslate(bounds.left, bounds.top);
-
-        final GlassSource source = drawable.getUnwrappedSource();
-        if (!ignoreFastWay && !getDisableChatFadeWallpaperBlend() && source instanceof GlassSourceBitmap s && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            final Bitmap bitmap = s.getBitmap();
-            if (bitmap != null) {
-                if (bitmapShader == null || lastBitmap != bitmap) {
-                    lastBitmap = bitmap;
-                    bitmapShader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        bitmapShader.setFilterMode(BitmapShader.FILTER_MODE_LINEAR);
-                    }
-                    overrideComposeShader = null;
-                }
-                if (overrideComposeShader == null) {
-                    overrideComposeShader = new ComposeShader(bitmapShader, overrideMaskShader, PorterDuff.Mode.DST_IN);
-                    bitmapPaint.setShader(overrideComposeShader);
-                }
-
-                overrideMaskShader.setLocalMatrix(matrixTmp);
-
-                bitmapMatrix.set(s.getMatrix());
-                bitmapMatrix.postTranslate(-drawable.getSourceOffsetX(), -drawable.getSourceOffsetY());
-                bitmapShader.setLocalMatrix(bitmapMatrix);
-
-                bitmapPaint.setAlpha(alpha);
-                canvas.drawRect(bounds, bitmapPaint);
-
-                overrideFadeShader.setLocalMatrix(matrixTmp);
-                overrideFadePaint.setAlpha(Math.round(alpha * OVERRIDE_FADE_BLUR_TINT));
-                canvas.drawRect(bounds, overrideFadePaint);
-                return;
-            }
-        }
-
-        overrideFadeShader.setLocalMatrix(matrixTmp);
-        overrideFadePaint.setAlpha(alpha);
-        canvas.drawRect(bounds, overrideFadePaint);
-    }
-
     private int alpha = 255;
 
     @Override
@@ -326,43 +248,6 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
             ColorUtils.setAlphaComponent(color, 0xE8 * alpha / 255),
             ColorUtils.setAlphaComponent(color, 0xFF * alpha / 255),
         }, null, Shader.TileMode.CLAMP);
-    }
-
-    private static LinearGradient createOverrideFadeGradient(int color, int height, float alphaScale) {
-        boolean isDark = Theme.isCurrentThemeDark();
-
-        final float[] alphas = {
-                isDark ? 0.95f : 1.0f,
-                isDark ? 0.90f : 0.93f,
-                isDark ? 0.78f : 0.83f,
-                0.62f,
-                0.40f,
-                0.18f,
-                0.05f,
-                0f,
-        };
-
-        final int[] colors = new int[alphas.length];
-        for (int i = 0; i < alphas.length; i++) {
-            colors[i] = ColorUtils.setAlphaComponent(color, Math.round(255 * alphas[i] * alphaScale));
-        }
-
-        return new LinearGradient(
-                0, 0,
-                0, Math.max(1, height),
-                colors,
-                new float[]{
-                        0.00f,
-                        0.50f,
-                        0.65f,
-                        0.75f,
-                        0.84f,
-                        0.92f,
-                        0.97f,
-                        1.00f
-                },
-                Shader.TileMode.CLAMP
-        );
     }
 
 

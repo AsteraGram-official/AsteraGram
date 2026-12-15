@@ -11,12 +11,11 @@ import android.widget.FrameLayout;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.Utilities;
-import com.asteragram.messenger.appicons.AppIcon;
-import com.asteragram.messenger.appicons.AppIconController;
-
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.AppIconsSelectorCell;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.LauncherIconController;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -24,10 +23,8 @@ import java.util.List;
 public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHeaderView {
 
     private final Theme.ResourcesProvider resourcesProvider;
-    static final float ICONS_ROUND_RADIUS = 16f;
-
-    private List<AppIcon> icons = new ArrayList<>();
-    private StarryIconView topIcon, bottomLeftIcon, bottomRightIcon;
+    private List<LauncherIconController.LauncherIcon> icons = new ArrayList<>();
+    private AdaptiveIconImageView topIcon, bottomLeftIcon, bottomRightIcon;
     boolean isEmpty;
 
     public PremiumAppIconsPreviewView(Context context, Theme.ResourcesProvider resourcesProvider) {
@@ -35,8 +32,10 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
 
         this.resourcesProvider = resourcesProvider;
 
-        for (AppIcon icon : AppIconController.getAllIcons()) {
-            icons.add(icon);
+        for (LauncherIconController.LauncherIcon icon : LauncherIconController.LauncherIcon.values()) {
+            if (icon.premium) {
+                icons.add(icon);
+            }
             if (icons.size() == 3) {
                 break;
             }
@@ -54,13 +53,13 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
         setClipChildren(false);
     }
 
-    private StarryIconView newIconView(Context ctx, int i) {
-        AppIcon icon = icons.get(i);
+    private AdaptiveIconImageView newIconView(Context ctx, int i) {
+        LauncherIconController.LauncherIcon icon = icons.get(i);
 
-        StarryIconView iconImageView = new StarryIconView(ctx, i);
+        AdaptiveIconImageView iconImageView = new AdaptiveIconImageView(ctx, i);
         iconImageView.setLayoutParams(LayoutHelper.createFrame(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER, 0, 52, 0, 0));
-        iconImageView.setForeground(icon.getForeground());
-        iconImageView.setBackgroundResource(icon.getBackground());
+        iconImageView.setForeground(icon.foreground);
+        iconImageView.setBackgroundResource(icon.background);
         iconImageView.setPadding(AndroidUtilities.dp(8));
         iconImageView.setBackgroundOuterPadding(AndroidUtilities.dp(32));
         addView(iconImageView);
@@ -126,13 +125,13 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
         bottomLeftIcon.particlesScale = p;
     }
 
-    private class StarryIconView extends AdaptiveIconImageView {
+    private class AdaptiveIconImageView extends AppIconsSelectorCell.AdaptiveIconImageView {
 
         StarParticlesView.Drawable drawable = new StarParticlesView.Drawable(20);
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         float particlesScale;
 
-        public StarryIconView(Context ctx, int i) {
+        public AdaptiveIconImageView(Context ctx, int i) {
             super(ctx);
             drawable.size1 = 12;
             drawable.size2 = 8;
@@ -159,7 +158,7 @@ public class PremiumAppIconsPreviewView extends FrameLayout implements PagerHead
             canvas.restore();
             invalidate();
             AndroidUtilities.rectTmp.set(0, 0, getWidth(), getHeight());
-            canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.dp(ICONS_ROUND_RADIUS), AndroidUtilities.dp(ICONS_ROUND_RADIUS), paint);
+            canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.dp(AppIconsSelectorCell.ICONS_ROUND_RADIUS), AndroidUtilities.dp(AppIconsSelectorCell.ICONS_ROUND_RADIUS), paint);
 
             super.draw(canvas);
         }

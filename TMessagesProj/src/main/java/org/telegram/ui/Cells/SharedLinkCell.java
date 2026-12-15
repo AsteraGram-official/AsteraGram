@@ -63,8 +63,6 @@ import java.util.Locale;
 import java.util.Stack;
 import java.util.concurrent.atomic.AtomicReference;
 
-import com.asteragram.messenger.utils.text.LocaleUtils;
-
 public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
 
     @Override
@@ -250,7 +248,7 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
         if (link.startsWith("#")) return;
         CharSequence lobj;
         if (!AndroidUtilities.charSequenceContains(link, "://") && link.toString().toLowerCase().indexOf("http") != 0 && link.toString().toLowerCase().indexOf("mailto") != 0) {
-            lobj = AndroidUtilities.defaultUrlScheme(link) + link;
+            lobj = "http://" + link;
         } else {
             lobj = link;
         }
@@ -372,9 +370,6 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
                         } else {
                             link = entity.url;
                         }
-                        if (link != null && link.toString().startsWith(LocaleUtils.CUSTOM_EMOJI_PREFIX)) {
-                            continue;
-                        }
                         if (title == null || title.length() == 0) {
                             title = link.toString();
                             Uri uri = Uri.parse(title);
@@ -411,7 +406,7 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
                         CharSequence lobj;
                         int offset = 0;
                         if (!AndroidUtilities.charSequenceContains(link, "://") && link.toString().toLowerCase().indexOf("http") != 0 && link.toString().toLowerCase().indexOf("mailto") != 0) {
-                            String prefix = AndroidUtilities.defaultUrlScheme(link);
+                            String prefix = "http://";
                             lobj = prefix + link;
                             offset += prefix.length();
                         } else {
@@ -632,6 +627,7 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
         needDivider = divider;
         resetPressedLink();
         message = messageObject;
+
         requestLayout();
     }
 
@@ -654,11 +650,6 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
             linkImageView.onDetachedFromWindow();
         }
         AnimatedEmojiSpan.release(this, fromInfoLayoutEmojis);
-
-        // fix official memory leak
-        if (linkImageView != null) {
-            linkImageView.onDetachedFromWindow();
-        }
     }
 
     @Override
@@ -668,11 +659,6 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
             linkImageView.onAttachedToWindow();
         }
         fromInfoLayoutEmojis = AnimatedEmojiSpan.update(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, this, fromInfoLayoutEmojis, fromInfoLayout);
-
-        // fix official memory leak
-        if (linkImageView != null) {
-            linkImageView.onAttachedToWindow();
-        }
     }
 
     @Override
@@ -992,9 +978,9 @@ public class SharedLinkCell extends FrameLayout implements Theme.Colorable {
 
         if (needDivider) {
             if (LocaleController.isRTL) {
-                canvas.drawLine(0, getMeasuredHeight() - 1, getMeasuredWidth() - dp(AndroidUtilities.leftBaseline), getMeasuredHeight() - 1, Theme.getThemePaint(Theme.key_paint_divider, resourcesProvider));
+                canvas.drawLine(0, getMeasuredHeight() - 1, getMeasuredWidth() - dp(AndroidUtilities.leftBaseline), getMeasuredHeight() - 1, Theme.dividerPaint);
             } else {
-                canvas.drawLine(dp(AndroidUtilities.leftBaseline), getMeasuredHeight() - 1, getMeasuredWidth(), getMeasuredHeight() - 1, Theme.getThemePaint(Theme.key_paint_divider, resourcesProvider));
+                canvas.drawLine(dp(AndroidUtilities.leftBaseline), getMeasuredHeight() - 1, getMeasuredWidth(), getMeasuredHeight() - 1, Theme.dividerPaint);
             }
         }
     }

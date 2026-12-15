@@ -380,7 +380,7 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
             }
             simpleActionBar.setSubtitle(LocaleController.getString(R.string.NotificationsSound));
             AndroidUtilities.removeFromParent(avatarContainer.avatarImageView);
-            simpleActionBar.addView(avatarContainer.avatarImageView, LayoutHelper.createFrame(42, 42, Gravity.RIGHT, 0, 0, 14, 0));
+            simpleActionBar.addView(avatarContainer.avatarImageView, LayoutHelper.createFrame(42, 42, Gravity.RIGHT, 0, 0, 8, 0));
         }
 
         final SimpleActionBarMenu actionMode = simpleActionBar.createActionMode();
@@ -983,7 +983,9 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
     public void startDocumentSelectActivity() {
         try {
             Intent photoPickerIntent = new Intent(Intent.ACTION_GET_CONTENT);
-            photoPickerIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            if (Build.VERSION.SDK_INT >= 18) {
+                photoPickerIntent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            }
             photoPickerIntent.setType("audio/mpeg");
             startActivityForResult(photoPickerIntent, 21);
         } catch (Exception e) {
@@ -998,7 +1000,7 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
                 return;
             }
 
-//            if (chatAttachAlert != null) {
+            if (chatAttachAlert != null) {
                 boolean apply = false;
                 if (data.getData() != null) {
                     String path = AndroidUtilities.getPath(data.getData());
@@ -1007,16 +1009,8 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
                             path = MediaController.copyFileToCache(data.getData(), "mp3");
                         }
                         File file = new File(path);
-                        if (chatAttachAlert != null) {
-                            if (chatAttachAlert.getDocumentLayout().isRingtone(file)) {
-                                apply = true;
-                            }
-                        } else {
-                            if (file.exists() && file.length() > 0) {
-                                apply = true;
-                            }
-                        }
-                        if (apply) {
+                        if (chatAttachAlert.getDocumentLayout().isRingtone(file)) {
+                            apply = true;
                             getMediaDataController().uploadRingtone(path);
                             getNotificationCenter().postNotificationName(NotificationCenter.onUserRingtonesUpdated);
                         }
@@ -1030,28 +1024,17 @@ public class NotificationsSoundActivity extends BaseFragment implements ChatAtta
                             path = MediaController.copyFileToCache(uri, "mp3");
                         }
                         final File file = new File(path);
-                        boolean itemApply = false;
-                        if (chatAttachAlert != null) {
-                            if (chatAttachAlert.getDocumentLayout().isRingtone(file)) {
-                                itemApply = true;
-                            }
-                        } else {
-                            if (file.exists() && file.length() > 0) {
-                                itemApply = true;
-                            }
-                        }
-
-                        if (itemApply) {
+                        if (chatAttachAlert.getDocumentLayout().isRingtone(file)) {
                             apply = true;
                             getMediaDataController().uploadRingtone(path);
                             getNotificationCenter().postNotificationName(NotificationCenter.onUserRingtonesUpdated);
                         }
                     }
                 }
-                if (apply && chatAttachAlert != null) {
+                if (apply) {
                     chatAttachAlert.dismiss();
                 }
-//            }
+            }
         }
     }
 

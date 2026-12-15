@@ -9,15 +9,8 @@
 package org.telegram.ui.ActionBar;
 
 import android.content.Context;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
-import android.graphics.PixelFormat;
-import android.graphics.Rect;
-import android.graphics.drawable.BitmapDrawable;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.GradientDrawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -29,24 +22,15 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
-import com.asteragram.messenger.drawer.DrawerContainer;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.Utilities;
 
 public class DrawerLayoutContainer extends FrameLayout {
 
     private INavigationLayout parentActionBarLayout;
     private ActionBarLayout actionBarLayout;
-    private DrawerContainer drawerContainer;
     private boolean inLayout;
-
-    private BitmapDrawable previewBlurDrawable;
-    private PreviewForegroundDrawable previewForegroundDrawable;
-    private boolean drawCurrentPreviewFragmentAbove;
-    private float previewStartY;
 
     public DrawerLayoutContainer(Context context) {
         super(context);
@@ -59,82 +43,21 @@ public class DrawerLayoutContainer extends FrameLayout {
         parentActionBarLayout = layout;
     }
 
-    public INavigationLayout getParentActionBarLayout() {
-        return parentActionBarLayout;
-    }
-
     public void setActionBarLayout(ActionBarLayout actionBarLayout) {
         this.actionBarLayout = actionBarLayout;
     }
 
-    public void setDrawerContainer(@Nullable DrawerContainer container) {
-        if (drawerContainer == container) {
-            return;
-        }
-        if (drawerContainer != null) {
-            drawerContainer.dispose();
-            removeView(drawerContainer);
-        }
-        drawerContainer = container;
-        if (container != null) {
-            addView(container, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        }
-    }
-
-    public DrawerContainer getDrawerContainer() {
-        return drawerContainer;
-    }
-
     public boolean isDrawCurrentPreviewFragmentAbove() {
-        return drawCurrentPreviewFragmentAbove;
-    }
-
-    public void setDrawCurrentPreviewFragmentAbove(boolean value) {
-        if (this.drawCurrentPreviewFragmentAbove != value) {
-            this.drawCurrentPreviewFragmentAbove = value;
-            if (value) {
-                createBlurDrawable();
-                previewForegroundDrawable = null;
-            } else {
-                previewStartY = 0;
-                previewBlurDrawable = null;
-                previewForegroundDrawable = null;
-            }
-            invalidate();
-        }
-    }
-
-    private void createBlurDrawable() {
-        int measuredWidth = getMeasuredWidth();
-        int measuredHeight = getMeasuredHeight();
-        int w = (int) (measuredWidth / 6.0f);
-        int h = (int) (measuredHeight / 6.0f);
-        Bitmap bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bitmap);
-        canvas.scale(1.0f / 6.0f, 1.0f / 6.0f);
-        // Capture the live drawer/content layers, but skip the custom preview-above overlay.
-        super.dispatchDraw(canvas);
-        Utilities.stackBlurBitmap(bitmap, Math.max(7, Math.max(w, h) / 180));
-        previewBlurDrawable = new BitmapDrawable(bitmap);
-        previewBlurDrawable.setBounds(0, 0, measuredWidth, measuredHeight);
+        return false;
     }
 
     public boolean onTouchEvent(MotionEvent ev) {
-        if (drawerContainer != null && drawerContainer.handleEdgeSwipeTouch(ev)) {
-            return true;
-        }
         return false;
     }
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        if (drawerContainer != null && drawerContainer.getVisibility() == VISIBLE) {
-            return false;
-        }
-        if (drawerContainer != null && drawerContainer.handleEdgeSwipeIntercept(ev)) {
-            return true;
-        }
-        return parentActionBarLayout != null && parentActionBarLayout.checkTransitionAnimation() && !parentActionBarLayout.isIncomingFragmentTouchable();
+        return parentActionBarLayout.checkTransitionAnimation();
     }
 
     @Override
@@ -221,40 +144,11 @@ public class DrawerLayoutContainer extends FrameLayout {
         }
 
         super.dispatchDraw(canvas);
-
-        if (drawCurrentPreviewFragmentAbove && parentActionBarLayout != null) {
-            if (previewBlurDrawable != null) {
-                previewBlurDrawable.setAlpha((int) (parentActionBarLayout.getCurrentPreviewFragmentAlpha() * 255));
-                previewBlurDrawable.draw(canvas);
-            }
-            parentActionBarLayout.drawCurrentPreviewFragment(canvas, previewForegroundDrawable);
-        }
-    }
-
-    @Override
-    public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (drawCurrentPreviewFragmentAbove && parentActionBarLayout != null) {
-            final int action = ev.getActionMasked();
-            if (action == MotionEvent.ACTION_MOVE) {
-                if (previewStartY == 0) {
-                    previewStartY = ev.getY();
-                    MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0, 0, 0);
-                    super.dispatchTouchEvent(event);
-                    event.recycle();
-                } else {
-                    parentActionBarLayout.movePreviewFragment(previewStartY - ev.getY());
-                }
-            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_CANCEL) {
-                parentActionBarLayout.finishPreviewFragment();
-            }
-            return true;
-        }
-        return super.dispatchTouchEvent(ev);
     }
 
     @Override
     public boolean hasOverlappingRendering() {
-        return drawCurrentPreviewFragmentAbove;
+        return false;
     }
 
     private final Paint internalNavbarPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -316,58 +210,5 @@ public class DrawerLayoutContainer extends FrameLayout {
 
         invalidate();
         return WindowInsetsCompat.CONSUMED;
-    }
-
-    private static class PreviewForegroundDrawable extends Drawable {
-
-        private final GradientDrawable topDrawable;
-        private final GradientDrawable bottomDrawable;
-
-        public PreviewForegroundDrawable() {
-            super();
-            topDrawable = new GradientDrawable();
-            topDrawable.setStroke(AndroidUtilities.dp(1), Theme.getColor(Theme.key_actionBarDefault));
-            topDrawable.setCornerRadius(AndroidUtilities.dp(6));
-            bottomDrawable = new GradientDrawable();
-            bottomDrawable.setStroke(1, Theme.getColor(Theme.key_divider));
-            bottomDrawable.setCornerRadius(AndroidUtilities.dp(6));
-        }
-
-        @Override
-        public void draw(@NonNull Canvas canvas) {
-            final Rect bounds = getBounds();
-
-            canvas.save();
-            canvas.clipRect(bounds.left, bounds.top, bounds.right, bounds.top + ActionBar.getCurrentActionBarHeight());
-            topDrawable.draw(canvas);
-            canvas.restore();
-
-            canvas.save();
-            canvas.clipRect(bounds.left, bounds.top + ActionBar.getCurrentActionBarHeight(), bounds.right, bounds.bottom);
-            bottomDrawable.draw(canvas);
-            canvas.restore();
-        }
-
-        @Override
-        protected void onBoundsChange(@NonNull Rect bounds) {
-            super.onBoundsChange(bounds);
-            topDrawable.setBounds(bounds);
-            bottomDrawable.setBounds(bounds);
-        }
-
-        @Override
-        public void setAlpha(int i) {
-            topDrawable.setAlpha(i);
-            bottomDrawable.setAlpha(i);
-        }
-
-        @Override
-        public void setColorFilter(@Nullable ColorFilter colorFilter) {
-        }
-
-        @Override
-        public int getOpacity() {
-            return PixelFormat.TRANSLUCENT;
-        }
     }
 }

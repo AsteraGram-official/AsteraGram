@@ -20,8 +20,6 @@ import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
-import com.asteragram.messenger.utils.AppUtils;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.NotificationCenter;
@@ -275,7 +273,13 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
         if (!SharedConfig.animationsEnabled()) {
             openedProgress = 0;
             updateOpenAnimationProgress();
-            destroyCurrentFragment();
+            if (currentFragment != null) {
+                currentFragment.onPause();
+                currentFragment.onFragmentDestroy();
+                removeAllViews();
+                currentFragment = null;
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
+            }
 
             openAnimationFinished(false);
 
@@ -297,7 +301,13 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
                 openedProgress = 0;
                 updateOpenAnimationProgress();
                 notificationsLocker.unlock();
-                destroyCurrentFragment();
+                if (currentFragment != null) {
+                    currentFragment.onPause();
+                    currentFragment.onFragmentDestroy();
+                    removeAllViews();
+                    currentFragment = null;
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
+                }
 
                 openAnimationFinished(false);
 
@@ -306,25 +316,6 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
         openAnimator.setDuration(250);
         openAnimator.setInterpolator(CubicBezierInterpolator.DEFAULT);
         openAnimator.start();
-    }
-
-    private void destroyCurrentFragment() {
-        if (currentFragment == null) {
-            return;
-        }
-        currentFragment.onPause();
-        currentFragment.onFragmentDestroy();
-        currentFragment.setPreviewDelegate(null);
-        if (currentActionBarView != null) {
-            currentActionBarView.listenToBackgroundUpdate(null);
-        }
-        removeAllViews();
-        currentFragment = null;
-        currentFragmentView = null;
-        currentFragmentFullscreenView = null;
-        currentActionBarView = null;
-        fragmentDialogId = 0;
-        NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
     }
 
     public interface BaseFragmentWithFullscreen {
@@ -366,7 +357,7 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
                 int dx = Math.max(0, (int) (ev.getX() - startedTrackingX));
                 int dy = Math.abs((int) ev.getY() - startedTrackingY);
                 velocityTracker.addMovement(ev);
-                if (maybeStartTracking && !startedTracking && dx >= AndroidUtilities.getPixelsInCM(.15f, true) && Math.abs(dx) / 3 > dy) {
+                if (maybeStartTracking && !startedTracking && dx >= AndroidUtilities.getPixelsInCM(0.4f, true) && Math.abs(dx) / 3 > dy) {
 //                    BaseFragment currentFragment = fragmentsStack.get(fragmentsStack.size() - 1);
                     if (findScrollingChild(this, ev.getX(), ev.getY()) == null) {
                         prepareForMoving(ev);
@@ -398,7 +389,7 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
                     float x = swipeBackX;
                     float velX = velocityTracker.getXVelocity();
                     float velY = velocityTracker.getYVelocity();
-                    final boolean backAnimation = x < getMeasuredWidth() / 3.0f && (velX < AppUtils.getSwipeVelocity() || velX < velY);
+                    final boolean backAnimation = x < getMeasuredWidth() / 3.0f && (velX < 3500 || velX < velY);
 
                     if (!backAnimation) {
                         finishPreviewInernal();
@@ -495,28 +486,6 @@ public abstract class RightSlidingDialogContainer extends FrameLayout {
         if (currentFragment != null) {
             currentFragment.onResume();
         }
-    }
-
-    public void onDestroy() {
-        if (openAnimator != null) {
-            ValueAnimator animator = openAnimator;
-            openAnimator = null;
-            animator.cancel();
-        }
-        if (replaceAnimation != null) {
-            SpringAnimation animation = replaceAnimation;
-            replaceAnimation = null;
-            animation.cancel();
-        }
-        if (replacingFragment != null) {
-            replacingFragment.onPause();
-            replacingFragment.onFragmentDestroy();
-            replacingFragment = null;
-        }
-        replaceAnimationInProgress = false;
-        isOpenned = false;
-        destroyCurrentFragment();
-        notificationsLocker.unlock();
     }
 
     public BaseFragment getFragment() {

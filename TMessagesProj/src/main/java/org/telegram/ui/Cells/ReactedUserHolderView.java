@@ -23,8 +23,6 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.Emoji;
@@ -140,7 +138,7 @@ public class ReactedUserHolderView extends FrameLayout implements Theme.Colorabl
                 return params.checkOnTouchEvent(event, this);
             }
         };
-        avatarView.setRoundRadius(ExteraConfig.getAvatarCorners(avatarSize));
+        avatarView.setRoundRadius(AndroidUtilities.dp(avatarSize));
         addView(avatarView, LayoutHelper.createFrameRelatively(avatarSize, avatarSize, Gravity.START | Gravity.CENTER_VERTICAL, 10, 0, 0, 0));
         if (style == STYLE_STORY) {
             setClipChildren(false);
@@ -233,7 +231,7 @@ public class ReactedUserHolderView extends FrameLayout implements Theme.Colorabl
             }
             hasReactImage = true;
             Drawable likeDrawableFilled = ContextCompat.getDrawable(getContext(), R.drawable.media_like_active).mutate();
-            likeDrawableFilled.setColorFilter(new PorterDuffColorFilter(0xFFFF2E38, PorterDuff.Mode.MULTIPLY));
+            reactView.setColorFilter(new PorterDuffColorFilter(0xFFFF2E38, PorterDuff.Mode.MULTIPLY));
             reactView.setImageDrawable(likeDrawableFilled);
             contentDescription = LocaleController.formatString("AccDescrLike", R.string.AccDescrLike);
         } else if (reaction != null) {

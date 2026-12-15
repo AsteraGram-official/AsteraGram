@@ -91,7 +91,7 @@ public class GroupMedia {
         }
         layout.medias.clear();
         layout.medias.addAll(paidMedia.extended_media);
-        layout.calculate(!cell.isProfileAvatarEmbedded());
+        layout.calculate();
 
         if (overrideWidth > 0) {
             maxWidth = overrideWidth;
@@ -101,22 +101,19 @@ public class GroupMedia {
             } else {
                 maxWidth = Math.min(cell.getParentWidth(), AndroidUtilities.displaySize.y) - AndroidUtilities.dp(64 + (cell.checkNeedDrawShareButton(messageObject) ? 10 : 0));
             }
-            if (cell.needDrawAvatarOutside()) {
+            if (cell.needDrawAvatar()) {
                 maxWidth -= dp(52);
             }
         }
 
-        float widthScale = overrideWidth > 0 && layout.width > 0
-                ? 1000f / layout.width
-                : 1f;
         for (int i = 0; i < paidMedia.extended_media.size(); ++i) {
             final TLRPC.MessageExtendedMedia media = paidMedia.extended_media.get(i);
-            final GroupedMessagePosition pos = layout.getPosition(media);
-            final int holderWidth = (int) (pos.pw / 1000f * widthScale * maxWidth);
-            final int holderHeight = (int) (pos.ph * layout.maxSizeHeight);
             MediaHolder holder = i >= holders.size() ? null : holders.get(i);
             if (holder == null) {
-                holder = new MediaHolder(cell, messageObject, media, paidMedia.extended_media.size() != 1, holderWidth, holderHeight);
+                final GroupedMessagePosition pos = layout.getPosition(media);
+                final int w = (int) (pos.pw / 1000f * maxWidth);
+                final int h = (int) (pos.ph * layout.maxSizeHeight);
+                holder = new MediaHolder(cell, messageObject, media, paidMedia.extended_media.size() != 1, w, h);
                 if (media.attachPath != null) {
                     holder.attachPath = media.attachPath;
                 } else if (paidMedia.extended_media.size() == 1) {
@@ -133,7 +130,7 @@ public class GroupMedia {
                 }
                 holders.add(holder);
             } else {
-                holder.updateMedia(media, messageObject, holderWidth, holderHeight);
+                holder.updateMedia(media, messageObject);
             }
         }
 
@@ -188,6 +185,9 @@ public class GroupMedia {
 
         updateHolders(messageObject);
 
+        width = (int) (layout.width / 1000f * maxWidth);
+        height = (int) (layout.height * layout.maxSizeHeight);
+
         if (hidden) {
             buttonText = new Text(StarsIntroActivity.replaceStarsWithPlain(LocaleController.formatPluralStringComma("UnlockPaidContent", (int) (buttonTextPrice = paidMedia.stars_amount)), .7f), 14, AndroidUtilities.bold());
             if (buttonText.getCurrentWidth() > width - dp(30)) {
@@ -213,7 +213,7 @@ public class GroupMedia {
             } else {
                 maxWidth = Math.min(cell.getParentWidth(), AndroidUtilities.displaySize.y) - AndroidUtilities.dp(64 + (cell.checkNeedDrawShareButton(messageObject) ? 10 : 0));
             }
-            if (cell.needDrawAvatarOutside()) {
+            if (cell.needDrawAvatar()) {
                 maxWidth -= dp(52);
             }
         }
@@ -401,7 +401,7 @@ public class GroupMedia {
         if (layout == null) return;
         float hiddenAlpha = animatedHidden.set(hidden);
 
-//        MessageDrawable backgroundDrawable = cell.currentBackgroundDrawable;
+//        Theme.MessageDrawable backgroundDrawable = cell.currentBackgroundDrawable;
 //        if (backgroundDrawable != null && hiddenAlpha > 0) {
 //            canvas.save();
 //            canvas.clipRect(x - dp(20), y - dp(2), x + width + dp(20), y + height + dp(3));
@@ -640,7 +640,7 @@ public class GroupMedia {
         public final ChatMessageCell cell;
         public final ImageReceiver imageReceiver;
         public boolean hidden;
-        private int w, h;
+        private final int w, h;
 
         public final float[] radii = new float[8];
         public final RectF clipRect = new RectF();
@@ -707,21 +707,14 @@ public class GroupMedia {
 
 //            this.spoilerEffect = SpoilerEffect2.getInstance(cell);
 
-            updateMedia(media, msg, w, h);
+            updateMedia(media, msg);
 
             this.radialProgress = new RadialProgress2(cell, cell.getResourcesProvider());
             this.radialProgress.setIcon(icon = getDefaultIcon(), false, false);
         }
 
         public void updateMedia(TLRPC.MessageExtendedMedia media, MessageObject msg) {
-            updateMedia(media, msg, w, h);
-        }
-
-        private void updateMedia(TLRPC.MessageExtendedMedia media, MessageObject msg, int w, int h) {
-            boolean sizeChanged = this.w != w || this.h != h;
-            this.w = w;
-            this.h = h;
-            if (this.media == media && !sizeChanged)
+            if (this.media == media)
                 return;
             this.media = media;
 
@@ -864,7 +857,7 @@ public class GroupMedia {
         if (attached) return;
         attached = true;
         if (spoilerEffect != null) {
-            spoilerEffect.attach(cell);
+            spoilerEffect.detach(cell);
         }
         for (int i = 0; i < holders.size(); ++i) {
             holders.get(i).attach();
@@ -875,7 +868,7 @@ public class GroupMedia {
         if (!attached) return;
         attached = false;
         if (spoilerEffect != null) {
-            spoilerEffect.detach(cell);
+            spoilerEffect.attach(cell);
         }
         for (int i = 0; i < holders.size(); ++i) {
             holders.get(i).detach();
@@ -934,14 +927,7 @@ public class GroupMedia {
             return maxSizeWidth / sum;
         }
 
-        private boolean applyAvatarOffset = true;
-
         public void calculate() {
-            calculate(true);
-        }
-
-        private void calculate(boolean applyAvatarOffset) {
-            this.applyAvatarOffset = applyAvatarOffset;
             posArray.clear();
             positions.clear();
 
@@ -1288,7 +1274,7 @@ public class GroupMedia {
                     y += lineHeight;
                 }
             }
-            int avatarOffset = MessageObject.GroupedMessages.GROUPED_AVATAR_OFFSET;
+            int avatarOffset = 108;
             for (int a = 0; a < count; a++) {
                 GroupedMessagePosition pos = posArray.get(a);
                 if (isOut) {
@@ -1306,7 +1292,8 @@ public class GroupMedia {
                         pos.edge = true;
                     }
                 }
-                if (!isOut && applyAvatarOffset) {
+                TLRPC.MessageExtendedMedia media = medias.get(a);
+                if (!isOut && true /* media.needDrawAvatarInternal()*/) {
                     if (pos.edge) {
                         if (pos.spanSize != 1000) {
                             pos.spanSize += avatarOffset;
@@ -1427,7 +1414,7 @@ public class GroupMedia {
 
         public TLRPC.MessageExtendedMedia findMediaWithFlags(int flags) {
             if (!medias.isEmpty() && positions.isEmpty()) {
-                calculate(applyAvatarOffset);
+                calculate();
             }
             for (int i = 0; i < medias.size(); i++) {
                 TLRPC.MessageExtendedMedia media = medias.get(i);

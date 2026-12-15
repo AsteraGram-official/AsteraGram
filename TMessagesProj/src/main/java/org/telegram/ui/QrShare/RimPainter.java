@@ -10,8 +10,6 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.SweepGradient;
 
-import com.asteragram.messenger.utils.ui.GlassUiHelper;
-
 /**
  * The "Dark out" glass rim (Glass Lab) for views outside QrShareView (emoji islands): white crescents inside with the
  * white blend (Plus), a dark ring outside drawn as black at alpha a(θ) (== Multiply by grey 1 − a). Same RimTune values,
@@ -61,7 +59,6 @@ final class RimPainter {
     /** layered = drawn into an offscreen layer without the real pixels beneath: no Plus (it would turn grey). */
     void draw(Canvas c, RectF rect, float radius, int grp, float alpha, boolean layered) {
         if (alpha <= 0.004f) return;
-        if (GlassUiHelper.drawOutline(c, null, rect, radius, alpha)) return;
         if (QrGlass.drawRim(c, rect, radius, grp, alpha)) return; // baked: the same outline as the QR screen's
         ensure();
         final float[] gk = RimTune.g[grp];

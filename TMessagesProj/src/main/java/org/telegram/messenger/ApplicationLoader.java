@@ -8,6 +8,7 @@
 
 package org.telegram.messenger;
 
+import org.telegram.messenger.simbinding.SimBindController;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
@@ -28,49 +29,28 @@ import android.os.Handler;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.telephony.TelephonyManager;
-import android.text.TextUtils;
-import android.util.Log;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.work.Configuration.Builder;
-import androidx.work.Configuration.Provider;
 
-import com.asteragram.messenger.appicons.AppIconController;
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.ProxyDisableCondition;
-import com.asteragram.messenger.debug.FreezeMonitor;
-import com.asteragram.messenger.debug.HeapMonitor;
-import com.asteragram.messenger.debug.LoadMonitor;
-import com.asteragram.messenger.icons.IconManager;
-import com.asteragram.messenger.plugins.utils.NativeCrashHandler;
-import com.asteragram.messenger.plugins.PluginsController;
-import com.asteragram.messenger.security.SensitiveRequestConfirmation;
-import com.asteragram.messenger.security.SensitiveRequestSwitch;
-import com.asteragram.messenger.updater.UpdateAppAlertDialog;
-import com.asteragram.messenger.updater.UpdateLayout;
-import com.asteragram.messenger.updater.UpdaterUtils;
-import com.asteragram.messenger.utils.network.RemoteUtils;
-import com.asteragram.messenger.utils.system.AppProcess;
 import com.google.android.gms.common.ConnectionResult;
 import com.google.android.gms.common.GooglePlayServicesUtil;
 
 import org.json.JSONObject;
 import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.messenger.voip.VideoCapturerDevice;
-import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.BaseFragment;
-import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.ForegroundDetector;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.IUpdateLayout;
+import org.telegram.ui.LauncherIconController;
 
 import java.io.File;
 import java.util.Locale;
 
-public class ApplicationLoader extends Application implements Provider {
+public class ApplicationLoader extends Application {
 
     public static ApplicationLoader applicationLoaderInstance;
 
@@ -84,8 +64,6 @@ public class ApplicationLoader extends Application implements Provider {
     private static volatile  ConnectivityManager.NetworkCallback networkCallback;
     private static long lastNetworkCheckTypeTime;
     private static int lastKnownNetworkType = -1;
-    private static final String PREF_PROXY_AUTO_DISABLED = "proxy_auto_disabled_by_vpn";
-    private static volatile boolean pluginHookRuntimeConfigured = false;
 
     public static long startTime;
 
@@ -100,10 +78,6 @@ public class ApplicationLoader extends Application implements Provider {
     private static PushListenerController.IPushListenerServiceProvider pushProvider;
     private static IMapsProvider mapsProvider;
     private static ILocationServiceProvider locationServiceProvider;
-
-    public static boolean isAndroidTestEnvironment() {
-        return false;
-    }
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -145,7 +119,31 @@ public class ApplicationLoader extends Application implements Provider {
     }
 
     public static String getApplicationId() {
-        return BuildConfig.APPLICATION_ID;
+        return applicationLoaderInstance.onGetApplicationId();
+    }
+
+    protected String onGetApplicationId() {
+        return null;
+    }
+
+    public static boolean isHuaweiStoreBuild() {
+        return applicationLoaderInstance.isHuaweiBuild();
+    }
+
+    public static boolean isStandaloneBuild() {
+        return applicationLoaderInstance.isStandalone();
+    }
+
+    public static boolean isBetaBuild() {
+        return applicationLoaderInstance.isBeta();
+    }
+
+    public static boolean isAndroidTestEnvironment() {
+        return applicationLoaderInstance.isAndroidTestEnv();
+    }
+
+    protected boolean isHuaweiBuild() {
+        return false;
     }
 
     protected boolean isStandalone() {
@@ -175,7 +173,7 @@ public class ApplicationLoader extends Application implements Provider {
         } catch (Exception e) {
             FileLog.e(e);
         }
-        return new File("/data/data/com.asteragram.messenger/files");
+        return new File("/data/data/org.telegram.messenger/files");
     }
 
     public static File getFilesDirFixed(String child) {
@@ -204,8 +202,6 @@ public class ApplicationLoader extends Application implements Provider {
             e.printStackTrace();
         }
 
-        IconManager.INSTANCE.initialize(false);
-
         try {
             connectivityManager = (ConnectivityManager) ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE);
             BroadcastReceiver networkStateReceiver = new BroadcastReceiver() {
@@ -216,7 +212,6 @@ public class ApplicationLoader extends Application implements Provider {
                     } catch (Throwable ignore) {
 
                     }
-                    checkProxyForNetworkState();
 
                     boolean isSlow = isConnectionSlow();
                     for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
@@ -266,9 +261,9 @@ public class ApplicationLoader extends Application implements Provider {
             if (user != null) {
                 MessagesController.getInstance(a).putUser(user, true);
                 SendMessagesHelper.getInstance(a).checkUnsentMessages();
+                FeedReports.resume(a);
             }
         }
-        checkProxyForNetworkState();
 
         ApplicationLoader app = (ApplicationLoader) ApplicationLoader.applicationContext;
         app.initPushServices();
@@ -284,18 +279,14 @@ public class ApplicationLoader extends Application implements Provider {
         BillingController.getInstance().startConnection();
         // HTML widgets: the isolated engine's process up front, after the app's own start, so that a widget's first
         // frame does not wait for it.
-        AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(
-                () -> org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext)), 3000);
+        AndroidUtilities.runOnUIThread(() -> Utilities.globalQueue.postRunnable(() -> {
+            org.telegram.utils.twidget.WidgetSandboxSession.prewarmEngine(applicationContext);
+            org.telegram.ui.Dictation.DictationLid.ensureOnStartup(applicationContext);
+        }), 3000);
     }
 
     public ApplicationLoader() {
         super();
-    }
-
-    @NonNull
-    @Override
-    public androidx.work.Configuration getWorkManagerConfiguration() {
-        return new Builder().build();
     }
 
     @Override
@@ -306,10 +297,8 @@ public class ApplicationLoader extends Application implements Provider {
         } catch (Throwable ignore) {
 
         }
+
         super.onCreate();
-        if (AppProcess.isPluginAnalyzer()) {
-            return;
-        }
 
         // The widget engine's isolated process has no files, network or accounts: none of the client starts there.
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
@@ -332,7 +321,11 @@ public class ApplicationLoader extends Application implements Provider {
                         break;
                     default:
                     case 9:
-                        abi = "universal " + Build.CPU_ABI + " " + Build.CPU_ABI2;
+                        if (ApplicationLoader.isStandaloneBuild()) {
+                            abi = "direct " + Build.CPU_ABI + " " + Build.CPU_ABI2;
+                        } else {
+                            abi = "universal " + Build.CPU_ABI + " " + Build.CPU_ABI2;
+                        }
                         break;
                 }
                 FileLog.d("buildVersion = " + String.format(Locale.US, "v%s (%d[%d]) %s", info.versionName, info.versionCode / 10, info.versionCode % 10, abi));
@@ -346,16 +339,12 @@ public class ApplicationLoader extends Application implements Provider {
         }
 
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
-        NativeCrashHandler.init(NativeCrashHandler.getCrashFlagPath());
 
         try {
             ConnectionsManager.native_setJava(false);
         } catch (UnsatisfiedLinkError error) {
             throw new RuntimeException("can't load native libraries " +  Build.CPU_ABI + " lookup folder " + NativeLoader.getAbiFolder());
         }
-        SensitiveRequestSwitch.init(applicationContext);
-        configureEmbeddedPluginHookRuntime();
-        PluginsController.applyArtOpts();
         new ForegroundDetector(this) {
             @Override
             public void onActivityStarted(Activity activity) {
@@ -363,90 +352,37 @@ public class ApplicationLoader extends Application implements Provider {
                 super.onActivityStarted(activity);
                 if (wasInBackground) {
                     ensureCurrentNetworkGet(true);
+                    SimBindController.onAppForeground();
+                }
+            }
+
+            @Override
+            public void onActivityStopped(Activity activity) {
+                final boolean wasInBackground = isBackground();
+                super.onActivityStopped(activity);
+                if (!wasInBackground && isBackground()) {
+                    SimBindController.onAppBackground();
                 }
             }
         };
         if (BuildConfig.DEBUG_VERSION) {
             new ANRDetector(FileLog::dumpANR);
-            SensitiveRequestConfirmation.verifyPolicy();
         }
 
         if (BuildVars.LOGS_ENABLED) {
             FileLog.d("load libs time = " + (SystemClock.elapsedRealtime() - startTime));
         }
 
-        if (BuildVars.DEBUG_VERSION || ExteraConfig.getPluginsEngine()) {
-            var oldDefaultUncaughtExceptionHandler = Thread.getDefaultUncaughtExceptionHandler();
-            Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
-                var stackTrace = Log.getStackTraceString(e);
-                try {
-                    // we cant check crash source, so we just check if plugins engine is enabled
-                    if (ExteraConfig.getPluginsEngine()) {
-                        var editor = PluginsController.getInstance().getPreferences().edit();
-                        editor.putBoolean("had_crash", true).apply();
-
-                        String pluginId = null;
-                        for (String id : PluginsController.getInstance().getPlugins().keySet()) {
-                            if (stackTrace.contains(id)) {
-                                pluginId = id;
-                            }
-                        }
-                        if (pluginId != null) {
-                            editor.putString("crashed_plugin_id", pluginId).apply();
-                            FileLog.e("Plugin crash detected for plugin: " + pluginId);
-                        }
-                    }
-
-                    android.content.ClipboardManager clipboard = (android.content.ClipboardManager) ApplicationLoader.applicationContext.getSystemService(Context.CLIPBOARD_SERVICE);
-                    android.content.ClipData clip = android.content.ClipData.newPlainText("label", stackTrace);
-                    clipboard.setPrimaryClip(clip);
-                } catch (Exception ex) {
-                    FileLog.e(ex);
-                }
-                FileLog.e(stackTrace);
-                if (oldDefaultUncaughtExceptionHandler != null) {
-                    oldDefaultUncaughtExceptionHandler.uncaughtException(t, e);
-                }
-            });
-        }
-
         applicationHandler = new Handler(applicationContext.getMainLooper());
 
-        RemoteUtils.initCached();
         AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);
 
-        AppIconController.fixLauncherIconIfNeeded();
+        LauncherIconController.tryFixLauncherIconIfNeeded();
         ProxyRotationController.init();
-        ProxyPingController.init();
-
-        // extera debug
-        HeapMonitor.init();
-        LoadMonitor.init();
-        FreezeMonitor.init();
-        // extera debug
 
         //if (BuildConfig.DEBUG_PRIVATE_VERSION) {
         //    Choreographer60FpsContent.getInstance().addFrameCallback(debugEverySecondChecks, 1);
         //}
-    }
-
-    private static void configureEmbeddedPluginHookRuntime() {
-        if (!BuildConfig.PLUGIN_HOOK_RUNTIME_EMBEDDED || pluginHookRuntimeConfigured) {
-            return;
-        }
-
-        synchronized (ApplicationLoader.class) {
-            if (pluginHookRuntimeConfigured) {
-                return;
-            }
-
-            try {
-                Class.forName("com.exteragram.hook.ExteraHook").getMethod("useEmbeddedRuntime").invoke(null);
-                pluginHookRuntimeConfigured = true;
-            } catch (Throwable t) {
-                throw new RuntimeException("Failed to configure embedded plugin hook runtime", t);
-            }
-        }
     }
 
     private final Runnable debugEverySecondChecks = () -> AndroidUtilities.runOnUIThread(() -> {
@@ -475,7 +411,8 @@ public class ApplicationLoader extends Application implements Provider {
     @Override
     public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
-        if (AppProcess.isPluginAnalyzer()) {
+        // The widget engine's isolated process skips the client's start in onCreate, and so does every callback after it.
+        if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
             return;
         }
         try {
@@ -532,19 +469,11 @@ public class ApplicationLoader extends Application implements Provider {
                             @Override
                             public void onAvailable(@NonNull Network network) {
                                 lastKnownNetworkType = -1;
-                                checkProxyForNetworkState();
                             }
 
                             @Override
                             public void onCapabilitiesChanged(@NonNull Network network, @NonNull NetworkCapabilities networkCapabilities) {
                                 lastKnownNetworkType = -1;
-                                checkProxyForNetworkState();
-                            }
-
-                            @Override
-                            public void onLost(@NonNull Network network) {
-                                lastKnownNetworkType = -1;
-                                checkProxyForNetworkState();
                             }
                         };
                         connectivityManager.registerDefaultNetworkCallback(networkCallback);
@@ -553,98 +482,6 @@ public class ApplicationLoader extends Application implements Provider {
             } catch (Throwable ignore) {
 
             }
-        }
-    }
-
-    public static void checkProxyForNetworkState() {
-        if (applicationContext == null) {
-            return;
-        }
-        try {
-            SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-            boolean autoDisabled = preferences.getBoolean(PREF_PROXY_AUTO_DISABLED, false);
-
-            boolean shouldDisable = ExteraConfig.isProxyDisabledOn(ProxyDisableCondition.VPN) && isVpnEnabled()
-                    || ExteraConfig.isProxyDisabledOn(ProxyDisableCondition.MOBILE_DATA) && hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)
-                    || ExteraConfig.isProxyDisabledOn(ProxyDisableCondition.WIFI) && hasTransport(NetworkCapabilities.TRANSPORT_WIFI);
-
-            if (!shouldDisable) {
-                if (!autoDisabled) {
-                    return;
-                }
-                String proxyAddress = preferences.getString("proxy_ip", "");
-
-                SharedPreferences.Editor editor = preferences.edit()
-                        .putBoolean(PREF_PROXY_AUTO_DISABLED, false);
-                if (!TextUtils.isEmpty(proxyAddress)) {
-                    editor.putBoolean("proxy_enabled", true);
-                }
-                editor.apply();
-
-                if (!TextUtils.isEmpty(proxyAddress)) {
-                    ConnectionsManager.setProxySettings(true, ProxySettings.fromSharedPreferences(preferences));
-                    NotificationCenter.getGlobalInstance().postNotificationNameOnUIThread(NotificationCenter.proxySettingsChanged);
-                }
-                return;
-            }
-
-            if (autoDisabled) {
-                return;
-            }
-            boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
-            String proxyAddress = preferences.getString("proxy_ip", "");
-            if (!proxyEnabled || TextUtils.isEmpty(proxyAddress)) {
-                return;
-            }
-            preferences.edit()
-                    .putBoolean(PREF_PROXY_AUTO_DISABLED, true)
-                    .putBoolean("proxy_enabled", false)
-                    .apply();
-            ConnectionsManager.setProxySettings(false, null);
-            NotificationCenter.getGlobalInstance().postNotificationNameOnUIThread(NotificationCenter.proxySettingsChanged);
-        } catch (Throwable e) {
-            FileLog.e(e);
-        }
-    }
-
-    private static boolean hasTransport(int transport) {
-        try {
-            if (connectivityManager == null) {
-                connectivityManager = (ConnectivityManager) ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-            }
-            if (connectivityManager == null) {
-                return false;
-            }
-            Network activeNetwork = connectivityManager.getActiveNetwork();
-            if (activeNetwork == null) {
-                return false;
-            }
-            NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(activeNetwork);
-            return capabilities != null && capabilities.hasTransport(transport);
-        } catch (Throwable ignore) {
-            return false;
-        }
-    }
-
-    private static boolean isVpnEnabled() {
-        try {
-            if (connectivityManager == null) {
-                connectivityManager = (ConnectivityManager) ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE);
-            }
-            if (connectivityManager == null) {
-                return false;
-            }
-            Network activeNetwork = connectivityManager.getActiveNetwork();
-            if (activeNetwork != null) {
-                NetworkCapabilities capabilities = connectivityManager.getNetworkCapabilities(activeNetwork);
-                if (capabilities != null && capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
-                    return true;
-                }
-            }
-            ensureCurrentNetworkGet(false);
-            return currentNetworkInfo != null && currentNetworkInfo.getType() == ConnectivityManager.TYPE_VPN;
-        } catch (Throwable ignore) {
-            return false;
         }
     }
 
@@ -803,26 +640,48 @@ public class ApplicationLoader extends Application implements Provider {
         return result;
     }
 
+    public static void startAppCenter(Activity context) {
+        applicationLoaderInstance.startAppCenterInternal(context);
+    }
+
+    public static void checkForUpdates() {
+        applicationLoaderInstance.checkForUpdatesInternal();
+    }
+
+    public static void appCenterLog(Throwable e) {
+        applicationLoaderInstance.appCenterLogInternal(e);
+    }
+
+    protected void appCenterLogInternal(Throwable e) {
+
+    }
+
+    protected void checkForUpdatesInternal() {
+
+    }
+
+    protected void startAppCenterInternal(Activity context) {
+
+    }
+
+    public static void logDualCamera(boolean success, boolean vendor) {
+        applicationLoaderInstance.logDualCameraInternal(success, vendor);
+    }
+
+    protected void logDualCameraInternal(boolean success, boolean vendor) {
+
+    }
+
     public boolean checkApkInstallPermissions(final Context context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !applicationContext.getPackageManager().canRequestPackageInstalls()) {
-            AlertsCreator.createApkRestrictedDialog(context, null).show();
-            return false;
-        }
-        return true;
+        return false;
     }
 
     public boolean openApkInstall(Activity activity, TLRPC.Document document) {
-        UpdaterUtils.installUpdate(activity, document);
-        return true;
+        return false;
     }
 
-    public boolean showUpdateAppPopup(Activity activity, TLRPC.TL_help_appUpdate update, int account) {
-        try {
-            (new UpdateAppAlertDialog(activity, update, account)).show();
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
-        return true;
+    public boolean showUpdateAppPopup(Context context, TLRPC.TL_help_appUpdate update, int account) {
+        return false;
     }
 
     public boolean showCustomUpdateAppPopup(Context context, BetaUpdate update, int account) {
@@ -830,7 +689,7 @@ public class ApplicationLoader extends Application implements Provider {
     }
 
     public IUpdateLayout takeUpdateLayout(Activity activity, ViewGroup sideMenuContainer) {
-        return new UpdateLayout(activity, sideMenuContainer);
+        return null;
     }
 
     public TLRPC.Update parseTLUpdate(int constructor) {

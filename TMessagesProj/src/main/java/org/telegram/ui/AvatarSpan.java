@@ -5,7 +5,6 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.Path;
 import android.graphics.drawable.Drawable;
 import android.text.Spannable;
 import android.text.style.ReplacementSpan;
@@ -15,22 +14,16 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.asteragram.messenger.ExteraConfig;
-
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.MessagesController;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Cells.SessionCell;
 import org.telegram.ui.Components.AvatarDrawable;
-import org.telegram.ui.Components.CombinedDrawable;
 
 public class AvatarSpan extends ReplacementSpan {
 
     private final Paint shadowPaint;
-    private final Path roundedBackgroundPath = new Path();
     private final ImageReceiver imageReceiver;
     private final AvatarDrawable avatarDrawable;
     private float sz;
@@ -58,8 +51,7 @@ public class AvatarSpan extends ReplacementSpan {
     public boolean needDrawShadow = true;
 
     public void setSize(float sz) {
-        avatarDrawable.setTextSize(dp(sz + 5));
-        imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(sz));
+        imageReceiver.setRoundRadius(dp(sz));
         this.sz = sz;
     }
 
@@ -83,7 +75,8 @@ public class AvatarSpan extends ReplacementSpan {
 
     public static void checkSpansParent(CharSequence cs, View parent) {
         if (cs == null) return;
-        if (!(cs instanceof Spannable spannable)) return;
+        if (!(cs instanceof Spannable)) return;
+        Spannable spannable = (Spannable) cs;
         AvatarSpan[] spans = spannable.getSpans(0, spannable.length(), AvatarSpan.class);
         for (AvatarSpan span : spans) {
             span.setParent(parent);
@@ -149,35 +142,11 @@ public class AvatarSpan extends ReplacementSpan {
                 shadowPaint.setAlpha(shadowPaintAlpha = paint.getAlpha());
                 shadowPaint.setShadowLayer(dp(1), 0, dp(.66f), Theme.multAlpha(0x33000000, shadowPaintAlpha / 255f));
             }
-            canvas.drawRoundRect(translateX + x, translateY + (top + bottom) / 2f - dp(sz) / 2f, translateX + x + dp(sz), translateY + (top + bottom) / 2f - dp(sz) / 2f + dp(sz), ExteraConfig.getAvatarCorners(sz), ExteraConfig.getAvatarCorners(sz), shadowPaint);
-            //canvas.drawCircle(translateX + x + dp(sz) / 2f, translateY + (top + bottom) / 2f, dp(sz) / 2f, shadowPaint);
+            canvas.drawCircle(translateX + x + dp(sz) / 2f, translateY + (top + bottom) / 2f, dp(sz) / 2f, shadowPaint);
         }
         imageReceiver.setImageCoords(translateX + x, translateY + (top + bottom) / 2f - dp(sz) / 2f, dp(sz), dp(sz));
         imageReceiver.setAlpha(usePaintAlpha ? paint.getAlpha() / 255f : 1.0f);
-        drawRoundedPlatformBackground(canvas);
         imageReceiver.draw(canvas);
-    }
-
-    private void drawRoundedPlatformBackground(Canvas canvas) {
-        if (!(imageReceiver.getStaticThumb() instanceof CombinedDrawable combinedDrawable)) return;
-        if (!(combinedDrawable.getBackground() instanceof SessionCell.CircleGradientDrawable background)) return;
-
-        float size = dp(sz);
-        float radius = ExteraConfig.getAvatarCorners(sz);
-        float coverRadius = (size / 2f - radius) * (float) Math.sqrt(2) + radius;
-        float centerX = imageReceiver.getCenterX();
-        float centerY = imageReceiver.getCenterY();
-
-        AndroidUtilities.rectTmp.set(imageReceiver.getImageX(), imageReceiver.getImageY(), imageReceiver.getImageX2(), imageReceiver.getImageY2());
-        roundedBackgroundPath.rewind();
-        roundedBackgroundPath.addRoundRect(AndroidUtilities.rectTmp, radius, radius, Path.Direction.CW);
-
-        canvas.save();
-        canvas.clipPath(roundedBackgroundPath);
-        background.setBounds((int) (centerX - coverRadius), (int) (centerY - coverRadius), (int) Math.ceil(centerX + coverRadius), (int) Math.ceil(centerY + coverRadius));
-        background.setAlpha((int) (imageReceiver.getAlpha() * 255));
-        background.draw(canvas);
-        canvas.restore();
     }
 
     public void translate(float x, float y) {

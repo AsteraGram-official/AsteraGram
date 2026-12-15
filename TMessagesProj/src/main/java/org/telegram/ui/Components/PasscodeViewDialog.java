@@ -47,10 +47,7 @@ public class PasscodeViewDialog extends Dialog {
         passcodeView = new PasscodeView(context) {
             @Override
             protected void onHidden() {
-                try {
-                    PasscodeViewDialog.super.dismiss();
-                } catch (Exception ignored) {
-                }
+                PasscodeViewDialog.super.dismiss();
                 if (LaunchActivity.instance == null) return;
                 DrawerLayoutContainer drawerLayoutContainer = LaunchActivity.instance.drawerLayoutContainer;
                 drawerLayoutContainer.setScaleX(1f);

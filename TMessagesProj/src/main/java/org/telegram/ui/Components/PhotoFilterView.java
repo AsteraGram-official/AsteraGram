@@ -22,6 +22,7 @@ import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -42,7 +43,6 @@ import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.utils.system.VibratorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
@@ -685,7 +685,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
 
         updateSelectedBlurType();
 
-        if (!inBubbleMode && ownLayout) {
+        if (Build.VERSION.SDK_INT >= 21 && !inBubbleMode && ownLayout) {
             if (ownsTextureView) {
                 ((LayoutParams) textureView.getLayoutParams()).topMargin = AndroidUtilities.statusBarHeight;
             }
@@ -958,7 +958,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
             return;
         }
         viewWidth -= AndroidUtilities.dp(28);
-        viewHeight -= AndroidUtilities.dp(14 + 140 + 60) + (!inBubbleMode ? AndroidUtilities.statusBarHeight : 0);
+        viewHeight -= AndroidUtilities.dp(14 + 140 + 60) + (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0);
 
         float bitmapW;
         float bitmapH;
@@ -985,7 +985,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
         }
 
         int bitmapX = (int) Math.ceil((viewWidth - bitmapW) / 2 + AndroidUtilities.dp(14));
-        int bitmapY = (int) Math.ceil((viewHeight - bitmapH) / 2 + AndroidUtilities.dp(14) + (!inBubbleMode ? AndroidUtilities.statusBarHeight : 0));
+        int bitmapY = (int) Math.ceil((viewHeight - bitmapH) / 2 + AndroidUtilities.dp(14) + (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0));
 
         int width = (int) bitmapW;
         int height = (int) bitmapH;
@@ -997,7 +997,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
             layoutParams.height = height;
         }
 
-        curvesControl.setActualArea(bitmapX, bitmapY - (!inBubbleMode ? AndroidUtilities.statusBarHeight : 0), width, height);
+        curvesControl.setActualArea(bitmapX, bitmapY - (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0), width, height);
 
         blurControl.setActualAreaSize(width, height);
         LayoutParams layoutParams;
@@ -1466,7 +1466,7 @@ public class PhotoFilterView extends FrameLayout implements FilterShaders.Filter
                         int newValueInt = Math.round(newValue * 100), lastValueInt = Math.round(value * 100), lastVibrateValueInt = Math.round(lastVibrateValue * 100);
                         if (newValueInt != lastValueInt && (newValueInt == 100 || newValueInt == 0)) {
                             try {
-                                performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_PRESS), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                             } catch (Exception ignore) {}
                             lastVibrateValue = newValue;
                         } else if (Math.abs(newValueInt - lastVibrateValueInt) > (SharedConfig.getDevicePerformanceClass() == SharedConfig.PERFORMANCE_CLASS_HIGH ? 5 : 10)) {

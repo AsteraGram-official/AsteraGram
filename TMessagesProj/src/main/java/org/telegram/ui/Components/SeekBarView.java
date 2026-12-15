@@ -35,20 +35,18 @@ import android.view.ViewConfiguration;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
-import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
-
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.utils.ui.material.MaterialSliderUiHelper;
-import com.google.android.material.slider.Slider;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
+import org.telegram.ui.Adapters.FiltersView;
+import org.telegram.ui.DialogsActivity;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -88,9 +86,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     public SeekBarViewDelegate delegate;
     private boolean reportChanges;
     private float bufferedProgress;
-    private boolean hasBufferedProgress;
-    private boolean hasCustomInnerColor;
-    private int customInnerColor;
     private Drawable hoverDrawable;
     private long lastUpdateTime;
     private float currentRadius;
@@ -103,8 +98,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     private boolean twoSided;
     private final Theme.ResourcesProvider resourcesProvider;
     private final AudioPlayerAlert.ClippingTextViewSwitcher textViewSwitcher;
-    private Slider materialSlider;
-    private boolean ignoreMaterialSliderChanges;
 
     public interface SeekBarViewDelegate {
         void onSeekBarDrag(boolean stop, float progress);
@@ -142,9 +135,11 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         thumbSize = AndroidUtilities.dp(24);
         currentRadius = AndroidUtilities.dp(6);
 
-        hoverDrawable = Theme.createSelectorDrawable(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progress), 40), 1, AndroidUtilities.dp(16));
-        hoverDrawable.setCallback(this);
-        hoverDrawable.setVisible(true, false);
+        if (Build.VERSION.SDK_INT >= 21) {
+            hoverDrawable = Theme.createSelectorDrawable(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_player_progress), 40), 1, AndroidUtilities.dp(16));
+            hoverDrawable.setCallback(this);
+            hoverDrawable.setVisible(true, false);
+        }
 
         textViewSwitcher = new AudioPlayerAlert.ClippingTextViewSwitcher(context) {
             @Override
@@ -160,8 +155,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         };
         textViewSwitcher.setIsCenter();
         addView(textViewSwitcher, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-
-        updateMaterialSliderState();
 
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         setAccessibilityDelegate(seekBarAccessibilityDelegate = new FloatSeekBarAccessibilityDelegate(inPercents) {
@@ -197,23 +190,18 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
     public void setSeparatorsCount(int separatorsCount) {
         this.separatorsCount = separatorsCount;
-        updateMaterialSliderState();
     }
 
     public void setColors(int inner, int outer) {
-        hasCustomInnerColor = true;
-        customInnerColor = inner;
         innerPaint1.setColor(inner);
         outerPaint1.setColor(outer);
         if (hoverDrawable != null) {
             Theme.setSelectorDrawableColor(hoverDrawable, ColorUtils.setAlphaComponent(outer, 40), true);
         }
-        updateMaterialSliderColors();
     }
 
     public void setTwoSided(boolean value) {
         twoSided = value;
-        updateMaterialSliderState();
     }
 
     public boolean isTwoSided() {
@@ -221,10 +209,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     }
 
     public void setInnerColor(int color) {
-        hasCustomInnerColor = true;
-        customInnerColor = color;
         innerPaint1.setColor(color);
-        updateMaterialSliderColors();
     }
 
     public void setOuterColor(int color) {
@@ -232,24 +217,15 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         if (hoverDrawable != null) {
             Theme.setSelectorDrawableColor(hoverDrawable, ColorUtils.setAlphaComponent(color, 40), true);
         }
-        updateMaterialSliderColors();
     }
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        updateMaterialSliderState();
-        if (isUsingMaterialSlider()) {
-            return false;
-        }
         return onTouch(ev);
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        updateMaterialSliderState();
-        if (isUsingMaterialSlider()) {
-            return false;
-        }
         return onTouch(event);
     }
 
@@ -262,21 +238,16 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         if (getProgress() < minProgress) {
             setProgress(minProgress, false);
         }
-        updateMaterialSliderState();
         invalidate();
     }
 
     public void setDelegate(SeekBarViewDelegate seekBarViewDelegate) {
         delegate = seekBarViewDelegate;
-        updateMaterialSliderState();
     }
 
     boolean captured;
     float sx, sy;
     boolean onTouch(MotionEvent ev) {
-        if (!isEnabled()) {
-            return false;
-        }
         if (ev.getAction() == MotionEvent.ACTION_DOWN) {
             sx = ev.getX();
             sy = ev.getY();
@@ -312,7 +283,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                         setSeekBarDrag(true, (float) thumbX / (float) (getMeasuredWidth() - selectorWidth));
                     }
                 }
-                if (hoverDrawable != null) {
+                if (Build.VERSION.SDK_INT >= 21 && hoverDrawable != null) {
                     hoverDrawable.setState(StateSet.NOTHING);
                 }
                 delegate.onSeekBarPressed(false);
@@ -343,7 +314,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                         thumbDX = (int) (ev.getX() - thumbX);
                         pressed = pressedDelayed = true;
                         delegate.onSeekBarPressed(true);
-                        if (hoverDrawable != null) {
+                        if (Build.VERSION.SDK_INT >= 21 && hoverDrawable != null) {
                             hoverDrawable.setState(pressedState);
                             hoverDrawable.setHotspot(ev.getX(), ev.getY());
                         }
@@ -371,7 +342,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                             setSeekBarDrag(false, (float) thumbX / (float) (getMeasuredWidth() - selectorWidth));
                         }
                     }
-                    if (hoverDrawable != null) {
+                    if (Build.VERSION.SDK_INT >= 21 && hoverDrawable != null) {
                         hoverDrawable.setHotspot(ev.getX(), ev.getY());
                     }
                     invalidate();
@@ -388,7 +359,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
 
     public void setLineWidth(int dp) {
         lineWidthDp = dp;
-        updateMaterialSliderState();
     }
 
     int lastValue;
@@ -419,7 +389,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     public void setProgress(float progress, boolean animated) {
         if (getMeasuredWidth() == 0) {
             progressToSet = progress;
-            updateMaterialSliderProgress(progress);
             return;
         }
         progressToSet = -100;
@@ -446,21 +415,17 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             } else if (thumbX > getMeasuredWidth() - selectorWidth) {
                 thumbX = getMeasuredWidth() - selectorWidth;
             }
-            updateMaterialSliderProgress(getProgress());
             invalidate();
         }
     }
 
     public void setBufferedProgress(float progress) {
-        hasBufferedProgress = progress > 0;
         bufferedProgress = progress;
-        updateMaterialSliderState();
         invalidate();
     }
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        updateMaterialSliderState();
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         lastTimestampLabelWidth = getTimestampLabelWidth();
         textViewSwitcher.measure(MeasureSpec.makeMeasureSpec(lastTimestampLabelWidth, MeasureSpec.EXACTLY), 0);
@@ -489,19 +454,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
     }
 
     @Override
-    public void setEnabled(boolean enabled) {
-        super.setEnabled(enabled);
-        if (materialSlider != null) {
-            materialSlider.setEnabled(enabled);
-        }
-    }
-
-    @Override
     protected void onDraw(Canvas canvas) {
-        updateMaterialSliderState();
-        if (isUsingMaterialSlider()) {
-            return;
-        }
         int thumbX = this.thumbX;
         if (!twoSided && separatorsCount > 1) {
             float step = (getMeasuredWidth() - selectorWidth) / ((float) separatorsCount - 1f);
@@ -511,7 +464,7 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             thumbX = (int) (Math.round((thumbX) / step) * step);
         }
         int y = (getMeasuredHeight() - thumbSize) / 2;
-        innerPaint1.setColor(getInnerTrackColor());
+        innerPaint1.setColor(getThemedColor(Theme.key_player_progressBackground));
 
         float centerY = getMeasuredHeight() / 2f;
         float left = selectorWidth / 2f, right = getMeasuredWidth() - selectorWidth / 2;
@@ -525,11 +478,11 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             drawProgressBar(canvas, rect, innerPaint1);
         }
         if (twoSided) {
-            canvas.drawRoundRect(getMeasuredWidth() / 2 - AndroidUtilities.dp(1), getMeasuredHeight() / 2 - AndroidUtilities.dp(6), getMeasuredWidth() / 2 + AndroidUtilities.dp(1), getMeasuredHeight() / 2 + AndroidUtilities.dp(6), 100, 100, outerPaint1);
+            canvas.drawRect(getMeasuredWidth() / 2 - AndroidUtilities.dp(1), getMeasuredHeight() / 2 - AndroidUtilities.dp(6), getMeasuredWidth() / 2 + AndroidUtilities.dp(1), getMeasuredHeight() / 2 + AndroidUtilities.dp(6), outerPaint1);
             if (thumbX > (getMeasuredWidth() - selectorWidth) / 2) {
-                canvas.drawRoundRect(getMeasuredWidth() / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), selectorWidth / 2 + thumbX, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), 100, 100, outerPaint1);
+                canvas.drawRect(getMeasuredWidth() / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), selectorWidth / 2 + thumbX, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), outerPaint1);
             } else {
-                canvas.drawRoundRect(thumbX + selectorWidth / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), getMeasuredWidth() / 2, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), 100, 100, outerPaint1);
+                canvas.drawRect(thumbX + selectorWidth / 2, getMeasuredHeight() / 2 - AndroidUtilities.dp(1), getMeasuredWidth() / 2, getMeasuredHeight() / 2 + AndroidUtilities.dp(1), outerPaint1);
             }
         } else {
             if (minProgress >= 0) {
@@ -629,7 +582,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
         }
         lastCaption = null;
         lastDuration = -1;
-        updateMaterialSliderState();
     }
 
     public void updateTimestamps(MessageObject messageObject, Long duration) {
@@ -671,7 +623,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             if (timestampLabel != null) {
                 timestampLabel[0] = timestampLabel[1] = null;
             }
-            updateMaterialSliderState();
             return;
         }
         Spanned spanned = (Spanned) text;
@@ -686,7 +637,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
             if (timestampLabel != null) {
                 timestampLabel[0] = timestampLabel[1] = null;
             }
-            updateMaterialSliderState();
             return;
         }
         timestamps = new ArrayList<>();
@@ -721,170 +671,6 @@ public class SeekBarView extends FrameLayout implements Theme.Colorable {
                 return 0;
             }
         });
-        updateMaterialSliderState();
-    }
-
-    private void initMaterialSlider(Context context) {
-        materialSlider = MaterialSliderUiHelper.create(context);
-        materialSlider.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-        materialSlider.setFocusable(false);
-        materialSlider.setFocusableInTouchMode(false);
-        materialSlider.setValueFrom(0f);
-        materialSlider.setValueTo(1f);
-        MaterialSliderUiHelper.applyContinuousStyle(materialSlider);
-        materialSlider.addOnChangeListener((slider, value, fromUser) -> {
-            if (ignoreMaterialSliderChanges || !fromUser) {
-                return;
-            }
-            float progress = getProgressFromMaterialSliderValue(value);
-            setProgressFromMaterialSlider(getProgressFromMaterialSliderValue(value));
-            if (reportChanges) {
-                setSeekBarDrag(false, progress);
-            }
-        });
-        materialSlider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@NonNull Slider slider) {
-                pressed = pressedDelayed = true;
-                if (delegate != null) {
-                    delegate.onSeekBarPressed(true);
-                }
-            }
-
-            @Override
-            public void onStopTrackingTouch(@NonNull Slider slider) {
-                float progress = getProgressFromMaterialSliderValue(slider.getValue());
-                setProgressFromMaterialSlider(progress);
-                setSeekBarDrag(true, progress);
-                if (delegate != null) {
-                    delegate.onSeekBarPressed(false);
-                }
-                pressed = false;
-                AndroidUtilities.runOnUIThread(() -> pressedDelayed = false, 50);
-            }
-        });
-        updateMaterialSliderColors();
-        materialSlider.setVisibility(GONE);
-        materialSlider.setEnabled(isEnabled());
-        addView(materialSlider, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER_VERTICAL));
-    }
-
-    private boolean canUseMaterialSlider() {
-        if (!ExteraConfig.getNewSliderStyle()) {
-            return false;
-        }
-        if (twoSided || minProgress > 0 || hasBufferedProgress || lineWidthDp != 3) {
-            return false;
-        }
-        if (timestamps != null && !timestamps.isEmpty()) {
-            return false;
-        }
-        return true;
-    }
-
-    private boolean isUsingMaterialSlider() {
-        return materialSlider != null && materialSlider.getVisibility() == VISIBLE;
-    }
-
-    private void updateMaterialSliderState() {
-        boolean useMaterialSlider = canUseMaterialSlider();
-        if (useMaterialSlider && materialSlider == null) {
-            initMaterialSlider(getContext());
-        }
-        if (materialSlider == null) {
-            return;
-        }
-        int visibility = useMaterialSlider ? VISIBLE : GONE;
-        if (materialSlider.getVisibility() != visibility) {
-            materialSlider.setVisibility(visibility);
-            textViewSwitcher.setVisibility(useMaterialSlider ? GONE : VISIBLE);
-        }
-        if (useMaterialSlider) {
-            int stepsCount = getMaterialSliderStepsCount();
-            float valueTo = stepsCount > 0 ? stepsCount : 1f;
-            float stepSize = stepsCount > 0 ? 1f : 0f;
-            if (stepsCount == 0 && Math.abs(materialSlider.getStepSize()) > 0.0001f) {
-                materialSlider.setStepSize(0f);
-            }
-            if (materialSlider.getValue() > valueTo) {
-                setMaterialSliderValue(valueTo);
-            }
-            if (Math.abs(materialSlider.getValueTo() - valueTo) > 0.0001f) {
-                materialSlider.setValueTo(valueTo);
-            }
-            updateMaterialSliderColors();
-            updateMaterialSliderProgress(getProgress());
-            if (stepsCount > 0 && Math.abs(materialSlider.getStepSize() - stepSize) > 0.0001f) {
-                materialSlider.setStepSize(stepSize);
-            }
-        }
-    }
-
-    private int getMaterialSliderStepsCount() {
-        if (separatorsCount > 1) {
-            return separatorsCount - 1;
-        }
-        return delegate != null ? Math.max(delegate.getStepsCount(), 0) : 0;
-    }
-
-    private void updateMaterialSliderColors() {
-        if (materialSlider == null) {
-            return;
-        }
-        MaterialSliderUiHelper.applyColors(
-                materialSlider,
-                outerPaint1.getColor(),
-                getInnerTrackColor()
-        );
-    }
-
-    private int getInnerTrackColor() {
-        return hasCustomInnerColor
-                ? customInnerColor
-                : getThemedColor(Theme.key_player_progressBackground);
-    }
-
-    private void updateMaterialSliderProgress(float progress) {
-        if (materialSlider == null) {
-            return;
-        }
-        setMaterialSliderValue(getMaterialSliderValueFromProgress(progress, getMaterialSliderStepsCount()));
-    }
-
-    private void setMaterialSliderValue(float value) {
-        ignoreMaterialSliderChanges = true;
-        MaterialSliderUiHelper.setValue(materialSlider, value);
-        ignoreMaterialSliderChanges = false;
-    }
-
-    private float getMaterialSliderValueFromProgress(float progress, int stepsCount) {
-        progress = Utilities.clamp01(progress);
-        if (stepsCount > 0) {
-            return Math.round(progress * stepsCount);
-        }
-        return progress;
-    }
-
-    private float getProgressFromMaterialSliderValue(float value) {
-        int stepsCount = getMaterialSliderStepsCount();
-        if (stepsCount > 0) {
-            return Utilities.clamp(value / stepsCount, 1f, 0f);
-        }
-        return Utilities.clamp01(value);
-    }
-
-    private void setProgressFromMaterialSlider(float progress) {
-        if (getMeasuredWidth() <= selectorWidth) {
-            progressToSet = progress;
-            return;
-        }
-        thumbX = (int) Math.ceil((getMeasuredWidth() - selectorWidth) * Utilities.clamp01(progress));
-        if (thumbX < minThumbX()) {
-            thumbX = minThumbX();
-        } else if (thumbX > getMeasuredWidth() - selectorWidth) {
-            thumbX = getMeasuredWidth() - selectorWidth;
-        }
-        invalidate();
     }
 
     private void drawProgressBar(Canvas canvas, RectF rect, Paint paint) {

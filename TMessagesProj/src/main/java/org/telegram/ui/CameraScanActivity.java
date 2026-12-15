@@ -2,6 +2,7 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.Manifest;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
@@ -10,6 +11,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -25,6 +27,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.ShapeDrawable;
 import android.hardware.Camera;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
@@ -67,9 +70,9 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MrzRecognizer;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.camera.CameraController;
@@ -84,7 +87,6 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Components.AnimationProperties;
-import org.telegram.ui.Components.ChatAttachAlert;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkPath;
@@ -94,7 +96,6 @@ import org.telegram.ui.Components.URLSpanNoUnderline;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.HashSet;
 
 public class CameraScanActivity extends BaseFragment {
@@ -152,7 +153,6 @@ public class CameraScanActivity extends BaseFragment {
     private BarcodeDetector visionQrReader = null;
 
     private boolean needGalleryButton;
-    private ChatAttachAlert galleryPickerAlert;
 
     private int currentType;
 
@@ -284,11 +284,6 @@ public class CameraScanActivity extends BaseFragment {
         }
         if (visionQrReader != null) {
             visionQrReader.release();
-        }
-        if (galleryPickerAlert != null) {
-            galleryPickerAlert.dismissInternal();
-            galleryPickerAlert.onDestroy();
-            galleryPickerAlert = null;
         }
     }
 
@@ -691,7 +686,59 @@ public class CameraScanActivity extends BaseFragment {
                 galleryButton.setBackgroundDrawable(Theme.createSelectorDrawableFromDrawables(Theme.createCircleDrawable(dp(60), 0x22ffffff), Theme.createCircleDrawable(dp(60), 0x44ffffff)));
                 viewGroup.addView(galleryButton);
                 galleryButton.setOnClickListener(currentImage -> {
-                    openGalleryPicker();
+                    if (getParentActivity() == null) {
+                        return;
+                    }
+                    final Activity activity = getParentActivity();
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        if (activity.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
+                            activity.requestPermissions(new String[]{Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO}, BasePermissionsActivity.REQUEST_CODE_EXTERNAL_STORAGE);
+                            return;
+                        }
+                    } else if (Build.VERSION.SDK_INT >= 23) {
+                        if (activity.checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                            activity.requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, BasePermissionsActivity.REQUEST_CODE_EXTERNAL_STORAGE);
+                            return;
+                        }
+                    }
+                    PhotoAlbumPickerActivity fragment = new PhotoAlbumPickerActivity(PhotoAlbumPickerActivity.SELECT_TYPE_QR, false, false, null);
+                    fragment.setMaxSelectedPhotos(1, false);
+                    fragment.setAllowSearchImages(false);
+                    fragment.setDelegate(new PhotoAlbumPickerActivity.PhotoAlbumPickerActivityDelegate() {
+                        @Override
+                        public void didSelectPhotos(ArrayList<SendMessagesHelper.SendingMediaInfo> photos, boolean notify, int scheduleDate) {
+                            try {
+                                if (!photos.isEmpty()) {
+                                    SendMessagesHelper.SendingMediaInfo info = photos.get(0);
+                                    if (info.path != null) {
+                                        Point screenSize = AndroidUtilities.getRealScreenSize();
+                                        Bitmap bitmap = ImageLoader.loadBitmap(info.path, null, screenSize.x, screenSize.y, true);
+                                        QrResult res = tryReadQr(null, null, 0, 0, 0, bitmap);
+                                        if (res != null) {
+                                            if (delegate != null) {
+                                                delegate.didFindQr(res.text);
+                                            }
+                                            removeSelfFromStack();
+                                        }
+                                    }
+                                }
+                            } catch (Throwable e) {
+                                FileLog.e(e);
+                            }
+                        }
+
+                        @Override
+                        public void startPhotoSelectActivity() {
+                            try {
+                                Intent photoPickerIntent = new Intent(Intent.ACTION_PICK);
+                                photoPickerIntent.setType("image/*");
+                                getParentActivity().startActivityForResult(photoPickerIntent, 11);
+                            } catch (Exception e) {
+                                FileLog.e(e);
+                            }
+                        }
+                    });
+                    presentFragment(fragment);
                 });
             }
 
@@ -953,97 +1000,22 @@ public class CameraScanActivity extends BaseFragment {
         return recognizedPoints;
     }
 
-    private void openGalleryPicker() {
-        if (getParentActivity() == null) {
-            return;
-        }
-        if (galleryPickerAlert != null) {
-            galleryPickerAlert.dismissInternal();
-            galleryPickerAlert.onDestroy();
-        }
-        final var chatAttachAlert = galleryPickerAlert = new ChatAttachAlert(getParentActivity(), this, false, false, false, resourceProvider);
-        chatAttachAlert.drawNavigationBar = true;
-        chatAttachAlert.setupPhotoPicker(LocaleController.getString(R.string.ChoosePhoto));
-        chatAttachAlert.setMaxSelectedPhotos(1, false);
-        chatAttachAlert.setDelegate(new ChatAttachAlert.ChatAttachViewDelegate() {
-            @Override
-            public boolean selectItemOnClicking() {
-                return true;
-            }
-
-            @Override
-            public void didPressedButton(int button, boolean arg, boolean notify, int scheduleDate, int scheduleRepeatPeriod, long effectId, boolean invertMedia, boolean forceDocument, long payStars) {
-                if (button != 7 && button != 8) {
-                    return;
-                }
-                var selectedPhotos = chatAttachAlert.getPhotoLayout().getSelectedPhotos();
-                var selectedPhotosOrder = chatAttachAlert.getPhotoLayout().getSelectedPhotosOrder();
-                Object object = null;
-                if (!selectedPhotosOrder.isEmpty()) {
-                    object = selectedPhotos.get(selectedPhotosOrder.get(0));
-                } else if (!selectedPhotos.isEmpty()) {
-                    object = selectedPhotos.values().iterator().next();
-                }
-                if (!(object instanceof MediaController.PhotoEntry photoEntry)) {
-                    return;
-                }
-                processGalleryQr(photoEntry.imagePath != null ? photoEntry.imagePath : photoEntry.path, null, chatAttachAlert::dismiss);
-            }
-        });
-        chatAttachAlert.init();
-        chatAttachAlert.getPhotoLayout().loadGalleryPhotos();
-        chatAttachAlert.show();
-    }
-
-    private void processGalleryQr(String path, Uri uri, Runnable onResult) {
-        if (path == null && uri == null) {
-            return;
-        }
-        try {
-            Point screenSize = AndroidUtilities.getRealScreenSize();
-            Bitmap bitmap = ImageLoader.loadBitmap(path, uri, screenSize.x, screenSize.y, true);
-            if (bitmap == null) {
-                return;
-            }
-            QrResult res = tryReadQr(null, null, 0, 0, 0, bitmap);
-            if (res != null) {
-                processGalleryQrResult(res.text, onResult);
-            }
-        } catch (Throwable e) {
-            FileLog.e(e);
-        }
-    }
-
-    private void processGalleryQrResult(String text, Runnable onResult) {
-        if (delegate == null) {
-            return;
-        }
-        boolean loading = delegate.processQr(text, () -> AndroidUtilities.runOnUIThread(() -> {
-            if (delegate != null) {
-                delegate.didFindQr(text);
-            }
-            if (onResult != null) {
-                onResult.run();
-            }
-            if (currentType != TYPE_QR_WEB_BOT) {
-                finishFragment();
-            }
-        }));
-        if (!loading) {
-            delegate.didFindQr(text);
-            if (onResult != null) {
-                onResult.run();
-            }
-            if (currentType != TYPE_QR_WEB_BOT) {
-                finishFragment();
-            }
-        }
-    }
-
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
         if (resultCode == Activity.RESULT_OK && requestCode == 11 && data != null && data.getData() != null) {
-            processGalleryQr(null, data.getData(), null);
+            try {
+                Point screenSize = AndroidUtilities.getRealScreenSize();
+                Bitmap bitmap = ImageLoader.loadBitmap(null, data.getData(), screenSize.x, screenSize.y, true);
+                QrResult res = tryReadQr(null, null, 0, 0, 0, bitmap);
+                if (res != null) {
+                    if (delegate != null) {
+                        delegate.didFindQr(res.text);
+                    }
+                    finishFragment();
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
         }
     }
 
@@ -1056,7 +1028,6 @@ public class CameraScanActivity extends BaseFragment {
             cameraView.destroy(async, beforeDestroyRunnable);
             cameraView = null;
         }
-        flashButton.setTag(null);
         backgroundHandlerThread.quitSafely();
     }
 

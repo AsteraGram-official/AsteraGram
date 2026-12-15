@@ -237,7 +237,7 @@ public class CreateBotAlert {
         sheet.smoothKeyboardAnimationEnabled = true;
         sheet.doNotOverlayNavigationBar = true;
         sheet.setBackgroundColorKey(Theme.key_windowBackgroundGray);
-        sheet.fixNavigationBarKey(Theme.key_windowBackgroundGray);
+        sheet.fixNavigationBar();
         layout.sheet = new java.lang.ref.WeakReference<>(sheet);
         layout.hintEditText = usernameEdit.editText;
 

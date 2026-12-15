@@ -19,8 +19,6 @@ import androidx.annotation.Nullable;
 
 import com.google.android.gms.wearable.Wearable;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Emoji;
@@ -243,9 +241,9 @@ public class WearAuthSheet {
 
         final FrameLayout accountSelectorLayout = new FrameLayout(context);
         final FrameLayout accountSelectorInnerLayout = new FrameLayout(context);
-        ThemeBind.fillBackground(accountSelectorInnerLayout, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_dialogBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_dialogBackgroundGray), resourcesProvider);
+        ThemeBind.fillBackground(accountSelectorInnerLayout, Theme.createRoundRectDrawable(dp(14), Theme.getColor(Theme.key_dialogBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_dialogBackgroundGray), resourcesProvider);
         final BackupImageView accountImageView = new BackupImageView(context);
-        accountImageView.setRoundRadius(ExteraConfig.getAvatarCorners(28));
+        accountImageView.setRoundRadius(dp(14));
         accountImageView.getImageReceiver().setCrossfadeWithOldImage(true);
         final AvatarDrawable accountAvatarDrawable = new AvatarDrawable();
 

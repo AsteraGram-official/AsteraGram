@@ -13,9 +13,6 @@ import android.graphics.drawable.Drawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.GlassOutlineStyle;
-
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.drawable.GlassRim;
 import org.telegram.ui.Components.blur3.drawable.GlassRimRenderer;
@@ -59,12 +56,9 @@ public class StrokeDrawable extends Drawable {
         themeGeneration = org.telegram.ui.ActionBar.ThemeBind.generation();
         if (colorProvider == null) return;
 
-        final GlassOutlineStyle outlineStyle = ExteraConfig.getGlassOutlineStyle();
-        final boolean glare = outlineStyle == GlassOutlineStyle.GLARE;
-        strokeColorTop = glare ? Theme.multAlpha(colorProvider.getStrokeColorTop(), alpha) : 0;
-        strokeColorBottom = glare ? Theme.multAlpha(colorProvider.getStrokeColorBottom(), alpha) : 0;
-        final int strokeColorFull = outlineStyle == GlassOutlineStyle.SOLID ? Theme.multAlpha(colorProvider.getStrokeColorFull(), alpha) : 0;
-        rim = GlassRim.of(GlassRim.LIGHT_TOP, dpf2(1), strokeColorTop, dpf2(2 / 3f), strokeColorBottom, strokeColorFull != 0 ? dpf2(1) : 0, strokeColorFull);
+        strokeColorTop = Theme.multAlpha(colorProvider.getStrokeColorTop(), alpha);
+        strokeColorBottom = Theme.multAlpha(colorProvider.getStrokeColorBottom(), alpha);
+        rim = GlassRim.of(GlassRim.LIGHT_TOP, dpf2(1), strokeColorTop, dpf2(2 / 3f), strokeColorBottom, 0, 0);
     }
 
     public boolean nonRound;

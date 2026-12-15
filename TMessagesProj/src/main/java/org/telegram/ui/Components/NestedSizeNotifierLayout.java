@@ -1,7 +1,5 @@
 package org.telegram.ui.Components;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
-
 import android.content.Context;
 import android.view.View;
 
@@ -53,7 +51,7 @@ public class NestedSizeNotifierLayout extends SizeNotifierFrameLayout implements
         if (target == targetListView && childAttached()) {
             RecyclerListView innerListView = childLayout.getListView();
             int top = childLayout.getTop();
-            if (top <= maxTop + dp(4)) {
+            if (top == maxTop) {
                 consumed[1] = dyUnconsumed;
                 innerListView.scrollBy(0, dyUnconsumed);
             }
@@ -74,9 +72,9 @@ public class NestedSizeNotifierLayout extends SizeNotifierFrameLayout implements
     public void onNestedPreScroll(View target, int dx, int dy, int[] consumed, int type) {
         if (target == targetListView && childAttached()) {
             int t = childLayout.getTop();
-            RecyclerListView innerListView = childLayout.getListView();
             if (dy < 0) {
-                if (t <= maxTop + dp(4)) {
+                if (t <= maxTop) {
+                    RecyclerListView innerListView = childLayout.getListView();
                     LinearLayoutManager linearLayoutManager = (LinearLayoutManager) innerListView.getLayoutManager();
                     int pos = linearLayoutManager.findFirstVisibleItemPosition();
                     if (pos != RecyclerView.NO_POSITION) {

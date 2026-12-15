@@ -4,8 +4,6 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.LayerDrawable;
@@ -17,13 +15,8 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.GridLayoutManager;
-import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.plugins.models.TextSetting;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.LocaleController;
@@ -43,7 +36,6 @@ import org.telegram.ui.Cells.CheckBoxCell;
 import org.telegram.ui.Cells.CollapseTextCell;
 import org.telegram.ui.Cells.DialogCell;
 import org.telegram.ui.Cells.DialogRadioCell;
-import org.telegram.ui.Cells.EditTextCell;
 import org.telegram.ui.Cells.GraySectionCell;
 import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.NotificationsCheckCell;
@@ -197,16 +189,8 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
     }
     public void whiteSectionEnd() {
         if (currentWhiteSection != null) {
-            int start = currentWhiteSection.start;
-            int end = Math.max(0, itemsOffset + items.size() - 1);
-            if (ExteraConfig.getSectionsSeparatedHeaders()) {
-                while (start <= end && isHeader(getItemViewType(start))) {
-                    start++;
-                }
-            }
-            currentWhiteSection.start = start;
-            currentWhiteSection.end = end;
-            if (start >= end) {
+            currentWhiteSection.end = Math.max(0, itemsOffset + items.size() - 1);
+            if (currentWhiteSection.start == currentWhiteSection.end) {
                 whiteSections.remove(currentWhiteSection);
             }
             currentWhiteSection = null;
@@ -222,15 +206,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
     }
     public void reorderSectionEnd() {
         if (currentReorderSection != null) {
-            int start = currentReorderSection.start;
-            int end = Math.max(0, items.size() - 1);
-            if (ExteraConfig.getSectionsSeparatedHeaders()) {
-                while (start <= end && isHeader(getItemViewType(start))) {
-                    start++;
-                }
-            }
-            currentReorderSection.start = start;
-            currentReorderSection.end = end;
+            currentReorderSection.end = Math.max(0, items.size() - 1);
         }
     }
 
@@ -358,10 +334,6 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
         updateReorderSections();
     }
 
-    public static boolean isHeader(int viewType) {
-        return viewType == VIEW_TYPE_HEADER || viewType == VIEW_TYPE_ANIMATED_HEADER || viewType == VIEW_TYPE_BLACK_HEADER || viewType == VIEW_TYPE_LARGE_HEADER;
-    }
-
     public void setCompactTextCells(boolean compact) {
         compactTextCells = compact;
     }
@@ -483,7 +455,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 break;
             case VIEW_TYPE_TEXT_CHECK:
             case VIEW_TYPE_ICON_TEXT_CHECK:
-                view = new NotificationsCheckCell(context, 21, 60, 71, viewType == VIEW_TYPE_ICON_TEXT_CHECK, resourcesProvider);
+                view = new NotificationsCheckCell(context, 21, 60, viewType == VIEW_TYPE_ICON_TEXT_CHECK, resourcesProvider);
                 break;
             case VIEW_TYPE_CUSTOM:
             case VIEW_TYPE_CUSTOM_SHADOW:
@@ -619,17 +591,11 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 break;
             case VIEW_TYPE_SWITCH:
             case VIEW_TYPE_EXPANDABLE_SWITCH:
-                view = new TextCheckCell2(context, resourcesProvider);
+                view = new TextCheckCell2(context);
                 break;
         }
         if (shouldApplyBackground(viewType)) {
             ThemeBind.backgroundColor(view, key_background, themedColors);
-        }
-        if (view.getLayoutParams() == null && parent instanceof RecyclerView) {
-            final RecyclerView.LayoutManager layoutManager = ((RecyclerView) parent).getLayoutManager();
-            if (layoutManager instanceof LinearLayoutManager && !(layoutManager instanceof GridLayoutManager) && ((LinearLayoutManager) layoutManager).getOrientation() == RecyclerView.VERTICAL) {
-                view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
-            }
         }
         return new RecyclerListView.Holder(view);
     }
@@ -644,16 +610,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
     private boolean hasDivider(int position) {
         UItem item = getItem(position);
         UItem nextItem = getItem(position + 1);
-
-        if (item == null || nextItem == null || item.hideDivider) {
-            return false;
-        }
-
-        if (ExteraConfig.getSectionsSeparatedHeaders() && isHeader(nextItem.viewType)) {
-            return false;
-        }
-
-        return isShadow(nextItem.viewType) == isShadow(item.viewType);
+        return item != null && !item.hideDivider && nextItem != null && isShadow(nextItem.viewType) == isShadow(item.viewType);
     }
 
     public static boolean isShadow(int viewType) {
@@ -681,9 +638,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
         if (item == null) return;
         final int viewType = holder.getItemViewType();
         final boolean divider = hasDivider(position);
-
-        updateColors(holder, item);
-
+        updateColors(holder);
         if (viewType >= UItem.factoryViewTypeStartsWith) {
             UItem.UItemFactory<?> factory = UItem.findFactory(viewType);
             if (factory != null) {
@@ -704,7 +659,6 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             case VIEW_TYPE_TEXT_SETTINGS:
                 final TextSettingsCell settingsCell = (TextSettingsCell) holder.itemView;
                 settingsCell.getValueBackupImageView().setImageDrawable(null);
-                settingsCell.getValueBackupImageView().setAnimatedEmojiDrawable(null);
                 if (item.text != null) {
                     if (item.subtext != null) {
                         settingsCell.setTextAndValue(item.text, item.subtext, divider);
@@ -736,30 +690,10 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 break;
             case VIEW_TYPE_TEXT:
                 TextCell cell = (TextCell) holder.itemView;
-                cell.reset();
                 if (item.object instanceof TLRPC.Document) {
                     cell.setTextAndSticker(item.text, (TLRPC.Document) item.object, divider);
                 } else if (item.object instanceof String) {
                     cell.setTextAndSticker(item.text, (String) item.object, divider);
-                } else if (item.object2 instanceof Drawable) {
-                    Drawable rightDrawable = ((Drawable) item.object2).mutate();
-                    Drawable leftDrawable = null;
-
-                    int color = item.iconColor != null ? item.iconColor : Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon, resourcesProvider);
-                    rightDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
-
-                    if (item.object instanceof Drawable) {
-                        leftDrawable = (Drawable) item.object;
-                    } else if (item.iconResId != 0) {
-                        leftDrawable = ContextCompat.getDrawable(context, item.iconResId).mutate();
-                        leftDrawable.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
-                    }
-
-                    if (leftDrawable != null) {
-                        cell.setTextAndIconAndValueDrawable(item.text, leftDrawable, rightDrawable, divider);
-                    } else {
-                        cell.setTextAndValueDrawable(item.text, rightDrawable, divider);
-                    }
                 } else if (TextUtils.isEmpty(item.textValue)) {
                     if (item.object instanceof Drawable) {
                         cell.setTextAndIcon(item.text, (Drawable) item.object, divider);
@@ -784,43 +718,17 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 } else {
                     cell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
                 }
-                if (item.iconColor != null) {
-                    cell.setColorfulIcon(item.iconColor, item.iconColor, item.iconResId, false);
-                }
-                if (item.pad > 0) {
-                    cell.setOffsetFromImage(item.pad);
-                }
-                if (item.intValue > 0 && (item.settingItem == null || item.settingItem instanceof TextSetting)) {
-                    cell.heightDp = item.intValue;
-                }
-                if (!TextUtils.isEmpty(item.subtext)) {
-                    cell.setSubtitle(item.subtext);
-                    if (cell.getImageView() != null)
-                        cell.getImageView().setTranslationY(dp(2));
-                }
-                cell.setPrioritizeTitleOverValue(item.prioritizeTitleOverValue);
                 cell.setDrawLoading(item.locked, 45, true);
                 cell.setEnabled(item.enabled, true);
                 break;
             case VIEW_TYPE_CHECK:
             case VIEW_TYPE_CHECKRIPPLE:
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
-                checkCell.reset();
                 if (checkCell.itemId == item.id) {
                     checkCell.setChecked(item.checked);
                 }
-                if (TextUtils.isEmpty(item.textValue)) {
-                    checkCell.setTextAndCheck(item.text, item.checked, viewType == VIEW_TYPE_CHECK && divider);
-                } else {
-                    checkCell.setTextAndValueAndCheck(item.text, item.textValue.toString(), item.checked, item.multiline, viewType == VIEW_TYPE_CHECK && divider);
-                }
                 checkCell.setEnabled(item.enabled, null);
-                if (item.iconResId != 0) {
-                    checkCell.setIcon(item.iconResId);
-                }
-                if (item.checkBoxIconResId != 0) {
-                    checkCell.setCheckBoxIcon(item.checkBoxIconResId);
-                }
+                checkCell.setTextAndCheck(item.text, item.checked, divider);
                 checkCell.itemId = item.id;
                 if (viewType == VIEW_TYPE_CHECKRIPPLE) {
                     ThemeBind.backgroundColor(holder.itemView, item.checked ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked);
@@ -844,28 +752,18 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             }
             case VIEW_TYPE_RADIO_2: {
                 RadioButtonCell radioCell = (RadioButtonCell) holder.itemView;
-                if (radioCell.itemId == item.id) {
-                    radioCell.setChecked(item.checked, true);
-                }
-                radioCell.setEnabled(item.enabled);
-                radioCell.setTextAndValue(item.text, item.textValue, divider, item.checked);
+                radioCell.setTextAndValue(item.text.toString(), item.textValue.toString(), divider, item.checked);
                 radioCell.itemId = item.id;
                 break;
             }
-            case VIEW_TYPE_ICON_TEXT_CHECK:
             case VIEW_TYPE_TEXT_CHECK:
                 NotificationsCheckCell checkCell1 = (NotificationsCheckCell) holder.itemView;
-                final boolean multiline = item.subtext != null; //&& item.subtext.toString().contains("\n");
-                if (item.iconResId != 0) {
-                    checkCell1.setTextAndValueAndIconAndCheck(item.text, item.subtext, item.iconResId, item.checked, 0, multiline, divider);
-                } else {
-                    checkCell1.setTextAndValueAndCheck(item.text, item.subtext, item.checked, 0, multiline, divider);
-                }
-                checkCell1.setAnimationsEnabled(true);
-                if (viewType == VIEW_TYPE_ICON_TEXT_CHECK) {
-                    checkCell1.getImageView().setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.MULTIPLY));
-                }
-                checkCell1.setDrawLine(item.drawLine);
+                final boolean multiline = item.subtext != null && item.subtext.toString().contains("\n");
+                checkCell1.setTextAndValueAndCheck(item.text, item.subtext, item.checked, 0, multiline, divider);
+                break;
+            case VIEW_TYPE_ICON_TEXT_CHECK:
+                // TODO: image
+                ((NotificationsCheckCell) holder.itemView).setTextAndValueAndCheck(item.text, item.subtext, item.checked, divider);
                 break;
             case VIEW_TYPE_SHADOW_COLLAPSE_BUTTON:
             case VIEW_TYPE_SHADOW:
@@ -940,13 +838,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 if (frameLayout.getChildCount() != (item.view == null ? 0 : 1) || frameLayout.getChildAt(0) != item.view) {
                     frameLayout.removeAllViews();
                     if (item.view != null) {
-                        if (item.view instanceof EditTextCell editTextCell) {
-                            editTextCell.setDivider(divider);
-                        }
                         AndroidUtilities.removeFromParent(item.view);
-                        if (!item.transparent) {
-                            item.view.setBackground(null);
-                        }
                         FrameLayout.LayoutParams lp;
                         if (viewType == VIEW_TYPE_CUSTOM || viewType == VIEW_TYPE_CUSTOM_SHADOW) {
                             lp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, item.intValue);
@@ -961,12 +853,6 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 FullscreenCustomFrameLayout frameLayout2 = (FullscreenCustomFrameLayout) holder.itemView;
                 frameLayout2.setMinusHeight(item.intValue);
                 frameLayout2.setMinusPadding(BitwiseUtils.hasFlag(item.flags, 1));
-                holder.itemView.setTag(R.id.parent_tag, item.transparent);
-                if (item.transparent) {
-                    frameLayout2.setBackgroundColor(0);
-                } else {
-                    frameLayout2.setBackgroundColor(getThemedColor(dialog ? Theme.key_dialogBackground : Theme.key_windowBackgroundWhite));
-                }
                 if (frameLayout2.getChildCount() != (item.view == null ? 0 : 1) || frameLayout2.getChildAt(0) != item.view) {
                     frameLayout2.removeAllViews();
                     if (item.view != null) {
@@ -1003,7 +889,6 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             case VIEW_TYPE_SLIDE:
                 SlideChooseView slideView = (SlideChooseView) holder.itemView;
                 slideView.setOptions(item.intValue, item.texts);
-                slideView.setNeedDivider(divider);
                 slideView.setMinAllowedIndex((int) item.longValue);
                 slideView.setCallback(index -> {
                     if (item.intCallback != null) {
@@ -1013,14 +898,8 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 break;
             case VIEW_TYPE_INTSLIDE:
                 SlideIntChooseView slideIntChooseView = (SlideIntChooseView) holder.itemView;
-                slideIntChooseView.set(item.intValue, (SlideIntChooseView.Options) item.object, value -> {
-                    item.intValue = value;
-                    if (item.intCallback != null) {
-                        item.intCallback.run(value);
-                    }
-                });
+                slideIntChooseView.set(item.intValue, (SlideIntChooseView.Options) item.object, item.intCallback);
                 slideIntChooseView.setMinValueAllowed((int) item.longValue);
-                slideIntChooseView.setNeedDivider(divider);
                 break;
             case VIEW_TYPE_QUICK_REPLY:
                 QuickRepliesActivity.QuickReplyView replyView = (QuickRepliesActivity.QuickReplyView) holder.itemView;
@@ -1173,11 +1052,8 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             case VIEW_TYPE_ROUND_GROUP_CHECKBOX:
             case VIEW_TYPE_USER_GROUP_CHECKBOX:
                 CheckBoxCell checkBoxCell = (CheckBoxCell) holder.itemView;
-                checkBoxCell.reset();
                 checkBoxCell.setPad(item.pad);
-                checkBoxCell.setText(item.text, "", checkBoxCell.itemId == item.id && checkBoxCell.getAnimatedTextView().getText() != "");
-                checkBoxCell.setChecked(item.checked, checkBoxCell.itemId == item.id);
-                checkBoxCell.setNeedDivider(divider);
+                checkBoxCell.setText(item.text, "", item.checked, divider, checkBoxCell.itemId == item.id);
                 checkBoxCell.itemId = item.id;
                 checkBoxCell.setIcon(item.locked ? R.drawable.permission_locked : 0);
                 if (viewType == VIEW_TYPE_USER_GROUP_CHECKBOX || viewType == VIEW_TYPE_ROUND_GROUP_CHECKBOX) {
@@ -1187,7 +1063,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             case VIEW_TYPE_USER_CHECKBOX:
                 CheckBoxCell userCheckBoxCell = (CheckBoxCell) holder.itemView;
                 userCheckBoxCell.setPad(item.pad);
-                userCheckBoxCell.setUserOrChat((TLObject) item.object, userCheckBoxCell.itemId == item.id);
+                userCheckBoxCell.setUserOrChat((TLObject) item.object);
                 userCheckBoxCell.setChecked(item.checked, userCheckBoxCell.itemId == item.id);
                 userCheckBoxCell.itemId = item.id;
                 userCheckBoxCell.setNeedDivider(divider);
@@ -1195,8 +1071,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
             case VIEW_TYPE_SWITCH:
             case VIEW_TYPE_EXPANDABLE_SWITCH:
                 TextCheckCell2 switchCell = (TextCheckCell2) holder.itemView;
-                switchCell.reset();
-                switchCell.setTextAndCheck(item.text, item.checked, divider, switchCell.id == item.id);
+                switchCell.setTextAndCheck(item.text.toString(), item.checked, divider, switchCell.id == item.id);
                 switchCell.getCheckBox().setDrawIconType(item.intValue);
                 switchCell.getCheckBox().setColors(item.intValue == 0 ? Theme.key_switchTrack : Theme.key_fill_RedNormal,
                     Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
@@ -1206,19 +1081,9 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                     if (TextUtils.isEmpty(item.animatedText)) {
                         switchCell.hideCollapseArrow();
                     } else {
-                        switchCell.setCollapseArrow(
-                                item.animatedText.toString(),
-                                item.collapsed,
-                                item.exteraExpandableSwitch
-                                        ? () -> item.switchClickCallback.onClick(switchCell)
-                                        : () -> item.clickCallback.onClick(switchCell)
-                        );
-                        switchCell.getCollapseContainer().setVisibility(View.VISIBLE);
-
-                        if (item.exteraExpandableSwitch) {
-                            switchCell.getCheckBox().setColors(Theme.key_switchTrack, Theme.key_switchTrackChecked, Theme.key_windowBackgroundWhite, Theme.key_windowBackgroundWhite);
-                            switchCell.getCheckBox().setDrawIconType(0);
-                        }
+                        switchCell.setCollapseArrow(item.animatedText.toString(), item.collapsed, () -> {
+                            item.clickCallback.onClick(switchCell);
+                        });
                     }
                 }
                 break;
@@ -1253,7 +1118,7 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
     @Override
     public void onViewAttachedToWindow(@NonNull RecyclerView.ViewHolder holder) {
         updateReorder(holder, allowReorder);
-        updateColors(holder, getItem(holder.getAdapterPosition()));
+        updateColors(holder);
     }
 
     /** ColorDrawable filled with a theme color, re-read on draw (follows theme changes) */
@@ -1277,24 +1142,17 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
         }
     }
 
-    private void updateColors(RecyclerView.ViewHolder holder, UItem item) {
+    private void updateColors(RecyclerView.ViewHolder holder) {
         if (holder.itemView instanceof Theme.Colorable) {
             ((Theme.Colorable) holder.itemView).updateColors();
-        }
-        if (shouldApplyBackground(holder.getItemViewType())) {
-            if (item != null && item.transparent) {
-                holder.itemView.setBackground(null);
-                holder.itemView.setTag(R.id.theme_generation, null);
-            } else {
-                // re-apply the background only if the theme changed since this item view was last colored
-                final Object tag = holder.itemView.getTag(R.id.theme_generation);
-                final int generation = ThemeBind.generation();
-                if (!(tag instanceof Integer) || (Integer) tag != generation) {
-                    final int key_background = dialog ? Theme.key_dialogBackground : Theme.key_windowBackgroundWhite;
-                    holder.itemView.setBackgroundColor(getThemedColor(key_background));
-                    holder.itemView.setTag(R.id.theme_generation, generation);
-                }
+            // re-apply the background only if the theme changed since this item view was last colored
+            final Object tag = holder.itemView.getTag(R.id.theme_generation);
+            final int generation = ThemeBind.generation();
+            if (shouldApplyBackground(holder.getItemViewType()) && (!(tag instanceof Integer) || (Integer) tag != generation)) {
+                final int key_background = dialog ? Theme.key_dialogBackground : Theme.key_windowBackgroundWhite;
+                holder.itemView.setBackgroundColor(getThemedColor(key_background));
             }
+            holder.itemView.setTag(R.id.theme_generation, generation);
         }
     }
 

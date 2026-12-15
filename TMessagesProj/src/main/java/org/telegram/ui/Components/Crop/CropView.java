@@ -550,7 +550,7 @@ public class CropView extends FrameLayout implements CropAreaView.AreaViewListen
             scale = MAX_SCALE / state.getScale();
             ensureFit = true;
         }
-        float statusBarHeight = !inBubbleMode ? AndroidUtilities.statusBarHeight : 0;
+        float statusBarHeight = (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0);
 
         final float x = (targetRect.centerX() - imageView.getWidth() / 2) / areaView.getCropWidth() * state.getOrientedWidth();
         final float y = (targetRect.centerY() - (imageView.getHeight() - bottomPadding + statusBarHeight + topPadding) / 2) / areaView.getCropHeight() * state.getOrientedHeight();
@@ -1010,7 +1010,7 @@ public class CropView extends FrameLayout implements CropAreaView.AreaViewListen
             scale = MAX_SCALE / state.getScale();
         }
 
-        float statusBarHeight = !inBubbleMode ? AndroidUtilities.statusBarHeight : 0;
+        float statusBarHeight = (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0);
 
         float pivotX = (x - imageView.getWidth() / 2) / areaView.getCropWidth() * state.getOrientedWidth();
         float pivotY = (y - (imageView.getHeight() - bottomPadding - statusBarHeight - topPadding) / 2) / areaView.getCropHeight() * state.getOrientedHeight();
@@ -1081,7 +1081,7 @@ public class CropView extends FrameLayout implements CropAreaView.AreaViewListen
                         bw = b.getHeight();
                         bh = b.getWidth();
                     }
-                    if (entity.type == VideoEditedInfo.MediaEntity.TYPE_TEXT) {
+                    if (entity.type == VideoEditedInfo.MediaEntity.TYPE_TEXT || entity.type == VideoEditedInfo.MediaEntity.TYPE_CAPTION) {
                         entity.width = entity.width * w / canvasBitmap.getWidth() * scale * stateScale;
                         entity.height = entity.height * h / canvasBitmap.getHeight() * scale * stateScale;
                     } else {

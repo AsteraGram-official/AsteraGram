@@ -23,8 +23,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
@@ -280,20 +278,12 @@ public class PullForegroundDrawable {
             float outBackgroundRadius = outRadius + (outRadius * bounceP) + (cell.getWidth() - outRadius) * (1f - outProgress);
 
             if (!(accentRevalProgress == 1f || accentRevalProgressOut == 1)) {
-                canvas.drawRoundRect(cX - outBackgroundRadius, cY - outBackgroundRadius, cX + outBackgroundRadius, cY + outBackgroundRadius,
-                        ExteraConfig.getAvatarCorners(outBackgroundRadius * 2, true, false),
-                        ExteraConfig.getAvatarCorners(outBackgroundRadius * 2, true, false),
-                        backgroundPaint
-                );
+                canvas.drawCircle(cX, cY, outBackgroundRadius, backgroundPaint);
             }
 
             circleClipPath.reset();
             rectF.set(cX - outBackgroundRadius, cY - outBackgroundRadius, cX + outBackgroundRadius, cY + outBackgroundRadius);
-            circleClipPath.addRoundRect(rectF,
-                    ExteraConfig.getAvatarCorners(outBackgroundRadius * 2, true, false),
-                    ExteraConfig.getAvatarCorners(outBackgroundRadius * 2, true, false),
-                    Path.Direction.CW
-            );
+            circleClipPath.addOval(rectF, Path.Direction.CW);
             canvas.clipPath(circleClipPath);
         }
 
@@ -301,26 +291,26 @@ public class PullForegroundDrawable {
             if (accentRevalProgressOut > accentRevalProgress) {
                 canvas.save();
                 canvas.translate((cX - smallCircleX) * (outProgress), (cY - smallCircleY) * (outProgress));
-                canvas.drawRoundRect(smallCircleX - cell.getWidth() * accentRevalProgressOut, smallCircleY - cell.getWidth() * accentRevalProgressOut, smallCircleX + cell.getWidth() * accentRevalProgressOut, smallCircleY + cell.getWidth() * accentRevalProgressOut, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgressOut, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgressOut, backgroundPaint);
+                canvas.drawCircle(smallCircleX, smallCircleY, cell.getWidth() * accentRevalProgressOut, backgroundPaint);
                 canvas.restore();
             }
             if (accentRevalProgress > 0f) {
                 canvas.save();
                 canvas.translate((cX - smallCircleX) * (outProgress), (cY - smallCircleY) * (outProgress));
-                canvas.drawRoundRect(smallCircleX - cell.getWidth() * accentRevalProgress, smallCircleY - cell.getWidth() * accentRevalProgress, smallCircleX + cell.getWidth() * accentRevalProgress, smallCircleY + cell.getWidth() * accentRevalProgress, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgress, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgress, paintBackgroundAccent);
+                canvas.drawCircle(smallCircleX, smallCircleY, cell.getWidth() * accentRevalProgress, paintBackgroundAccent);
                 canvas.restore();
             }
         } else {
             if (accentRevalProgress > accentRevalProgressOut) {
                 canvas.save();
                 canvas.translate((cX - smallCircleX) * (outProgress), (cY - smallCircleY) * (outProgress));
-                canvas.drawRoundRect(smallCircleX - cell.getWidth() * accentRevalProgress, smallCircleY - cell.getWidth() * accentRevalProgress, smallCircleX + cell.getWidth() * accentRevalProgress, smallCircleY + cell.getWidth() * accentRevalProgress, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgress, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgress, paintBackgroundAccent);
+                canvas.drawCircle(smallCircleX, smallCircleY, cell.getWidth() * accentRevalProgress, paintBackgroundAccent);
                 canvas.restore();
             }
             if (accentRevalProgressOut > 0f) {
                 canvas.save();
                 canvas.translate((cX - smallCircleX) * (outProgress), (cY - smallCircleY) * (outProgress));
-                canvas.drawRoundRect(smallCircleX - cell.getWidth() * accentRevalProgressOut, smallCircleY - cell.getWidth() * accentRevalProgressOut, smallCircleX + cell.getWidth() * accentRevalProgressOut, smallCircleY + cell.getWidth() * accentRevalProgressOut, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgressOut, ExteraConfig.getAvatarCorners(cell.getWidth() * 2, true, false) * accentRevalProgressOut, backgroundPaint);
+                canvas.drawCircle(smallCircleX, smallCircleY, cell.getWidth() * accentRevalProgressOut, backgroundPaint);
                 canvas.restore();
             }
         }

@@ -7,7 +7,6 @@ import android.graphics.Paint;
 import android.text.TextPaint;
 import android.view.View;
 
-import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.ReplyMessageLine;
@@ -158,6 +157,5 @@ public class RichBlockChrome {
     public RichBlockChrome() {
         markerPaint.setTextSize(dp(16));
         markerPaint.setTextAlign(Paint.Align.CENTER);
-        markerPaint.setTypeface(AndroidUtilities.regular());
     }
 }

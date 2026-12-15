@@ -12,12 +12,13 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PathMeasure;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.RectF;
-import android.graphics.Region;
 import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
@@ -28,11 +29,11 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
-import com.asteragram.messenger.ExteraConfig;
 import com.google.zxing.common.detector.MathUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
+import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
@@ -129,8 +130,6 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
         boolean live;
         final RectF cachedRect = new RectF();
         final RectF borderRect = new RectF();
-        float imageRadius;
-        float borderRadius;
 
         public float getIndex() {
             return indexAnimated.set(index);
@@ -361,7 +360,7 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
                     break;
                 }
             }
-
+            
             if (index == -1) {
                 storyItem.dialogId = dialogId;
                 StoryCircle circle = new StoryCircle(storyItem);
@@ -480,12 +479,12 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
         newStoryBounce.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                if (!vibrated[0]) {
-                    vibrated[0] = true;
-                    vibrateNewStory();
-                }
-                newStoryBounceT = 1;
-                invalidate();
+            if (!vibrated[0]) {
+                vibrated[0] = true;
+                vibrateNewStory();
+            }
+            newStoryBounceT = 1;
+            invalidate();
             }
         });
         newStoryBounce.setInterpolator(new OvershootInterpolator(3.0f));
@@ -556,8 +555,8 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
             if (radialProgress == null) {
                 radialProgress = new RadialProgress(this);
                 radialProgress.setBackground(null, true, false);
+                radialProgress.setRoundRectProgress(ChatObject.isForum(UserConfig.selectedAccount, dialogId));
             }
-            radialProgress.setRoundRectRadius(isRoundRectRing() ? getRingCornerRadius(rect2) : -1);
             float uploadingProgress = 0;
             if (!storiesController.hasUploadingStories(dialogId) || storiesController.isLastUploadingFailed(dialogId)) {
                 uploadingProgress = 1f;
@@ -719,7 +718,6 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
 
         final float expandRight = getExpandRight();
         if (expandProgress > 0 && segmentsAlpha < 1) {
-            final float avatarCornerFraction = getAvatarCornerFraction();
             float ix = 0;
             w = 0;
             for (int i = 0; i < circles.size(); ++i) {
@@ -747,12 +745,6 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
                 circle.borderRect.set(rect3);
                 final float inset = lerp(dpf2(2.66f), lerp(dpf2(1.33f), dpf2(2.33f), expandProgress), read * expandProgress);
                 circle.borderRect.inset(-inset * scale, -inset * scale);
-                circle.imageRadius = lerp(avatarCornerFraction, .5f, expandProgress) * rect3.height();
-                circle.borderRadius = circle.imageRadius + inset * scale;
-                final int imageRadius = Math.round(circle.imageRadius);
-                if (circle.imageReceiver.getRoundRadius()[0] != imageRadius) {
-                    circle.imageReceiver.setRoundRadius(imageRadius);
-                }
             }
             readPaint.setColor(ColorUtils.blendARGB(0x5affffff, 0x80BBC4CC, expandProgress));
             readPaintAlpha = readPaint.getAlpha();
@@ -862,14 +854,6 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
         AndroidUtilities.rectTmp.set(nextCircle.cachedRect);
         final float inset = dpf2(1.66f) * nextCircle.cachedScale;
         AndroidUtilities.rectTmp.inset(-inset, -inset);
-        if (!isCircleRing(circle) || !isCircleRing(nextCircle)) {
-            final float r = nextCircle.imageRadius + inset;
-            clipPath.rewind();
-            clipPath.addRoundRect(AndroidUtilities.rectTmp, r, r, Path.Direction.CW);
-            canvas.save();
-            canvas.clipPath(clipPath, Region.Op.DIFFERENCE);
-            return;
-        }
         float xA = nextCircle.cachedRect.centerX(), rA = nextCircle.cachedRect.width() / 2f;
         float xB = circle.cachedRect.centerX(), rB = circle.cachedRect.width() / 2f;
 
@@ -910,53 +894,47 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
         return b;
     }
 
-    private boolean isRoundRectRing() {
-        return (ChatObject.isForum(UserConfig.selectedAccount, dialogId) || ExteraConfig.getAvatarCorners() < 28) && expandProgress < .2f;
-    }
+    private final Path forumRoundRectPath = new Path();
+    private final Matrix forumRoundRectMatrix = new Matrix();
+    private final PathMeasure forumRoundRectPathMeasure = new PathMeasure();
+    private final Path forumSegmentPath = new Path();
 
     private void drawArc(Canvas canvas, RectF oval, float startAngle, float sweepAngle, boolean useCenter, Paint paint) {
-        if (isRoundRectRing()) {
-            StoriesUtilities.drawRoundRectSegment(canvas, oval, getRingCornerRadius(oval),
-                    Math.min(startAngle, startAngle + sweepAngle), Math.max(startAngle, startAngle + sweepAngle), paint);
+        boolean isForum = ChatObject.isForum(UserConfig.selectedAccount, dialogId);
+        if (isForum) {
+            float r = oval.height() * 0.32f;
+            if (Math.abs(sweepAngle) == 360) {
+                canvas.drawRoundRect(oval, r, r, paint);
+                return;
+            }
+            startAngle = startAngle + sweepAngle;
+            float endAngle = startAngle - sweepAngle;
+            float rotateAngle = (((int) (startAngle)) / 90) * 90;
+
+            float pathAngleStart = -199 + rotateAngle;
+            float percentFrom = (startAngle - pathAngleStart) / 360;
+            float percentTo = (endAngle - pathAngleStart) / 360;
+            forumRoundRectPath.rewind();
+            forumRoundRectPath.addRoundRect(oval, r, r, Path.Direction.CW);
+            forumRoundRectMatrix.reset();
+            forumRoundRectMatrix.postRotate(rotateAngle, oval.centerX(), oval.centerY());
+            forumRoundRectPath.transform(forumRoundRectMatrix);
+
+            forumRoundRectPathMeasure.setPath(forumRoundRectPath, false);
+            float length = forumRoundRectPathMeasure.getLength();
+
+            forumSegmentPath.reset();
+            forumRoundRectPathMeasure.getSegment(length * percentFrom, length * percentTo, forumSegmentPath, true);
+            forumSegmentPath.rLineTo(0, 0);
+            canvas.drawPath(forumSegmentPath, paint);
         } else {
             canvas.drawArc(oval, startAngle, sweepAngle, useCenter, paint);
         }
     }
 
-    private void drawArc(Canvas canvas, StoryCircle circle, float startAngle, float sweepAngle, Paint paint) {
-        if (isCircleRing(circle)) {
-            canvas.drawArc(circle.borderRect, startAngle, sweepAngle, false, paint);
-        } else {
-            StoriesUtilities.drawRoundRectSegment(canvas, circle.borderRect, circle.borderRadius,
-                    Math.min(startAngle, startAngle + sweepAngle), Math.max(startAngle, startAngle + sweepAngle), paint);
-        }
-    }
-
-    private static boolean isCircleRing(StoryCircle circle) {
-        return circle.borderRadius >= circle.borderRect.height() / 2f - .5f;
-    }
-
-    private float getAvatarCornerFraction() {
-        if (!ChatObject.isForum(UserConfig.selectedAccount, dialogId) && ExteraConfig.getAvatarCorners() >= 28) {
-            return .5f;
-        }
-        float avatarSize = avatarContainer.getHeight() - avatarImage.getStoriesInset() * 2;
-        if (avatarSize <= 0) {
-            return .5f;
-        }
-        return clamp(avatarImage.getRoundRadiusForExpand() / avatarSize, .5f, 0f);
-    }
-
-    private float getRingCornerRadius(RectF ringRect) {
-        float scale = avatarContainer.getScaleY();
-        float avatarSize = (avatarContainer.getHeight() - avatarImage.getStoriesInset() * 2) * scale;
-        float avatarRadius = avatarImage.getRoundRadiusForExpand() * scale;
-        return Math.max(0, avatarRadius + (ringRect.height() - avatarSize) / 2f);
-    }
-
     private void drawArcs(Canvas canvas, StoryCircle A, StoryCircle B, StoryCircle C, Paint paint) {
         if (A == null && C == null) {
-            drawArc(canvas, B, 0, 360, paint);
+            drawArc(canvas, B.borderRect, 0, 360, false, paint);
         } else if (A != null && C != null) {
             float xA = A.borderRect.centerX(), rA = A.borderRect.width() / 2f;
             float xB = B.borderRect.centerX(), rB = B.borderRect.width() / 2f;
@@ -986,16 +964,16 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
 
             if (d1 && d2) {
                 angle = Math.max(angle1, angle2);
-                drawArc(canvas, B, angle, 360 - angle * 2, paint);
+                drawArc(canvas, B.borderRect, angle, 360 - angle * 2, false, paint);
             } else if (d1) { // d1 && !d2
-                drawArc(canvas, B, 180 + angle2, 180 - (angle1 + angle2), paint);
-                drawArc(canvas, B, angle1, 180 - angle2 - angle1, paint);
+                drawArc(canvas, B.borderRect, 180 + angle2, 180 - (angle1 + angle2), false, paint);
+                drawArc(canvas, B.borderRect, angle1, 180 - angle2 - angle1, false, paint);
             } else if (d2) { // !d1 && d2
-                drawArc(canvas, B, 180 + angle1, 180 - (angle2 + angle1), paint);
-                drawArc(canvas, B, angle2, 180 - angle2 - angle1, paint);
+                drawArc(canvas, B.borderRect, 180 + angle1, 180 - (angle2 + angle1), false, paint);
+                drawArc(canvas, B.borderRect, angle2, 180 - angle2 - angle1, false, paint);
             } else { // !d1 && !d2
                 angle = Math.max(angle1, angle2);
-                drawArc(canvas, B, 180 + angle, 360 - angle * 2, paint);
+                drawArc(canvas, B.borderRect, 180 + angle, 360 - angle * 2, false, paint);
             }
 
         } else if (A != null || C != null) {
@@ -1006,19 +984,19 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
             float xB = B.borderRect.centerX(), rB = B.borderRect.width() / 2f;
 
             if (Math.abs(xA - xB) > rA + rB) {
-                drawArc(canvas, B, 0, 360, paint);
+                drawArc(canvas, B.borderRect, 0, 360, false, paint);
             } else {
                 float mx, d;
                 if (xA > xB) {
                     mx = ((xA - rA) + (xB + rB)) / 2f;
                     d = Math.abs(mx - xB);
                     float angle = (float) Math.toDegrees(Math.acos(d / rB));
-                    drawArc(canvas, B, angle, 360 - angle * 2, paint);
+                    drawArc(canvas, B.borderRect, angle, 360 - angle * 2, false, paint);
                 } else {
                     mx = ((xA + rA) + (xB - rB)) / 2f;
                     d = Math.abs(mx - xB);
                     float angle = (float) Math.toDegrees(Math.acos(d / rB));
-                    drawArc(canvas, B, 180 + angle, 360 - angle * 2, paint);
+                    drawArc(canvas, B.borderRect, 180 + angle, 360 - angle * 2, false, paint);
                 }
             }
         }
@@ -1028,9 +1006,9 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
         float cx = lerp(a.centerX(), b.centerX(), t);
         float cy = lerp(a.centerY(), b.centerY(), t);
         float r = lerp(
-                Math.min(a.width(), a.height()),
-                Math.min(b.width(), b.height()),
-                t
+            Math.min(a.width(), a.height()),
+            Math.min(b.width(), b.height()),
+            t
         ) / 2f;
         c.set(cx - r, cy - r, cx + r, cy + r);
     }
@@ -1176,11 +1154,7 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
 
     }
 
-    private Runnable onLongPressRunnable = () -> {
-        if (expandProgress == 0f) {
-            onLongPress();
-        }
-    };
+    private Runnable onLongPressRunnable = () -> onLongPress();
 
     private long tapTime;
     private float tapX, tapY;

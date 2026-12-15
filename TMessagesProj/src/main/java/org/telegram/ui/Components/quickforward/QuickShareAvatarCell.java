@@ -13,8 +13,6 @@ import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
@@ -321,7 +319,7 @@ class QuickShareAvatarCell implements ValueAnimator.AnimatorUpdateListener {
             avatarDrawable.setInfo(currentAccount, chat);
             imageReceiver.setForUserOrChat(chat, avatarDrawable);
         }
-        imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(QuickShareSelectorDrawable.Sizes.AVATAR));
+        imageReceiver.setRoundRadius(dp(QuickShareSelectorDrawable.Sizes.AVATAR / 2f));
         imageReceiver.setImageCoords(0, 0, dp(QuickShareSelectorDrawable.Sizes.AVATAR), dp(QuickShareSelectorDrawable.Sizes.AVATAR));
 
         final Paint p = cell.getThemedPaint(Theme.key_paint_chatActionText);

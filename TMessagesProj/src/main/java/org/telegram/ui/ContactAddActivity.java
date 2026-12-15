@@ -35,8 +35,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
@@ -214,7 +212,7 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
                         getMessagesController().putUser(user, false);
                         getContactsController().addContact(user, note, needAddException && checkShare);
                         SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
-                        preferences.edit().putInt("dialog_bar_vis3" + user_id, 3).apply();
+                        preferences.edit().putInt("dialog_bar_vis3" + user_id, 3).commit();
                         getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME);
                         getNotificationCenter().postNotificationName(NotificationCenter.peerSettingsDidLoad, user_id);
                         if (userInfo != null) {
@@ -250,7 +248,7 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         ThemeBind.backgroundColor(infoLayout, Theme.key_windowBackgroundWhite, getResourceProvider());
 
         avatarImage = new BackupImageView(context);
-        avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(64));
+        avatarImage.setRoundRadius(dp(32));
         infoLayout.addView(avatarImage, LayoutHelper.createFrame(64, 64, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 16, 13, 16, 13));
 
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -407,7 +405,7 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
                 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                     super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                     oldAvatarView.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(30), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(30), MeasureSpec.EXACTLY));
-                    oldAvatarView.setRoundRadius(ExteraConfig.getAvatarCorners(30));
+                    oldAvatarView.setRoundRadius(AndroidUtilities.dp(30));
                 }
 
                 @Override
@@ -537,23 +535,19 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         items.add(UItem.asCustom(firstNameField));
         items.add(UItem.asCustom(lastNameField));
 
-        if (addContact) {
-            if (TextUtils.isEmpty(getPhone())) {
-                items.add(UItem.asShadow(AndroidUtilities.replaceCharSequence("%1$s", AndroidUtilities.replaceTags(getString(R.string.MobileHiddenExceptionInfo)), UserObject.getFirstName(user))));
-            } else {
-                if (needAddException) {
-                    items.add(UItem.asShadow(AndroidUtilities.replaceTags(formatString("MobileVisibleInfo", R.string.MobileVisibleInfo, UserObject.getFirstName(user)))));
-                } else {
-                    items.add(UItem.asShadow(null));
-                }
-            }
-            if (needAddException) {
-                checkShare = false;
-                items.add(UItem.asCheck(2, getString(R.string.AddContactShareNumber)).setChecked(checkShare));
-                items.add(UItem.asShadow(formatString(R.string.AddContactShareNumberInfo, UserObject.getFirstName(user))));
-            }
+        if (TextUtils.isEmpty(getPhone())) {
+            items.add(UItem.asShadow(AndroidUtilities.replaceCharSequence("%1$s", AndroidUtilities.replaceTags(getString(R.string.MobileHiddenExceptionInfo)), UserObject.getFirstName(user))));
         } else {
-            items.add(UItem.asShadow(null));
+            if (needAddException) {
+                items.add(UItem.asShadow(AndroidUtilities.replaceTags(formatString("MobileVisibleInfo", R.string.MobileVisibleInfo, UserObject.getFirstName(user)))));
+            } else {
+                items.add(UItem.asShadow(null));
+            }
+        }
+
+        if (addContact && needAddException) {
+            items.add(UItem.asCheck(2, getString(R.string.AddContactShareNumber)).setChecked(checkShare));
+            items.add(UItem.asShadow(formatString(R.string.AddContactShareNumberInfo, UserObject.getFirstName(user))));
         }
 
         items.add(UItem.asCustom(noteField));

@@ -44,8 +44,6 @@ import android.widget.LinearLayout;
 
 import androidx.core.graphics.ColorUtils;
 
-import com.asteragram.messenger.utils.text.LocaleUtils;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLog;
@@ -364,7 +362,7 @@ public class PhotoViewerCaptionEnterView extends FrameLayout implements Notifica
                     sendButtonColorAnimator.setDuration(150).start();
                 }
 
-                if (photoViewer.getParentAlert() != null && !photoViewer.getParentAlert().captionLimitBulletinShown && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && !UserConfig.getInstance(currentAccount).isPremium() && codePointCount > MessagesController.getInstance(currentAccount).captionLengthLimitDefault && codePointCount < MessagesController.getInstance(currentAccount).captionLengthLimitPremium) {
+                if (photoViewer.getParentAlert() != null && !photoViewer.getParentAlert().captionLimitBulletinShown && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && !UserConfig.getInstance(currentAccount).isPremium() && codePointCount > MessagesController.getInstance(currentAccount).config.captionLengthLimitDefault.get() && codePointCount < MessagesController.getInstance(currentAccount).config.captionLengthLimitPremium.get()) {
                     photoViewer.getParentAlert().captionLimitBulletinShown = true;
                     if (heightShouldBeChanged) {
                         AndroidUtilities.runOnUIThread(()->photoViewer.showCaptionLimitBulletin(parent), 300);
@@ -391,7 +389,7 @@ public class PhotoViewerCaptionEnterView extends FrameLayout implements Notifica
                     captionLimitView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                 } catch (Exception ignored) {}
 
-                if (!MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && MessagesController.getInstance(currentAccount).captionLengthLimitPremium > codePointCount) {
+                if (!MessagesController.getInstance(currentAccount).premiumFeaturesBlocked() && MessagesController.getInstance(currentAccount).config.captionLengthLimitPremium.get() > codePointCount) {
                     photoViewer.showCaptionLimitBulletin(parent);
                 }
                 return;
@@ -606,7 +604,9 @@ public class PhotoViewerCaptionEnterView extends FrameLayout implements Notifica
                 return -9539985;
             } else if (key == Theme.key_chat_emojiBottomPanelIcon) {
                 return -9539985;
-            } else if (key == Theme.key_chat_emojiPanelIconSelected || key == Theme.key_chat_emojiPanelStickerPackSelectorLine) {
+            } else if (key == Theme.key_chat_emojiPanelIconSelected) {
+                return -10177041;
+            } else if (key == Theme.key_chat_emojiPanelStickerPackSelectorLine) {
                 return -10177041;
             } else if (key == Theme.key_chat_emojiPanelBackground) {
                 return -14803425;
@@ -618,7 +618,7 @@ public class PhotoViewerCaptionEnterView extends FrameLayout implements Notifica
                 return 771751936;
             } else if (key == Theme.key_divider) {
                 return -16777216;
-            } else if (key == Theme.key_dialogFloatingButton || key == Theme.key_chats_actionBackground || key == Theme.key_chat_editMediaButton) {
+            } else if (key == Theme.key_chat_editMediaButton) {
                 return -10177041;
             } else if (key == Theme.key_dialogFloatingIcon) {
                 return 0xffffffff;
@@ -637,8 +637,7 @@ public class PhotoViewerCaptionEnterView extends FrameLayout implements Notifica
         if (emojiView != null) {
             return;
         }
-        final boolean localPremiumEmojis = LocaleUtils.canUseLocalPremiumEmojis(currentAccount);
-        emojiView = new EmojiView(null, UserConfig.getInstance(currentAccount).isPremium() || localPremiumEmojis, false, false, getContext(), false, null, null, true, resourcesProvider, false, false, localPremiumEmojis);
+        emojiView = new EmojiView(null, true, false, false, getContext(), false, null, null, true, resourcesProvider, false);
         emojiView.emojiCacheType = AnimatedEmojiDrawable.CACHE_TYPE_ALERT_PREVIEW;
         emojiView.setDelegate(new EmojiView.EmojiViewDelegate() {
             @Override
@@ -923,10 +922,10 @@ public class PhotoViewerCaptionEnterView extends FrameLayout implements Notifica
         if (height > AndroidUtilities.dp(50) && keyboardVisible && !AndroidUtilities.isInMultiwindow && !forceFloatingEmoji) {
             if (isWidthGreater) {
                 keyboardHeightLand = height;
-                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height_land3", keyboardHeightLand).apply();
+                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height_land3", keyboardHeightLand).commit();
             } else {
                 keyboardHeight = height;
-                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height", keyboardHeight).apply();
+                MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height", keyboardHeight).commit();
             }
         }
 

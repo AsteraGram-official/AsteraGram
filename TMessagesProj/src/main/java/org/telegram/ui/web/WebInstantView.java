@@ -59,7 +59,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
-import androidx.annotation.Nullable;
+import javax.annotation.Nullable;
 
 public class WebInstantView {
 

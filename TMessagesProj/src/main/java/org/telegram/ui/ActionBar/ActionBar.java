@@ -46,7 +46,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewPropertyAnimator;
-import android.view.ViewTreeObserver.OnPreDrawListener;
 import android.view.animation.Interpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -55,30 +54,20 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.utils.ui.ActionBarTitleCollapseHelper;
-import com.asteragram.messenger.utils.ui.ChatHeaderUiHelper;
-
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
-import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.Utilities;
 import org.telegram.ui.Adapters.FiltersView;
-import org.telegram.ui.DialogsActivity;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.ChatAvatarContainer;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.EllipsizeSpanAnimator;
 import org.telegram.ui.Components.FireworksEffect;
-import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.SectionsScrollView;
-import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.SnowflakesEffect;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
@@ -140,18 +129,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private SnowflakesEffect snowflakesEffect;
     private FireworksEffect fireworksEffect;
     private Paint.FontMetricsInt fontMetricsInt;
-    private boolean fireworks;
+    private boolean manualStart;
     private Rect rect;
 
     private int titleRightMargin;
-    private int glassTitleAvailableWidth = -1;
 
     private boolean allowOverlayTitle;
     private CharSequence lastTitle;
     private Drawable lastRightDrawable;
     private OnClickListener rightDrawableOnClickListener;
     private CharSequence lastOverlayTitle;
-    private final Object[] overlayTitleToSet = new Object[3];
+    private Object[] overlayTitleToSet = new Object[3];
     private Runnable lastRunnable;
     private boolean titleOverlayShown;
     private Runnable titleActionRunnable;
@@ -165,6 +153,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     protected int itemsActionModeBackgroundColor;
     protected int itemsColor;
     protected int itemsActionModeColor;
+    private boolean isBackOverlayVisible;
     protected BaseFragment parentFragment;
     public ActionBarMenuOnItemClick actionBarMenuOnItemClick;
     private int titleColorToSet = 0;
@@ -172,7 +161,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean titleAnimationRunning;
     private boolean fromBottom;
     private boolean centerScale;
-    private boolean forceDisableCenterTitle;
     private CharSequence subtitle;
     private boolean drawBackButton;
     private boolean attached;
@@ -180,19 +168,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     private boolean attachState;
     private FrameLayout titlesContainer;
     private boolean useContainerForTitles;
-    private ValueAnimator centerTitleLayoutAnimator;
-    private float animatedCenterTitleX = Float.NaN;
-    private float animatedCenterTitleAvailableWidth = Float.NaN;
-    private int centerTitleAnimationTargetX = Integer.MIN_VALUE;
-    private int centerTitleAnimationTargetWidth = -1;
-    private int lastMeasuredWidth = -1;
     private boolean centerTitleAndGlass;
     private boolean drawSectionsBackground;
 
     private View.OnTouchListener interceptTouchEventListener;
     private final Theme.ResourcesProvider resourcesProvider;
 
-    SizeNotifierFrameLayout contentView;
+    /** Draws the frosted background under the action bar and its action mode. */
+    public interface BlurredBackgroundDrawer {
+        void drawBlurRect(Canvas canvas, float y, Rect rect, Paint scrimPaint);
+    }
+
+    private BlurredBackgroundDrawer blurredBackgroundDrawer;
     boolean blurredBackground;
     public Paint blurScrimPaint = new Paint();
     Rect rectTmp = new Rect();
@@ -218,11 +205,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private boolean glassMode;
     private boolean glassOnlyBack;
-    private boolean glassModeHasAvatar;
-    private float glassDrawableLeftRadius;
-    private boolean drawGlassMiddlePill = true;
-    private int glassPadding = dp(6);
-    private int glassTitleTextSize = 17;
+    private boolean glassModeIsForum;
 
     private ChatAvatarContainer chatAvatarContainer;
     public boolean doNotDrawCenterGlass;
@@ -235,162 +218,51 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         this.chatAvatarContainer = chatAvatarContainer;
     }
 
-    public void setGlassPadding(int padding) {
-        if (glassPadding == padding) {
-            return;
-        }
-        glassPadding = padding;
-        if (glassMode) {
-            applyGlassPadding();
-            requestLayout();
-            invalidate();
-        }
-    }
-
-    private float sideButtonsOffset;
-
-    public void setSideButtonsOffset(float offset) {
-        if (!glassMode || sideButtonsOffset == offset) {
-            return;
-        }
-        sideButtonsOffset = offset;
-        applyGlassPadding();
-        invalidate();
-    }
-
-    public float getSideButtonsOffset() {
-        return sideButtonsOffset;
-    }
-
-    public void setGlassTitleTextSize(int textSize) {
-        if (glassTitleTextSize == textSize) {
-            return;
-        }
-        glassTitleTextSize = textSize;
-        if (glassMode) {
-            requestLayout();
-        }
-    }
-
-    private int getGlassPillGap() {
-        return Math.min(glassPadding, dp(6));
-    }
-
-    private float getGlassMenuTranslationX() {
-        return -lerp((float) (glassPadding + dp(4)), (float) (glassPadding - dp(1)), searchFieldVisibleAlpha) - sideButtonsOffset;
-    }
-
-    private void applyGlassPadding() {
-        if (glassDrawable != null) {
-            glassDrawable.setPadding(glassPadding);
-        }
-        if (glassDrawableBack != null) {
-            glassDrawableBack.setPadding(glassPadding);
-        }
-        if (glassDrawableMenu != null) {
-            glassDrawableMenu.setPadding(glassPadding);
-        }
-        if (menu != null) {
-            menu.setTranslationX(getGlassMenuTranslationX());
-        }
-        if (actionMode != null) {
-            actionMode.setTranslationX(-glassPadding - dp(4) - sideButtonsOffset);
-        }
-        if (backButtonImageView != null) {
-            backButtonImageView.setPadding(0, 0, 0, 0);
-            backButtonImageView.setTranslationX(glassPadding - dp(4) + sideButtonsOffset);
-            if (backButtonDrawable instanceof BackDrawable) {
-                ((BackDrawable) backButtonDrawable).setCentered(true);
-            }
-        }
-    }
-
-    public void setDrawGlassMiddlePill(boolean drawGlassMiddlePill) {
-        if (this.drawGlassMiddlePill != drawGlassMiddlePill) {
-            this.drawGlassMiddlePill = drawGlassMiddlePill;
-            invalidate();
-        }
-    }
-
-    public void setGlassShadowAlpha(float alpha) {
-        if (glassDrawable != null) {
-            glassDrawable.setShadowAlpha(alpha);
-        }
-        if (glassDrawableBack != null) {
-            glassDrawableBack.setShadowAlpha(alpha);
-        }
-        if (glassDrawableMenu != null) {
-            glassDrawableMenu.setShadowAlpha(alpha);
-        }
-        invalidate();
-    }
-
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
-        setupGlass(factory, colorProvider, false, false);
+        setupGlass(factory, colorProvider, false);
     }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory,
                            BlurredBackgroundColorProvider colorProvider,
                            boolean isForum) {
-        setupGlass(factory, colorProvider, true, isForum);
-    }
-
-    private void setupGlass(BlurredBackgroundDrawableViewFactory factory,
-                            BlurredBackgroundColorProvider colorProvider,
-                            boolean hasAvatar,
-                            boolean isForum) {
         setBackground(null);
         setClipChildren(false);
         glassMode = true;
-        glassModeHasAvatar = hasAvatar;
-
-        final float fullRadius = dp(23);
-        if (hasAvatar) {
-            final boolean material3Style = ExteraConfig.getNewChatHeaderStyle();
-            final int avatarSizeDp = ChatHeaderUiHelper.getChatAvatarSizeDp();
-            final int avatarSize = ChatHeaderUiHelper.getAvatarSizePx(avatarSizeDp);
-            final int avatarRadius = ChatHeaderUiHelper.getAvatarRadius(avatarSizeDp, isForum);
-            final float avatarInset = material3Style ? dp(3.33f) : (dp(46) - avatarSize) / 2f;
-            glassDrawableLeftRadius = Math.min(fullRadius, avatarRadius + avatarInset);
-        } else {
-            glassDrawableLeftRadius = fullRadius;
-        }
+        glassModeIsForum = isForum;
         glassFactory = factory;
         glassColorProvider = colorProvider;
 
         glassDrawable = factory.create(this)
-            .setColorProvider(colorProvider)
-            .setPadding(glassPadding)
-            .setRadius(glassDrawableLeftRadius, fullRadius, fullRadius, glassDrawableLeftRadius);
+                .setColorProvider(colorProvider)
+                .setPadding(dp(6));
+        if (isForum) {
+            glassDrawable.setRadius(dp(18.33f), dp(23), dp(23), dp(18.33f));
+        } else {
+            glassDrawable.setRadius(dp(23));
+        }
+
 
         glassDrawableBack = factory.create(this)
-            .setColorProvider(colorProvider)
-            .setRadius(fullRadius)
-            .setPadding(glassPadding);
+                .setColorProvider(colorProvider)
+                .setRadius(dp(23))
+                .setPadding(dp(6));
 
         glassDrawableMenu = factory.create(this)
-            .setColorProvider(colorProvider)
-            .setRadius(fullRadius)
-            .setPadding(glassPadding);
+                .setColorProvider(colorProvider)
+                .setRadius(dp(23))
+                .setPadding(dp(6));
 
         if (menu != null) {
+            menu.setTranslationX(-dp(10));
             menu.setGlassMode(true);
         }
         if (actionMode != null) {
+            actionMode.setTranslationX(-dp(10));
             actionMode.setGlassMode(true);
         }
-        applyGlassPadding();
-    }
-
-    public int getGlassMiddlePillChildLeft(int childWidth) {
-        if (!glassMode) {
-            return -1;
+        if (backButtonImageView != null) {
+            backButtonImageView.setTranslationX(dp(2));
         }
-        final int padding = glassPadding;
-        final int size = dp(46);
-        final boolean hasBackButton = backButtonImageView != null && backButtonImageView.getVisibility() == View.VISIBLE;
-        final int glassLeft = (hasBackButton ? size + getGlassPillGap() : 0) + padding;
-        return Math.round(glassLeft + (size - childWidth) / 2f);
     }
 
     /* Menus in the overlay of the screen (see ActionBarMenuItem#setSubMenuOverlayProvider) */
@@ -415,24 +287,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void setMenuRise(int rise) {
         menuRise = rise;
-    }
-
-    private Utilities.Callback0Return<SimpleActionBarMenuOverlay> menuOverlayProvider;
-
-    public void setMenuOverlayProvider(Utilities.Callback0Return<SimpleActionBarMenuOverlay> provider) {
-        menuOverlayProvider = provider;
-    }
-
-    Utilities.Callback0Return<SimpleActionBarMenuOverlay> getMenuOverlayProvider() {
-        return menuOverlayProvider;
-    }
-
-    public void showMenuOverlay(ActionBarMenuItem item, ItemOptions options) {
-        if (item.getParent() != menu) {
-            options.show();
-            return;
-        }
-        item.showOptions(options);
     }
 
     @Override
@@ -478,10 +332,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public boolean getMenuItemGlassRect(ActionBarMenuItem item, RectF out) {
+        final int p = dp(6);
         if (item.getParent() == menu && glassDrawableMenu != null && !doNotDrawGlassMenu && !glassOnlyBack
                 && searchFactor == 0 && getActionModeFactor() == 0 && !glassDrawableMenu.getBounds().isEmpty()) {
             out.set(glassDrawableMenu.getBounds());
-            out.inset(glassPadding, glassPadding);
+            out.inset(p, p);
             return true;
         }
         final int s = dp(46);
@@ -557,10 +412,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         });
         backButtonImageView.setContentDescription(LocaleController.getString(R.string.AccDescrGoBack));
-
-        if (glassMode) {
-            applyGlassPadding();
-        }
     }
 
     public Drawable getBackButtonDrawable() {
@@ -575,7 +426,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         backButtonImageView.setImageDrawable(backButtonDrawable = drawable);
         if (drawable instanceof BackDrawable) {
             BackDrawable backDrawable = (BackDrawable) drawable;
-            backDrawable.setCentered(glassMode);
             backDrawable.setRotation(isActionModeShowed() ? 1 : 0, false);
             backDrawable.setRotatedColor(itemsActionModeColor);
             backDrawable.setColor(itemsColor);
@@ -648,17 +498,18 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (supportsHolidayImage && !titleOverlayShown && !LocaleController.isRTL && ev.getAction() == MotionEvent.ACTION_DOWN) {
             Drawable drawable = Theme.getCurrentHolidayDrawable();
             if (drawable != null && drawable.getBounds().contains((int) ev.getX(), (int) ev.getY())) {
-                fireworks ^= true;
-                if (!fireworks || snowflakesEffect == null) {
+                manualStart = true;
+                if (snowflakesEffect == null) {
                     fireworksEffect = null;
                     snowflakesEffect = new SnowflakesEffect(0);
-                    snowflakesEffect.occupyStatusBar = this.occupyStatusBar;
+                    titleTextView[0].invalidate();
+                    invalidate();
                 } else {
                     snowflakesEffect = null;
                     fireworksEffect = new FireworksEffect();
+                    titleTextView[0].invalidate();
+                    invalidate();
                 }
-                titleTextView[0].invalidate();
-                invalidate();
             }
         }
         return interceptTouchEventListener != null && interceptTouchEventListener.onTouch(this, ev) || super.onInterceptTouchEvent(ev);
@@ -683,7 +534,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         boolean clip = shouldClipChild(child);
         if (clip) {
             canvas.save();
-            canvas.clipRect(0, -getTranslationY() + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0), getMeasuredWidth(), getMeasuredHeight());
+            canvas.clipRect(0, -getTranslationY() + (occupyStatusBar ? getStatusBarInset() : 0), getMeasuredWidth(), getMeasuredHeight());
         }
         boolean result = super.drawChild(canvas, child, drawingTime);
         if (supportsHolidayImage && !titleOverlayShown && !LocaleController.isRTL && (child == titleTextView[0] || child == titleTextView[1] || child == titlesContainer && useContainerForTitles)) {
@@ -704,8 +555,22 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         invalidate();
                     }
                 }
+
+                if (Theme.canStartHolidayAnimation()) {
+                    if (snowflakesEffect == null) {
+                        snowflakesEffect = new SnowflakesEffect(0);
+                    }
+                } else if (!manualStart) {
+                    if (snowflakesEffect != null) {
+                        snowflakesEffect = null;
+                    }
+                }
+                if (snowflakesEffect != null) {
+                    snowflakesEffect.onDraw(this, canvas);
+                } else if (fireworksEffect != null) {
+                    fireworksEffect.onDraw(this, canvas);
+                }
             }
-            drawHolidayEffect(canvas);
         }
         if (clip) {
             canvas.restore();
@@ -742,7 +607,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         subtitleTextView = new SimpleTextView(getContext());
-        subtitleTextView.setGravity(getSubtitleGravity());
+        subtitleTextView.setGravity(Gravity.LEFT);
         subtitleTextView.setVisibility(GONE);
         ThemeBind.textColor(subtitleTextView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
         addView(subtitleTextView, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
@@ -753,7 +618,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         additionalSubtitleTextView = new SimpleTextView(getContext());
-        additionalSubtitleTextView.setGravity(getSubtitleGravity());
+        additionalSubtitleTextView.setGravity(Gravity.LEFT);
         additionalSubtitleTextView.setVisibility(GONE);
         ThemeBind.textColor(additionalSubtitleTextView, Theme.key_actionBarDefaultSubtitle, resourcesProvider);
         addView(additionalSubtitleTextView, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
@@ -795,7 +660,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         titleTextView[i] = new SimpleTextView(getContext());
-        titleTextView[i].setGravity(getTitleGravity());
+        titleTextView[i].setGravity(isCenterTitle || centerTitleAndGlass ? Gravity.CENTER : Gravity.LEFT | Gravity.CENTER_VERTICAL);
         if (titleColorToSet != 0) {
             titleTextView[i].setTextColor(titleColorToSet);
         } else {
@@ -815,47 +680,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private boolean isCenterTitle;
 
-    private boolean shouldCenterTitle() {
-        return !forceDisableCenterTitle && (isCenterTitle || centerTitleAndGlass || ExteraConfig.getCenterTitle());
-    }
-
-    private int getTitleGravity() {
-        return shouldCenterTitle() ? Gravity.CENTER : Gravity.LEFT | Gravity.CENTER_VERTICAL;
-    }
-
-    private int getSubtitleGravity() {
-        return shouldCenterTitle() ? Gravity.CENTER : Gravity.LEFT;
-    }
-
-    private void updateTitleGravity() {
-        int titleGravity = getTitleGravity(),
-                subtitleGravity = getSubtitleGravity();
-        for (var simpleTextView : titleTextView) {
-            if (simpleTextView != null) {
-                simpleTextView.setGravity(titleGravity);
-            }
-        }
-        if (subtitleTextView != null) {
-            subtitleTextView.setGravity(subtitleGravity);
-        }
-        if (additionalSubtitleTextView != null) {
-            additionalSubtitleTextView.setGravity(subtitleGravity);
-        }
-    }
-
     public void centerTitle() {
         isCenterTitle = true;
-        updateTitleGravity();
-    }
-
-    public void setForceDisableCenterTitle(boolean forceDisableCenterTitle) {
-        if (this.forceDisableCenterTitle == forceDisableCenterTitle) {
-            return;
+        if (titleTextView != null) {
+            for (int a = 0; a < titleTextView.length; a++) {
+                if (titleTextView[a] != null) {
+                    titleTextView[a].setGravity(Gravity.CENTER);
+                }
+            }
         }
-        this.forceDisableCenterTitle = forceDisableCenterTitle;
-        resetCenterTitleLayoutAnimation();
-        updateTitleGravity();
-        requestLayout();
     }
 
     public void setSectionsBackground() {
@@ -867,7 +700,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             return;
         }
         centerTitleAndGlass = value;
-        updateTitleGravity();
+        for (SimpleTextView title : titleTextView) {
+            if (title != null) {
+                title.setGravity(isCenterTitle || value ? Gravity.CENTER : Gravity.LEFT | Gravity.CENTER_VERTICAL);
+            }
+        }
+        if (subtitleTextView != null) {
+            subtitleTextView.setGravity(isCenterTitle || value ? Gravity.CENTER : Gravity.LEFT | Gravity.CENTER_VERTICAL);
+        }
         requestLayout();
         invalidate();
     }
@@ -876,47 +716,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         titleRightMargin = value;
     }
 
-    private boolean shouldUseDialogsDrawerTitleOffset() {
-        return backButtonDrawable instanceof MenuDrawable
-                && ExteraConfig.getNavigationDrawer()
-                && parentFragment instanceof DialogsActivity;
-    }
-
-    private int getSearchFieldBackReserve() {
-        if (menuOccupyBack) {
-            return 0;
-        }
-        if (glassMode) {
-            return dp(AndroidUtilities.isTablet() ? 56 : 48) + glassPadding * 2 + getGlassPillGap();
-        }
-        return dp(AndroidUtilities.isTablet() ? 74 : 66);
-    }
-
-    private int getTitleLeft(boolean hasBackButton) {
-        if (!hasBackButton) {
-            return glassMode ? glassPadding + dp(18) : dp(AndroidUtilities.isTablet() ? 26 : 18);
-        }
-        if (glassMode) {
-            return glassPadding + dp(70);
-        }
-        if (shouldUseDialogsDrawerTitleOffset()) {
-            return dp(AndroidUtilities.isTablet() ? 68 : 56);
-        }
-        return dp(AndroidUtilities.isTablet() ? 80 : 72);
-    }
-
     public void setTitle(CharSequence value) {
         setTitle(value, null);
-    }
-
-    private Drawable getVisibleTitleRightDrawable(Drawable rightDrawable) {
-        if (rightDrawable == null || ExteraConfig.getHideActionBarStatus() || !UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {
-            return null;
-        }
-        if (rightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable && ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) rightDrawable).isEmpty()) {
-            return null;
-        }
-        return rightDrawable;
     }
 
     public void setTitle(CharSequence value, Drawable rightDrawable) {
@@ -924,20 +725,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             createTitleTextView(0);
         }
         if (titleTextView[0] != null) {
-            titleTextView[0].setTypeface(value != null && value.toString().equalsIgnoreCase("экстераграм") ? AndroidUtilities.getTypeface("fonts/impact.ttf") : AndroidUtilities.bold());
             titleTextView[0].setVisibility(value != null && !isSearchFieldVisible ? VISIBLE : INVISIBLE);
             titleTextView[0].setText(lastTitle = value);
-            Drawable currentRightDrawable = titleTextView[0].getRightDrawable();
-            if (attached && currentRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
-                ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) currentRightDrawable).setParentView(null);
+            if (attached && lastRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
+                ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) lastRightDrawable).setParentView(null);
             }
-            lastRightDrawable = rightDrawable;
-            Drawable visibleRightDrawable = getVisibleTitleRightDrawable(rightDrawable);
-            titleTextView[0].setRightDrawable(visibleRightDrawable);
-            if (attached && visibleRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
-                ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) visibleRightDrawable).setParentView(titleTextView[0]);
+            titleTextView[0].setRightDrawable(lastRightDrawable = rightDrawable);
+            if (attached && lastRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
+                ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) lastRightDrawable).setParentView(titleTextView[0]);
             }
-            titleTextView[0].setRightDrawableOnClick(visibleRightDrawable != null ? rightDrawableOnClickListener : null);
+            titleTextView[0].setRightDrawableOnClick(rightDrawableOnClickListener);
         }
         fromBottom = false;
     }
@@ -1073,7 +870,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public boolean actionModeIsExist(String tag) {
-        return actionMode != null && ((actionModeTag == null && tag == null) || (actionModeTag != null && actionModeTag.equals(tag)));
+        if (actionMode != null && ((actionModeTag == null && tag == null) || (actionModeTag != null && actionModeTag.equals(tag)))) {
+            return true;
+        }
+        return false;
     }
 
     private Runnable doOnActionModeFactorChanged;
@@ -1109,7 +909,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 if (blurredBackground && drawBlur && actionModeColor != 0) {
                     rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
                     blurScrimPaint.setColor(actionModeColor);
-                    contentView.drawBlurRect(canvas, 0, rectTmp, blurScrimPaint, true);
+                    blurredBackgroundDrawer.drawBlurRect(canvas, 0, rectTmp, blurScrimPaint);
                 }
                 super.dispatchDraw(canvas);
             }
@@ -1122,24 +922,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                     doOnActionModeFactorChanged.run();
                 }
             }
-
-            @Override
-            protected void onAttachedToWindow() {
-                super.onAttachedToWindow();
-                if (contentView != null) {
-                    contentView.blurBehindViews.add(this);
-                }
-            }
-
-            @Override
-            protected void onDetachedFromWindow() {
-                super.onDetachedFromWindow();
-                if (contentView != null) {
-                    contentView.blurBehindViews.remove(this);
-                }
-            }
         };
-        actionMode.setTranslationX(glassMode ? -glassPadding - dp(4) - sideButtonsOffset : 0);
+        actionMode.setTranslationX(glassMode ? -dp(10) : 0);
         actionMode.setGlassMode(glassMode);
         actionMode.isActionMode = true;
         actionMode.setClickable(true);
@@ -1147,7 +931,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             ThemeBind.backgroundColor(actionMode, Theme.key_actionBarActionModeDefault, resourcesProvider);
         }
         addView(actionMode, indexOfChild(backButtonImageView));
-        actionMode.setPadding(0, occupyStatusBar ? AndroidUtilities.statusBarHeight : 0, 0, 0);
+        actionMode.setPadding(0, occupyStatusBar ? getStatusBarInset() : 0, 0, 0);
         FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) actionMode.getLayoutParams();
         layoutParams.height = LayoutHelper.MATCH_PARENT;
         layoutParams.width = LayoutHelper.MATCH_PARENT;
@@ -1214,9 +998,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             ArrayList<Animator> animators = new ArrayList<>();
             animators.add(ObjectAnimator.ofFloat(actionMode, View.ALPHA, 0.0f, 1.0f));
             if (hidingViews != null) {
-                for (View hidingView : hidingViews) {
-                    if (hidingView != null) {
-                        animators.add(ObjectAnimator.ofFloat(hidingView, View.ALPHA, 1.0f, 0.0f));
+                for (int a = 0; a < hidingViews.length; a++) {
+                    if (hidingViews[a] != null) {
+                        animators.add(ObjectAnimator.ofFloat(hidingViews[a], View.ALPHA, 1.0f, 0.0f));
                     }
                 }
             }
@@ -1312,17 +1096,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 Drawable drawable = backButtonImageView.getDrawable();
                 if (drawable instanceof BackDrawable) {
                     ((BackDrawable) drawable).setRotation(1, true);
-                } else if (drawable instanceof MenuDrawable) {
-                    ((MenuDrawable) drawable).setRotation(1, true);
                 }
                 backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsActionModeBackgroundColor));
             }
         } else {
             actionMode.setAlpha(1.0f);
             if (hidingViews != null) {
-                for (View hidingView : hidingViews) {
-                    if (hidingView != null) {
-                        hidingView.setAlpha(0.0f);
+                for (int a = 0; a < hidingViews.length; a++) {
+                    if (hidingViews[a] != null) {
+                        hidingViews[a].setAlpha(0.0f);
                     }
                 }
             }
@@ -1370,8 +1152,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 Drawable drawable = backButtonImageView.getDrawable();
                 if (drawable instanceof BackDrawable) {
                     ((BackDrawable) drawable).setRotation(1, false);
-                } else if (drawable instanceof MenuDrawable) {
-                    ((MenuDrawable) drawable).setRotation(1, false);
                 }
                 backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsActionModeBackgroundColor));
             }
@@ -1388,10 +1168,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         ArrayList<Animator> animators = new ArrayList<>();
         animators.add(ObjectAnimator.ofFloat(actionMode, View.ALPHA, 0.0f));
         if (actionModeHidingViews != null) {
-            for (View actionModeHidingView : actionModeHidingViews) {
-                if (actionModeHidingView != null) {
-                    actionModeHidingView.setVisibility(VISIBLE);
-                    animators.add(ObjectAnimator.ofFloat(actionModeHidingView, View.ALPHA, 1.0f));
+            for (int a = 0; a < actionModeHidingViews.length; a++) {
+                if (actionModeHidingViews[a] != null) {
+                    actionModeHidingViews[a].setVisibility(VISIBLE);
+                    animators.add(ObjectAnimator.ofFloat(actionModeHidingViews[a], View.ALPHA, 1.0f));
                 }
             }
         }
@@ -1473,8 +1253,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             Drawable drawable = backButtonImageView.getDrawable();
             if (drawable instanceof BackDrawable) {
                 ((BackDrawable) drawable).setRotation(0, true);
-            } else if (drawable instanceof MenuDrawable) {
-                ((MenuDrawable) drawable).setRotation(0, true);
             }
             backButtonImageView.setBackgroundDrawable(Theme.createSelectorDrawable(itemsBackgroundColor));
         }
@@ -1486,7 +1264,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             ThemeBind.backgroundColor(actionModeTop, Theme.key_actionBarActionModeDefaultTop, resourcesProvider);
             addView(actionModeTop);
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) actionModeTop.getLayoutParams();
-            layoutParams.height = AndroidUtilities.statusBarHeight;
+            layoutParams.height = getStatusBarInset();
             layoutParams.width = LayoutHelper.MATCH_PARENT;
             layoutParams.gravity = Gravity.TOP | Gravity.LEFT;
             actionModeTop.setLayoutParams(layoutParams);
@@ -1594,17 +1372,15 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         alphaUpdate.addUpdateListener(anm -> {
             searchFieldVisibleAlpha = (float) anm.getAnimatedValue();
 
-            if (glassDrawable != null && glassModeHasAvatar) {
-                final float fullRadius = dp(23);
-                final float leftRadius = lerp(glassDrawableLeftRadius, fullRadius, searchFieldVisibleAlpha);
-                glassDrawable.setRadius(leftRadius, fullRadius, fullRadius, leftRadius);
+            if (glassDrawable != null && glassModeIsForum) {
+                final float r1 = dp(23);
+                final float r2 = lerp(dp(18.33f), dp(23), searchFieldVisibleAlpha);
+                glassDrawable.setRadius(r2, r1, r1, r2);
+                invalidate();
             }
 
-            if (glassMode) {
-                if (menu != null) {
-                    menu.setTranslationX(getGlassMenuTranslationX());
-                }
-                invalidate();
+            if (glassMode && menu != null) {
+                menu.setTranslationX(-lerp((float) dp(10), dp(5), searchFieldVisibleAlpha));
             }
             if (backgroundUpdateListener != null) {
                 backgroundUpdateListener.run();
@@ -1660,12 +1436,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         });
 
-        if (isGlassSearchMorph()) {
-            searchVisibleAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-            searchVisibleAnimator.setDuration(320).start();
-        } else {
-            searchVisibleAnimator.setDuration(150).start();
-        }
+        searchVisibleAnimator.setDuration(150).start();
 
         if (backButtonImageView != null) {
             Drawable drawable = backButtonImageView.getDrawable();
@@ -1769,162 +1540,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         super.requestLayout();
     }
 
-    private void resetCenterTitleLayoutAnimation() {
-        if (centerTitleLayoutAnimator != null) {
-            centerTitleLayoutAnimator.cancel();
-            centerTitleLayoutAnimator = null;
-        }
-        animatedCenterTitleX = Float.NaN;
-        animatedCenterTitleAvailableWidth = Float.NaN;
-        centerTitleAnimationTargetX = Integer.MIN_VALUE;
-        centerTitleAnimationTargetWidth = -1;
-    }
-
-    private boolean shouldUseAdaptiveCenterTitle() {
-        return shouldCenterTitle() && menu != null && menu.getVisibleItemsCount() > 2;
-    }
-
-    private int getCenterTitleRightBound(int width) {
-        if (menu != null && menu.getVisibility() != GONE) {
-            int menuWidth = menu.getMeasuredWidth();
-            if (shouldCenterTitle()) {
-                menuWidth = menu.getVisibleItemsMeasuredWidthForCenterTitle();
-            }
-            if (glassMode && menuWidth > 0) {
-                return width - menuWidth - glassPadding - dp(16);
-            }
-            return width - menuWidth;
-        }
-        return width - dp(16);
-    }
-
-    private int getAdaptiveCenterTitleAvailableWidth(int width, int textLeft) {
-        int rightBound = Math.max(textLeft, getCenterTitleRightBound(width));
-        return Math.max(0, rightBound - textLeft);
-    }
-
-    private int getAdaptiveCenterTitleCenterX(int width, int textLeft) {
-        int rightBound = Math.max(textLeft, getCenterTitleRightBound(width));
-        return textLeft + (rightBound - textLeft) / 2;
-    }
-
-    private int getCenteredTitleAvailableWidth(int width, int textLeft, boolean adaptiveCenterTitle) {
-        if (adaptiveCenterTitle) {
-            return getAdaptiveCenterTitleAvailableWidth(width, textLeft);
-        }
-        int defaultCenteredWidth = Math.max(0, width - AndroidUtilities.dp(120));
-        int rightBound = Math.max(textLeft, getCenterTitleRightBound(width));
-        int centerX = width / 2;
-        int leftSpace = centerX - textLeft;
-        int rightSpace = rightBound - centerX;
-        int safeCenteredWidth = 2 * Math.max(0, Math.min(leftSpace, rightSpace));
-        return Math.min(defaultCenteredWidth, safeCenteredWidth);
-    }
-
-    private int getTargetCenterTitleX(int width, int textLeft, boolean adaptiveCenterTitle) {
-        return adaptiveCenterTitle ? getAdaptiveCenterTitleCenterX(width, textLeft) : width / 2;
-    }
-
-    private int getAnimatedCenterTitleX(int targetCenterTitleX) {
-        return Float.isNaN(animatedCenterTitleX) ? targetCenterTitleX : Math.round(animatedCenterTitleX);
-    }
-
-    private int getAnimatedCenterTitleAvailableWidth(int targetAvailableWidth) {
-        return Float.isNaN(animatedCenterTitleAvailableWidth) ? targetAvailableWidth : Math.max(0, Math.round(animatedCenterTitleAvailableWidth));
-    }
-
-    private int getTitleViewCenterX(int centerTitleX, SimpleTextView titleView) {
-        if (useContainerForTitles && titlesContainer != null && titleView != null && titleView.getParent() == titlesContainer) {
-            return Math.round(centerTitleX - titlesContainer.getTranslationX());
-        }
-        return centerTitleX;
-    }
-
-    private boolean shouldAnimateCenterTitleLayout() {
-        return attached && getWindowToken() != null && !isSearchFieldVisible && !titleAnimationRunning;
-    }
-
-    private void updateCenterTitleLayoutAnimation(int targetCenterTitleX, int targetAvailableWidth, boolean animate) {
-        if (!shouldCenterTitle()) {
-            resetCenterTitleLayoutAnimation();
-            return;
-        }
-
-        if (Float.isNaN(animatedCenterTitleX) || Float.isNaN(animatedCenterTitleAvailableWidth)) {
-            animatedCenterTitleX = targetCenterTitleX;
-            animatedCenterTitleAvailableWidth = targetAvailableWidth;
-            return;
-        }
-
-        if (!animate) {
-            if (centerTitleLayoutAnimator != null) {
-                centerTitleLayoutAnimator.cancel();
-                centerTitleLayoutAnimator = null;
-            }
-            animatedCenterTitleX = targetCenterTitleX;
-            animatedCenterTitleAvailableWidth = targetAvailableWidth;
-            centerTitleAnimationTargetX = Integer.MIN_VALUE;
-            centerTitleAnimationTargetWidth = -1;
-            return;
-        }
-
-        final float startCenterX = animatedCenterTitleX;
-        final float startWidth = animatedCenterTitleAvailableWidth;
-        if (Math.abs(startCenterX - targetCenterTitleX) < 0.5f && Math.abs(startWidth - targetAvailableWidth) < 0.5f) {
-            if (centerTitleLayoutAnimator != null && !centerTitleLayoutAnimator.isRunning()) {
-                centerTitleLayoutAnimator = null;
-            }
-            animatedCenterTitleX = targetCenterTitleX;
-            animatedCenterTitleAvailableWidth = targetAvailableWidth;
-            centerTitleAnimationTargetX = Integer.MIN_VALUE;
-            centerTitleAnimationTargetWidth = -1;
-            return;
-        }
-
-        if (centerTitleLayoutAnimator != null && centerTitleAnimationTargetX == targetCenterTitleX && centerTitleAnimationTargetWidth == targetAvailableWidth) {
-            return;
-        }
-
-        if (centerTitleLayoutAnimator != null) {
-            centerTitleLayoutAnimator.cancel();
-            centerTitleLayoutAnimator = null;
-        }
-
-        centerTitleLayoutAnimator = ValueAnimator.ofFloat(0f, 1f);
-        centerTitleLayoutAnimator.setDuration(260);
-        centerTitleLayoutAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-        centerTitleLayoutAnimator.addUpdateListener(animation -> {
-            float t = (float) animation.getAnimatedValue();
-            animatedCenterTitleX = startCenterX + (targetCenterTitleX - startCenterX) * t;
-            animatedCenterTitleAvailableWidth = startWidth + (targetAvailableWidth - startWidth) * t;
-            requestLayout();
-        });
-        centerTitleLayoutAnimator.addListener(new AnimatorListenerAdapter() {
-            private boolean cancelled;
-
-            @Override
-            public void onAnimationCancel(Animator animation) {
-                cancelled = true;
-            }
-
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                if (centerTitleLayoutAnimator == animation) {
-                    centerTitleLayoutAnimator = null;
-                }
-                if (!cancelled) {
-                    animatedCenterTitleX = targetCenterTitleX;
-                    animatedCenterTitleAvailableWidth = targetAvailableWidth;
-                }
-                centerTitleAnimationTargetX = Integer.MIN_VALUE;
-                centerTitleAnimationTargetWidth = -1;
-            }
-        });
-        centerTitleAnimationTargetX = targetCenterTitleX;
-        centerTitleAnimationTargetWidth = targetAvailableWidth;
-        centerTitleLayoutAnimator.start();
-    }
-
     @Override
     public void onViewAdded(View child) {
         super.onViewAdded(child);
@@ -1944,29 +1559,24 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         int actionBarHeight = getCurrentActionBarHeight();
         int actionBarHeightSpec = MeasureSpec.makeMeasureSpec(actionBarHeight, MeasureSpec.EXACTLY);
 
-        if (lastMeasuredWidth > 0 && lastMeasuredWidth != width) {
-            resetCenterTitleLayoutAnimation();
-        }
-        lastMeasuredWidth = width;
-
         ignoreLayoutRequest = true;
         if (actionModeTop != null) {
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) actionModeTop.getLayoutParams();
-            layoutParams.height = AndroidUtilities.statusBarHeight;
+            layoutParams.height = getStatusBarInset();
         }
         if (actionMode != null) {
-            actionMode.setPadding(0, occupyStatusBar ? AndroidUtilities.statusBarHeight : 0, 0, 0);
+            actionMode.setPadding(0, occupyStatusBar ? getStatusBarInset() : 0, 0, 0);
         }
         ignoreLayoutRequest = false;
 
-        setMeasuredDimension(width, actionBarHeight + (occupyStatusBar ? AndroidUtilities.statusBarHeight : 0) + extraHeight);
+        setMeasuredDimension(width, actionBarHeight + (occupyStatusBar ? getStatusBarInset() : 0) + extraHeight);
 
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
             backButtonImageView.measure(MeasureSpec.makeMeasureSpec(dp(54), MeasureSpec.EXACTLY), actionBarHeightSpec);
-            textLeft = getTitleLeft(true);
+            textLeft = dp(AndroidUtilities.isTablet() ? 80 : 72);
         } else {
-            textLeft = getTitleLeft(false);
+            textLeft = dp(AndroidUtilities.isTablet() ? 26 : 18);
         }
         // textLeft += additionalTextLeft;
 
@@ -1977,12 +1587,12 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 menuWidth = MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST);
                 menu.measure(menuWidth, actionBarHeightSpec);
                 int itemsWidth = menu.getItemsMeasuredWidth(true);
-                menuWidth = MeasureSpec.makeMeasureSpec(width - getSearchFieldBackReserve() + menu.getItemsMeasuredWidth(true), MeasureSpec.EXACTLY);
+                menuWidth = MeasureSpec.makeMeasureSpec(width - dp(menuOccupyBack ? 0 : AndroidUtilities.isTablet() ? 74 : 66) + menu.getItemsMeasuredWidth(true), MeasureSpec.EXACTLY);
                 if (!isMenuOffsetSuppressed) {
                     menu.translateXItems(-itemsWidth);
                 }
             } else if (isSearchFieldVisible) {
-                menuWidth = MeasureSpec.makeMeasureSpec(width - getSearchFieldBackReserve(), MeasureSpec.EXACTLY);
+                menuWidth = MeasureSpec.makeMeasureSpec(width - dp(menuOccupyBack ? 0 : AndroidUtilities.isTablet() ? 74 : 66), MeasureSpec.EXACTLY);
                 if (!isMenuOffsetSuppressed) {
                     menu.translateXItems(0);
                 }
@@ -1996,34 +1606,24 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
         }
 
-        if (!shouldCenterTitle()) {
-            resetCenterTitleLayoutAnimation();
-        }
-
-        boolean adaptiveCenterTitle = shouldUseAdaptiveCenterTitle();
         for (int i = 0; i < 2; i++) {
             if (titleTextView[0] != null && titleTextView[0].getVisibility() != GONE || subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
+                int menuWidth = menu != null ? menu.getMeasuredWidth() : 0;
                 int availableWidth;
-                if (shouldCenterTitle()) {
-                    int targetAvailableWidth = getCenteredTitleAvailableWidth(width, textLeft, adaptiveCenterTitle);
-                    availableWidth = getAnimatedCenterTitleAvailableWidth(targetAvailableWidth);
+                if (centerTitleAndGlass) {
+                    int sideInset = Math.max(textLeft, menuWidth + dp(16) + titleRightMargin);
+                    availableWidth = width - sideInset * 2;
                 } else {
-                    final int menuWidth = menu != null ? menu.getMeasuredWidth() - (isSearchFieldVisible ? 0 : menu.getClosingSearchFieldWidth()) : 0;
-                    availableWidth = width - menuWidth - dp(16) - textLeft - titleRightMargin - (glassMode && menuWidth > 0 ? glassPadding : 0);
-                    if (glassMode && menu != null && (isSearchFieldVisible || menu.searchFieldVisible())) {
-                        availableWidth = glassTitleAvailableWidth >= 0 ? glassTitleAvailableWidth : availableWidth;
-                    } else if (glassMode) {
-                        glassTitleAvailableWidth = availableWidth;
-                    }
+                    availableWidth = width - menuWidth - dp(16) - textLeft - titleRightMargin;
                 }
                 availableWidth = Math.max(availableWidth, 0);
 
                 if (((fromBottom && i == 0) || (!fromBottom && i == 1)) && overlayTitleAnimation && titleAnimationRunning) {
-                    titleTextView[i].setTextSize(glassMode ? glassTitleTextSize : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
+                    titleTextView[i].setTextSize(glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
                 } else {
                     if (titleTextView[0] != null && titleTextView[0].getVisibility() != GONE && subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
                         if (titleTextView[i] != null) {
-                            titleTextView[i].setTextSize(glassMode ? glassTitleTextSize : AndroidUtilities.isTablet() ? 20 : 18);
+                            titleTextView[i].setTextSize(glassMode ? 17 : AndroidUtilities.isTablet() ? 20 : 18);
                         }
                         subtitleTextView.setTextSize(AndroidUtilities.isTablet() ? 16 : 14);
                         if (additionalSubtitleTextView != null) {
@@ -2031,7 +1631,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         }
                     } else {
                         if (titleTextView[i] != null && titleTextView[i].getVisibility() != GONE) {
-                            titleTextView[i].setTextSize(glassMode ? glassTitleTextSize : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
+                            titleTextView[i].setTextSize(glassMode ? 17 : !AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 18 : 20);
                         }
                         if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
                             subtitleTextView.setTextSize(!AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 14 : 16);
@@ -2090,7 +1690,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        int additionalTop = occupyStatusBar ? AndroidUtilities.statusBarHeight : 0;
+        int additionalTop = occupyStatusBar ? getStatusBarInset() : 0;
         if (prevWidth != getMeasuredWidth()) {
             prevWidth = getMeasuredWidth();
             checkAvatarContainerWidth(animatorAvatarContainerWidth.isAnimating());
@@ -2099,22 +1699,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         int textLeft;
         if (backButtonImageView != null && backButtonImageView.getVisibility() != GONE) {
             backButtonImageView.layout(0, additionalTop, backButtonImageView.getMeasuredWidth(), additionalTop + backButtonImageView.getMeasuredHeight());
-            textLeft = getTitleLeft(true);
+            textLeft = glassMode ? dp(76) : dp(AndroidUtilities.isTablet() ? 80 : 72);
         } else {
-            textLeft = getTitleLeft(false);
+            textLeft = glassMode ? dp(24) : dp(AndroidUtilities.isTablet() ? 26 : 18);
         }
         textLeft += additionalTextLeft;
 
         if (menu != null && menu.getVisibility() != GONE) {
-            int menuLeft = menu.searchFieldVisible() ? getSearchFieldBackReserve() : (getMeasuredWidth()) - menu.getMeasuredWidth();
+            int menuLeft = menu.searchFieldVisible() ? dp(menuOccupyBack ? 0 : AndroidUtilities.isTablet() ? 74 : 66) : (getMeasuredWidth()) - menu.getMeasuredWidth();
             menu.layout(menuLeft, additionalTop, menuLeft + menu.getMeasuredWidth(), additionalTop + menu.getMeasuredHeight());
         }
-
-        boolean adaptiveCenterTitle = shouldUseAdaptiveCenterTitle();
-        int targetCenterTitleX = getTargetCenterTitleX(getMeasuredWidth(), textLeft, adaptiveCenterTitle);
-        int targetTitleAvailableWidth = getCenteredTitleAvailableWidth(getMeasuredWidth(), textLeft, adaptiveCenterTitle);
-        updateCenterTitleLayoutAnimation(targetCenterTitleX, targetTitleAvailableWidth, shouldAnimateCenterTitleLayout());
-        int centerTitleX = getAnimatedCenterTitleX(targetCenterTitleX);
 
         for (int i = 0; i < 2; i++) {
             if (titleTextView[i] != null && titleTextView[i].getVisibility() != GONE) {
@@ -2128,38 +1722,23 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                         textTop = (getCurrentActionBarHeight() - titleTextView[i].getTextHeight()) / 2;
                     }
                 }
-                if (shouldCenterTitle()) {
-                    int titleCenterX = getTitleViewCenterX(centerTitleX, titleTextView[i]);
-                    titleTextView[i].layout(titleCenterX - titleTextView[i].getMeasuredWidth() / 2, additionalTop + textTop - titleTextView[i].getPaddingTop(), titleCenterX + titleTextView[i].getMeasuredWidth() / 2, additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom());
-                } else {
-                    titleTextView[i].layout(textLeft, additionalTop + textTop - titleTextView[i].getPaddingTop(), textLeft + titleTextView[i].getMeasuredWidth(), additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom());
-                }
+                int titleLeft = centerTitleAndGlass ? (getMeasuredWidth() - titleTextView[i].getMeasuredWidth()) / 2 : textLeft;
+                titleTextView[i].layout(titleLeft, additionalTop + textTop - titleTextView[i].getPaddingTop(), titleLeft + titleTextView[i].getMeasuredWidth(), additionalTop + textTop + titleTextView[i].getTextHeight() - titleTextView[i].getPaddingTop() + titleTextView[i].getPaddingBottom());
             }
         }
         if (additionalSubTitleOverlayContainer != null) {
             int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - additionalSubTitleOverlayContainer.getMeasuredHeight()) / 2 - dp(2);
-            if (shouldCenterTitle()) {
-                additionalSubTitleOverlayContainer.layout(centerTitleX - additionalSubTitleOverlayContainer.getMeasuredWidth() / 2, additionalTop + textTop, centerTitleX + additionalSubTitleOverlayContainer.getMeasuredWidth() / 2, additionalTop + textTop + additionalSubTitleOverlayContainer.getMeasuredHeight());
-            } else {
-                additionalSubTitleOverlayContainer.layout(textLeft, additionalTop + textTop, textLeft + additionalSubTitleOverlayContainer.getMeasuredWidth(), additionalTop + textTop + additionalSubTitleOverlayContainer.getMeasuredHeight());
-            }
+            additionalSubTitleOverlayContainer.layout(textLeft, additionalTop + textTop, textLeft + additionalSubTitleOverlayContainer.getMeasuredWidth(), additionalTop + textTop + additionalSubTitleOverlayContainer.getMeasuredHeight());
         }
         if (subtitleTextView != null && subtitleTextView.getVisibility() != GONE) {
             int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - subtitleTextView.getTextHeight()) / 2 - dp(2);
-            if (shouldCenterTitle()) {
-                subtitleTextView.layout(centerTitleX - subtitleTextView.getMeasuredWidth() / 2, additionalTop + textTop, centerTitleX + subtitleTextView.getMeasuredWidth() / 2, additionalTop + textTop + subtitleTextView.getTextHeight());
-            } else {
-                subtitleTextView.layout(textLeft, additionalTop + textTop, textLeft + subtitleTextView.getMeasuredWidth(), additionalTop + textTop + subtitleTextView.getTextHeight());
-            }
+            int titleLeft = centerTitleAndGlass ? (getMeasuredWidth() - subtitleTextView.getMeasuredWidth()) / 2 : textLeft;
+            subtitleTextView.layout(titleLeft, additionalTop + textTop, titleLeft + subtitleTextView.getMeasuredWidth(), additionalTop + textTop + subtitleTextView.getTextHeight());
         }
 
         if (additionalSubtitleTextView != null && additionalSubtitleTextView.getVisibility() != GONE) {
             int textTop = getCurrentActionBarHeight() / 2 + (getCurrentActionBarHeight() / 2 - additionalSubtitleTextView.getTextHeight()) / 2 - dp(!AndroidUtilities.isTablet() && getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE ? 1 : 1);
-            if (shouldCenterTitle()) {
-                additionalSubtitleTextView.layout(centerTitleX - additionalSubtitleTextView.getMeasuredWidth() / 2, additionalTop + textTop, centerTitleX + additionalSubtitleTextView.getMeasuredWidth() / 2, additionalTop + textTop + additionalSubtitleTextView.getTextHeight());
-            } else {
-                additionalSubtitleTextView.layout(textLeft, additionalTop + textTop, textLeft + additionalSubtitleTextView.getMeasuredWidth(), additionalTop + textTop + additionalSubtitleTextView.getTextHeight());
-            }
+            additionalSubtitleTextView.layout(textLeft, additionalTop + textTop, textLeft + additionalSubtitleTextView.getMeasuredWidth(), additionalTop + textTop + additionalSubtitleTextView.getTextHeight());
         }
 
         if (avatarSearchImageView != null) {
@@ -2278,7 +1857,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
 
         CharSequence textToSet = title != null ? LocaleController.getString(title, titleId) : lastTitle;
-        Drawable rightDrawableToSet = title != null ? null : getVisibleTitleRightDrawable(lastRightDrawable);
+        Drawable rightDrawableToSet = title != null ? null : lastRightDrawable;
         boolean ellipsize = false;
         if (title != null) {
             int index = TextUtils.indexOf(textToSet, "...");
@@ -2328,7 +1907,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
             overlayTitleAnimationInProgress = true;
             // the new title keeps the alpha the title had, e.g. hidden under the topics opened in the side panel
-            final float titleAlpha = adaptiveBackgroundHideTitle ? adaptive_titleAlpha() : titleTextView[0].getAlpha();
+            final float titleAlpha = adaptiveBackgroundHideTitle ? 1.0f - onTopAnimated : titleTextView[0].getAlpha();
             SimpleTextView tmp = titleTextView[1];
             titleTextView[1] = titleTextView[0];
             titleTextView[0] = tmp;
@@ -2368,10 +1947,27 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         return isSearchFieldVisible;
     }
 
+    /** The status bar's height of the bar's own window (a sheet's) when it has insets of its own; -1: the app's. */
+    private int statusBarInsetOverride = -1;
+
+    public void setStatusBarInsetOverride(int inset) {
+        if (statusBarInsetOverride != inset) {
+            statusBarInsetOverride = inset;
+            if (actionMode != null) {
+                actionMode.setPadding(0, occupyStatusBar ? getStatusBarInset() : 0, 0, 0);
+            }
+            requestLayout();
+        }
+    }
+
+    protected int getStatusBarInset() {
+        return statusBarInsetOverride >= 0 ? statusBarInsetOverride : AndroidUtilities.statusBarHeight;
+    }
+
     public void setOccupyStatusBar(boolean value) {
         occupyStatusBar = value;
         if (actionMode != null) {
-            actionMode.setPadding(0, occupyStatusBar ? AndroidUtilities.statusBarHeight : 0, 0, 0);
+            actionMode.setPadding(0, occupyStatusBar ? getStatusBarInset() : 0, 0, 0);
         }
     }
 
@@ -2477,7 +2073,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
                 boolean contains = false;
                 contains |= glassDrawable != null && glassDrawable.getBounds().contains(x, y);
-                contains |= !drawGlassMiddlePill && child == chatAvatarContainer;
                 if (child != null && child != chatAvatarContainer) {
                     contains |= glassDrawableBack != null && glassDrawableBack.getBounds().contains(x, y);
                     contains |= glassDrawableMenu != null && glassDrawableMenu.getBounds().contains(x, y);
@@ -2591,71 +2186,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         requestLayout();
     }
 
-    private AnimatorSet titleAnimator;
-
-    // TODO: rework with gesture progress
-    public void setTitleAnimatedX(CharSequence title, Drawable rightDrawable, boolean forward, int duration) {
-        if (titleTextView[0] == null || title == null) {
-            setTitle(title, rightDrawable);
-            return;
-        }
-
-        if (titleTextView[1] != null) {
-            if (titleTextView[1].getParent() != null) {
-                ViewGroup viewGroup = (ViewGroup) titleTextView[1].getParent();
-                viewGroup.removeView(titleTextView[1]);
-            }
-            titleTextView[1] = null;
-        }
-
-        if (titleAnimator != null) {
-            titleAnimator.cancel();
-            titleAnimator = null;
-        }
-
-        titleTextView[1] = titleTextView[0];
-        titleTextView[0] = null;
-        setTitle(title, rightDrawable);
-        titleAnimationRunning = true;
-
-        float amplitude = AndroidUtilities.dp(10) * (forward ? -1 : 1);
-
-        titleTextView[1].setTranslationX(0);
-        titleTextView[1].setTranslationY(0);
-        titleTextView[0].setTranslationX(-amplitude);
-        titleTextView[0].setTranslationY(0);
-
-        titleTextView[0].setAlpha(0);
-        titleTextView[1].setAlpha(1);
-        titleTextView[0].setVisibility(View.VISIBLE);
-        titleTextView[1].setVisibility(View.VISIBLE);
-
-        ArrayList<Animator> arrayList = new ArrayList<>();
-        arrayList.add(ObjectAnimator.ofFloat(titleTextView[1], View.ALPHA, 0));
-        arrayList.add(ObjectAnimator.ofFloat(titleTextView[0], View.ALPHA, 1));
-        arrayList.add(ObjectAnimator.ofFloat(titleTextView[1], View.TRANSLATION_X, amplitude));
-        arrayList.add(ObjectAnimator.ofFloat(titleTextView[0], View.TRANSLATION_X, 0));
-        titleAnimator = new AnimatorSet();
-        titleAnimator.playTogether(arrayList);
-        titleAnimator.addListener(new AnimatorListenerAdapter() {
-            @Override
-            public void onAnimationEnd(Animator animation) {
-                if (titleTextView[1] != null && titleTextView[1].getParent() != null) {
-                    ViewGroup viewGroup = (ViewGroup) titleTextView[1].getParent();
-                    viewGroup.removeView(titleTextView[1]);
-                }
-                titleTextView[1] = null;
-                titleAnimationRunning = false;
-
-                requestLayout();
-            }
-        });
-        titleAnimator.setDuration(duration);
-        titleAnimator.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-        titleAnimator.start();
-        requestLayout();
-    }
-
     @Override
     public boolean hasOverlappingRendering() {
         return false;
@@ -2677,8 +2207,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             }
         }
         if (lastRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
-            SimpleTextView titleView = titleTextView[0];
-            ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) lastRightDrawable).setParentView(titleView != null && titleView.getRightDrawable() == lastRightDrawable ? titleView : null);
+            ((AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) lastRightDrawable).setParentView(titleTextView[0]);
         }
     }
 
@@ -2686,16 +2215,16 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         attached = false;
-        if (centerTitleLayoutAnimator != null) {
-            centerTitleLayoutAnimator.cancel();
-            centerTitleLayoutAnimator = null;
-        }
         updateAttachState();
         if (actionModeVisible) {
             if (actionBarColor == 0 || actionModeColor == 0 || glassMode) {
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.needCheckSystemBarColors);
             } else {
-                AndroidUtilities.setLightStatusBar(((Activity) getContext()).getWindow(), !(ColorUtils.calculateLuminance(actionBarColor) < 0.7f));
+                if (ColorUtils.calculateLuminance(actionBarColor) < 0.7f) {
+                    AndroidUtilities.setLightStatusBar((Activity) getContext(), false);
+                } else {
+                    AndroidUtilities.setLightStatusBar((Activity) getContext(), true);
+                }
             }
         }
         if (lastRightDrawable instanceof AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable) {
@@ -2729,6 +2258,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             transitionSet.setOrdering(TransitionSet.ORDERING_TOGETHER);
             transitionSet.addTransition(new Fade());
             transitionSet.addTransition(new ChangeBounds() {
+
+
                 public void captureStartValues(TransitionValues transitionValues) {
                     super.captureStartValues(transitionValues);
                     if (transitionValues.view instanceof SimpleTextView) {
@@ -2740,7 +2271,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 public void captureEndValues(TransitionValues transitionValues) {
                     super.captureEndValues(transitionValues);
                     if (transitionValues.view instanceof SimpleTextView) {
-                        float textSize = ((SimpleTextView) transitionValues.view).getTextPaint().getTextSize();
+                        float textSize= ((SimpleTextView) transitionValues.view).getTextPaint().getTextSize();
                         transitionValues.values.put("text_size", textSize);
                     }
                 }
@@ -2749,7 +2280,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 public Animator createAnimator(ViewGroup sceneRoot, TransitionValues startValues, TransitionValues endValues) {
                     if (startValues != null && startValues.view instanceof SimpleTextView) {
                         AnimatorSet animatorSet = new AnimatorSet();
-                        if (endValues != null) {
+                        if (startValues != null && endValues != null) {
                             Animator animator = super.createAnimator(sceneRoot, startValues, endValues);
                             float s = (float) startValues.values.get("text_size") / (float) endValues.values.get("text_size");
                             startValues.view.setScaleX(s);
@@ -2787,114 +2318,29 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
-    public void refreshTitlePosition(boolean animated) {
-        int gravity = getTitleGravity();
-        int subtitleGravity = getSubtitleGravity();
-
-        if (!animated) {
-            for (int i = 0; i < 2; i++) {
-                if (titleTextView[i] != null) titleTextView[i].setGravity(gravity);
-            }
-            if (subtitleTextView != null) subtitleTextView.setGravity(subtitleGravity);
-            if (additionalSubtitleTextView != null) additionalSubtitleTextView.setGravity(subtitleGravity);
-            requestLayout();
-            return;
-        }
-
-        final ArrayList<View> viewsToAnimate = new ArrayList<>();
-        final ArrayList<Float> startX = new ArrayList<>();
-        final ArrayList<Float> startY = new ArrayList<>();
-
-        for (int i = 0; i < 2; i++) {
-            if (titleTextView[i] != null && titleTextView[i].getVisibility() == VISIBLE) viewsToAnimate.add(titleTextView[i]);
-        }
-        if (subtitleTextView != null && subtitleTextView.getVisibility() == VISIBLE) viewsToAnimate.add(subtitleTextView);
-        if (additionalSubtitleTextView != null && additionalSubtitleTextView.getVisibility() == VISIBLE) viewsToAnimate.add(additionalSubtitleTextView);
-
-        for (View view : viewsToAnimate) {
-            view.animate().cancel();
-
-            float currentX;
-            float currentY;
-            if (view instanceof SimpleTextView) {
-                currentX = ((SimpleTextView) view).getTextStartX() + view.getTranslationX();
-                currentY = ((SimpleTextView) view).getTextStartY() + view.getTranslationY();
-            } else {
-                currentX = view.getLeft() + view.getTranslationX();
-                currentY = view.getTop() + view.getTranslationY();
-            }
-
-            startX.add(currentX);
-            startY.add(currentY);
-        }
-
-        for (int i = 0; i < 2; i++) {
-            if (titleTextView[i] != null) titleTextView[i].setGravity(gravity);
-        }
-        if (subtitleTextView != null) subtitleTextView.setGravity(subtitleGravity);
-        if (additionalSubtitleTextView != null) additionalSubtitleTextView.setGravity(subtitleGravity);
-
-        requestLayout();
-
-        var listener = new OnPreDrawListener() {
-            @Override
-            public boolean onPreDraw() {
-                getViewTreeObserver().removeOnPreDrawListener(this);
-
-                for (int i = 0; i < viewsToAnimate.size(); i++) {
-                    View view = viewsToAnimate.get(i);
-
-                    float newLayoutX;
-                    float newLayoutY;
-                    if (view instanceof SimpleTextView) {
-                        newLayoutX = ((SimpleTextView) view).getTextStartX();
-                        newLayoutY = ((SimpleTextView) view).getTextStartY();
-                    } else {
-                        newLayoutX = view.getLeft();
-                        newLayoutY = view.getTop();
-                    }
-
-                    float deltaX = startX.get(i) - newLayoutX;
-                    float deltaY = startY.get(i) - newLayoutY;
-
-                    ObjectAnimator animX = ObjectAnimator.ofFloat(view, View.TRANSLATION_X, deltaX, 0f);
-                    ObjectAnimator animY = ObjectAnimator.ofFloat(view, View.TRANSLATION_Y, deltaY, 0f);
-
-                    AnimatorSet animatorSet = new AnimatorSet();
-                    animatorSet.playTogether(animX, animY);
-                    animatorSet.setDuration(300);
-                    animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
-                    animatorSet.start();
-                }
-                return true;
-            }
-        };
-        getViewTreeObserver().addOnPreDrawListener(listener);
-
-        addOnAttachStateChangeListener(new OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {}
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                getViewTreeObserver().removeOnPreDrawListener(listener);
-                removeOnAttachStateChangeListener(this);
-            }
-        });
-    }
-
     private int getThemedColor(int key) {
         return Theme.getColor(key, resourcesProvider);
     }
 
-    public void setDrawBlurBackground(SizeNotifierFrameLayout contentView) {
+    public void setDrawBlurBackground(BlurredBackgroundDrawer drawer) {
         blurredBackground = true;
-        this.contentView = contentView;
-        contentView.blurBehindViews.add(this);
+        blurredBackgroundDrawer = drawer;
         setBackground(null);
     }
 
     private boolean doNotDrawChild;
+
+    /**
+     * The visible glass pill of the title (the chat's avatar and name) as last drawn, in this bar's coordinates: what a
+     * screen opened from the title grows out of (BotProfileWidgetActivity). False when the bar draws none.
+     */
+    public boolean getCenterGlassRect(Rect out) {
+        if (glassDrawable == null || glassOnlyBack || !drawGlassTitle) {
+            return false;
+        }
+        glassDrawable.getBoundsWithPaddingInset(out);
+        return out.width() > 0 && out.height() > 0;
+    }
 
     public void setSkipDrawChild(boolean skip) {
         if (doNotDrawChild != skip) {
@@ -2985,16 +2431,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public boolean doNotDrawGlassMenu;
-    private boolean glassSearchMorph;
-
-    public void setGlassSearchMorph(boolean glassSearchMorph) {
-        this.glassSearchMorph = glassSearchMorph;
-    }
-
-    boolean isGlassSearchMorph() {
-        return glassSearchMorph && glassMode && !drawGlassMiddlePill && chatAvatarContainer == null && !glassOnlyBack && !doNotDrawGlassMenu;
-    }
-
     private boolean drawGlassTitle = true;
 
     public void setDrawGlassTitle(boolean draw) {
@@ -3046,8 +2482,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             canvas.restore();
         }
 
-        final int p = glassPadding;
-        final int g = getGlassPillGap();
+        final int p = dp(6);
         final int s = dp(46);
 
         final float actionModeFactor = getActionModeFactor();
@@ -3059,58 +2494,50 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        final boolean searchMorph = isGlassSearchMorph() && searchFieldVisibleAlpha > 0f;
-        final float middlePillAlpha = glassOnlyBack ? 0f : (drawGlassMiddlePill || searchMorph ? 1f : Math.max(searchFactor, searchFieldVisibleAlpha));
-        if (glassDrawable != null && middlePillAlpha > 0f && drawGlassTitle && centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
-            final int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
-            final int titleLeft = (getWidth() - titleWidth) / 2 + Math.round(titleTextView[0].getTranslationX());
-            glassDrawable.setBounds(titleLeft, t, titleLeft + titleWidth, b);
-            glassDrawable.setAlpha((int) (middlePillAlpha * 255));
-            if (!doNotDrawCenterGlass) {
-                glassDrawable.draw(canvas);
-            }
-        } else if (glassDrawable != null && middlePillAlpha > 0f && drawGlassTitle) {
-            final int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? g : 0) : (int) (g * animatorHasMenuItems.getFloatValue()));
-            final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, g + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
-
-            final int leftDefault = lerp(hasBackButton ? s + g : 0, s + g, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
-            final int rightDefault = getWidth() - rightOffset;
-            final int widthDefault = rightDefault - leftDefault;
-            final int left, right;
-            if (chatAvatarContainer != null) {
-                final int width = lerp(Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
-                left = (rightDefault + leftDefault - width) / 2;
-                right = left + width;
-
-                final float translationX = left + p
-                    + chatAvatarContainer.getGlassPillContentLeft(s)
-                    - ((MarginLayoutParams)(chatAvatarContainer.getLayoutParams())).leftMargin;
-                chatAvatarContainer.setTranslationX(translationX);
-                chatAvatarContainer.setPivotX((chatAvatarContainer.getMeasuredWidth()) / 2f - translationX );
-            } else if (searchMorph) {
-                left = lerp(getWidth() - Math.max(s, menuWidth) - p * 2, leftDefault, searchFieldVisibleAlpha);
-                right = getWidth();
+        if (glassDrawable != null && !glassOnlyBack && drawGlassTitle) {
+            if (centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
+                int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
+                int titleLeft = (getWidth() - titleWidth) / 2 + Math.round(titleTextView[0].getTranslationX());
+                glassDrawable.setBounds(titleLeft, t, titleLeft + titleWidth, b);
+                if (!doNotDrawCenterGlass) {
+                    glassDrawable.draw(canvas);
+                }
             } else {
-                left = leftDefault;
-                right = rightDefault;
-            }
+                final int menuWidthWithPadding = menuWidth + ((hasForcedMenuWidth || hasForcedMenuMinWidth) ? (menuWidth > 0 ? p : 0) : (int) (p * animatorHasMenuItems.getFloatValue()));
+                final int rightOffset = lerp(menuWidthWithPadding, Math.max(menuWidthWithPadding, p + s), chatAvatarContainer == null ? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
 
-            glassDrawable.setBounds(left, t, right, b);
-            glassDrawable.setAlpha((int) (middlePillAlpha * 255));
-            if (!doNotDrawCenterGlass) {
-                glassDrawable.draw(canvas);
+                final int leftDefault = lerp(hasBackButton ? s + p : 0, s + p, chatAvatarContainer == null? 0f : 1f - animatorAvatarContainerHasAvatar.getFloatValue());
+                final int rightDefault = getWidth() - rightOffset;
+                final int widthDefault = rightDefault - leftDefault;
+                final int left, right;
+                if (chatAvatarContainer != null) {
+                    final int width = lerp(Math.min(widthDefault, (int) animatorAvatarContainerWidth.getFactor() + p * 2), widthDefault, Math.max(searchFactor, actionModeFactor));
+                    left = (rightDefault + leftDefault - width) / 2;
+                    right = left + width;
+
+                    final float translationX = left
+                            - ((MarginLayoutParams)(chatAvatarContainer.getLayoutParams())).leftMargin
+                            - chatAvatarContainer.getLeftPadding()
+                            + p + dp(3);
+                    chatAvatarContainer.setTranslationX(translationX);
+                    chatAvatarContainer.setPivotX((chatAvatarContainer.getMeasuredWidth()) / 2f - translationX );
+                } else {
+                    left = leftDefault;
+                    right = rightDefault;
+                }
+
+                glassDrawable.setBounds(left, t, right, b);
+                if (!doNotDrawCenterGlass) {
+                    glassDrawable.draw(canvas);
+                }
             }
-        } else if (chatAvatarContainer != null) {
-            chatAvatarContainer.setTranslationX(0);
         }
         if (glassDrawableBack != null && hasBackButton) {
-            final int o = Math.round(sideButtonsOffset);
-            glassDrawableBack.setBounds(o, t, s + p * 2 + o, b);
+            glassDrawableBack.setBounds(0, t, s + p * 2, b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !searchMorph && !isMenuPillInOverlay()) {
-            final int o = Math.round(sideButtonsOffset);
-            glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2 - o, t, getWidth() - o, b);
+        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
+            glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);
         }
@@ -3118,48 +2545,19 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         if (blurredBackground && actionBarColor != Color.TRANSPARENT) {
             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
             blurScrimPaint.setColor(actionBarColor);
-            if (adaptiveBackground) {
-                contentView.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint, true, 1.0f - adaptive_backgroundFactor());
-            } else {
-                contentView.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint, true);
-            }
+            blurredBackgroundDrawer.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint);
         }
 
         isAnimationsAllowed = true;
         if (doNotDrawChild) {
+            // the back button stays until the header of the next screen comes in over it
+            if (backButtonImageView != null && backButtonImageView.getVisibility() == VISIBLE) {
+                drawChild(canvas, backButtonImageView, getDrawingTime());
+            }
             return;
         }
 
         super.dispatchDraw(canvas);
-    }
-
-    public boolean drawHolidayEffect(Canvas canvas) {
-        if (parentFragment != null && parentFragment.getParentLayout() != null && parentFragment.getParentLayout().isActionBarInCrossfade()) {
-            return false;
-        }
-        if (!supportsHolidayImage || titleOverlayShown || LocaleController.isRTL || !Theme.canStartHolidayAnimation()) {
-            return false;
-        }
-        if (!fireworks && snowflakesEffect == null) {
-            fireworksEffect = null;
-            snowflakesEffect = new SnowflakesEffect(0);
-            snowflakesEffect.occupyStatusBar = this.occupyStatusBar;
-        } else if (fireworks && snowflakesEffect != null) {
-            snowflakesEffect = null;
-            fireworksEffect = new FireworksEffect();
-        }
-
-        if (snowflakesEffect != null) {
-            if (!LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND)) {
-                return false;
-            }
-            snowflakesEffect.onDraw(this, canvas);
-            return true;
-        } else if (fireworksEffect != null) {
-            fireworksEffect.onDraw(this, canvas);
-            return true;
-        }
-        return false;
     }
 
     private int customHeaderAlpha = 255;
@@ -3299,21 +2697,6 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                 checkScroll.run();
-                if (adaptiveBackgroundHideTitle) {
-                    if (adaptive_titleCollapse == null) {
-                        adaptive_titleCollapse = new ActionBarTitleCollapseHelper();
-                    }
-                    if (adaptive_titleCollapse.update(ActionBar.this, titleTextView[0], recyclerView, shouldCenterTitle())) {
-                        adaptive_updateColor();
-                    }
-                }
-            }
-
-            @Override
-            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                if (newState == RecyclerView.SCROLL_STATE_IDLE && adaptiveBackgroundHideTitle && adaptive_titleCollapse != null) {
-                    adaptive_titleCollapse.settle(recyclerView);
-                }
             }
         });
         this.adaptiveBackgroundHideTitle = hideTitle;
@@ -3364,24 +2747,14 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             adaptive_updateColor();
         }
     }
-    private ActionBarTitleCollapseHelper adaptive_titleCollapse;
-
-    private float adaptive_titleAlpha() {
-        return adaptive_titleCollapse != null && adaptive_titleCollapse.isActive() ? adaptive_titleCollapse.getTitleAlpha() : 1.0f - onTopAnimated;
-    }
-
     private void adaptive_updateColor() {
         if (!adaptiveBackground) return;
         if (adaptiveBackgroundHideTitle) {
-            final float titleAlpha = adaptive_titleAlpha();
             if (titlesContainer != null) {
-                titlesContainer.setAlpha(titleAlpha);
+                titlesContainer.setAlpha(1.0f - onTopAnimated);
             } else if (titleTextView[0] != null) {
-                titleTextView[0].setAlpha(titleAlpha);
+                titleTextView[0].setAlpha(1.0f - onTopAnimated);
             }
-        }
-        if (glassMode) {
-            return;
         }
 
         final float factor = adaptive_backgroundFactor();

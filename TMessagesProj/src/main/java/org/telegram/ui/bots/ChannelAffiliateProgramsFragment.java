@@ -35,8 +35,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
@@ -795,10 +793,10 @@ public class ChannelAffiliateProgramsFragment extends GradientHeaderActivity imp
 
             chipLayout = new LinearLayout(context);
             chipLayout.setOrientation(LinearLayout.HORIZONTAL);
-            ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_windowBackgroundGray), resourcesProvider);
-            ThemeBind.selectorBackground(chipLayout, Theme.createSimpleSelectorRoundRectDrawable(ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider), Theme.blendOver(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider), Theme.getColor(Theme.key_listSelector, resourcesProvider))), ThemeBind.of(Theme.key_windowBackgroundGray), ThemeBind.blendOver(Theme.key_windowBackgroundGray, Theme.key_listSelector), resourcesProvider);
+            ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(dp(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_windowBackgroundGray), resourcesProvider);
+            ThemeBind.selectorBackground(chipLayout, Theme.createSimpleSelectorRoundRectDrawable(dp(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider), Theme.blendOver(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider), Theme.getColor(Theme.key_listSelector, resourcesProvider))), ThemeBind.of(Theme.key_windowBackgroundGray), ThemeBind.blendOver(Theme.key_windowBackgroundGray, Theme.key_listSelector), resourcesProvider);
             chipImageView = new BackupImageView(context);
-            chipImageView.setRoundRadius(ExteraConfig.getAvatarCorners(28));
+            chipImageView.setRoundRadius(dp(14));
             chipLayout.addView(chipImageView, LayoutHelper.createLinear(28, 28));
             chipTextView = new TextView(context);
             chipTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
@@ -990,7 +988,6 @@ public class ChannelAffiliateProgramsFragment extends GradientHeaderActivity imp
         ImageView linkFgView = new ImageView(context);
         linkFgView.setScaleType(ImageView.ScaleType.CENTER);
         linkFgView.setImageResource(bot.revoked ? R.drawable.msg_link_2 : R.drawable.msg_limit_links);
-        linkFgView.setColorFilter(bot.revoked ? null : new PorterDuffColorFilter(Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), PorterDuff.Mode.SRC_IN));
         linkFgView.setScaleX(bot.revoked ? 2 : 1.8f);
         linkFgView.setScaleY(bot.revoked ? 2 : 1.8f);
         topView.addView(linkFgView, LayoutHelper.createFrame(80, 80, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 0, 0, 0));
@@ -1031,9 +1028,9 @@ public class ChannelAffiliateProgramsFragment extends GradientHeaderActivity imp
 
         LinearLayout botChip = new LinearLayout(context);
         botChip.setOrientation(LinearLayout.HORIZONTAL);
-        ThemeBind.fillBackground(botChip, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_windowBackgroundGray), resourcesProvider);
+        ThemeBind.fillBackground(botChip, Theme.createRoundRectDrawable(dp(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_windowBackgroundGray), resourcesProvider);
         BackupImageView imageView = new BackupImageView(context);
-        imageView.setRoundRadius(ExteraConfig.getAvatarCorners(28));
+        imageView.setRoundRadius(dp(14));
         AvatarDrawable avatarDrawable = new AvatarDrawable();
         botChip.addView(imageView, LayoutHelper.createLinear(28, 28));
         TextView botChipTextView = new TextView(context);
@@ -1077,9 +1074,9 @@ public class ChannelAffiliateProgramsFragment extends GradientHeaderActivity imp
 
             chipLayout = new LinearLayout(context);
             chipLayout.setOrientation(LinearLayout.HORIZONTAL);
-            ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_windowBackgroundGray), resourcesProvider);
+            ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(dp(28), Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider)), ThemeBind.of(Theme.key_windowBackgroundGray), resourcesProvider);
             imageView = new BackupImageView(context);
-            imageView.setRoundRadius(ExteraConfig.getAvatarCorners(28));
+            imageView.setRoundRadius(dp(14));
             avatarDrawable = new AvatarDrawable();
             chipLayout.addView(imageView, LayoutHelper.createLinear(28, 28));
             TextView chipTextView = new TextView(context);

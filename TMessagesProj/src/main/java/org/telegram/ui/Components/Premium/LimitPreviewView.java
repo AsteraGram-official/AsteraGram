@@ -271,7 +271,12 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
                         if (percent == 0) {
                             width1 = 0;
                             if (!animateArrowFadeIn && !animateArrowFadeOut) {
-                                updateProgressTextColors();
+                                setPremiumCountColor(isRatingNegative || hasDarkGradientProvider());
+                                if (hasDarkGradientProvider()) {
+                                    setDefaultTextColor(true);
+                                } else {
+                                    setDefaultTextColor(false);
+                                }
                             }
                         } else if (percent < 1f) {
                             float leftWidth = isRatingNegative ? 0: defaultLayout.getMeasuredWidth() - dp(8);
@@ -279,12 +284,14 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
                             float availableWidth = width - leftWidth - rightWidth;
                             width1 = (int) (leftWidth + availableWidth * percent);
                             if (!animateArrowFadeIn && !animateArrowFadeOut) {
-                                updateProgressTextColors();
+                                setPremiumCountColor(isRatingNegative || hasDarkGradientProvider());
+                                setDefaultTextColor(true);
                             }
                         } else {
                             width1 = width;
                             if (!animateArrowFadeIn && !animateArrowFadeOut) {
-                                updateProgressTextColors();
+                                setPremiumCountColor(true);
+                                setDefaultTextColor(true);
                             }
                         }
                     } else {
@@ -339,46 +346,6 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
 
     public void setIconScale(float iconScale) {
         this.iconScale = iconScale;
-    }
-    private int getTextColorForBackground(int backgroundColor) {
-        return AndroidUtilities.computePerceivedBrightness(backgroundColor) > 0.721f ? Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider) : Color.WHITE;
-    }
-
-    private int getFilledTextColor() {
-        return isRatingStyle ? getTextColorForBackground(ratingPaint.getColor()) : Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider);
-    }
-
-    private int getEmptyTextColor() {
-        if (hasDarkGradientProvider()) return Color.WHITE;
-
-        int emptyBgColor;
-        if (isBoostsStyle) {
-            if (isStatistic || isRatingStyle) {
-                emptyBgColor = Theme.getColor(Theme.key_listSelector, resourcesProvider);
-            } else {
-                emptyBgColor = Theme.getColor(Theme.key_graySection, resourcesProvider);
-            }
-        } else {
-            emptyBgColor = Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider);
-        }
-        return getTextColorForBackground(emptyBgColor);
-    }
-
-    private void updateProgressTextColors() {
-        if (defaultText == null || premiumCount == null) return;
-        int filledTextColor = getFilledTextColor();
-        int emptyTextColor = getEmptyTextColor();
-
-        if (percent <= 0) {
-            premiumCount.setTextColor((isRatingNegative || drawFromRight) ? filledTextColor : emptyTextColor);
-            defaultText.setTextColor(emptyTextColor);
-        } else if (percent < 1f) {
-            premiumCount.setTextColor((isRatingNegative || drawFromRight) ? filledTextColor : emptyTextColor);
-            defaultText.setTextColor(filledTextColor);
-        } else {
-            premiumCount.setTextColor(filledTextColor);
-            defaultText.setTextColor(filledTextColor);
-        }
     }
 
     public void setIconValue(int currentValue, boolean animated) {
@@ -665,7 +632,6 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
     }
 
     public void setBoosts(TL_stories.TL_premium_boostsStatus boosts, boolean boosted) {
-        isBoostsStyle = true;
         int k = boosts.current_level_boosts;
         boolean isZeroLevelBoosts = boosts.current_level_boosts == boosts.boosts;
         if ((isZeroLevelBoosts && boosted) || boosts.next_level_boosts == 0) {
@@ -682,9 +648,11 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
         defaultCount.setVisibility(View.GONE);
         premiumText.setVisibility(View.GONE);
 
-        updateProgressTextColors();
+        setPremiumCountColor(false);
+        setDefaultTextColor(true);
 
         setIconValue(boosts.boosts, false);
+        isBoostsStyle = true;
     }
 
     public void setStarsUpgradePrice(
@@ -693,9 +661,6 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
         TL_stars.StarGiftUpgradePrice to
     ) {
         drawFromRight = true;
-        isBoostsStyle = true;
-        isSimpleStyle = true;
-        isRatingStyle = true;
         setRatingPaintColorKey(Theme.key_featuredStickers_addButton);
         percent = AndroidUtilities.ilerp(current_stars, from.upgrade_stars, to.upgrade_stars);
         defaultText.setText(LocaleController.formatPluralStringComma("Stars", (int) from.upgrade_stars));
@@ -705,16 +670,17 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
         defaultCount.setVisibility(View.GONE);
         premiumText.setVisibility(View.GONE);
 
-        updateProgressTextColors();
+        setPremiumCountColor(isRatingNegative);
+        setDefaultTextColor(true);
 
         setIconValue((int) current_stars, false);
+        isBoostsStyle = true;
+        isSimpleStyle = true;
+        isRatingStyle = true;
     }
 
     public void setStarRating(TL_stars.Tl_starsRating rating) {
         isRatingNegative = false;
-        isBoostsStyle = true;
-        isSimpleStyle = true;
-        isRatingStyle = true;
         setRatingPaintColorKey(Theme.key_featuredStickers_addButton);
         long k = rating.current_level_stars;
         if (rating.stars <= 0) {
@@ -737,9 +703,13 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
         defaultCount.setVisibility(View.GONE);
         premiumText.setVisibility(View.GONE);
 
-        updateProgressTextColors();
+        setPremiumCountColor(isRatingNegative);
+        setDefaultTextColor(true);
 
         setIconValue((int) rating.stars, (int) rating.next_level_stars, true, false);
+        isBoostsStyle = true;
+        isSimpleStyle = true;
+        isRatingStyle = true;
     }
 
     private Runnable animateStarRatingRunnable;
@@ -773,7 +743,8 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
             limitsContainer.requestLayout();
             requestLayout();
 
-            updateProgressTextColors();
+            setPremiumCountColor(isRatingNegative);
+            setDefaultTextColor(true);
 
             setIconValue((int) to.stars, (int) to.next_level_stars, true, false);
         } else if (to.level > from.level) {
@@ -802,7 +773,8 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
             limitsContainer.requestLayout();
             requestLayout();
 
-            updateProgressTextColors();
+            setPremiumCountColor(isRatingNegative);
+            setDefaultTextColor(true);
             defaultText.animate()
                 .alpha(0).scaleX(0.7f).scaleY(0.7f)
                 .setDuration(320)
@@ -865,7 +837,8 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
                     .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
                     .start();
 
-                updateProgressTextColors();
+                setPremiumCountColor(isRatingNegative);
+                setDefaultTextColor(true);
 
                 setIconValue((int) to.stars, (int) to.next_level_stars, true, false);
             }, 600);
@@ -905,7 +878,8 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
                 .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
                 .start();
 
-            updateProgressTextColors();
+            setPremiumCountColor(isRatingNegative);
+            setDefaultTextColor(true);
 
             setIconValue((int) from.stars, (int) from.next_level_stars, true, false);
 
@@ -957,7 +931,8 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
                     .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
                     .start();
 
-                updateProgressTextColors();
+                setPremiumCountColor(isRatingNegative);
+                setDefaultTextColor(true);
 
                 setIconValue((int) to.stars, (int) to.next_level_stars, true, false);
             }, 600);
@@ -1031,8 +1006,11 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
 
     @Override
     public void updateColors() {
+        updateDefaultTextColor();
         try {
-            updateProgressTextColors();
+            if (premiumCountThemed && premiumCount != null) {
+                premiumCount.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider));
+            }
             if (ratingPaintColorKey >= 0) {
                 ratingPaint.setColor(Theme.getColor(ratingPaintColorKey, resourcesProvider));
                 if (limitsContainer != null) {
@@ -1101,7 +1079,7 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
             super(context);
             textPaint.setTypeface(AndroidUtilities.bold());
             textPaint.setTextSize(dp(22));
-            textPaint.setColor(hasDarkGradientProvider() || isStatistic && !Theme.isCurrentThemeMonet() ? Color.WHITE : Theme.getColor(Theme.key_featuredStickers_buttonText));
+            textPaint.setColor(Color.WHITE);
             dstOutPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
             overlayPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.OVERLAY));
         }
@@ -1143,7 +1121,6 @@ public class LimitPreviewView extends LinearLayout implements Theme.Colorable {
         protected void onDraw(Canvas canvas) {
 
             int h = getMeasuredHeight() - dp(8);
-            textPaint.setColor(hasDarkGradientProvider() || isStatistic && !Theme.isCurrentThemeMonet() ? Color.WHITE : Theme.getColor(Theme.key_featuredStickers_buttonText));
             if (premiumLocked) {
                 h = getMeasuredHeight();
                 PremiumGradient.getInstance().updateMainGradientMatrix(0, 0, LimitPreviewView.this.getMeasuredWidth(), LimitPreviewView.this.getMeasuredHeight(), getGlobalXOffset() - getX(), -getTop());

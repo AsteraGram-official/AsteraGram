@@ -29,6 +29,7 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -66,8 +67,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.utils.ui.GlassUiHelper;
-
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -77,6 +76,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.IMapsProvider;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.ILocationServiceProvider;
 import org.telegram.messenger.LocationController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
@@ -85,6 +85,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.messenger.utils.CompassHeading;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stories;
@@ -245,6 +246,12 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
     private Location userLocation;
     private int markerTop;
 
+    private CompassHeading compassHeading;
+    private IMapsProvider.IMarker myDirectionMarker;
+    private boolean myHasRotation;
+    private ILocationServiceProvider.ILocationRequest locationRequest;
+    private ILocationServiceProvider.ILocationListener locationListener;
+
     private TLRPC.TL_channelLocation chatLocation;
     private TLRPC.TL_channelLocation initialLocation;
     private MessageObject messageObject;
@@ -269,6 +276,12 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
     public final static int LOCATION_TYPE_GROUP = 4;
     public final static int LOCATION_TYPE_GROUP_VIEW = 5;
     public final static int LOCATION_TYPE_LIVE_VIEW = 6;
+
+    // The tip of map_pin_photo is at 0.7305 of the bitmap it is drawn into — below that the asset
+    // is transparent padding. Anchoring exactly there buries the point of the teardrop in the dot
+    // that marks the position, so the pin is lifted by 6dp of the 85dp bitmap: the tip clears the
+    // dot and still points at it, where the stock 0.907f left it hanging 15dp above.
+    private final static float USER_PIN_ANCHOR_Y = (0.7305f * 85 + 6) / 85;
 
     private ActionBarPopupWindow popupWindow;
 
@@ -335,13 +348,10 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         getNotificationCenter().removeObserver(this, NotificationCenter.closeChats);
         getNotificationCenter().removeObserver(this, NotificationCenter.didReceiveNewMessages);
         getNotificationCenter().removeObserver(this, NotificationCenter.replaceMessagesObjects);
-        try {
-            if (map != null) {
-                map.setMyLocationEnabled(false);
-            }
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
+        stopCompass();
+        stopLocationUpdates();
+        compassHeading = null;
+        myDirectionMarker = null;
         try {
             if (mapView != null) {
                 mapView.onDestroy();
@@ -558,11 +568,10 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
 
         // the glass buttons under the header (their place is set with the insets) and over the bottom of the map
         final int mapButtonSize = MAP_BUTTON_DP + MAP_BUTTON_PADDING_DP * 2;
-        final int mapButtonsSide = GlassUiHelper.SIDE_PADDING_DP - MAP_BUTTON_PADDING_DP;
         mapTopButtons = new FrameLayout(context);
-        mapViewClip.addView(mapTopButtons, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP, mapButtonsSide, 0, mapButtonsSide, 0));
+        mapViewClip.addView(mapTopButtons, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.TOP));
         mapBottomButtons = new FrameLayout(context);
-        final FrameLayout.LayoutParams bottomButtonsParams = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, mapButtonsSide, 0, mapButtonsSide, 0);
+        final FrameLayout.LayoutParams bottomButtonsParams = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM);
         // 7dp between the glass and the top of the list's sheet
         bottomButtonsParams.bottomMargin = dp(SHEET_RADIUS_DP) + mapSheetTopOffset + dp(BaseFragmentSimpleGlass.PILLS_GAP_DP - MAP_BUTTON_PADDING_DP);
         mapViewClip.addView(mapBottomButtons, bottomButtonsParams);
@@ -570,7 +579,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         if (messageObject != null && locationType == 3) {
             final TextView openInMapsButton = new TextView(context);
             setMapButtonGlass(openInMapsButton);
-            ThemeBind.textColor(openInMapsButton, mapButtonActiveIconKey(), getResourceProvider());
+            ThemeBind.textColor(openInMapsButton, Theme.key_location_actionActiveIcon, getResourceProvider());
             openInMapsButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             openInMapsButton.setTypeface(AndroidUtilities.bold());
             openInMapsButton.setGravity(Gravity.CENTER);
@@ -604,8 +613,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         setMapButtonGlass(locationButton);
         locationButton.setImageResource(R.drawable.msg_current_location);
         locationButton.setScaleType(ImageView.ScaleType.CENTER);
-        ThemeBind.colorFilter(locationButton, mapButtonActiveIconKey(), getResourceProvider(), PorterDuff.Mode.MULTIPLY);
-        locationButton.setTag(mapButtonActiveIconKey());
+        ThemeBind.colorFilter(locationButton, Theme.key_location_actionActiveIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+        locationButton.setTag(Theme.key_location_actionActiveIcon);
         locationButton.setContentDescription(getString(R.string.AccDescrMyLocation));
         mapBottomButtons.addView(locationButton, LayoutHelper.createFrame(mapButtonSize, mapButtonSize, Gravity.RIGHT | Gravity.BOTTOM));
         locationButton.setOnClickListener(v -> {
@@ -627,8 +636,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 }
             } else {
                 if (myLocation != null && map != null) {
-                    ThemeBind.colorFilter(locationButton, mapButtonActiveIconKey(), getResourceProvider(), PorterDuff.Mode.MULTIPLY);
-                    locationButton.setTag(mapButtonActiveIconKey());
+                    ThemeBind.colorFilter(locationButton, Theme.key_location_actionActiveIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+                    locationButton.setTag(Theme.key_location_actionActiveIcon);
                     adapter.setCustomLocation(null);
                     userLocationMoved = false;
                     map.animateCamera(ApplicationLoader.getMapsProvider().newCameraUpdateLatLng(new IMapsProvider.LatLng(myLocation.getLatitude(), myLocation.getLongitude())));
@@ -640,7 +649,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         setMapButtonGlass(showAllButton);
         showAllButton.setGravity(Gravity.CENTER);
         showAllButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        showAllButton.setTextColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourceProvider));
+        ThemeBind.textColor(showAllButton, Theme.key_featuredStickers_addButton, resourceProvider);
         showAllButton.setTypeface(AndroidUtilities.bold());
         showAllButton.setPadding(dp(MAP_BUTTON_PADDING_DP + 16), 0, dp(MAP_BUTTON_PADDING_DP + 16), 0);
         showAllButton.setText(getString(R.string.LocationsShowAll));
@@ -657,7 +666,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
 
         proximityButton = new ImageView(context);
         setMapButtonGlass(proximityButton);
-        ThemeBind.colorFilter(proximityButton, mapButtonIconKey(), getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+        ThemeBind.colorFilter(proximityButton, Theme.key_location_actionIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
         proximityButton.setScaleType(ImageView.ScaleType.CENTER);
         proximityButton.setContentDescription(getString(R.string.AccDescrLocationNotify));
         mapTopButtons.addView(proximityButton, LayoutHelper.createFrame(mapButtonSize, mapButtonSize, Gravity.RIGHT | Gravity.TOP));
@@ -669,7 +678,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 hintView.hide();
             }
             SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-            preferences.edit().putInt("proximityhint", 3).apply();
+            preferences.edit().putInt("proximityhint", 3).commit();
             LocationController.SharingLocationInfo info = getLocationController().getSharingLocationInfo(dialogId);
             if (canUndo) {
                 undoView[0].hide(true, 1);
@@ -1081,8 +1090,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 }
                 if (ev.getAction() == MotionEvent.ACTION_MOVE) {
                     if (!userLocationMoved) {
-                        ThemeBind.colorFilter(locationButton, mapButtonIconKey(), getResourceProvider(), PorterDuff.Mode.MULTIPLY);
-                        locationButton.setTag(mapButtonIconKey());
+                        ThemeBind.colorFilter(locationButton, Theme.key_location_actionIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+                        locationButton.setTag(Theme.key_location_actionIcon);
                         userLocationMoved = true;
                     }
                     if (map != null) {
@@ -1146,9 +1155,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
 
                 BackupImageView backupImageView = new BackupImageView(context);
                 backupImageView.setRoundRadius(dp(26));
-                var avatarDrawable = new AvatarDrawable(chat);
-                avatarDrawable.setRoundRadius(dp(26));
-                backupImageView.setForUserOrChat(chat, avatarDrawable);
+                backupImageView.setForUserOrChat(chat, new AvatarDrawable(chat));
                 frameLayout1.addView(backupImageView, LayoutHelper.createFrame(52, 52, Gravity.LEFT | Gravity.TOP, 5, 5, 0, 0));
 
                 markerImageView = frameLayout1;
@@ -1229,8 +1236,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
 
         if (messageObject == null && chatLocation == null && initialLocation != null) {
             userLocationMoved = true;
-            ThemeBind.colorFilter(locationButton, mapButtonIconKey(), getResourceProvider(), PorterDuff.Mode.MULTIPLY);
-            locationButton.setTag(mapButtonIconKey());
+            ThemeBind.colorFilter(locationButton, Theme.key_location_actionIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+            locationButton.setTag(Theme.key_location_actionIcon);
         }
 
         setupGlass(context, frameLayout);
@@ -1303,14 +1310,6 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         if (fragmentView.getMeasuredHeight() > 0) {
             fixLayoutInternal(false);
         }
-    }
-
-    private static int mapButtonIconKey() {
-        return Theme.isCurrentThemeMonet() ? Theme.key_windowBackgroundWhiteGrayIcon : Theme.key_location_actionIcon;
-    }
-
-    private static int mapButtonActiveIconKey() {
-        return Theme.isCurrentThemeMonet() ? Theme.key_featuredStickers_addButton : Theme.key_location_actionActiveIcon;
     }
 
     /** A glass button of the map, like the header's buttons: the view is larger than the glass by its padding. */
@@ -1669,7 +1668,11 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             daddrLong = chatLocation.geo_point._long;
         }
         String domain;
-        domain = "http://maps.google.com/maps";
+        if (BuildVars.isHuaweiStoreApp()) {
+            domain = "mapapp://navigation";
+        } else {
+            domain = "http://maps.google.com/maps";
+        }
         if (myLocation != null) {
             try {
                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(String.format(Locale.US, domain + "?saddr=%f,%f&daddr=%f,%f", myLocation.getLatitude(), myLocation.getLongitude(), daddrLat, daddrLong)));
@@ -1724,7 +1727,6 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             }
             canvas.translate(dp(6), dp(6));
             avatarDrawable.setBounds(0, 0, dp(50), dp(50));
-            avatarDrawable.setRoundRadius(dp(25));
             avatarDrawable.draw(canvas);
             canvas.restore();
 
@@ -1733,13 +1735,18 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 BitmapShader shader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
                 Matrix matrix = new Matrix();
                 float scale = dp(50) / (float) bitmap.getWidth();
-                matrix.postTranslate(dp(6), dp(6));
+                // scale first: posting the translate before it scaled the offset along with the
+                // photo, so the photo was displaced inside the circle it is clipped to — by how
+                // much and which way depended on the size of the thumbnail that happened to be
+                // loaded — and the drawable underneath showed through along two of the edges
                 matrix.postScale(scale, scale);
+                matrix.postTranslate(dp(6), dp(6));
                 roundPaint.setShader(shader);
                 shader.setLocalMatrix(matrix);
                 bitmapRect.set(dp(6), dp(6), dp(50 + 6), dp(50 + 6));
                 canvas.drawRoundRect(bitmapRect, dp(25), dp(25), roundPaint);
             }
+
             canvas.restore();
             try {
                 canvas.setBitmap(null);
@@ -1960,7 +1967,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 Bitmap bitmap = createUserBitmap(liveLocation);
                 if (bitmap != null) {
                     options.icon(bitmap);
-                    options.anchor(0.5f, 0.907f);
+                    options.anchor(0.5f, USER_PIN_ANCHOR_Y);
                     liveLocation.marker = map.addMarker(options);
 
                     if (!UserObject.isUserSelf(liveLocation.user)) {
@@ -2020,7 +2027,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             Bitmap bitmap = createUserBitmap(liveLocation);
             if (bitmap != null) {
                 options.icon(bitmap);
-                options.anchor(0.5f, 0.907f);
+                options.anchor(0.5f, USER_PIN_ANCHOR_Y);
                 liveLocation.marker = map.addMarker(options);
 
                 if (!UserObject.isUserSelf(liveLocation.user)) {
@@ -2084,11 +2091,6 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             }
         }
 
-        try {
-            map.setMyLocationEnabled(true);
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
         map.getUiSettings().setMyLocationButtonEnabled(false);
         map.getUiSettings().setZoomControlsEnabled(false);
         map.getUiSettings().setCompassEnabled(false);
@@ -2117,16 +2119,13 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
                 }
             }
         });
-        map.setOnMyLocationChangeListener(location -> {
-            positionMarker(location);
-            getLocationController().setMapLocation(location, isFirstLocation);
-            isFirstLocation = false;
-        });
         map.setOnMarkerClickListener(marker -> true);
         map.setOnCameraMoveListener(() -> {
             pokeMapSnapshot();
         });
         positionMarker(myLocation = getLastLocation());
+        startCompass();
+        startLocationUpdates();
 
         if (checkGpsEnabled && getParentActivity() != null) {
             checkGpsEnabled = false;
@@ -2253,7 +2252,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
         int val = preferences.getInt("proximityhint", 0);
         if (val < 3) {
-            preferences.edit().putInt("proximityhint", ++val).apply();
+            preferences.edit().putInt("proximityhint", ++val).commit();
             if (DialogObject.isUserDialog(dialogId)) {
                 TLRPC.User user = getMessagesController().getUser(dialogId);
                 hintView.setText(LocaleController.formatString("ProximityTooltioUser", R.string.ProximityTooltioUser, UserObject.getFirstName(user)));
@@ -2450,7 +2449,109 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
         if (proximityCircle != null) {
             proximityCircle.setCenter(new IMapsProvider.LatLng(myLocation.getLatitude(), myLocation.getLongitude()));
         }
+        if (compassHeading != null) {
+            compassHeading.setLocation(myLocation);
+        }
+        updateMyDirectionMarker(true);
         updateShowAllButton();
+    }
+
+    private void startCompass() {
+        if (map == null || !onResumeCalled) {
+            return;
+        }
+        if (compassHeading == null) {
+            if (!CompassHeading.isSupported()) {
+                return;
+            }
+            compassHeading = new CompassHeading(heading -> updateMyDirectionMarker(false));
+        }
+        compassHeading.setLocation(myLocation);
+        compassHeading.start();
+    }
+
+    private void stopCompass() {
+        if (compassHeading != null) {
+            compassHeading.stop();
+        }
+    }
+
+    /**
+     * My own position: the same pair of icons every other live location on the map carries — the
+     * cone when there is a direction to show, the bare dot when there is not. The difference is
+     * where the angle comes from: other people's cones are turned by the heading their client sent
+     * along with the location, mine is turned by this device's compass, in real time. The compass
+     * stays here and is not sent anywhere.
+     */
+    private void updateMyDirectionMarker(boolean positionChanged) {
+        if (map == null || myLocation == null) {
+            return;
+        }
+        final boolean hasRotation = compassHeading != null && compassHeading.hasHeading();
+        try {
+            if (myDirectionMarker == null) {
+                final IMapsProvider.IMarkerOptions options = ApplicationLoader.getMapsProvider().onCreateMarkerOptions()
+                    .position(new IMapsProvider.LatLng(myLocation.getLatitude(), myLocation.getLongitude()))
+                    .flat(true)
+                    .anchor(0.5f, 0.5f)
+                    .icon(hasRotation ? R.drawable.map_pin_cone2 : R.drawable.map_pin_circle);
+                myDirectionMarker = map.addMarker(options);
+                myHasRotation = hasRotation;
+            } else if (positionChanged) {
+                myDirectionMarker.setPosition(new IMapsProvider.LatLng(myLocation.getLatitude(), myLocation.getLongitude()));
+            }
+            if (myDirectionMarker == null) {
+                return;
+            }
+            if (hasRotation != myHasRotation) {
+                myDirectionMarker.setIcon(hasRotation ? R.drawable.map_pin_cone2 : R.drawable.map_pin_circle);
+                myHasRotation = hasRotation;
+            }
+            myDirectionMarker.setRotation(hasRotation ? compassHeading.getHeading() : 0);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    /**
+     * Location updates used to come from the map's own my-location layer, which also drew the dot
+     * and turned it into a chevron while moving. The direction on my point is the compass now, so
+     * the layer is off and the updates are ours.
+     */
+    private void startLocationUpdates() {
+        if (!onResumeCalled || locationDenied) {
+            return;
+        }
+        if (locationListener == null) {
+            locationRequest = ApplicationLoader.getLocationServiceProvider().onCreateLocationRequest();
+            locationRequest.setPriority(ILocationServiceProvider.PRIORITY_HIGH_ACCURACY);
+            locationRequest.setInterval(1000);
+            locationRequest.setFastestInterval(1000);
+            locationListener = location -> {
+                if (location == null) {
+                    return;
+                }
+                positionMarker(location);
+                getLocationController().setMapLocation(location, isFirstLocation);
+                isFirstLocation = false;
+            };
+        }
+        try {
+            ApplicationLoader.getLocationServiceProvider().requestLocationUpdates(locationRequest, locationListener);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private void stopLocationUpdates() {
+        if (locationListener == null) {
+            return;
+        }
+        try {
+            ApplicationLoader.getLocationServiceProvider().removeLocationUpdates(locationListener);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     public void setMessageObject(MessageObject message) {
@@ -2688,13 +2789,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             if (adapter != null) {
                 adapter.setMyLocationDenied(locationDenied, false);
             }
-            if (map != null) {
-                try {
-                    map.setMyLocationEnabled(true);
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
-            }
+            startLocationUpdates();
         } else if (id == NotificationCenter.locationPermissionDenied) {
             locationDenied = true;
             if (adapter != null) {
@@ -2803,6 +2898,8 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             undoView[0].hide(true, 0);
         }
         onResumeCalled = false;
+        stopCompass();
+        stopLocationUpdates();
         updateMapSnapshotRunning();
     }
 
@@ -2895,14 +2992,9 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
             }
         }
         onResumeCalled = true;
+        startCompass();
+        startLocationUpdates();
         pokeMapSnapshot();
-        if (map != null) {
-            try {
-                map.setMyLocationEnabled(true);
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        }
         fixLayoutInternal(true);
         if (disablePermissionCheck()) {
             checkPermission = false;
@@ -2996,7 +3088,7 @@ public class LocationActivity extends BaseFragment implements NotificationCenter
 
     @Override
     public boolean isLightStatusBar() {
-        return ColorUtils.calculateLuminance(getThemedColor(Theme.key_dialogBackground)) > 0.7f;
+        return ColorUtils.calculateLuminance(getThemedColor(Theme.key_windowBackgroundWhite)) > 0.7f;
     }
 
     private class NestedFrameLayout extends SizeNotifierFrameLayout implements NestedScrollingParent3 {

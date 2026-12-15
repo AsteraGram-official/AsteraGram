@@ -60,7 +60,6 @@ public class UnconfirmedAuthController {
                         } catch (Exception e) {
                             FileLog.e(e);
                         }
-                        data.reuse();
                     }
                 }
 
@@ -190,17 +189,10 @@ public class UnconfirmedAuthController {
                 state = database.executeFast("REPLACE INTO unconfirmed_auth VALUES(?)");
                 for (UnconfirmedAuth auth : auths) {
                     state.requery();
-                    NativeByteBuffer buffer = null;
-                    try {
-                        buffer = new NativeByteBuffer(auth.getObjectSize());
-                        auth.serializeToStream(buffer);
-                        state.bindByteBuffer(1, buffer);
-                        state.step();
-                    } finally {
-                        if (buffer != null) {
-                            buffer.reuse();
-                        }
-                    }
+                    NativeByteBuffer buffer = new NativeByteBuffer(auth.getObjectSize());
+                    auth.serializeToStream(buffer);
+                    state.bindByteBuffer(1, buffer);
+                    state.step();
                 }
             } catch (Exception e) {
                 FileLog.e(e);
@@ -354,7 +346,7 @@ public class UnconfirmedAuthController {
         }
 
         public long expiresAfter() {
-            return ConnectionsManager.getInstance(currentAccount).getCurrentTime() + MessagesController.getInstance(currentAccount).authorizationAutoconfirmPeriod - date;
+            return ConnectionsManager.getInstance(currentAccount).getCurrentTime() + MessagesController.getInstance(currentAccount).config.authorizationAutoconfirmPeriod.getSeconds() - date;
         }
 
         public boolean expired() {

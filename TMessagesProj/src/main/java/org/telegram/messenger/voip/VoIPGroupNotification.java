@@ -144,7 +144,7 @@ public class VoIPGroupNotification {
             }
             return;
         }
-        if (MessagesController.getInstance(account).callRequestsDisabled) return;
+        if (MessagesController.getInstance(account).config.callRequestsDisabled.get()) return;
         if (ignoreCalls != null && ignoreCalls.contains(msg_id))
             return;
 
@@ -278,14 +278,11 @@ public class VoIPGroupNotification {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
             builder.setShowWhen(false);
         }
-        boolean canUseFullScreenIntent = VoIPPreNotificationService.canUseFullScreenIntent(nm);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             builder.setColor(0xff2ca5e0);
             builder.setVibrate(new long[0]);
             builder.setCategory(Notification.CATEGORY_CALL);
-            if (canUseFullScreenIntent) {
-                builder.setFullScreenIntent(PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_MUTABLE), true);
-            }
+            builder.setFullScreenIntent(PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_MUTABLE), true);
         }
 
         final Intent hideIntent = new Intent(ApplicationLoader.applicationContext, VoIPActionsReceiver.class);
@@ -308,18 +305,12 @@ public class VoIPGroupNotification {
             //java.lang.IllegalArgumentException: person must have a non-empty a name
             personName = "___";
         }
-        if (VoIPPreNotificationService.canUseCallStyle(nm)) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
             Person person = new Person.Builder()
                 .setName(personName)
                 .setIcon(Icon.createWithAdaptiveBitmap(avatar)).build();
             Notification.CallStyle notificationStyle = Notification.CallStyle.forIncomingCall(person, endPendingIntent, answerPendingIntent);
             builder.setStyle(notificationStyle);
-        } else {
-            builder
-                .setContentText(personName)
-                .setLargeIcon(avatar)
-                .addAction(R.drawable.ic_call_end_white_24dp, endTitle, endPendingIntent)
-                .addAction(R.drawable.ic_call, answerTitle, answerPendingIntent);
         }
 
         Notification notification = builder.build();

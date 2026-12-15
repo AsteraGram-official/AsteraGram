@@ -1,12 +1,9 @@
 package org.telegram.messenger.audioinfo;
 
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 
-import androidx.media3.exoplayer.MetadataRetriever;
-
-import com.asteragram.messenger.player.CoverDecoder;
-import com.asteragram.messenger.player.lyrics.VorbisComments;
 
 import org.telegram.messenger.FileLog;
 
@@ -36,10 +33,9 @@ public class OtherAudioInfo extends AudioInfo {
             tracks = getShort(MediaMetadataRetriever.METADATA_KEY_NUM_TRACKS);
             disc = getShort(MediaMetadataRetriever.METADATA_KEY_DISC_NUMBER);
             composer = getString(MediaMetadataRetriever.METADATA_KEY_COMPOSER);
-            lyrics = VorbisComments.readLyrics(file);
             byte[] coverBytes = r.getEmbeddedPicture();
             if (coverBytes != null) {
-                cover = CoverDecoder.decode(coverBytes);
+                cover = BitmapFactory.decodeByteArray(coverBytes, 0, coverBytes.length);
             }
             if (cover != null) {
                 float scale = Math.max(cover.getWidth(), cover.getHeight()) / 120.0f;

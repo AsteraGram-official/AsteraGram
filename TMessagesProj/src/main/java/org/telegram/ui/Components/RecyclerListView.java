@@ -63,7 +63,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.BuildVars;
+import org.telegram.messenger.BuildConfig;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.GenericProvider;
 import org.telegram.messenger.LocaleController;
@@ -72,13 +72,11 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Cells.ChatActionCell;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Cells.CollapseTextCell;
 import org.telegram.ui.Cells.GraySectionCell;
-import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
@@ -97,10 +95,6 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
-
-import com.asteragram.messenger.DividerStyle;
-import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.utils.system.VibratorUtils;
 
 @SuppressWarnings("JavaReflectionMemberAccess")
 public class RecyclerListView extends RecyclerView implements IBlur3Capture {
@@ -169,8 +163,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     protected Drawable selectorDrawable;
     protected int selectorPosition;
     protected View selectorView;
-    private boolean selectorIsSection;
-    private boolean selectorSectionHasPrev, selectorSectionHasNext;
     protected android.graphics.Rect selectorRect = new android.graphics.Rect();
     private boolean isChildViewEnabled;
     private int translateSelector = -1;
@@ -523,10 +515,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
         public Holder(View itemView) {
             super(itemView);
-
-            if (!ExteraConfig.getInAppVibration()) {
-                VibratorUtils.disableHapticFeedback(itemView);
-            }
         }
     }
 
@@ -1232,14 +1220,14 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                     if (onItemLongClickListener != null) {
                         if (onItemLongClickListener.onItemClick(currentChildView, currentChildPosition)) {
                             try {
-                                child.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                                child.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                             } catch (Exception ignored) {}
                             child.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_LONG_CLICKED);
                         }
                     } else {
                         if (onItemLongClickListenerExtended.onItemClick(currentChildView, currentChildPosition, event.getX() - currentChildView.getX(), event.getY() - currentChildView.getY())) {
                             try {
-                                child.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
+                                child.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                             } catch (Exception ignored) {}
                             child.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_LONG_CLICKED);
                             longPressCalled = true;
@@ -1279,8 +1267,18 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 if (currentChildView instanceof ViewGroup) {
                     float x = event.getX() - currentChildView.getLeft();
                     float y = event.getY() - currentChildView.getTop();
-                    if (hasClickableChild((ViewGroup) currentChildView, x, y)) {
-                        currentChildView = null;
+                    ViewGroup viewGroup = (ViewGroup) currentChildView;
+                    final int count = viewGroup.getChildCount();
+                    for (int i = count - 1; i >= 0; i--) {
+                        final View child = viewGroup.getChildAt(i);
+                        if (x >= child.getLeft() && x <= child.getRight() && y >= child.getTop() && y <= child.getBottom()) {
+                            if (child.isClickable()) {
+                                // todo: recursion search ???
+
+                                currentChildView = null;
+                                break;
+                            }
+                        }
                     }
                 }
                 currentChildPosition = -1;
@@ -1367,38 +1365,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         public void onRequestDisallowInterceptTouchEvent(boolean disallowIntercept) {
             cancelClickRunnables(true);
         }
-    }
-
-    public interface HitTestable {
-        boolean hasClickableNodeAt(float x, float y);
-    }
-
-    private boolean hasClickableChild(ViewGroup viewGroup, float x, float y) {
-        for (int i = viewGroup.getChildCount() - 1; i >= 0; i--) {
-            View child = viewGroup.getChildAt(i);
-            if (child.getVisibility() != View.VISIBLE) {
-                continue;
-            }
-
-            float childX = x - child.getLeft();
-            float childY = y - child.getTop();
-
-            if (childX >= 0 && childX <= child.getWidth() && childY >= 0 && childY <= child.getHeight()) {
-                if (child instanceof HitTestable hitTestable) {
-                    if (hitTestable.hasClickableNodeAt(childX, childY)) {
-                        return true;
-                    }
-                } else if (child.isClickable()) {
-                    return true;
-                }
-                if (child instanceof ViewGroup) {
-                    if (hasClickableChild((ViewGroup) child, childX, childY)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
     }
 
     @Override
@@ -1515,32 +1481,13 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 currentFirst = -1;
                 invalidateViews();
             }
-            invalidateSegmentedSectionOffsets();
         }
 
         @Override
         public void onItemRangeRemoved(int positionStart, int itemCount) {
             checkIfEmpty(true);
-            invalidateSegmentedSectionOffsets();
-        }
-
-        @Override
-        public void onItemRangeChanged(int positionStart, int itemCount) {
-            invalidateSegmentedSectionOffsets();
-        }
-
-        @Override
-        public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
-            invalidateSegmentedSectionOffsets();
         }
     };
-
-    private void invalidateSegmentedSectionOffsets() {
-        if (sectionsItemDecoration == null || !useSegmentedSections() || isComputingLayout()) {
-            return;
-        }
-        invalidateItemDecorations();
-    }
 
     public int[] getResourceDeclareStyleableIntArray(String packageName, String name) {
         try {
@@ -1640,11 +1587,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
         });
         addOnItemTouchListener(new RecyclerListViewItemClickListener(context));
-
-        if (!ExteraConfig.getInAppVibration()) {
-            // disable for nested, e.g. premium emojis preview
-            VibratorUtils.disableHapticFeedback(this);
-        }
     }
 
     private Paint backgroundPaint;
@@ -1658,7 +1600,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
         int top = Integer.MAX_VALUE;
         int bottom = Integer.MIN_VALUE;
-        boolean roundSection = false;
 
         for (int i = 0; i < getChildCount(); ++i) {
             View child = getChildAt(i);
@@ -1670,9 +1611,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             if (position >= fromAdapterPosition && position <= toAdapterPosition) {
                 top = Math.min(y, top);
                 bottom = Math.max((int) (y + child.getHeight() * child.getAlpha()), bottom);
-                if (position == fromAdapterPosition && position == toAdapterPosition) {
-                    roundSection = isRoundSectionView(child);
-                }
             }
         }
 
@@ -1681,13 +1619,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             }
             backgroundPaint.setColor(color);
-            if (fromAdapterPosition == toAdapterPosition && roundSection) {
-                AndroidUtilities.rectTmp.set(0, top - topMargin, getWidth(), bottom + bottomMargin);
-                float radius = getSingleSectionRadius(AndroidUtilities.rectTmp);
-                canvas.drawRoundRect(AndroidUtilities.rectTmp, radius, radius, backgroundPaint);
-            } else {
-                canvas.drawRect(0, top - topMargin, getWidth(), bottom + bottomMargin, backgroundPaint);
-            }
+            canvas.drawRect(0, top - topMargin, getWidth(), bottom + bottomMargin, backgroundPaint);
         }
     }
 
@@ -1750,45 +1682,54 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     @Override
     protected void onMeasure(int widthSpec, int heightSpec) {
         super.onMeasure(widthSpec, heightSpec);
+        measureFastScroll();
+        touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+    }
+
+    private void measureFastScroll() {
         if (fastScroll != null && fastScroll.getLayoutParams() != null) {
             int topPadding = fastScroll.usePadding ? getPaddingTop() : fastScroll.topOffset;
             int height = getMeasuredHeight() - topPadding - getPaddingBottom();
             fastScroll.getLayoutParams().height = height;
             fastScroll.measure(MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(132), MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
         }
-        touchSlop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+    }
+
+    private void layoutFastScroll(int t) {
+        if (fastScroll != null) {
+            selfOnLayout = true;
+            int topPadding = fastScroll.usePadding ? getPaddingTop() : fastScroll.topOffset;
+            t += topPadding;
+            if (fastScroll.isRtl) {
+                fastScroll.layout(0, t, fastScroll.getMeasuredWidth(), t + fastScroll.getMeasuredHeight());
+            } else {
+                int x = getMeasuredWidth() - fastScroll.getMeasuredWidth();
+                fastScroll.layout(x, t, x + fastScroll.getMeasuredWidth(), t + fastScroll.getMeasuredHeight());
+            }
+            selfOnLayout = false;
+        }
+    }
+
+    /**
+     * The fast scroll is measured and laid out again for its {@link FastScroll#topOffset} as it is now, without a layout
+     * of the list (an offset that follows something moving, on every frame).
+     */
+    public void relayoutFastScroll() {
+        if (fastScroll == null || getMeasuredHeight() == 0) {
+            return;
+        }
+        measureFastScroll();
+        layoutFastScroll(getTop());
+        fastScroll.invalidate();
     }
 
     @Override
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
-        try {
-            super.onLayout(changed, l, t, r, b);
-            if (fastScroll != null) {
-                selfOnLayout = true;
-                int topPadding = fastScroll.usePadding ? getPaddingTop() : fastScroll.topOffset;
-                t += topPadding;
-                if (fastScroll.isRtl) {
-                    fastScroll.layout(0, t, fastScroll.getMeasuredWidth(), t + fastScroll.getMeasuredHeight());
-                } else {
-                    int x = getMeasuredWidth() - fastScroll.getMeasuredWidth();
-                    fastScroll.layout(x, t, x + fastScroll.getMeasuredWidth(), t + fastScroll.getMeasuredHeight());
-                }
-                selfOnLayout = false;
-            }
-            checkSection(false);
-            if (pendingHighlightPosition != null) {
-                highlightRowInternal(pendingHighlightPosition, 700, false);
-            }
-        } catch (Exception e) {
-            FileLog.e(e);
-            resetLayoutStateAfterException();
-            post(() -> {
-                try {
-                    getAdapter().notifyDataSetChanged();
-                } catch (Exception e2) {
-                    FileLog.e(e2);
-                }
-            });
+        super.onLayout(changed, l, t, r, b);
+        layoutFastScroll(t);
+        checkSection(false);
+        if (pendingHighlightPosition != null) {
+            highlightRowInternal(pendingHighlightPosition, 700, false);
         }
     }
 
@@ -1819,9 +1760,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (selectorDrawable != null) {
             selectorDrawable.setCallback(null);
         }
-        if (selectorType == 100) {
-            selectorDrawable = Theme.createSimpleSelectorRoundRectDrawable(0, 0x00, 0x00, 0x00);
-        } else if (selectorType == 8) {
+        if (selectorType == 8) {
             selectorDrawable = Theme.createRadSelectorDrawable(color, selectorRadius, 0);
         } else if (selectorType == 9) {
             selectorDrawable = null;
@@ -2515,15 +2454,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             selectorPosition = position;
         }
         selectorView = sel;
-        if (hasSections() && sectionsItemDecoration != null && position != NO_POSITION && sectionsItemDecoration.isSectionItem.run(sel)) {
-            final View prevChild = findViewByPosition(position - 1);
-            final View nextChild = findViewByPosition(position + 1);
-            selectorIsSection = true;
-            selectorSectionHasPrev = prevChild != null && sectionsItemDecoration.isSectionItem.run(prevChild);
-            selectorSectionHasNext = nextChild != null && sectionsItemDecoration.isSectionItem.run(nextChild);
-        } else {
-            selectorIsSection = false;
-        }
         if (selectorType == 8) {
             Theme.setMaskDrawableRad(selectorDrawable, selectorRadius, 0);
         } else if (topBottomSelectorRadius > 0 && getAdapter() != null) {
@@ -2637,11 +2567,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             parent = (ViewGroup) getParent();
             parent.addView(fastScroll);
         }
-
-        if (!ExteraConfig.getInAppVibration()) {
-            // disable for Instant View
-            VibratorUtils.disableHapticFeedback(getRootView());
-        }
     }
 
     @Override
@@ -2657,7 +2582,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         currentFirst = -1;
         selectorPosition = NO_POSITION;
         selectorView = null;
-        selectorIsSection = false;
         selectorRect.setEmpty();
         pinnedHeader = null;
         if (adapter instanceof SectionsAdapter) {
@@ -2800,7 +2724,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private void drawSelector(Canvas canvas) {
         if (sectionsItemDecoration != null) {
             canvas.save();
-            clipSelector(canvas, selectorView);
+            clipChild(canvas, selectorView);
             selectorDrawable.draw(canvas);
             canvas.restore();
         } else {
@@ -2808,11 +2732,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
 
-    private boolean capturing;
+    private boolean ignoreClipChild;
 
     @Override
     public boolean drawChild(Canvas canvas, View child, long drawingTime) {
-        if (sectionsItemDecoration != null && child != draggingChild) {
+        if (sectionsItemDecoration != null && !ignoreClipChild) {
             canvas.save();
             clipChild(canvas, child);
             boolean r = super.drawChild(canvas, child, drawingTime);
@@ -2906,7 +2830,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         super.onDetachedFromWindow();
         selectorPosition = NO_POSITION;
         selectorView = null;
-        selectorIsSection = false;
         selectorRect.setEmpty();
         if (itemsEnterAnimator != null) {
             itemsEnterAnimator.onDetached();
@@ -3065,13 +2988,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             return false;
         }
         if (multiSelectionGesture && e.getAction() != MotionEvent.ACTION_DOWN && e.getAction() != MotionEvent.ACTION_UP && e.getAction() != MotionEvent.ACTION_CANCEL) {
-            float rawY = e.getRawY();
             if (lastX == Float.MAX_VALUE && lastY == Float.MAX_VALUE) {
-                lastX = e.getRawX();
-                lastY = rawY;
+                lastX = e.getX();
+                lastY = e.getY();
             }
-            int startSelectionSlop = Math.max(touchSlop, multiSelectionListener.getStartDragDistance());
-            if (!multiSelectionGestureStarted && Math.abs(rawY - lastY) > startSelectionSlop) {
+            if (!multiSelectionGestureStarted && Math.abs(e.getY() - lastY) > touchSlop) {
                 multiSelectionGestureStarted = true;
                 requestDisallowInterceptTouchEvent(this, true);
             }
@@ -3230,9 +3151,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         boolean limitReached();
         void getPaddings(int paddings[]);
         void scrollBy(int dy);
-        default int getStartDragDistance() {
-            return 0;
-        }
     }
 
     public void setItemsEnterAnimator(RecyclerItemsEnterAnimator itemsEnterAnimator) {
@@ -3311,16 +3229,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     protected void captureChildren(Canvas canvas, RectF position, long drawingTime) {
-        final boolean wasCapturing = capturing;
-        capturing = true;
-        try {
-            captureChildrenInternal(canvas, position, drawingTime);
-        } finally {
-            capturing = wasCapturing;
-        }
-    }
-
-    private void captureChildrenInternal(Canvas canvas, RectF position, long drawingTime) {
         for (int a = 0, N = getItemDecorationCount(); a < N; a++) {
             ItemDecoration itemDecoration = getItemDecorationAt(a);
             if (itemDecoration instanceof IBlur3Capture) {
@@ -3343,22 +3251,14 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 continue;
             }
 
+            ignoreClipChild = true;
             captureChild(canvas, child, drawingTime);
+            ignoreClipChild = false;
         }
     }
 
     protected void captureChild(Canvas canvas, View child, long drawingTime) {
         drawChild(canvas, child, drawingTime);
-    }
-
-    public boolean drawChildForCapture(Canvas canvas, View child, long drawingTime) {
-        final boolean wasCapturing = capturing;
-        capturing = true;
-        try {
-            return drawChild(canvas, child, drawingTime);
-        } finally {
-            capturing = wasCapturing;
-        }
     }
 
 
@@ -3405,6 +3305,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     public void setCaptureSectionsDecoratorAllowed(boolean allowed) {
         canCaptureSectionsDecorator = allowed;
+        if (allowed) {
+            setLegacySections(false);
+        }
     }
 
     public View findViewByPosition(int position) {
@@ -3433,22 +3336,21 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private int sectionPadding;
     private boolean sectionTopPadding;
     public boolean applyPaddingToSections = false;
-    private boolean segmentedSectionsEnabled = true;
-
-    private View draggingChild;
-    public void setDraggingChild(View child) {
-        this.draggingChild = child;
-    }
     /**
      * A section item showing content of its own above its top, e.g. pages scrolled under the header: the top of its section
-     * has no rounded corners there.
+     * has no rounded corners there, and that content covers the corners of the rows behind it.
      */
     public interface SectionContentAboveTop {
-        boolean hasSectionContentAboveTop();
+        /** How far above its top the item draws its content, 0 if it does not. */
+        int getSectionContentAboveTop();
+    }
+
+    static int getSectionContentAboveTop(View child) {
+        return child instanceof SectionContentAboveTop && child.getVisibility() == View.VISIBLE ? Math.max(0, ((SectionContentAboveTop) child).getSectionContentAboveTop()) : 0;
     }
 
     static boolean hasSectionContentAboveTop(View child) {
-        return child instanceof SectionContentAboveTop && ((SectionContentAboveTop) child).hasSectionContentAboveTop();
+        return getSectionContentAboveTop(child) > 0;
     }
 
     private int sectionsOverscanTop;
@@ -3459,16 +3361,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     /** Draws the backgrounds of the sections for a glass capture, whichever decoration draws them. */
     public void captureSectionsBackgrounds(Canvas canvas, RectF position) {
-        final boolean wasCapturing = capturing;
-        capturing = true;
-        try {
-            if (bitmapSectionsItemDecoration != null) {
-                bitmapSectionsItemDecoration.capture(canvas, position);
-            } else if (sectionsItemDecoration != null) {
-                sectionsItemDecoration.capture(canvas, position);
-            }
-        } finally {
-            capturing = wasCapturing;
+        if (bitmapSectionsItemDecoration != null) {
+            bitmapSectionsItemDecoration.capture(canvas, position);
+        } else if (sectionsItemDecoration != null) {
+            sectionsItemDecoration.capture(canvas, position);
         }
     }
 
@@ -3478,16 +3374,10 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     private float sectionsEdgeTop() {
-        if (capturing) {
-            return Float.NEGATIVE_INFINITY;
-        }
         return applyPaddingToSections ? getPaddingTop() : -sectionRadius - sectionsOverscanTop;
     }
 
     private float sectionsEdgeBottom() {
-        if (capturing) {
-            return Float.POSITIVE_INFINITY;
-        }
         return applyPaddingToSections ? getHeight() - getPaddingBottom() : getHeight() + sectionRadius;
     }
 
@@ -3514,27 +3404,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
 
     public static final int TAG_NOT_SECTION = -33024;
-    public static final int TAG_ROUND_SECTION = R.id.round_section_tag;
-    private static final int SEGMENTED_SECTION_GAP_DP = 2;
-
-    public void setSegmentedSectionsEnabled(boolean enabled) {
-        if (segmentedSectionsEnabled == enabled) {
-            return;
-        }
-        segmentedSectionsEnabled = enabled;
-        if (sectionsItemDecoration != null) {
-            invalidateItemDecorations();
-            invalidate();
-        }
-    }
-
-    private boolean useSegmentedSections() {
-        return segmentedSectionsEnabled && ExteraConfig.getDividerStyle() == DividerStyle.SEGMENTS;
-    }
-
-    public static boolean isRoundSectionView(View view) {
-        return view != null && Boolean.TRUE.equals(view.getTag(TAG_ROUND_SECTION));
-    }
 
     public void disableSections() {
         ThemeBind.listSelectorColor(this, Theme.key_listSelector, resourcesProvider);
@@ -3575,16 +3444,17 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             return;
         }
         bitmapSectionsDrawBackground = drawBackground;
+        if (drawBackground) {
+            // only this decoration draws it
+            setLegacySections(false);
+        }
         if (bitmapSectionsItemDecoration != null) {
             bitmapSectionsItemDecoration.setDrawBackground(drawBackground);
-        }
-        if (drawBackground && hasSections()) {
             hideIfEmpty = false;
             if (emptyView != null) {
                 setVisibility(VISIBLE);
             }
         }
-        invalidate();
     }
 
     public void setSectionsDrawingMode(@NonNull SectionsDrawingMode drawingMode) {
@@ -3627,7 +3497,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                     drawSectionBackground,
                     sectionTopPadding,
                     bitmapSectionsDrawBackground,
-                    bitmapSectionsDrawingMode
+                    bitmapSectionsDrawingMode,
+                    ownSectionsBackground
             );
             addItemDecoration(bitmapSectionsItemDecoration);
         } else {
@@ -3636,17 +3507,35 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
     }
 
+    private boolean ownSectionsBackground;
+
+    /**
+     * The cards of the sections drawn by drawer, with their own rounded corners (canvas, rect, top radius, bottom radius,
+     * alpha): for a background that is not one colour, where the corners can't be cut out of the background colour.
+     * Null: the default white cards. After {@link #setSections}.
+     */
+    public void setSectionsBackgroundDrawer(@Nullable Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawer) {
+        if (isSectionView == null) {
+            return;
+        }
+        ownSectionsBackground = drawer != null;
+        drawSectionBackground = drawer != null ? drawer : this::drawBackgroundRect;
+        installSectionsDecoration();
+        invalidateItemDecorations();
+        invalidate();
+    }
+
     public void setSections() {
-        setSections(dp(12), dp(ExteraConfig.getSectionRadiusDp()), false);
+        setSections(dp(12), dp(16), false);
     }
     public void setSections(boolean topPadding) {
-        setSections(dp(12), dp(ExteraConfig.getSectionRadiusDp()), topPadding);
+        setSections(dp(12), dp(16), topPadding);
     }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         final Utilities.CallbackReturn<View, Boolean> isSectionView =
                 view -> !(view instanceof TextInfoPrivacyCell || view instanceof ShadowSectionCell ||
                         view instanceof FiltersSetupActivity.HintInnerCell || view instanceof GraySectionCell ||
-                        view instanceof CollapseTextCell || (ExteraConfig.getSectionsSeparatedHeaders() && view instanceof HeaderCell)) && !Objects.equals(view.getTag(), TAG_NOT_SECTION);
+                        view instanceof CollapseTextCell) && !Objects.equals(view.getTag(), TAG_NOT_SECTION);
         final Pair<Utilities.CallbackReturn<View, Boolean>, Utilities.CallbackReturn<Integer, Boolean>> callbacks =
                 cachedIsViewTypeShadow(this, isSectionView);
         setSections(callbacks.first, callbacks.second, padding, roundRadius, topPadding);
@@ -3720,6 +3609,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             roundRadius, roundRadius
         };
         this.drawSectionBackground = drawSectionBackground;
+        this.ownSectionsBackground = false;
         installSectionsDecoration();
 //        if (getItemAnimator() != null) {
 //            getItemAnimator().listenToAnimationUpdates(this::invalidate);
@@ -3775,44 +3665,15 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                         final boolean last = position == adapter.getItemCount() - 1;
 
                         if (first) outRect.top = enableTopPadding ? padding : dp(4);
-                        if (this.parent.useSegmentedSections() && isSectionPosition(adapter, position - 1)) {
-                            outRect.top += dp(SEGMENTED_SECTION_GAP_DP);
-                        }
                         if (last) outRect.bottom = padding;
-
-                        Rect offsets = (Rect) view.getTag(R.id.section_offsets_tag);
-                        if (offsets == null) {
-                            view.setTag(R.id.section_offsets_tag, offsets = new Rect());
-                        }
-                        offsets.set(outRect);
-                    } else if (viewHolder.isRemoved() && view.getTag(R.id.section_offsets_tag) instanceof Rect offsets) {
-                        outRect.set(offsets);
                     }
                 }
             }
         }
 
-        private boolean isSectionPosition(Adapter adapter, int position) {
-            if (adapter == null || parent.isViewTypeSection == null || position < 0 || position >= adapter.getItemCount()) {
-                return false;
-            }
-            return parent.isViewTypeSection.run(adapter.getItemViewType(position));
-        }
-
-        private final Paint backgroundPaint = new Paint();
-
-        private void drawListBackground(Canvas canvas) {
-            if (!parent.bitmapSectionsDrawBackground) {
-                return;
-            }
-            backgroundPaint.setColor(parent.getSectionsBackgroundColorForDecoration());
-            canvas.drawRect(0, 0, parent.getWidth(), parent.getHeight(), backgroundPaint);
-        }
-
         @Override
         public void onDraw(@NonNull Canvas c, @NonNull RecyclerView parent, @NonNull State state) {
             if (parent instanceof RecyclerListView) {
-                drawListBackground(c);
                 ((RecyclerListView) parent).drawSectionsBackgrounds(c);
             }
         }
@@ -3821,7 +3682,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         public void capture(Canvas canvas, RectF position) {
             canvas.save();
             canvas.clipRect(position);
-            drawListBackground(canvas);
             parent.drawSectionsBackgrounds(canvas);
             canvas.restore();
         }
@@ -3846,16 +3706,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             Math.min(sectionsEdgeBottom(), bottom(to) + (hasBelow ? sectionRadius : 0) - bottomMargin)
         );
         if (AndroidUtilities.rectTmp.bottom < AndroidUtilities.rectTmp.top) return;
-        float radius = from == to && !hasAbove && !hasBelow && isRoundSectionView(from) ? getSingleSectionRadius(AndroidUtilities.rectTmp) : sectionRadius;
-        drawSectionBackgroundRect(canvas, AndroidUtilities.rectTmp, radius, radius, from.getAlpha());
+        drawSectionBackgroundRect(canvas, AndroidUtilities.rectTmp, sectionRadius, sectionRadius, from.getAlpha());
     }
 
     private void drawSectionBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
         drawSectionBackground.run(canvas, rect, topRadius, bottomRadius, alpha);
-    }
-
-    private float getSingleSectionRadius(RectF rect) {
-        return rect.height() / 2f;
     }
 
     private boolean hasAbove(View view, int index) {
@@ -3872,96 +3727,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         final int viewType = getAdapter().getItemViewType(position + 1);
         return isViewTypeSection.run(viewType);
     }
-
-    // extera
-    private boolean hasSegmentedSectionNeighbor(View view, int offset) {
-        if (view == null || getAdapter() == null || isViewTypeSection == null) {
-            return false;
-        }
-        int position = getChildAdapterPosition(view);
-        if (position == NO_POSITION) {
-            return false;
-        }
-        int neighborPosition = position + offset;
-        if (neighborPosition < 0 || neighborPosition >= getAdapter().getItemCount()) {
-            return false;
-        }
-        return isViewTypeSection.run(getAdapter().getItemViewType(neighborPosition));
-    }
-
-    private boolean setSegmentedSectionRect(View child, RectF rect) {
-        if (child == null || sectionsItemDecoration == null) {
-            return false;
-        }
-        float bottomMargin = 0;
-        if (child instanceof JoinToSendSettingsView) {
-            bottomMargin = ((JoinToSendSettingsView) child).getBottomInfoMargin();
-        }
-        rect.set(
-                child.getX(),
-                Math.max(sectionsEdgeTop(), top(child)),
-                child.getX() + child.getWidth(),
-                Math.min(sectionsEdgeBottom(), bottom(child) - bottomMargin)
-        );
-        return rect.bottom >= rect.top;
-    }
-
-    private float getSegmentedSectionTopRadius(View child, RectF rect) {
-        boolean hasAbove = hasSegmentedSectionNeighbor(child, -1);
-        boolean hasBelow = hasSegmentedSectionNeighbor(child, 1);
-        if (!hasAbove && !hasBelow && isRoundSectionView(child)) {
-            return getSingleSectionRadius(rect);
-        }
-        return hasAbove ? Math.min(sectionRadius, dp(4)) : sectionRadius;
-    }
-
-    private float getSegmentedSectionBottomRadius(View child, RectF rect) {
-        boolean hasAbove = hasSegmentedSectionNeighbor(child, -1);
-        boolean hasBelow = hasSegmentedSectionNeighbor(child, 1);
-        if (!hasAbove && !hasBelow && isRoundSectionView(child)) {
-            return getSingleSectionRadius(rect);
-        }
-        return hasBelow ? Math.min(sectionRadius, dp(4)) : sectionRadius;
-    }
-
-    private void drawSegmentedSectionBackground(Canvas canvas, View child) {
-        if (child == null || drawSectionBackground == null) {
-            return;
-        }
-        if (!setSegmentedSectionRect(child, AndroidUtilities.rectTmp)) {
-            return;
-        }
-        drawSectionBackground.run(
-                canvas,
-                AndroidUtilities.rectTmp,
-                getSegmentedSectionTopRadius(child, AndroidUtilities.rectTmp),
-                getSegmentedSectionBottomRadius(child, AndroidUtilities.rectTmp),
-                child.getAlpha()
-        );
-    }
-
-    private void drawSegmentedSectionsBackgrounds(Canvas canvas) {
-        if (sectionsItemDecoration == null) {
-            return;
-        }
-        for (int i = 0; i < getChildCount(); ++i) {
-            final View child = getChildAt(i);
-            if (
-                child == draggingChild ||
-                child == emptyView ||
-                child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0 ||
-                !sectionsItemDecoration.isSectionItem.run(child) ||
-                isInsideForcedSection(getChildAdapterPosition(child))
-            ) {
-                continue;
-            }
-            drawSegmentedSectionBackground(canvas, child);
-        }
-    }
-    // extera
-
     private ArrayList<SectionsDrawer.Section> sections;
-    private ArrayList<SectionsDrawer.Section> removedSections;
     public boolean isInsideForcedSection(int position) {
         if (forcedSections == null || position < 0) return false;
         for (int j = 0; j < forcedSections.size(); ++j) {
@@ -3974,24 +3740,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
         return false;
     }
-
-    private boolean hasSectionChildAt(View target, int skipIndex, boolean wantRemoved) {
-        for (int j = 0; j < getChildCount(); j++) {
-            if (j == skipIndex) continue;
-            final View other = getChildAt(j);
-            if (other == draggingChild || other == emptyView ||
-                other.getVisibility() != View.VISIBLE || other.getAlpha() <= 0 ||
-                !sectionsItemDecoration.isSectionItem.run(other)) continue;
-            final ViewHolder otherVH = getChildViewHolder(other);
-            if (otherVH == null) continue;
-            if (otherVH.isRemoved() != wantRemoved) continue;
-            if (Math.abs(other.getY() - target.getY()) < dp(2)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public void drawSectionsBackgrounds(Canvas canvas) {
         if (drawSectionBackground == null || sectionsItemDecoration == null) return;
         drawSectionsBackgroundsInternal(canvas);
@@ -4000,13 +3748,12 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private void drawSectionsBackgroundsInternal(Canvas canvas) {
 
         if (isAnimating()) {
-            if (sections == null) sections = new ArrayList<>();
-            if (removedSections == null) removedSections = new ArrayList<>();
-
+            if (sections == null) {
+                sections = new ArrayList<>();
+            }
             for (int i = 0; i < getChildCount(); ++i) {
                 final View child = getChildAt(i);
                 if (
-                    child == draggingChild ||
                     child == emptyView ||
                     child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0 ||
                     !sectionsItemDecoration.isSectionItem.run(child)
@@ -4015,56 +3762,45 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 float from = top(child);
                 float to = bottom(child);
                 final ViewHolder viewHolder = getChildViewHolder(child);
-
                 if (viewHolder.isRemoved() && child.getAlpha() < 1) {
-                    // Content update: skip removed view that has a non-removed replacement
-                    if (hasSectionChildAt(child, i, false)) {
-                        continue;
+                    View nextStableChild = null;
+                    if (viewHolder != null && viewHolder.isRemoved() && viewHolder.mOldCompoundPosition >= 0) {
+                        final int nextStablePosition = (int) Math.ceil(viewHolder.mOldCompoundPosition / 1000.0) + 1;
+                        for (int j = 0; j < getChildCount(); ++j) {
+                            final View nchild = getChildAt(j);
+                            if (nchild == null || nchild == child) continue;
+                            if (getChildAdapterPosition(nchild) == nextStablePosition) {
+                                nextStableChild = nchild;
+                                break;
+                            }
+                        }
+                        if (nextStableChild != null && to > nextStableChild.getY() && sectionsItemDecoration.isSectionItem.run(nextStableChild)) {
+                            final ViewHolder nextStableHolder = getChildViewHolder(nextStableChild);
+                            if (!nextStableHolder.isRemoved()) {
+                                from--;
+                                to = nextStableChild.getY();
+                                if (to < from)
+                                    continue;
+                            }
+                        }
                     }
-                    // Genuine remove: add to separate removed list
-                    removedSections.add(new SectionsDrawer.Section(
-                        useSegmentedSections() ? from : from - sectionRadius,
-                        to,
-                        child.getAlpha(),
-                        isRoundSectionView(child)
-                    ));
                 } else if (isInsideForcedSection(viewHolder.getAdapterPosition())) {
                     continue;
-                } else {
-                    float alpha = child.getAlpha();
-                    // Content update: boost alpha for added view replacing a removed view
-                    if (!viewHolder.isRemoved() && alpha < 0.99f && hasSectionChildAt(child, i, true)) {
-                        alpha = 1f;
-                    }
-                    sections.add(new SectionsDrawer.Section(from, to, alpha, isRoundSectionView(child)));
                 }
+                sections.add(new SectionsDrawer.Section(from, to, child.getAlpha()));
             }
-
-            // Draw removed sections first (background layer - fades with items)
-            if (!removedSections.isEmpty()) {
-                SectionsDrawer.draw(removedSections, sectionRadius, (from, to, topRoundRadius, bottomRoundRadius, alpha) -> {
-                    AndroidUtilities.rectTmp.set(sectionsItemDecoration.padding, from, getWidth() - sectionsItemDecoration.padding, to);
-                    drawSectionBackground.run(canvas, AndroidUtilities.rectTmp, topRoundRadius, bottomRoundRadius, alpha);
-                }, useSegmentedSections());
-                removedSections.clear();
-            }
-
-            // Draw non-removed sections second (foreground layer - stable, on top)
             SectionsDrawer.draw(sections, sectionRadius, (from, to, topRoundRadius, bottomRoundRadius, alpha) -> {
                 if (to <= from) return;
                 AndroidUtilities.rectTmp.set(getPaddingLeft() + sectionsItemDecoration.padding, from, getWidth() - sectionsItemDecoration.padding - getPaddingRight(), to);
                 drawSectionBackgroundRect(canvas, AndroidUtilities.rectTmp, topRoundRadius, bottomRoundRadius, alpha);
-            }, useSegmentedSections());
+            });
             sections.clear();
-        } else if (useSegmentedSections()) {
-            drawSegmentedSectionsBackgrounds(canvas);
         } else {
             int startIndex = -1, prevIndex = -1;
             View start = null, prev = null;
             for (int i = 0; i < getChildCount(); ++i) {
                 final View child = getChildAt(i);
                 if (
-                    child == draggingChild ||
                     child == emptyView ||
                     child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0 ||
                     !sectionsItemDecoration.isSectionItem.run(child) ||
@@ -4101,30 +3837,13 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                     final View child = getChildAt(i);
                     final int position = getChildAdapterPosition(child);
 
-                    if (child != draggingChild && position >= beginPosition && position <= endPosition) {
+                    if (position >= beginPosition && position <= endPosition) {
                         from = Math.min(from, top(child));
                         to = Math.max(to, bottom(child));
                     }
                 }
 
                 if (from < to) {
-                    if (useSegmentedSections()) {
-                        for (int i = 0; i < getChildCount(); ++i) {
-                            final View child = getChildAt(i);
-                            final int position = getChildAdapterPosition(child);
-                            if (
-                                child == draggingChild ||
-                                child == emptyView ||
-                                child.getVisibility() != View.VISIBLE || child.getAlpha() <= 0 ||
-                                position < beginPosition || position > endPosition ||
-                                !sectionsItemDecoration.isSectionItem.run(child)
-                            ) {
-                                continue;
-                            }
-                            drawSegmentedSectionBackground(canvas, child);
-                        }
-                        continue;
-                    }
                     AndroidUtilities.rectTmp.set(
                         getPaddingLeft() + sectionsItemDecoration.padding,
                         from,
@@ -4180,45 +3899,13 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             prev = isSectionNeighbour(prevChild, true);
             next = isSectionNeighbour(nextChild, false);
         }
-        clipChildWithSection(canvas, child, prev, next);
-    }
 
-    private void clipSelector(Canvas canvas, View child) {
-        if (child == null || !selectorIsSection)
-            return;
-        if (useSegmentedSections()) {
-            clipChildWithSegmentedSection(canvas, child);
-            return;
-        }
-        clipChildWithSection(canvas, child, selectorSectionHasPrev, selectorSectionHasNext);
-    }
-
-    private void clipChildWithSegmentedSection(Canvas canvas, View child) {
-        if (!setSegmentedSectionRect(child, AndroidUtilities.rectTmp)) {
-            return;
-        }
-        clipPath.rewind();
-        radii[0] = radii[1] = radii[2] = radii[3] = getSegmentedSectionTopRadius(child, AndroidUtilities.rectTmp);
-        radii[4] = radii[5] = radii[6] = radii[7] = getSegmentedSectionBottomRadius(child, AndroidUtilities.rectTmp);
-        clipPath.addRoundRect(AndroidUtilities.rectTmp, radii, Path.Direction.CW);
-        canvas.clipPath(clipPath);
-    }
-
-    private void clipChildWithSection(Canvas canvas, View child, boolean prev, boolean next) {
-        if (useSegmentedSections()) {
-            clipChildWithSegmentedSection(canvas, child);
-            return;
-        }
         AndroidUtilities.rectTmp.set(
             child.getX(),
             Math.max(sectionsEdgeTop(), top(child)),
             child.getX() + child.getWidth(),
             Math.min(sectionsEdgeBottom(), bottom(child))
         );
-        if (AndroidUtilities.rectTmp.bottom <= AndroidUtilities.rectTmp.top) {
-            canvas.clipRect(0, 0, 0, 0);
-            return;
-        }
         if (prev && next) {
             prev = top(child) >= AndroidUtilities.rectTmp.top;
             next = bottom(child) <= AndroidUtilities.rectTmp.bottom;
@@ -4226,8 +3913,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         }
         if (!prev && !next) {
             clipPath.rewind();
-            float radius = isRoundSectionView(child) ? getSingleSectionRadius(AndroidUtilities.rectTmp) : sectionRadius;
-            clipPath.addRoundRect(AndroidUtilities.rectTmp, radius, radius, Path.Direction.CW);
+            clipPath.addRoundRect(AndroidUtilities.rectTmp, sectionRadius, sectionRadius, Path.Direction.CW);
             canvas.clipPath(clipPath);
         } else if (!prev) {
             clipPath.rewind();
@@ -4263,20 +3949,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     public Drawable getClipBackground(View child, boolean forceRound) {
         if (child.getParent() != this || !hasSections() || !isVisualSectionItem(child)) return null;
 
-        if (useSegmentedSections()) {
-            final RectF rect = new RectF();
-            if (!setSegmentedSectionRect(child, rect)) {
-                return null;
-            }
-            final Path clipPath = new Path();
-            float topRadius = getSegmentedSectionTopRadius(child, rect);
-            float bottomRadius = getSegmentedSectionBottomRadius(child, rect);
-            radii[0] = radii[1] = radii[2] = radii[3] = topRadius;
-            radii[4] = radii[5] = radii[6] = radii[7] = bottomRadius;
-            clipPath.addRoundRect(rect, radii, Path.Direction.CW);
-            return createClipBackgroundDrawable(child, rect, clipPath);
-        }
-
         boolean prev, next;
         int position = getChildAdapterPosition(child);
         if (position == RecyclerView.NO_POSITION) {
@@ -4298,13 +3970,42 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (prev && next && !forceRound) {
             prev = top(child) >= rect.top;
             next = bottom(child) <= rect.bottom;
-            if (prev && next) return Theme.createRoundRectDrawable(0, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+            if (prev && next && !ownSectionsBackground) return Theme.createRoundRectDrawable(0, Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+        }
+        if (ownSectionsBackground) {
+            // the card as the list draws it (e.g. a picture under it, not one colour), with its corners
+            final float topRadius = !prev || forceRound ? sectionRadius : 0f;
+            final float bottomRadius = !next || forceRound ? sectionRadius : 0f;
+            final Utilities.Callback5<Canvas, RectF, Float, Float, Float> drawer = drawSectionBackground;
+            return new Drawable() {
+                private int alpha = 0xFF;
+
+                @Override
+                public void draw(@NonNull Canvas canvas) {
+                    canvas.save();
+                    canvas.translate(-child.getX(), -child.getY());
+                    drawer.run(canvas, rect, topRadius, bottomRadius, alpha / 255f);
+                    canvas.restore();
+                }
+
+                @Override
+                public void setAlpha(int alpha) {
+                    this.alpha = alpha;
+                }
+
+                @Override
+                public void setColorFilter(@Nullable ColorFilter colorFilter) {}
+
+                @Override
+                public int getOpacity() {
+                    return PixelFormat.TRANSLUCENT;
+                }
+            };
         }
         final Path clipPath = new Path();
         if (!prev && !next || forceRound) {
             clipPath.rewind();
-            float radius = isRoundSectionView(child) ? getSingleSectionRadius(rect) : sectionRadius;
-            clipPath.addRoundRect(rect, radius, radius, Path.Direction.CW);
+            clipPath.addRoundRect(rect, sectionRadius, sectionRadius, Path.Direction.CW);
         } else if (!prev) {
             clipPath.rewind();
             clipPath.addRoundRect(rect, sectionRadiusTop, Path.Direction.CW);
@@ -4313,10 +4014,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             clipPath.addRoundRect(rect, sectionRadiusBottom, Path.Direction.CW);
         }
 
-        return createClipBackgroundDrawable(child, rect, clipPath);
-    }
-
-    private Drawable createClipBackgroundDrawable(View child, RectF rect, Path clipPath) {
         return new Drawable() {
             private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             @Override
@@ -4352,17 +4049,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         public static class Section {
             public float from, to;
             public float alpha = 1.0f;
-            public boolean round;
 
             public Section(float from, float to, float alpha) {
-                this(from, to, alpha, false);
-            }
-
-            public Section(float from, float to, float alpha, boolean round) {
                 this.from = from;
                 this.to = to;
                 this.alpha = alpha;
-                this.round = round;
             }
         }
 
@@ -4373,19 +4064,13 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         public static void draw(
             List<Section> sections,
             float roundRadius,
-            Utilities.Callback5<Float, Float, Float, Float, Float> drawRoundRect,
-            boolean segmentedSections
+            Utilities.Callback5<Float, Float, Float, Float, Float> drawRoundRect
         ) {
             if (sections == null || sections.isEmpty()) return;
 
             Collections.sort(sections, (a, b) -> Float.compare(a.from, b.from));
 
             groups.clear();
-
-            if (segmentedSections) {
-                drawSegmentedSections(sections, roundRadius, drawRoundRect);
-                return;
-            }
 
             int groupStart = 0;
             while (groupStart < sections.size()) {
@@ -4435,37 +4120,6 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
         }
 
-        private static void drawSegmentedSections(
-            List<Section> sections,
-            float roundRadius,
-            Utilities.Callback5<Float, Float, Float, Float, Float> drawRoundRect
-        ) {
-            final float innerRadius = Math.min(roundRadius, dp(4));
-            final float connectGap = dp(SEGMENTED_SECTION_GAP_DP) + CONNECT_TOLERANCE;
-            for (int i = 0; i < sections.size(); i++) {
-                Section section = sections.get(i);
-                if (section.alpha < 0.001f) {
-                    continue;
-                }
-                boolean hasAbove = i > 0 && section.from <= sections.get(i - 1).to + connectGap;
-                boolean hasBelow = i < sections.size() - 1 && sections.get(i + 1).from <= section.to + connectGap;
-
-                float drawFrom = section.from;
-                float drawTo = section.to;
-                if (drawTo <= drawFrom) {
-                    continue;
-                }
-
-                float topRadius = hasAbove ? innerRadius : roundRadius;
-                float bottomRadius = hasBelow ? innerRadius : roundRadius;
-                if (!hasAbove && !hasBelow && section.round) {
-                    topRadius = bottomRadius = (drawTo - drawFrom) / 2f;
-                }
-                drawRoundRect.run(drawFrom, drawTo, topRadius, bottomRadius, section.alpha);
-            }
-        }
-
-        //
         private static float[] calculateGroup(List<Section> sections, int start, int end, float roundRadius) {
             float stableFrom = Float.MAX_VALUE;
             float stableTo = Float.MIN_VALUE;
@@ -4554,38 +4208,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
             if (drawTo <= drawFrom) return null;
 
-            if (end - start == 1 && sections.get(start).round) {
-                topRadius = bottomRadius = (drawTo - drawFrom) / 2f;
-            }
-
             return new float[]{drawFrom, drawTo, topRadius, bottomRadius, alpha};
         }
-    }
-
-    public static Class[] filterThemeDescription(int flags, Class[] classes) {
-        if (ExteraConfig.getSectionsSeparatedHeaders()
-                && flags == ThemeDescription.FLAG_CELLBACKGROUNDCOLOR
-                && classes != null) {
-
-            int count = 0;
-            for (Class c : classes) {
-                if (c != null && !c.equals(HeaderCell.class)) {
-                    count++;
-                }
-            }
-
-            if (count != classes.length) {
-                Class[] filtered = new Class[count];
-                int i = 0;
-                for (Class c : classes) {
-                    if (c != null && !c.equals(HeaderCell.class)) {
-                        filtered[i++] = c;
-                    }
-                }
-                return filtered;
-            }
-        }
-
-        return classes;
     }
 }

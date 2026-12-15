@@ -49,7 +49,7 @@ public class PushListenerController {
 
     public static void sendRegistrationToServer(@PushType int pushType, String token) {
         AndroidUtilities.runOnUIThread(() -> {
-            String status = SharedConfig.pushStringStatus;
+            final String status = SharedConfig.pushStringStatus;
             Utilities.stageQueue.postRunnable(() -> ConnectionsManager.setRegId(token, pushType, status));
             if (TextUtils.isEmpty(token)) {
                 return;
@@ -59,15 +59,13 @@ public class PushListenerController {
                 sendStat = true;
                 SharedConfig.pushStatSent = false;
             }
-            boolean tokenChanged = SharedConfig.pushType != pushType || !TextUtils.equals(SharedConfig.pushString, token);
+            final boolean tokenChanged = SharedConfig.pushType != pushType || !TextUtils.equals(SharedConfig.pushString, token);
             SharedConfig.pushString = token;
             SharedConfig.pushType = pushType;
-            if (tokenChanged) {
-                SharedConfig.saveConfig();
-            }
+            if (tokenChanged) SharedConfig.saveConfig();
             for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
                 UserConfig userConfig = UserConfig.getInstance(a);
-                if (userConfig.registeredForPush) {
+                if (tokenChanged && userConfig.registeredForPush) {
                     userConfig.registeredForPush = false;
                     userConfig.saveConfig(false);
                 }
@@ -107,8 +105,7 @@ public class PushListenerController {
             FileLog.d(tag + " PRE START PROCESSING");
         }
         long receiveTime = SystemClock.elapsedRealtime();
-        // Keep this receiver alive while its own notification is processed, not for later pushes.
-        CountDownLatch countDownLatch = new CountDownLatch(1);
+        final CountDownLatch countDownLatch = new CountDownLatch(1);
         AndroidUtilities.runOnUIThread(() -> {
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d(tag + " PRE INIT APP");
@@ -124,10 +121,9 @@ public class PushListenerController {
                 int currentAccount = -1;
                 String loc_key = null;
                 String jsonString = null;
-                NativeByteBuffer buffer = null;
                 try {
                     byte[] bytes = Base64.decode(data, Base64.URL_SAFE);
-                    buffer = new NativeByteBuffer(bytes.length);
+                    NativeByteBuffer buffer = new NativeByteBuffer(bytes.length);
                     buffer.writeBytes(bytes);
                     buffer.position(0);
 
@@ -1546,22 +1542,17 @@ public class PushListenerController {
                         FileLog.e(tag + " push processing failed");
                     }
                     FileLog.e(e);
-                } finally {
-                    if (buffer != null) {
-                        buffer.reuse();
-                    }
                 }
             });
         });
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            return;
-        }
-        try {
-            if (!countDownLatch.await(4, TimeUnit.SECONDS) && BuildVars.LOGS_ENABLED) {
-                FileLog.d(tag + " notification processing exceeded receiver wait");
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            try {
+                if (!countDownLatch.await(4, TimeUnit.SECONDS)) {
+                    PushDiagnostic.note("processing", "receiver_wait_timeout");
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         }
         if (BuildVars.DEBUG_VERSION) {
             FileLog.d("finished " + tag + " service, time = " + (SystemClock.elapsedRealtime() - receiveTime));
@@ -1823,6 +1814,16 @@ public class PushListenerController {
 
         @Override
         public void onRequestPushToken() {
+            String currentPushString = SharedConfig.pushString;
+            if (!TextUtils.isEmpty(currentPushString)) {
+                if (BuildVars.DEBUG_PRIVATE_VERSION && BuildVars.LOGS_ENABLED) {
+                    FileLog.d("FCM regId = " + currentPushString);
+                }
+            } else {
+                if (BuildVars.LOGS_ENABLED) {
+                    FileLog.d("FCM Registration not found.");
+                }
+            }
             Utilities.globalQueue.postRunnable(() -> {
                 try {
                     SharedConfig.pushStringGetTimeStart = SystemClock.elapsedRealtime();

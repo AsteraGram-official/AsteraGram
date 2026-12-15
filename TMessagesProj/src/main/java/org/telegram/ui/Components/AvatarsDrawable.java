@@ -16,8 +16,6 @@ import android.view.animation.Interpolator;
 
 import androidx.core.graphics.ColorUtils;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
@@ -244,18 +242,6 @@ public class AvatarsDrawable {
         overrideAlpha = alpha;
     }
 
-    public interface ImageDrawer {
-        boolean draw(Canvas canvas, ImageReceiver imageReceiver, long id);
-    }
-
-    public ImageDrawer imageDrawer;
-
-    private void drawImage(Canvas canvas, ImageReceiver imageReceiver, long id) {
-        if (imageDrawer == null || !imageDrawer.draw(canvas, imageReceiver, id)) {
-            imageReceiver.draw(canvas);
-        }
-    }
-
     public static class DrawingState {
 
         public static final int ANIMATION_TYPE_NONE = -1;
@@ -285,16 +271,16 @@ public class AvatarsDrawable {
             currentStates[a] = new DrawingState();
             currentStates[a].imageReceiver = new ImageReceiver(parent);
             currentStates[a].imageReceiver.setInvalidateAll(true);
-            currentStates[a].imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(24));
+            currentStates[a].imageReceiver.setRoundRadius(dp(12));
             currentStates[a].avatarDrawable = new AvatarDrawable();
-            currentStates[a].avatarDrawable.setTextSize(dp(16));
+            currentStates[a].avatarDrawable.setTextSize(dp(12));
 
             animatingStates[a] = new DrawingState();
             animatingStates[a].imageReceiver = new ImageReceiver(parent);
             animatingStates[a].imageReceiver.setInvalidateAll(true);
-            animatingStates[a].imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(24));
+            animatingStates[a].imageReceiver.setRoundRadius(dp(12));
             animatingStates[a].avatarDrawable = new AvatarDrawable();
-            animatingStates[a].avatarDrawable.setTextSize(dp(16));
+            animatingStates[a].avatarDrawable.setTextSize(dp(12));
         }
         isInCall = inCall;
         xRefP.setColor(0);
@@ -397,7 +383,7 @@ public class AvatarsDrawable {
         } else {
             animatingStates[index].imageReceiver.setForUserOrChat(currentChat, animatingStates[index].avatarDrawable);
         }
-        animatingStates[index].imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(size, true));
+        animatingStates[index].imageReceiver.setRoundRadius(size / 2);
         animatingStates[index].imageReceiver.setImageCoords(0, 0, size, size);
         invalidate();
     }
@@ -589,7 +575,7 @@ public class AvatarsDrawable {
                 float avatarScale = 1f;
                 if (a != states.length - 1 || drawStoriesCircle) {
                     if (currentStyle == 1 || currentStyle == 3 || currentStyle == 5) {
-                        canvas.drawRoundRect(imageReceiver.getCenterX() + AndroidUtilities.dp(13), imageReceiver.getCenterY() - AndroidUtilities.dp(13), imageReceiver.getCenterX() - AndroidUtilities.dp(13), imageReceiver.getCenterY() + AndroidUtilities.dp(13), ExteraConfig.getAvatarCorners(26), ExteraConfig.getAvatarCorners(26), xRefP);
+                        canvas.drawCircle(imageReceiver.getCenterX(), imageReceiver.getCenterY(), dp(13), xRefP);
                         if (states[a].wavesDrawable == null) {
                             if (currentStyle == 5) {
                                 states[a].wavesDrawable = new GroupCallUserCell.AvatarWavesDrawable(dp(14), dp(16));
@@ -617,7 +603,7 @@ public class AvatarsDrawable {
                         }
                         avatarScale = states[a].wavesDrawable.getAvatarScale();
                     } else if (currentStyle == 4 || currentStyle == STYLE_GROUP_CALL_TOOLTIP) {
-                        canvas.drawRoundRect(imageReceiver.getCenterX() + AndroidUtilities.dp(17), imageReceiver.getCenterY() - AndroidUtilities.dp(17), imageReceiver.getCenterX() - AndroidUtilities.dp(17), imageReceiver.getCenterY() + AndroidUtilities.dp(17), ExteraConfig.getAvatarCorners(34), ExteraConfig.getAvatarCorners(34), xRefP);
+                        canvas.drawCircle(imageReceiver.getCenterX(), imageReceiver.getCenterY(), dp(17), xRefP);
                         if (states[a].wavesDrawable == null) {
                             states[a].wavesDrawable = new GroupCallUserCell.AvatarWavesDrawable(dp(17), dp(21));
                         }
@@ -652,15 +638,14 @@ public class AvatarsDrawable {
                         avatarScale = states[a].wavesDrawable.getAvatarScale();
                     } else {
                         float rad = getSize() / 2f + strokeWidth;
-                        float radCorners = imageReceiver.getRoundRadius()[0] + strokeWidth;
                         if (useAlphaLayer) {
-                            canvas.drawRoundRect(imageReceiver.getCenterX() + rad, imageReceiver.getCenterY() - rad, imageReceiver.getCenterX() - rad, imageReceiver.getCenterY() + rad, radCorners, radCorners, xRefP);
+                            canvas.drawCircle(imageReceiver.getCenterX(), imageReceiver.getCenterY(), rad, xRefP);
                         } else {
                             int paintAlpha = paint.getAlpha();
                             if (alpha != 1f) {
                                 paint.setAlpha((int) (paintAlpha * alpha));
                             }
-                            canvas.drawRoundRect(imageReceiver.getCenterX() + rad, imageReceiver.getCenterY() - rad, imageReceiver.getCenterX() - rad, imageReceiver.getCenterY() + rad, radCorners, radCorners, xRefP);
+                            canvas.drawCircle(imageReceiver.getCenterX(), imageReceiver.getCenterY(), rad, paint);
                             if (alpha != 1f) {
                                 paint.setAlpha(paintAlpha);
                             }
@@ -671,10 +656,10 @@ public class AvatarsDrawable {
                 if (avatarScale != 1f) {
                     canvas.save();
                     canvas.scale(avatarScale, avatarScale, imageReceiver.getCenterX(), imageReceiver.getCenterY());
-                    drawImage(canvas, imageReceiver, states[a].id);
+                    imageReceiver.draw(canvas);
                     canvas.restore();
                 } else {
-                    drawImage(canvas, imageReceiver, states[a].id);
+                    imageReceiver.draw(canvas);
                 }
                 maxX = Math.max(maxX, imageReceiver.getCenterX() + imageReceiver.getImageWidth() / 2.0f * avatarScale);
                 if (needRestore) {

@@ -1,8 +1,6 @@
 package org.telegram.ui.Components;
 
 import android.content.Context;
-import android.content.ContextWrapper;
-import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
@@ -24,19 +22,13 @@ import androidx.mediarouter.app.MediaRouteDialogFactory;
 import androidx.mediarouter.app.MediaRouteDynamicChooserDialog;
 import androidx.mediarouter.media.MediaRouteSelector;
 
-import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.Theme;
 
 public class CastMediaRouteButton extends MediaRouteButton {
 
     public CastMediaRouteButton(@NonNull Context context) {
-        super(new ContextWrapper(context) {
-            @Override
-            public Resources getResources() {
-                return ApplicationLoader.applicationContext.getResources();
-            }
-        });
+        super(context);
 //        setDialogFactory(new MediaRouteDialogFactory() {
 //            @NonNull
 //            @Override

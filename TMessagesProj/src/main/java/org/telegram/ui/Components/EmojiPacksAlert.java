@@ -14,7 +14,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
-import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.Editable;
 import android.text.Selection;
@@ -45,12 +44,6 @@ import androidx.core.math.MathUtils;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.api.dto.BadgeDTO;
-import com.asteragram.messenger.badges.BadgesController;
-import com.asteragram.messenger.utils.chats.ChatUtils;
-
-import com.asteragram.messenger.utils.text.LocaleUtils;
-import com.asteragram.messenger.utils.system.VibratorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.FileLoader;
@@ -75,7 +68,6 @@ import org.telegram.tgnet.Vector;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow;
-import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
@@ -115,7 +107,6 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
     private ActionBarPopupWindow popupWindow;
 
     private boolean limitCount;
-    private boolean refreshingSet;
 
     private boolean hasDescription;
     private float loadT;
@@ -133,7 +124,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
 
         @Override
         public boolean needSend(int contentType) {
-            return fragment instanceof ChatActivity && ((ChatActivity) fragment).canSendMessage() && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || ((ChatActivity) fragment).getCurrentUser() != null && UserObject.isUserSelf(((ChatActivity) fragment).getCurrentUser()) || LocaleUtils.canUseLocalPremiumEmojis());
+            return fragment instanceof ChatActivity && ((ChatActivity) fragment).canSendMessage() && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || ((ChatActivity) fragment).getCurrentUser() != null && UserObject.isUserSelf(((ChatActivity) fragment).getCurrentUser()));
         }
 
         @Override
@@ -147,7 +138,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
 
         @Override
         public boolean needCopy(TLRPC.Document document) {
-            return (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || LocaleUtils.canUseLocalPremiumEmojis()) && MessageObject.isAnimatedEmoji(document);
+            return UserConfig.getInstance(UserConfig.selectedAccount).isPremium() && MessageObject.isAnimatedEmoji(document);
         }
 
         @Override
@@ -202,29 +193,6 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
             } else {
                 BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createEmojiBulletin(document, LocaleController.getString(R.string.SetAsEmojiStatusInfo), LocaleController.getString(R.string.UndoNoCaps), undoAction).show();
             }
-        }
-
-        @Override
-        public void setAsBadge(TLRPC.Document document) {
-            if (document == null) return;
-
-            var oldBadge = BadgesController.INSTANCE.getBadge();
-            final Runnable undoAction = () ->
-                    BadgesController.INSTANCE.updateBadge(oldBadge, (res) ->
-                            AndroidUtilities.runOnUIThread(() -> {
-                                if (res == null || !res.equals("ok")) {
-                                    BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show();
-                                }
-                            }));
-
-            BadgesController.INSTANCE.updateBadge(new BadgeDTO(document.id, oldBadge != null ? oldBadge.getText() : null), (res) ->
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (res == null || !res.equals("ok")) {
-                            BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show();
-                        } else {
-                            BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createEmojiBulletin(document, LocaleController.getString(R.string.SetAsBadgeStatusInfo), LocaleController.getString(R.string.UndoNoCaps), undoAction).show();
-                        }
-                    }));
         }
 
         @Override
@@ -414,7 +382,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
                         dismiss();
                     } catch (Exception ignore) {}
                     try {
-                        view.performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                        view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                     } catch (Exception e) {}
                 }
                 return;
@@ -494,7 +462,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
                 popupWindow.showAtLocation(view, Gravity.TOP | Gravity.LEFT, loc[0] - AndroidUtilities.dp(49) + view.getMeasuredWidth() / 2, loc[1] - AndroidUtilities.dp(52));
 
                 try {
-                    view.performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.LONG_PRESS), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                 } catch (Exception e) {}
 
                 return true;
@@ -644,7 +612,6 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
                 svgThumb,
                 0, null, null, 0
             );
-            previewImageReceiver.setColorFilter(MessageObject.isTextColorEmoji(document) ? getAdaptiveEmojiColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteBlackText)) : null);
             previewImageReceiver.setLayerNum(7);
             previewImageReceiver.setAllowStartLottieAnimation(true);
             previewImageReceiver.setAllowStartAnimation(true);
@@ -1300,14 +1267,6 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
     }
 
     @Override
-    public void dismissInternal() {
-        super.dismissInternal();
-
-        // fix official memory leak
-        ContentPreviewViewer.getInstance().clearDelegate(previewDelegate);
-    }
-
-    @Override
     public int getContainerViewHeight() {
         return (listView == null ? 0 : listView.getMeasuredHeight()) - getListTop() + (containerView == null ? 0 : containerView.getPaddingTop()) + AndroidUtilities.navigationBarHeight + AndroidUtilities.dp(8);
     }
@@ -1498,12 +1457,10 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
 
         @Override
         public int getItemCount() {
-            hasDescription = !UserConfig.getInstance(currentAccount).isPremium() && !LocaleUtils.canUseLocalPremiumEmojis(currentAccount) && customEmojiPacks.stickerSets != null && customEmojiPacks.stickerSets.size() == 1 && MessageObject.isPremiumEmojiPack(customEmojiPacks.stickerSets.get(0));
+            hasDescription = !UserConfig.getInstance(currentAccount).isPremium() && customEmojiPacks.stickerSets != null && customEmojiPacks.stickerSets.size() == 1 && MessageObject.isPremiumEmojiPack(customEmojiPacks.stickerSets.get(0));
             return 1 + (hasDescription ? 1 : 0) + customEmojiPacks.getItemsCount() + Math.max(0, customEmojiPacks.data.length - 1);
         }
     }
-
-    private Runnable cancelSearchCreatorRunnable = null;
 
     private void onSubItemClick(int id) {
         if (customEmojiPacks == null || customEmojiPacks.stickerSets == null || customEmojiPacks.stickerSets.isEmpty()) {
@@ -1516,25 +1473,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
         } else {
             stickersUrl = "https://" + MessagesController.getInstance(currentAccount).linkPrefix + "/addstickers/" + stickerSet.set.short_name;
         }
-        if (id == 4) {
-            if (refreshingSet) {
-                return;
-            }
-            refreshingSet = true;
-            ChatUtils.getInstance(currentAccount).refreshStickerSet(stickerSet.set, set -> {
-                refreshingSet = false;
-                if (!isShowing()) {
-                    return;
-                }
-                if (set == null) {
-                    BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred)).show();
-                    return;
-                }
-                customEmojiPacks.stickerSets.set(0, set);
-                customEmojiPacks.putStickerSet(0, set);
-                customEmojiPacks.onUpdate();
-            });
-        } else if (id == 1) {
+        if (id == 1) {
             Context context = null;
             if (fragment != null) {
                 context = fragment.getParentActivity();
@@ -1573,38 +1512,6 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
             try {
                 AndroidUtilities.addToClipboard(stickersUrl);
                 BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createCopyLinkBulletin().show();
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-        } else if (id == 3) {
-            try {
-                AlertDialog spinner = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER);
-                spinner.setCancelDialog(true);
-                spinner.show();
-                cancelSearchCreatorRunnable = ChatUtils.getInstance().searchUserById(ChatUtils.extractOwnerId(stickerSet.set.id), user -> {
-                    spinner.dismiss();
-                    if (user != null) {
-                        Bundle args = new Bundle();
-                        args.putLong("user_id", user.id);
-                        ProfileActivity newFragment = new ProfileActivity(args);
-                        AndroidUtilities.runOnUIThread(() -> {
-                            fragment.presentFragment(newFragment, false, false);
-                            dismiss();
-                        });
-                    } else {
-                        AndroidUtilities.addToClipboard(String.valueOf(ChatUtils.extractOwnerId(stickerSet.set.id)));
-                        BulletinFactory.of((FrameLayout) containerView, resourcesProvider).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
-                    }
-                }, (runnable) -> cancelSearchCreatorRunnable = runnable);
-                if (spinner.isDismissed() && cancelSearchCreatorRunnable != null) {
-                    cancelSearchCreatorRunnable.run();
-                    cancelSearchCreatorRunnable = null;
-                } else spinner.setOnCancelListener((dialog) -> {
-                    if (cancelSearchCreatorRunnable != null) {
-                        cancelSearchCreatorRunnable.run();
-                        cancelSearchCreatorRunnable = null;
-                    }
-                });
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -1724,7 +1631,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
 
             float endMarginDp = 8;
             if (!single) {
-                if (!UserConfig.getInstance(currentAccount).isPremium() && !LocaleUtils.canUseLocalPremiumEmojis(currentAccount)) {
+                if (!UserConfig.getInstance(currentAccount).isPremium()) {
                     unlockButtonView = new PremiumButtonView(context, AndroidUtilities.dp(4), false, resourcesProvider);
                     unlockButtonView.setButton(LocaleController.getString(R.string.Unlock), ev -> {
                         premiumButtonClicked = SystemClock.elapsedRealtime();
@@ -1815,27 +1722,14 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
             }
 
             if (single) {
-                optionsButton = new ActionBarMenuItem(context, null, 0, getThemedColor(Theme.key_sheet_other), resourcesProvider) {
-                    @Override
-                    public boolean onTouchEvent(MotionEvent event) {
-                        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                            if (getParent() != null) {
-                                getParent().requestDisallowInterceptTouchEvent(true);
-                            }
-                        }
-                        return super.onTouchEvent(event);
-                    }
-                };
-                optionsButton.setLongClickEnabled(true);
-                optionsButton.setShowSubmenuByMove(true);
+                optionsButton = new ActionBarMenuItem(context, null, 0, getThemedColor(Theme.key_sheet_other), resourcesProvider);
+                optionsButton.setLongClickEnabled(false);
                 optionsButton.setSubMenuOpenSide(2);
                 optionsButton.setIcon(R.drawable.ic_ab_other);
                 ThemeBind.selectorBackground(optionsButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_player_actionBarSelector), 1), null, ThemeBind.of(Theme.key_player_actionBarSelector), EmojiPacksAlert.this.resourcesProvider);
                 addView(optionsButton, LayoutHelper.createFrame(40, 40, Gravity.TOP | Gravity.RIGHT, 0, 5, 5 - backgroundPaddingLeft / AndroidUtilities.density, 0));
                 optionsButton.addSubItem(1, R.drawable.msg_share, LocaleController.getString(R.string.StickersShare));
                 optionsButton.addSubItem(2, R.drawable.msg_link, LocaleController.getString(R.string.CopyLink));
-                optionsButton.addSubItem(3, R.drawable.msg_openprofile, LocaleController.getString(R.string.ChannelCreator));
-                optionsButton.addSubItem(4, R.drawable.msg_retry, LocaleController.getString(R.string.Refresh));
                 optionsButton.setOnClickListener(v -> optionsButton.toggleSubMenu());
                 optionsButton.setDelegate(EmojiPacksAlert.this::onSubItemClick);
                 optionsButton.setContentDescription(LocaleController.getString(R.string.AccDescrMoreOptions));
@@ -1935,7 +1829,7 @@ public class EmojiPacksAlert extends BottomSheet implements NotificationCenter.N
                 }
             }
 
-            if (premium && unlockButtonView != null && !UserConfig.getInstance(currentAccount).isPremium() && !LocaleUtils.canUseLocalPremiumEmojis(currentAccount)) {
+            if (premium && unlockButtonView != null && !UserConfig.getInstance(currentAccount).isPremium()) {
                 unlockButtonView.setVisibility(VISIBLE);
                 if (addButtonView != null) {
                     addButtonView.setVisibility(GONE);

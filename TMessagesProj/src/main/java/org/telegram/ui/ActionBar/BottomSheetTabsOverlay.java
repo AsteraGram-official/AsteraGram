@@ -551,11 +551,6 @@ public class BottomSheetTabsOverlay extends View {
         animator.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
-                // fix official memory leak
-
-                if (animator != null && animator.equals(animation)) {
-                    animator = null;
-                }
                 View view = tab.webView != null ? tab.webView : tab.view2;
                 if (view != null && tab.previewBitmap == null && tab.viewWidth > 0 && tab.viewHeight > 0) {
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
@@ -565,7 +560,6 @@ public class BottomSheetTabsOverlay extends View {
                             sheet.release();
                         });
                         dismissingSheet = null;
-                        dismissingTab = null;
                         invalidate();
                         return;
                     } else {
@@ -578,7 +572,6 @@ public class BottomSheetTabsOverlay extends View {
                 sheet.getWindowView().setDrawingFromOverlay(false);
                 sheet.release();
                 dismissingSheet = null;
-                dismissingTab = null;
                 invalidate();
             }
         });
@@ -937,7 +930,6 @@ public class BottomSheetTabsOverlay extends View {
                 final float y = clipRect.top - dp(50) * (1f - dismissProgress);
                 rect.set(clipRect.left, y, clipRect.right, y + dp(50));
                 tabsView.setupTab(dismissingTab);
-                dismissingTab.setExpandProgress(1f - dismissProgress);
                 dismissingTab.draw(canvas, rect, radius, dismissProgress, 1f);
                 canvas.restore();
             }

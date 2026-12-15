@@ -67,14 +67,14 @@ class ChatMessageAudio {
                 if (cell.reactionsLayoutInBubble.width > cell.backgroundWidth) {
                     cell.backgroundWidth = cell.reactionsLayoutInBubble.width;
                 }
-                int timeMore = cell.timeWidth + dp(messageObject.isOutOwner() ? 6 : 24);
+                int timeMore = cell.timeWidth + dp(6);
                 if (messageObject.isQuickReply() && !messageObject.isSendError()) {
                     timeMore -= dp(3);
                 } else if (messageObject.isOutOwner()) {
                     timeMore += dp(20.5f);
                 }
                 timeMore += cell.getExtraTimeX();
-                if (cell.reactionsLayoutInBubble.lastLineX + timeMore >= cell.backgroundWidth) {
+                if (!cell.isCompactTimeInName() && cell.reactionsLayoutInBubble.lastLineX + timeMore >= cell.backgroundWidth) {
                     cell.reactionsLayoutInBubble.totalHeight += dp(12);
                     cell.reactionsLayoutInBubble.positionOffsetY -= dp(12);
                 }
@@ -103,8 +103,7 @@ class ChatMessageAudio {
         cell.setMessageObjectInternal(messageObject);
 
         cell.totalHeight = dp(82) + cell.namesOffset;
-        final boolean drawsTimeRow = cell.currentPosition == null || (cell.currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0;
-        if (drawsTimeRow && dp(76) + durationWidth >= cell.backgroundWidth - cell.timeWidth - dp(12)) {
+        if (dp(76) + durationWidth >= cell.backgroundWidth - cell.timeWidth - dp(12)) {
             cell.totalHeight += dp(14);
         }
 
@@ -153,7 +152,7 @@ class ChatMessageAudio {
                 cell.seekBarX += dp(ChatActivity.SIDE_MENU_WIDTH);
                 cell.buttonX += dp(ChatActivity.SIDE_MENU_WIDTH);
                 cell.timeAudioX += dp(ChatActivity.SIDE_MENU_WIDTH);
-            } else if (cell.needDrawAvatarOutside()) {
+            } else if (cell.needDrawAvatar()) {
                 cell.seekBarX += dp(48);
                 cell.buttonX += dp(48);
                 cell.timeAudioX += dp(48);
@@ -269,14 +268,17 @@ class ChatMessageAudio {
             if (cell.transitionParams.animateChangeProgress != 1f && cell.transitionParams.animateShouldDrawMenuDrawable) {
                 menuDrawable.setAlpha((int) (255 * cell.transitionParams.animateChangeProgress));
             }
-            //menuDrawable.draw(canvas);
+            menuDrawable.draw(canvas);
             if (cell.transitionParams.animateChangeProgress != 1f && cell.transitionParams.animateShouldDrawMenuDrawable) {
                 menuDrawable.setAlpha(255);
             }
         }
     }
 
-    TranscribeButton ensureTranscribeButton() {
+    void drawTranscribeButton(Canvas canvas, float transcribeAlpha, float playingRoundAlpha, int seekBarX) {
+        canvas.save();
+        int backgroundWidth = cell.getCurrentBackgroundRight() - cell.getCurrentBackgroundLeft() + dp(cell.pinnedBottom ? 6 : 0);
+        int seekBarWidth = backgroundWidth - dp(92 + (cell.hasLinkPreview ? 10 : 0) + 36);
         if (cell.transcribeButton == null) {
             cell.transcribeButton = new TranscribeButton(cell, cell.seekBarWaveform) {
                 @Override
@@ -310,14 +312,6 @@ class ChatMessageAudio {
             cell.transcribeButton.setLoading(TranscribeButton.isTranscribing(cell.currentMessageObject), false);
             cell.transcribeButton.setLock(TranscribeButton.showTranscribeLock(cell.currentMessageObject), false);
         }
-        return cell.transcribeButton;
-    }
-
-    void drawTranscribeButton(Canvas canvas, float transcribeAlpha, float playingRoundAlpha, int seekBarX) {
-        canvas.save();
-        int backgroundWidth = cell.getCurrentBackgroundRight() - cell.getCurrentBackgroundLeft() + dp(cell.pinnedBottom ? 6 : 0);
-        int seekBarWidth = backgroundWidth - dp(92 + (cell.hasLinkPreview ? 10 : 0) + 36);
-        ensureTranscribeButton();
         if (cell.drawSideButton != 0) {
             transcribeX = AndroidUtilities.lerp(
                 seekBarX + dp(13 + 8) + seekBarWidth,

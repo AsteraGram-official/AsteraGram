@@ -46,7 +46,7 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.VoIPFragment;
 import org.webrtc.RendererCommon;
-import org.webrtc.TextureViewRenderer;
+import org.telegram.messenger.voip.render.TextureViewRenderer;
 
 public class VoIPPiPView implements VoIPService.StateListener, NotificationCenter.NotificationCenterDelegate {
 
@@ -207,7 +207,9 @@ public class VoIPPiPView implements VoIPService.StateListener, NotificationCente
             windowLayoutParams.type = WindowManager.LayoutParams.TYPE_APPLICATION;
         }
 
-        windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            windowLayoutParams.flags |= WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS;
+        }
 
         windowLayoutParams.flags = WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
                 WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED |
@@ -573,13 +575,16 @@ public class VoIPPiPView implements VoIPService.StateListener, NotificationCente
             super(context);
 
             touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
-            setOutlineProvider(new ViewOutlineProvider() {
-                @Override
-                public void getOutline(View view, Outline outline) {
-                    outline.setRoundRect(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight(), 1f / view.getScaleX() * AndroidUtilities.dp(4));
-                }
-            });
-            setClipToOutline(true);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                setOutlineProvider(new ViewOutlineProvider() {
+                    @TargetApi(Build.VERSION_CODES.LOLLIPOP)
+                    @Override
+                    public void getOutline(View view, Outline outline) {
+                        outline.setRoundRect(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight(), 1f / view.getScaleX() * AndroidUtilities.dp(4));
+                    }
+                });
+                setClipToOutline(true);
+            }
         }
 
         @Override
@@ -787,7 +792,9 @@ public class VoIPPiPView implements VoIPService.StateListener, NotificationCente
                         pipViewExpanded.floatingView.setScaleY(sc);
                         pipViewExpanded.floatingView.invalidate();
                         pipViewExpanded.windowView.invalidate();
-                        pipViewExpanded.floatingView.invalidateOutline();
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            pipViewExpanded.floatingView.invalidateOutline();
+                        }
                     });
                     valueAnimator.addListener(new AnimatorListenerAdapter() {
                         @Override
@@ -825,7 +832,9 @@ public class VoIPPiPView implements VoIPService.StateListener, NotificationCente
                         expandedInstance.floatingView.setScaleX(sc);
                         expandedInstance.floatingView.setScaleY(sc);
                         expandedInstance.floatingView.invalidate();
-                        expandedInstance.floatingView.invalidateOutline();
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                            expandedInstance.floatingView.invalidateOutline();
+                        }
                         expandedInstance.windowView.invalidate();
                     }
                 });

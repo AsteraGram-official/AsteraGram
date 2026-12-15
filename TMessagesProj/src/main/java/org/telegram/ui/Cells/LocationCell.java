@@ -92,22 +92,6 @@ public class LocationCell extends FrameLayout {
         }
     }
 
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        if (enterAnimator != null && enterAnimator.getDuration() == Long.MAX_VALUE && !enterAnimator.isRunning()) {
-            enterAnimator.start();
-        }
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        if (enterAnimator != null && enterAnimator.getDuration() == Long.MAX_VALUE) {
-            enterAnimator.cancel();
-        }
-    }
-
     public BackupImageView getImageView() {
         return imageView;
     }
@@ -210,9 +194,7 @@ public class LocationCell extends FrameLayout {
             invalidate();
         });
         enterAnimator.setDuration(loading ? Long.MAX_VALUE : duration);
-        if (!loading || isAttachedToWindow()) {
-            enterAnimator.start();
-        }
+        enterAnimator.start();
 
         imageView.setAlpha(fromEnterAlpha);
         nameTextView.setAlpha(fromEnterAlpha);

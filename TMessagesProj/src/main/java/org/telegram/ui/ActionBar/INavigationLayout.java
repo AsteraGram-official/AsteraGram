@@ -14,7 +14,6 @@ import android.widget.FrameLayout;
 
 import androidx.core.util.Supplier;
 
-
 import org.telegram.ui.Components.BackButtonMenu;
 
 import java.util.ArrayList;
@@ -104,10 +103,6 @@ public interface INavigationLayout {
         return false;
     }
 
-    default boolean isIncomingFragmentTouchable() {
-        return false;
-    }
-
     default boolean hasIntegratedBlurInPreview() {
         return false;
     }
@@ -150,7 +145,7 @@ public interface INavigationLayout {
     default void rebuildAllFragmentViews(boolean last, boolean showLastAfter) {}
 
     default void drawHeaderShadow(Canvas canvas, int y) {
-        drawHeaderShadow(canvas, Theme.forcedDividerPaint.getAlpha(), y);
+        drawHeaderShadow(canvas, 0xFF, y);
     }
 
     default BaseFragment getBackgroundFragment() {
@@ -162,10 +157,9 @@ public interface INavigationLayout {
     }
 
     default BaseFragment getSafeLastFragment() {
-        List<BaseFragment> fragmentStack = getFragmentStack();
-        if (fragmentStack == null || fragmentStack.isEmpty()) return null;
-        for (int i = fragmentStack.size() - 1; i >= 0; --i) {
-            BaseFragment fragment = fragmentStack.get(i);
+        if (getFragmentStack().isEmpty()) return null;
+        for (int i = getFragmentStack().size() - 1; i >= 0; --i) {
+            BaseFragment fragment = getFragmentStack().get(i);
             if (fragment == null || fragment.getContext() == null || fragment.isFinishing() || fragment.isRemovingFromStack())
                 continue;
             return fragment;
@@ -312,13 +306,12 @@ public interface INavigationLayout {
     void setWindow(Window window);
 
     interface INavigationLayoutDelegate {
-        @SuppressWarnings("deprecation")
         default boolean needPresentFragment(INavigationLayout layout, NavigationParams params) {
             return needPresentFragment(params.fragment, params.removeLast, params.noAnimation, layout);
         }
 
         /**
-         * You should override {@link INavigationLayoutDelegate#needPresentFragment(INavigationLayout, NavigationParams)} for more fields
+         * @deprecated You should override {@link INavigationLayoutDelegate#needPresentFragment(INavigationLayout, NavigationParams)} for more fields
          */
         default boolean needPresentFragment(BaseFragment fragment, boolean removeLast, boolean forceWithoutAnimation, INavigationLayout layout) {
             return true;

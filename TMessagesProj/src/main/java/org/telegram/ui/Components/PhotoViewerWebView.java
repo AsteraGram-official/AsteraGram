@@ -2,16 +2,16 @@ package org.telegram.ui.Components;
 
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
+import android.animation.AnimatorSet;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
-import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -19,7 +19,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -30,9 +29,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.media3.exoplayer.ExoPlayer;
+import androidx.annotation.RequiresApi;
 
-import com.asteragram.messenger.ExteraConfig;
+import androidx.media3.exoplayer.ExoPlayer;
 
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
@@ -46,7 +45,6 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.PhotoViewer;
@@ -105,8 +103,6 @@ public class PhotoViewerWebView extends FrameLayout {
 
     private boolean isTouchDisabled;
 
-    private ActionBarMenuItem menuItem;
-
     private Runnable progressRunnable = () -> {
         if (isYouTube) {
             runJsCode("pollPosition();");
@@ -126,7 +122,9 @@ public class PhotoViewerWebView extends FrameLayout {
                     setPlaybackSpeed = false;
                     setPlaybackSpeed(playbackSpeed);
                 }
-                setPipVisibility(true);
+                pipItem.setEnabled(true);
+                pipItem.setAlpha(1.0f);
+
                 if (photoViewer != null) {
                     photoViewer.checkFullscreenButton();
                 }
@@ -283,31 +281,30 @@ public class PhotoViewerWebView extends FrameLayout {
         };
         webView.getSettings().setJavaScriptEnabled(true);
         webView.getSettings().setDomStorageEnabled(true);
-        webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        if (Build.VERSION.SDK_INT >= 17) {
+            webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
+        }
 
-        webView.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        CookieManager cookieManager = CookieManager.getInstance();
-        cookieManager.setAcceptThirdPartyCookies(webView, true);
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public Bitmap getDefaultVideoPoster() {
-                return Bitmap.createBitmap(50, 50, Bitmap.Config.ARGB_8888);
-            }
-        });
+        if (Build.VERSION.SDK_INT >= 21) {
+            webView.getSettings().setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+            CookieManager cookieManager = CookieManager.getInstance();
+            cookieManager.setAcceptThirdPartyCookies(webView, true);
+        }
 
         webView.setWebViewClient(new WebViewClient() {
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                if (!isYouTube) {
+                if (!isYouTube || Build.VERSION.SDK_INT < 17) {
                     progressBar.setVisibility(View.INVISIBLE);
                     progressBarBlackBackground.setVisibility(View.INVISIBLE);
-                    setPipVisibility(true);
+                    pipItem.setEnabled(true);
+                    pipItem.setAlpha(1.0f);
                 }
             }
 
+            @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
             @Nullable
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -587,7 +584,15 @@ public class PhotoViewerWebView extends FrameLayout {
     }
 
     private void runJsCode(String code) {
-        webView.evaluateJavascript(code, null);
+        if (Build.VERSION.SDK_INT >= 21) {
+            webView.evaluateJavascript(code, null);
+        } else {
+            try {
+                webView.loadUrl("javascript:" + code);
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
     }
 
     protected void processTouch(MotionEvent event) {
@@ -621,7 +626,7 @@ public class PhotoViewerWebView extends FrameLayout {
     }
 
     public boolean isInAppOnly() {
-        return isYouTube && "inapp".equals(MessagesController.getInstance(currentAccount).youtubePipType);
+        return isYouTube && "inapp".equals(MessagesController.getInstance(currentAccount).config.youtubePipType.get());
     }
 
     public boolean openInPip() {
@@ -711,7 +716,9 @@ public class PhotoViewerWebView extends FrameLayout {
             if (currentYoutubeId != null) {
                 progressBarBlackBackground.setVisibility(View.VISIBLE);
                 isYouTube = true;
-                webView.addJavascriptInterface(new YoutubeProxy(), "YoutubeProxy");
+                if (Build.VERSION.SDK_INT >= 17) {
+                    webView.addJavascriptInterface(new YoutubeProxy(), "YoutubeProxy");
+                }
                 int seekToTime = 0;
                 if (originalUrl != null) {
                     try {
@@ -754,7 +761,8 @@ public class PhotoViewerWebView extends FrameLayout {
             FileLog.e(e);
         }
 
-        setPipVisibility(false);
+        pipItem.setEnabled(false);
+        pipItem.setAlpha(0.5f);
 
         progressBar.setVisibility(View.VISIBLE);
         if (currentYoutubeId != null) {
@@ -762,19 +770,9 @@ public class PhotoViewerWebView extends FrameLayout {
         }
         webView.setVisibility(View.VISIBLE);
         webView.setKeepScreenOn(true);
-        if (currentYoutubeId != null && "disabled".equals(MessagesController.getInstance(currentAccount).youtubePipType)) {
-            setPipVisibility(false);
+        if (currentYoutubeId != null && "disabled".equals(MessagesController.getInstance(currentAccount).config.youtubePipType.get())) {
             pipItem.setVisibility(View.GONE);
         }
-    }
-
-    public boolean checkInlinePermissions() {
-        if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(getContext())) {
-            return true;
-        } else {
-            AlertsCreator.createDrawOverlayPermissionDialog((Activity) getContext(), null);
-        }
-        return false;
     }
 
     public void exitFromPip() {
@@ -804,21 +802,5 @@ public class PhotoViewerWebView extends FrameLayout {
         videoDuration = 0;
         currentPosition = 0;
         AndroidUtilities.cancelRunOnUIThread(progressRunnable);
-    }
-
-    public void setMenuItem(ActionBarMenuItem menuItem) {
-        this.menuItem = menuItem;
-    }
-
-    private void setPipVisibility(boolean show) {
-        pipItem.setEnabled(show);
-        pipItem.setAlpha(show ? 1.0f : 0.5f);
-        if (menuItem != null && ExteraConfig.getCenterTitle()) {
-            if (show) {
-                menuItem.showSubItem(21);
-            } else {
-                menuItem.hideSubItem(21);
-            }
-        }
     }
 }

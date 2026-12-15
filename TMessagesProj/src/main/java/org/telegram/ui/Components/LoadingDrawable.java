@@ -330,11 +330,7 @@ public class LoadingDrawable extends Drawable {
         } else {
             if (lastBounds == null || !lastBounds.equals(bounds)) {
                 path.rewind();
-                if (lastBounds == null) {
-                    lastBounds = new Rect();
-                }
-                lastBounds.set(bounds);
-                rectF.set(lastBounds);
+                rectF.set(lastBounds = bounds);
                 path.addRoundRect(rectF, radii, Path.Direction.CW);
             }
             drawPath = path;

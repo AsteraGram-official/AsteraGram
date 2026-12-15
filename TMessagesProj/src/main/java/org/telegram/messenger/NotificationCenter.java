@@ -23,6 +23,7 @@ import androidx.collection.MutableIntList;
 
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.Components.AttachSheetDialog;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -36,7 +37,6 @@ public class NotificationCenter {
     private static int totalEvents = 1;
 
     public static final int didReceiveNewMessages = totalEvents++;
-    public static final int onUpdateLoginToken = totalEvents++;
     public static final int updateInterfaces = totalEvents++;
     public static final int dialogsNeedReload = totalEvents++;
     public static final int closeChats = totalEvents++;
@@ -63,6 +63,9 @@ public class NotificationCenter {
     public static final int contactsDidLoad = totalEvents++;
     public static final int contactsImported = totalEvents++;
     public static final int hasNewContactsToImport = totalEvents++;
+    public static final int channelNewsUpdated = totalEvents++;
+    public static final int newsSettingsUpdated = totalEvents++;
+    public static final int newsFeedRead = totalEvents++;
     public static final int chatDidCreated = totalEvents++;
     public static final int chatDidFailCreate = totalEvents++;
     public static final int chatInfoDidLoad = totalEvents++;
@@ -132,6 +135,7 @@ public class NotificationCenter {
     public static final int didUpdatePollResults = totalEvents++;
     public static final int chatOnlineCountDidLoad = totalEvents++;
     public static final int videoLoadingStateChanged = totalEvents++;
+    public static final int newPeopleNearbyAvailable = totalEvents++;
     public static final int stopAllHeavyOperations = totalEvents++;
     public static final int startAllHeavyOperations = totalEvents++;
     public static final int stopSpoilers = totalEvents++;
@@ -195,7 +199,6 @@ public class NotificationCenter {
     public static final int recordPaused = totalEvents++;
     public static final int recordResumed = totalEvents++;
     public static final int screenshotTook = totalEvents++;
-    public static final int albumsDidLoad = totalEvents++;
     public static final int audioDidSent = totalEvents++;
     public static final int audioRecordTooShort = totalEvents++;
     public static final int audioRouteChanged = totalEvents++;
@@ -219,6 +222,8 @@ public class NotificationCenter {
     public static final int themeUploadedToServer = totalEvents++;
     public static final int themeUploadError = totalEvents++;
     public static final int dialogFiltersUpdated = totalEvents++;
+    public static final int dialogFiltersUnreadOnlyChanged = totalEvents++;
+    public static final int dialogsReadKeptReleased = totalEvents++;
     public static final int filterSettingsUpdated = totalEvents++;
     public static final int suggestedFiltersLoaded = totalEvents++;
     public static final int updateBotMenuButton = totalEvents++;
@@ -267,6 +272,7 @@ public class NotificationCenter {
     public static final int starUserGiftsLoaded = totalEvents++;
     public static final int starUserGiftCollectionsLoaded = totalEvents++;
     public static final int starGiftSoldOut = totalEvents++;
+    public static final int onchainOfferBusyChanged = totalEvents++;
     public static final int updateStories = totalEvents++;
     public static final int botDownloadsUpdate = totalEvents++;
     public static final int channelSuggestedBotsUpdate = totalEvents++;
@@ -287,6 +293,7 @@ public class NotificationCenter {
     public static final int updatedChatbot = totalEvents++;
     public static final int walletUpdate = totalEvents++;
     public static final int walletTransactionsUpdate = totalEvents++;
+    public static final int walletStakingUpdate = totalEvents++;
 
     //global
     public static final int activeAccountChanged = totalEvents++;
@@ -316,7 +323,6 @@ public class NotificationCenter {
     public static final int proxySettingsChanged = totalEvents++;
     public static final int proxyCheckDone = totalEvents++;
     public static final int proxyChangedByRotation = totalEvents++;
-    public static final int proxyPingUpdated = totalEvents++;
     public static final int liveLocationsChanged = totalEvents++;
     public static final int newLocationAvailable = totalEvents++;
     public static final int liveLocationsCacheChanged = totalEvents++;
@@ -381,31 +387,12 @@ public class NotificationCenter {
     public static final int tlSchemeParseException = totalEvents++;
     public static final int memoryLeakFoundException = totalEvents++;
     public static final int callTabsVisibleToggled = totalEvents++;
-    public static final int contactsTabVisibleToggled = totalEvents++;
-    public static final int feedTabVisibleToggled = totalEvents++;
-    public static final int feedNeedReload = totalEvents++;
     public static final int contactsPermissionBadgeCheck = totalEvents++;
     public static final int guardBotDecisionResult = totalEvents++;
     public static final int webBrowserSettingsUpdate = totalEvents++;
     public static final int communityPendingRequestsUpdate = totalEvents++;
     public static final int communitySwitchedCollapsed = totalEvents++;
-
-    public static int nowPlayingUpdated = totalEvents++;
-    public static int rolesUpdated = totalEvents++;
-    public static int servicesUpdated = totalEvents++;
-    public static int pluginsUpdated = totalEvents++;
-    public static int pluginIsNotResponding = totalEvents++;
-    public static int pluginSettingsRegistered = totalEvents++;
-    public static int pluginSettingsUnregistered = totalEvents++;
-    public static int pluginMenuItemsUpdated = totalEvents++;
-    public static int iconPackUpdated = totalEvents++;
-    public static int pillStackSettingsChanged = totalEvents++;
-    public static int pillStackLayoutChanged = totalEvents++;
-    public static int pluginsPySdkInfoChanged = totalEvents++;
-    public static int pluginAnalyzerUpdateChanged = totalEvents++;
-    public static int pluginCatalogUpdated = totalEvents++;
-    public static int playerColorsChanged = totalEvents++;
-    public static int exportStateChanged = totalEvents++;
+    public static final int aiChatStyleUpdated = totalEvents++; // [AI-ALWAYS] args: dialogId
 
     public static boolean alreadyLogged;
 
@@ -440,13 +427,13 @@ public class NotificationCenter {
             this.args = args;
         }
 
-        private final int id;
-        private final Object[] args;
+        private int id;
+        private Object[] args;
     }
 
-    private final int currentAccount;
+    private int currentAccount;
     private int currentHeavyOperationFlags;
-    private static final NotificationCenter[] Instance = new NotificationCenter[UserConfig.MAX_ACCOUNT_COUNT];
+    private static volatile NotificationCenter[] Instance = new NotificationCenter[UserConfig.MAX_ACCOUNT_COUNT];
     private static volatile NotificationCenter globalInstance;
 
     @UiThread
@@ -710,7 +697,7 @@ public class NotificationCenter {
         if (objects != null && !objects.isEmpty()) {
             for (int a = 0; a < objects.size(); a++) {
                 NotificationCenterDelegate obj = objects.get(a);
-                if (obj != null) obj.didReceivedNotification(id, currentAccount, args);
+                obj.didReceivedNotification(id, currentAccount, args);
             }
         }
         broadcasting--;
@@ -957,7 +944,7 @@ public class NotificationCenter {
         if (BuildVars.DEBUG_VERSION && !alreadyLogged) {
             if (objects.size() > 1000) {
                 alreadyLogged = true;
-                FileLog.e(new RuntimeException("Total observers more than 1000, need check for memory leak. " + id));
+                FileLog.e(new RuntimeException("Total observers more than 1000, need check for memory leak. " + id), true);
             }
         }
     }
@@ -1217,6 +1204,11 @@ public class NotificationCenter {
                 } else if (delegate instanceof BottomSheet) {
                     if (((BottomSheet) delegate).isDismissed()) {
                         FileLog.e("MEMORY_LEAK observer " + observerId + " with destroyed BottomSheet");
+                        list.remove(a);
+                    }
+                } else if (delegate instanceof AttachSheetDialog) {
+                    if (((AttachSheetDialog) delegate).isDismissed()) {
+                        FileLog.e("MEMORY_LEAK observer " + observerId + " with destroyed AttachSheetDialog");
                         list.remove(a);
                     }
                 } else {

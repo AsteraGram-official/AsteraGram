@@ -109,9 +109,12 @@ public class CustomHtml {
 
             if (spans != null) {
                 for (int j = 0; j < spans.length; ++j) {
-                    final TextStyleSpan span = spans[j];
-                    if (span != null) {
+                    Object spanObject = spans[j];
+                    if (spanObject != null) {
+                        final TextStyleSpan span = (TextStyleSpan) spanObject;
                         textStyleSpanBegin(span.getTextStyleRun(), out);
+                    } else if (spanObject instanceof URLSpanMono) {
+                        out.append("<pre>");
                     }
                 }
             }
@@ -120,8 +123,9 @@ public class CustomHtml {
 
             if (spans != null) {
                 for (int j = 0; j < spans.length; ++j) {
-                    final TextStyleSpan span = spans[j];
-                    if (span != null) {
+                    TextStyleSpan spanObject = spans[j];
+                    if (spanObject != null) {
+                        final TextStyleSpan span = (TextStyleSpan) spanObject;
                         textStyleSpanEnd(span.getTextStyleRun(), out);
                     }
                 }
@@ -172,7 +176,7 @@ public class CustomHtml {
                 for (int j = 0; j < spans.length; ++j) {
                     URLSpanMono span = spans[j];
                     if (span != null) {
-                        out.append("<code>");
+                        out.append("<pre>");
                     }
                 }
             }
@@ -183,7 +187,7 @@ public class CustomHtml {
                 for (int j = 0; j < spans.length; ++j) {
                     URLSpanMono span = spans[j];
                     if (span != null) {
-                        out.append("</code>");
+                        out.append("</pre>");
                     }
                 }
             }

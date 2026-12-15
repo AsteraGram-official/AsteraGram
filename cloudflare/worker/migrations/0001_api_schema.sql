@@ -35,4 +35,3 @@ CREATE TABLE IF NOT EXISTS now_playing_tracks (
   duration INTEGER,
   updated_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
-

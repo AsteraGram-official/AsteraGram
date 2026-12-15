@@ -11,7 +11,6 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
-import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.app.KeyguardManager;
@@ -136,9 +135,9 @@ import org.telegram.ui.Components.voip.VoIpSnowView;
 import org.telegram.ui.Components.voip.VoIpSwitchLayout;
 import org.telegram.ui.Stories.recorder.HintView2;
 import org.webrtc.EglBase;
-import org.webrtc.GlRectDrawer;
+import org.telegram.messenger.voip.render.VoIPGlRectDrawer;
 import org.webrtc.RendererCommon;
-import org.webrtc.TextureViewRenderer;
+import org.telegram.messenger.voip.render.TextureViewRenderer;
 
 import java.io.ByteArrayOutputStream;
 import java.util.ArrayList;
@@ -548,12 +547,6 @@ public class VoIPFragment implements
 
     private void destroy() {
         if (VoIPService.getSharedInstance() != null) {
-            // this unregisterStateListener never called because
-            // VoIPService.getSharedInstance() becomes null
-            // before this destroy() method being called
-
-            // idk how to fix it
-
             VoIPService.getSharedInstance().unregisterStateListener(this);
         }
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.webRtcSpeakerAmplitudeEvent);
@@ -1455,7 +1448,7 @@ public class VoIPFragment implements
                 AndroidUtilities.runOnUIThread(VoIPPipContent::update);
             }
 
-        }, EglBase.CONFIG_PLAIN, new GlRectDrawer());
+        }, EglBase.CONFIG_PLAIN, new VoIPGlRectDrawer());
 
         callingUserMiniTextureRenderer.init(VideoCapturerDevice.getEglBase().getEglBaseContext(), null);
     }
@@ -2465,7 +2458,7 @@ public class VoIPFragment implements
             buf.write(service.getGA());
             auth_key = buf.toByteArray();
         } catch (Exception checkedExceptionsAreBad) {
-            FileLog.e(checkedExceptionsAreBad);
+            FileLog.e(checkedExceptionsAreBad, false);
         }
         if (auth_key == null) {
             return;
@@ -2700,10 +2693,6 @@ public class VoIPFragment implements
     private void setMicrohoneAction(VoIpSwitchLayout bottomButton, VoIPService service, boolean animated) {
         bottomButton.setType(VoIpSwitchLayout.Type.MICRO, service.isMicMute());
         currentUserCameraFloatingLayout.setMuted(service.isMicMute(), animated);
-//        if (IconManager.INSTANCE.isBasePackOnly(ExteraConfig.ICON_PACK_SOLAR)) {
-//            bottomButton.setCrossOffset(-AndroidUtilities.dpf2(3.5f));
-//            bottomButton.setCrossOffsetY(-AndroidUtilities.dpf2(6f));
-//        }
         bottomButton.setOnBtnClickedListener((view) -> {
             final VoIPService serviceInstance = VoIPService.getSharedInstance();
             if (serviceInstance != null) {
@@ -2738,8 +2727,6 @@ public class VoIPFragment implements
             } else {
                 bottomButton.setType(VoIpSwitchLayout.Type.VIDEO, true, fast);
             }
-//            bottomButton.setCrossOffset(-AndroidUtilities.dpf2(3.5f + (IconManager.INSTANCE.isBasePackOnly(ExteraConfig.ICON_PACK_SOLAR) ? 3.5f : 0)));
-//            bottomButton.setCrossOffsetY(-AndroidUtilities.dpf2(IconManager.INSTANCE.isBasePackOnly(ExteraConfig.ICON_PACK_SOLAR) ? 3.5f : 0));
             bottomButton.setOnBtnClickedListener(view -> {
                 AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
                 hideUiRunnableWaiting = false;
@@ -3057,15 +3044,6 @@ public class VoIPFragment implements
                 .show();
         dlg.setCanceledOnTouchOutside(true);
         dlg.setOnDismissListener(dialog -> windowView.finish());
-    }
-
-    @SuppressLint("InlinedApi")
-    private void requestInlinePermissions() {
-        AlertsCreator.createDrawOverlayPermissionDialog(activity, (dialogInterface, i) -> {
-            if (windowView != null) {
-                windowView.finish();
-            }
-        }, true).show();
     }
 
     public TLRPC.Document replaceEmojiToLottieFrame(CharSequence text, int[] emojiOnly) {

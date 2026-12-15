@@ -35,7 +35,6 @@ public class CopyUtilities {
     private final static int TYPE_MONO = 1;
     private final static int TYPE_QUOTE = 2;
     private final static int TYPE_COLLAPSE = 3;
-    private final static int TYPE_INLINE_MONO = 4;
 
     public static Spannable fromHTML(String html) {
         Spanned spanned;
@@ -83,8 +82,6 @@ public class CopyUtilities {
                     } else {
                         entities.add(setEntityStartEnd(new TLRPC.TL_messageEntityPre(), start, end));
                     }
-                } else if (parsedSpan.type == TYPE_INLINE_MONO) {
-                    entities.add(setEntityStartEnd(new TLRPC.TL_messageEntityCode(), start, end));
                 } else if (parsedSpan.type == TYPE_QUOTE || parsedSpan.type == TYPE_COLLAPSE) {
                     quotes.add(parsedSpan);
                 }
@@ -92,7 +89,6 @@ public class CopyUtilities {
                 TLRPC.TL_messageEntityCustomEmoji entity = new TLRPC.TL_messageEntityCustomEmoji();
                 entity.document_id = ((AnimatedEmojiSpan) span).documentId;
                 entity.document = ((AnimatedEmojiSpan) span).document;
-                entity.local = ((AnimatedEmojiSpan) span).local;
                 entities.add(setEntityStartEnd(entity, start, end));
             }
         }
@@ -276,23 +272,15 @@ public class CopyUtilities {
                         return true;
                     }
                 }
-            } else if (tag.equals("pre") || tag.equals("code") || tag.equals("tt")) {
-                final boolean preformatted = tag.equals("pre");
-                if (!preformatted && getLast(output, ParsedSpan.class, TYPE_MONO) != null) {
-                    return false;
-                }
-                final int type = preformatted ? TYPE_MONO : TYPE_INLINE_MONO;
+            } else if (tag.equals("pre")) {
                 if (opening) {
-                    String lang = null;
-                    if (preformatted) {
-                        lang = HTMLTagAttributesHandler.getValue(attributes, "language");
-                        if (lang == null) lang = HTMLTagAttributesHandler.getValue(attributes, "lang");
-                        if (lang == null) lang = HTMLTagAttributesHandler.getValue(attributes, "lng");
-                    }
-                    output.setSpan(new ParsedSpan(type, lang), output.length(), output.length(), Spanned.SPAN_MARK_MARK);
+                    String lang = HTMLTagAttributesHandler.getValue(attributes, "language");
+                    if (lang == null) lang = HTMLTagAttributesHandler.getValue(attributes, "lang");
+                    if (lang == null) lang = HTMLTagAttributesHandler.getValue(attributes, "lng");
+                    output.setSpan(new ParsedSpan(TYPE_MONO, lang), output.length(), output.length(), Spanned.SPAN_MARK_MARK);
                     return true;
                 } else {
-                    ParsedSpan obj = getLast(output, ParsedSpan.class, type);
+                    ParsedSpan obj = getLast(output, ParsedSpan.class, TYPE_MONO);
                     if (obj != null) {
                         int where = output.getSpanStart(obj);
                         output.removeSpan(obj);

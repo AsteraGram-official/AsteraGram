@@ -226,7 +226,7 @@ public class CameraController implements MediaRecorder.OnInfoListener {
                                 serializedData.writeInt32(size.mHeight);
                             }
                         }
-                        preferences.edit().putString("cameraCache", Base64.encodeToString(serializedData.toByteArray(), Base64.DEFAULT)).apply();
+                        preferences.edit().putString("cameraCache", Base64.encodeToString(serializedData.toByteArray(), Base64.DEFAULT)).commit();
                         serializedData.cleanup();
                     }
                     cameraInfos = result;
@@ -243,7 +243,7 @@ public class CameraController implements MediaRecorder.OnInfoListener {
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.cameraInitied);
                 });
             } catch (Exception e) {
-                FileLog.e(e);
+                FileLog.e(e, !"APP_PAUSED".equals(e.getMessage()));
                 AndroidUtilities.runOnUIThread(() -> {
                     onFinishCameraInitRunnables.clear();
                     loadingCameras = false;
@@ -480,9 +480,6 @@ public class CameraController implements MediaRecorder.OnInfoListener {
                 FileLog.e(e);
             }
             return false;
-        } else if (sessionObject instanceof Camera2Session) {
-            Camera2Session session = (Camera2Session) sessionObject;
-            return session.takePicture(path, callback);
         } else {
             return false;
         }
@@ -668,9 +665,6 @@ public class CameraController implements MediaRecorder.OnInfoListener {
                                 FileLog.e(e);
                             }
                         }
-                    } else if (sessionObject instanceof Camera2Session) {
-                        Camera2Session session = (Camera2Session) sessionObject;
-                        session.setRecordingVideo(true);
                     }
                     AndroidUtilities.runOnUIThread(() -> {
                         cameraView.startRecording(path, () -> finishRecordingVideo(createThumbnail));
@@ -891,9 +885,6 @@ public class CameraController implements MediaRecorder.OnInfoListener {
                             FileLog.e(e);
                         }
                     });
-                } else if (sessionObject instanceof Camera2Session) {
-                    Camera2Session session = (Camera2Session) sessionObject;
-                    session.setRecordingVideo(false);
                 }
                 if (!abandon && onVideoTakeCallback != null) {
                     finishRecordingVideo(createThumbnail);

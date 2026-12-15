@@ -49,7 +49,8 @@ public class StickerImageView extends BackupImageView implements NotificationCen
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.diceStickersDidLoad) {
-            if (stickerPackName.equals(args[0])) {
+            String name = (String) args[0];
+            if (stickerPackName.equals(name)) {
                 setSticker();
             }
         }

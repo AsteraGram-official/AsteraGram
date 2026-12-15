@@ -5,10 +5,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.graphics.Bitmap;
-import android.graphics.BlurMaskFilter;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
-import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
@@ -36,8 +34,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.math.MathUtils;
-
-import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessageObject;
@@ -77,10 +73,6 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
 
     private final Runnable onFinish;
     private final Paint paintBubbleBg = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Paint paintBubbleShadow = new Paint(Paint.FILTER_BITMAP_FLAG);
-    private int bubbleShadowColor;
-    private Bitmap bubbleShadowBitmap;
-    private int bubbleShadowRadius = -1;
 
     private final Matrix shaderMatrix = new Matrix();
     private final Path path = new Path();
@@ -113,7 +105,6 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
     private BlurVisibilityDrawable closeAnimationDrawable;
 
     private boolean ballsAllowed = true;
-    private final int bubbleTargetRadius;
     private int selectedIndex = -1;
     private boolean isReady;
     private boolean isDestroyed;
@@ -141,7 +132,6 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
 
         paintBubbleBg.setStyle(Paint.Style.FILL);
         shadowDrawable = ContextCompat.getDrawable(parent.getContext(), R.drawable.reactions_bubble_shadow).mutate();
-        bubbleTargetRadius = ExteraConfig.getAvatarCorners(Sizes.AVATAR) + dp(Sizes.PADDING_V);
 
         cell.setHideSideButtonByQuickShare(true);
 
@@ -299,10 +289,6 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
             if (closeAnimationDrawable != null) {
                 closeAnimationDrawable.recycle();
             }
-            if (bubbleShadowBitmap != null) {
-                bubbleShadowBitmap.recycle();
-                bubbleShadowBitmap = null;
-            }
             for (QuickShareAvatarCell avatarCell : avatarCells) {
                 avatarCell.recycle();
             }
@@ -409,9 +395,12 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
         linearGradient.setLocalMatrix(shaderMatrix);
         paintBubbleBg.setAlpha((int) (Interpolators.bgOpacity.getInterpolation(openProgress) * 255 * alpha));
 
-        final boolean drawBubblePath = ballsAllowed && !openAnimationCompleted;
-        final float bubbleRadius = getBubbleRadius();
-        drawBubbleShadow(canvas, alpha);
+        tmpRectF.set(bubbleCurrent);
+        tmpRectF.inset(-dp(8), -dp(8));
+        tmpRectF.round(tmpRect);
+        shadowDrawable.setAlpha((int) (alpha * 255));
+        shadowDrawable.setBounds(tmpRect);
+        shadowDrawable.draw(canvas);
 
         if (!openAnimationCompleted) {
             final float i = Interpolators.buttonRotationUp.getInterpolation(openProgress)
@@ -426,11 +415,12 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
             canvas.restore();
         }
 
-        if (drawBubblePath) {
+        if (ballsAllowed && !openAnimationCompleted) {
             canvas.drawPath(path, paintBubbleBg);
         } else {
+            final float r1 = Math.min(bubbleCurrent.width(), bubbleCurrent.height()) / 2f;
             final float r2 = Math.min(buttonCurrent.width(), buttonCurrent.height()) / 2f;
-            canvas.drawRoundRect(bubbleCurrent, bubbleRadius, bubbleRadius, paintBubbleBg);
+            canvas.drawRoundRect(bubbleCurrent, r1, r1, paintBubbleBg);
             if (!openAnimationCompleted) {
                 canvas.drawRoundRect(buttonCurrent, r2, r2, paintBubbleBg);
             }
@@ -471,61 +461,10 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
         }
     }
 
-    private float getBubbleRadius() {
-        return Math.min(Math.min(bubbleCurrent.width(), bubbleCurrent.height()) / 2f, bubbleTargetRadius);
-    }
-
-    private void drawBubbleShadow(Canvas canvas, float alpha) {
-        final int targetRadius = bubbleTargetRadius;
-        final int pad = dp(10);
-        final int corner = pad + targetRadius + 1;
-        final float pillRadius = Math.min(bubbleCurrent.width(), bubbleCurrent.height()) / 2f;
-        final float customAlpha = isDestroyed ? 0f : MathUtils.clamp((pillRadius - targetRadius - 1) / dp(4), 0f, 1f);
-        if (customAlpha < 1f) {
-            tmpRectF.set(bubbleCurrent);
-            tmpRectF.inset(-dp(8), -dp(8));
-            tmpRectF.round(tmpRect);
-            shadowDrawable.setAlpha((int) (alpha * (1f - customAlpha) * 255));
-            shadowDrawable.setBounds(tmpRect);
-            shadowDrawable.draw(canvas);
-        }
-        if (customAlpha <= 0f) {
-            return;
-        }
-        if (bubbleShadowBitmap == null || bubbleShadowRadius != targetRadius) {
-            if (bubbleShadowBitmap != null) {
-                bubbleShadowBitmap.recycle();
-            }
-            final int size = corner * 2 + 1;
-            bubbleShadowBitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ALPHA_8);
-            final Paint blurPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            blurPaint.setColor(Color.BLACK);
-            blurPaint.setMaskFilter(new BlurMaskFilter(dp(5), BlurMaskFilter.Blur.NORMAL));
-            new Canvas(bubbleShadowBitmap).drawRoundRect(pad, pad, size - pad, size - pad, targetRadius, targetRadius, blurPaint);
-            bubbleShadowRadius = targetRadius;
-        }
-        paintBubbleShadow.setColor(Theme.multAlpha(bubbleShadowColor, alpha * customAlpha));
-        final float left = bubbleCurrent.left - pad, top = bubbleCurrent.top - pad;
-        final float right = bubbleCurrent.right + pad, bottom = bubbleCurrent.bottom + pad;
-        final int[] srcX = {0, corner, corner + 1, corner * 2 + 1};
-        final int[] srcY = srcX;
-        final float[] dstX = {left, left + corner, right - corner, right};
-        final float[] dstY = {top, top + corner, bottom - corner, bottom};
-        for (int y = 0; y < 3; y++) {
-            for (int x = 0; x < 3; x++) {
-                tmpRect.set(srcX[x], srcY[y], srcX[x + 1], srcY[y + 1]);
-                tmpRectF.set(dstX[x], dstY[y], dstX[x + 1], dstY[y + 1]);
-                canvas.drawBitmap(bubbleShadowBitmap, tmpRect, tmpRectF, paintBubbleShadow);
-            }
-        }
-    }
-
     private void updateColors () {
         final int color = Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, cell.getResourcesProvider());
 
-        final int shadowColor = Theme.getColor(Theme.key_chat_messagePanelShadow);
-        shadowDrawable.setColorFilter(new PorterDuffColorFilter(shadowColor, PorterDuff.Mode.MULTIPLY));
-        bubbleShadowColor = Theme.multAlpha(Color.BLACK, 0.2f * Color.alpha(shadowColor) / 255f);
+        shadowDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_messagePanelShadow), PorterDuff.Mode.MULTIPLY));
         linearGradient = new LinearGradient(
                 0, 0, 0, dp(100),
                 new int[]{color, color & 0x00FFFFFF},
@@ -566,12 +505,11 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
             float dx = (float) findOtherLeg(buttonCurrent.width() / 2f + radSg, Math.abs(ncy - buttonCurrent.centerY()));
             float ncx = buttonCurrent.centerX() - dx;
 
-            final float bubbleRadius = getBubbleRadius();
-            boolean ballLeftOnCircle = ncx < bubbleCurrent.left + bubbleRadius;
+            boolean ballLeftOnCircle = ncx < bubbleCurrent.left + bubbleCurrent.height() / 2f;
             if (ballLeftOnCircle) {
                 PointF f = findIntersectionWithGravity(
                         buttonCurrent.centerX(), buttonCurrent.centerY(), buttonCurrent.height() / 2f + radSg,
-                        bubbleCurrent.left + bubbleRadius, bubbleCurrent.bottom - bubbleRadius, bubbleRadius + radSg, true
+                        bubbleCurrent.left + bubbleCurrent.height() / 2f, bubbleCurrent.centerY(), bubbleCurrent.height() / 2f + radSg, true
                 );
                 if (f != null) {
                     ncx = f.x;
@@ -584,11 +522,11 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
 
             ncy = bubbleCurrent.bottom + radSg;
             ncx = buttonCurrent.centerX() + dx;
-            boolean ballRightOnCircle = ncx > bubbleCurrent.right - bubbleRadius;
+            boolean ballRightOnCircle = ncx > bubbleCurrent.right - bubbleCurrent.height() / 2f;
             if (ballRightOnCircle) {
                 PointF f = findIntersectionWithGravity(
                         buttonCurrent.centerX(), buttonCurrent.centerY(), buttonCurrent.height() / 2f + radSg,
-                        bubbleCurrent.right - bubbleRadius, bubbleCurrent.bottom - bubbleRadius, bubbleRadius + radSg, false
+                        bubbleCurrent.right - bubbleCurrent.height() / 2f, bubbleCurrent.centerY(), bubbleCurrent.height() / 2f + radSg, false
                 );
                 if (f != null) {
                     ncx = f.x;
@@ -609,7 +547,7 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
             }
 
             if (ballsAllowed) {
-                buildPath(path, buttonCurrent, bubbleCurrent, bubbleRadius, ballLeft, ballRight, ballLeftOnCircle, ballRightOnCircle);
+                buildPath(path, buttonCurrent, bubbleCurrent, ballLeft, ballRight, ballLeftOnCircle, ballRightOnCircle);
             }
         }
     }
@@ -654,7 +592,6 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
             Path path,
             RectF buttonCurrent,
             RectF bubbleCurrent,
-            float radius,
             RectF ballLeft,
             RectF ballRight,
             boolean ballLeftOnCircle,
@@ -676,50 +613,34 @@ public class QuickShareSelectorDrawable extends Drawable implements Animator.Ani
                 ballLeft.centerY()
         );
 
-        final float left = bubbleCurrent.left, top = bubbleCurrent.top;
-        final float right = bubbleCurrent.right, bottom = bubbleCurrent.bottom;
-        final float d = radius * 2f;
-
         arcTo(path, buttonCurrent, br, bl, false);
         final float bl2 = ballLeftOnCircle ? calculateAngle(
                 ballLeft.centerX(),
                 ballLeft.centerY(),
-                left + radius,
-                bottom - radius
+                bubbleCurrent.left + bubbleCurrent.height() / 2f,
+                bubbleCurrent.centerY()
         ) : -90;
 
         arcTo(path, ballLeft, reverseAngle(bl), bl2, true, true);
         if (!ballLeftOnCircle) {
-            path.lineTo(left + radius, bottom);
+            path.lineTo(bubbleCurrent.left + bubbleCurrent.height() / 2f, bubbleCurrent.bottom);
         }
-        float leftStart = reverseAngle(bl2);
-        if (leftStart < -90) {
-            leftStart += 360;
-        }
-        leftStart = MathUtils.clamp(leftStart, 90f, 180f);
-        tmpRectF.set(left, bottom - d, left + d, bottom);
-        path.arcTo(tmpRectF, leftStart, 180 - leftStart);
-        tmpRectF.set(left, top, left + d, top + d);
-        path.arcTo(tmpRectF, 180, 90);
-        tmpRectF.set(right - d, top, right, top + d);
-        path.arcTo(tmpRectF, -90, 90);
+        tmpRectF.set(bubbleCurrent.left, bubbleCurrent.top, bubbleCurrent.left + bubbleCurrent.height(), bubbleCurrent.bottom);
+        arcTo(path, tmpRectF,reverseAngle(bl2), -90, false);
+
+        path.lineTo(bubbleCurrent.right - bubbleCurrent.height() / 2f, bubbleCurrent.top);
 
         final float br2 = ballRightOnCircle ? calculateAngle(
                 ballRight.centerX(),
                 ballRight.centerY(),
-                right - radius,
-                bottom - radius
+                bubbleCurrent.right - bubbleCurrent.height() / 2f,
+                bubbleCurrent.centerY()
         ) : -90;
 
-        float rightEnd = reverseAngle(br2);
-        if (rightEnd < -90) {
-            rightEnd += 360;
-        }
-        rightEnd = MathUtils.clamp(rightEnd, 0f, 90f);
-        tmpRectF.set(right - d, bottom - d, right, bottom);
-        path.arcTo(tmpRectF, 0, rightEnd);
+        tmpRectF.set(bubbleCurrent.right - bubbleCurrent.height(), bubbleCurrent.top, bubbleCurrent.right, bubbleCurrent.bottom);
+        arcTo(path, tmpRectF, -90, reverseAngle(br2), false);
         if (!ballRightOnCircle) {
-            path.lineTo(ballRight.centerX(), bottom);
+            path.lineTo(ballRight.centerX(), bubbleCurrent.bottom);
         }
         arcTo(path, ballRight, br2, reverseAngle(br), true, true);
 

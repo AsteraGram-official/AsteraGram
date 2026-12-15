@@ -357,7 +357,6 @@ public class ChatMessageTransitionParams {
         this.lastViewsCount = cell.getMessageObject().messageOwner.views;
         lastRepliesLayout = cell.repliesLayout;
         lastViewsLayout = cell.viewsLayout;
-        cell.forwardsCountUiHelper.recordDrawingState();
 
         lastIsPinned = cell.isPinned;
 
@@ -660,9 +659,11 @@ public class ChatMessageTransitionParams {
             String oldCaption = lastDrawingCaptionLayout == null ? null : lastDrawingCaptionLayout.text.toString();
             String currentCaption = cell.captionLayout == null ? null : cell.captionLayout.text.toString();
             if (
-                (lastDrawingSideMenuEnabled != cell.isSideMenuEnabled || lastDrawingSummarized != summarized) && (cell.captionLayout == null ? 0 : cell.captionLayout.textWidth) != (lastDrawingCaptionLayout == null ? 0 : lastDrawingCaptionLayout.textWidth) ||
-                (currentCaption == null) != (oldCaption == null) ||
-                (oldCaption != null && !oldCaption.equals(currentCaption))
+                !cell.isTranscriptionAnimating() && (
+                    (lastDrawingSideMenuEnabled != cell.isSideMenuEnabled || lastDrawingSummarized != summarized) && (cell.captionLayout == null ? 0 : cell.captionLayout.textWidth) != (lastDrawingCaptionLayout == null ? 0 : lastDrawingCaptionLayout.textWidth) ||
+                    (currentCaption == null) != (oldCaption == null) ||
+                    (oldCaption != null && !oldCaption.equals(currentCaption))
+                )
             ) {
                 animateReplaceCaptionLayout = true;
                 animateOutCaptionLayout = lastDrawingCaptionLayout;
@@ -676,7 +677,7 @@ public class ChatMessageTransitionParams {
                 changed = true;
             } else {
                 cell.updateCaptionLayout();
-                if (lastDrawingCaptionX != cell.captionX || lastDrawingCaptionY != cell.captionY) {
+                if (!cell.isTranscriptionAnimating() && lastDrawingCaptionLayout != null && (lastDrawingCaptionX != cell.captionX || lastDrawingCaptionY != cell.captionY)) {
                     moveCaption = true;
                     captionFromX = lastDrawingCaptionX;
                     captionFromY = lastDrawingCaptionY;
@@ -735,12 +736,6 @@ public class ChatMessageTransitionParams {
         }
 
         boolean timeDrawablesIsChanged = false;
-
-        if (cell.forwardsCountUiHelper.animateChange()) {
-            changed = true;
-            timeDrawablesIsChanged = true;
-            cell.accessibilityText = null;
-        }
 
         if (lastIsPinned != cell.isPinned) {
             animatePinned = true;
@@ -981,7 +976,6 @@ public class ChatMessageTransitionParams {
         animateCommentsLayout = null;
         animateViewsLayout = null;
         animateShouldDrawTimeOnMedia = false;
-        cell.forwardsCountUiHelper.resetAnimation();
         animateShouldDrawMenuDrawable = false;
         shouldAnimateTimeX = false;
         animateDrawBackground = false;
