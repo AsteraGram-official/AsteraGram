@@ -21,12 +21,14 @@ import com.asteragram.messenger.appicons.AppIconController
 import com.asteragram.messenger.appicons.AppIconPreviewDrawable
 import com.asteragram.messenger.appicons.ui.AppIconsActivity
 import com.asteragram.messenger.preferences.BasePreferencesActivity
+import com.asteragram.messenger.preferences.appearance.components.AvatarCornersPreviewCell
 import com.asteragram.messenger.preferences.appearance.components.ChatListPreviewCell
 import com.asteragram.messenger.utils.addIf
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.INavigationLayout.REBUILD_FLAG_REBUILD_LAST
 import org.telegram.ui.Cells.TextCell
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -87,6 +89,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
     private val titleTextOption: Int
         get() = titleTextValues.indexOf(titleText).coerceAtLeast(0)
     private var chatListPreviewCell: ChatListPreviewCell? = null
+    private var avatarPreviewCell: AvatarCornersPreviewCell? = null
     private var appIconDrawableIcon: AppIcon? = null
     private var appIconDrawableShape = false
     private var appIconDrawable: AppIconPreviewDrawable? = null
@@ -100,6 +103,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
 
     override fun createView(context: Context): View {
         chatListPreviewCell = ChatListPreviewCell(context)
+        avatarPreviewCell = AvatarCornersPreviewCell(context, this, resourceProvider, AvatarCornersPreviewCell.Mode.MOCK.ordinal)
         return super.createView(context)
     }
 
@@ -117,7 +121,17 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.AsteraCardSenderAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
         items.add(UItem.asShadow())
 
+        items.add(UItem.asHeader(getString(R.string.AsteraSettingsAvatars)))
+        items.add(UItem.asCustom(AppearanceItem.AVATAR_CORNERS_PREVIEW.id, avatarPreviewCell)
+            .setLinkAlias("avatarCorners", this))
+        items.add(UItem.asShadow(getString(R.string.AsteraAvatarShapeSummary)))
+
         items.add(UItem.asHeader(getString(R.string.AsteraSettingsAppStyle)))
+        items.add(uButton(
+            AppearanceItem.USE_SYSTEM_FONTS, getString(R.string.AsteraInterfaceFont),
+            value = getString(if (useSystemFonts) R.string.AsteraFontAndroid else R.string.AsteraFontBundled),
+            linkAlias = "interfaceFont"
+        ))
         items.add(uButton(AppearanceItem.CUSTOM_THEMES, getString(R.string.AsteraThemes), R.drawable.msg_theme, linkAlias = "themes"))
         items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
             .onBind { view ->
@@ -155,6 +169,16 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.SENDER_MINI_AVATARS ->
                 toggleBooleanSettingAndRefresh(item) { senderMiniAvatars = it }
             AppearanceItem.APP_ICON -> presentFragment(AppIconsActivity())
+            AppearanceItem.USE_SYSTEM_FONTS -> showListDialog(
+                item,
+                arrayOf(getString(R.string.AsteraFontAndroid), getString(R.string.AsteraFontBundled)),
+                getString(R.string.AsteraInterfaceFont),
+                if (useSystemFonts) 0 else 1
+            ) { selected ->
+                useSystemFonts = selected == 0
+                AndroidUtilities.clearTypefaceCache()
+                parentLayout.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
+            }
             AppearanceItem.CUSTOM_THEMES -> presentFragment(AsteraThemesActivity())
             else -> {}
         }

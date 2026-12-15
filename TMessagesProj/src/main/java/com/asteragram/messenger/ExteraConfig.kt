@@ -246,7 +246,7 @@ var iconPack by FixedModSetting(IconPackType.DEFAULT)
 var editingIconPackId by NullableStringPref(null)
 
 // Appearance
-var avatarCorners by FixedModSetting(28.0f)
+var avatarCorners by FloatPref(28.0f)
 var singleCornerRadius by FixedModSetting(false)
 var dividerStyle by FixedModSetting(DividerStyle.LINE)
 var forceSnow by FixedModSetting(false)
@@ -293,7 +293,7 @@ var playerMode by IntegerPref(0)
 
 var tabletMode by FixedModSetting(0)
 var tabletLeftFraction by FixedModSetting(0.35f)
-var useSystemFonts by FixedModSetting(true)
+var useSystemFonts by BooleanPref(true)
 var gooeyAvatarAnimation by FixedModSetting(false)
 var customThemes by FixedModSetting(false)
 var predictiveBackIntensity by FixedModSetting(1.0f)

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraAvatarShapeSummary">Changes how avatars look on this device.</string>
+    <string name="AsteraInterfaceFont">Interface font</string>
+    <string name="AsteraFontAndroid">Android system font</string>
+    <string name="AsteraFontBundled">Built-in app font</string>
+</resources>
