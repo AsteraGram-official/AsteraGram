@@ -1,71 +1,33 @@
 <p align="center">
-  <img src="branding/asteragram-logo-purple.png" width="96" alt="AsteraGram">
+  <img src="branding/asteragram-logo-purple.png" width="92" alt="Логотип AsteraGram">
 </p>
 
-<h1 align="center">AsteraGram</h1>
+# AsteraGram
 
-<p align="center">
-  An independent Android client based on the
-  <a href="https://github.com/DrKLO/Telegram">official Telegram sources</a>.
-</p>
+AsteraGram — неофициальный клиент Telegram для Android. Он добавляет свои настройки оформления и поведения чатов, не меняя ваш аккаунт Telegram.
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-orange.svg" alt="License"></a>
-</p>
+## Что можно настроить
 
-## Features
+- **Внешний вид.** Три темы AsteraGram с предпросмотром: фиолетовая **Violet**, хвойная **Pine** и светлая **Dawn**. Здесь же можно сменить шрифт интерфейса и форму аватарок на своём устройстве.
+- **Список чатов.** Гирлянда под заголовком «Чаты» и снежная шапка на верхнем крае нижней панели. В архиве есть отдельные папки для чатов.
+- **Режим призрака.** Можно не отправлять индикатор «печатает» и отключить автоматическую отметку о прочтении в обычных личных чатах. Кто видит ваше время посещения и статус «в сети», настраивается через приватность Telegram.
+- **Плагины.** Доступны в версии **Full**. Если плагины не нужны, выбирайте **Lite**.
 
-- Python plugins with their own settings and SDK.
-- Material You themes, icon packs and alternative app icons.
-- Additional interface and chat customization options.
+## Где взять APK
 
-## Editions
+Откройте [GitHub Actions](https://github.com/AsteraGram-official/AsteraGram/actions), выберите завершённую успешную сборку **AsteraGram Android Release** и скачайте архив `asteragram-release-apks` из раздела **Artifacts**. Внутри находятся APK вариантов **Full** и **Lite**.
 
-| Flavor | What is included | ABIs |
-|--------|------------------|------|
-| `full` | Python runtime, plugins and method hooking | `armeabi-v7a`, `arm64-v8a` |
-| `lite` | Client without Python plugins and method hooking | `armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64` |
+Идентификатор приложения: `com.asteragram.messenger`.
 
-The ABI dimension supports `armv7`, `arm64`, `x86`, `x64`, and `afat` (universal ARM). The `beta` flavor is an internal universal ARM build.
+## Исходники и переводы
 
-## Building
+- [Сценарий сборки](./.github/workflows/android-release.yml) содержит актуальные версии инструментов и команду сборки Full и Lite. Для своей сборки понадобятся собственные учётные данные Telegram API и ключ подписи. Не добавляйте их в репозиторий.
+- Строки AsteraGram переводятся в [проекте Crowdin](https://crowdin.com/project/asteragram). В APK попадают переводы, сохранённые в репозитории на момент сборки.
 
-### Requirements
+## Лицензия и благодарности
 
-- JDK 17 and Android command-line tools (or compatible Android Studio).
-- Android SDK 36 and NDK 29.0.14206865.
-- Python 3.11 for the `full` flavor.
+AsteraGram распространяется по [GNU GPL v3 или более поздней версии](LICENSE). У сторонних компонентов сохраняются собственные лицензии и уведомления об авторстве.
 
-### Steps
+Спасибо командам [Telegram for Android](https://github.com/DrKLO/Telegram), [Catogram](https://github.com/Catogram/Catogram), [Nekogram](https://gitlab.com/Nekogram/Nekogram) и [OwlGram](https://github.com/OwlGramDev/OwlGram).
 
-1. Clone this repository and its submodules:
-   ```bash
-   git clone --recursive --shallow-submodules https://github.com/AsteraGram-official/AsteraGram.git
-   ```
-   If submodules were not cloned:
-   ```bash
-   git submodule update --init --recursive --depth=1
-   ```
-2. Create the ignored `API_KEYS` file in the repository root with your own Telegram API ID, API hash and required Maps key. Keep private credentials out of commits and build logs.
-3. Configure release signing credentials and place the signing keystore at `TMessagesProj/config/asteragram-release.jks`.
-4. Build a variant, for example:
-   ```bash
-   ./gradlew :TMessagesProj:assembleFullArm64Release
-   ```
-
-APK files are written to `TMessagesProj/build/outputs/apk/` and use the `AsteraGram-` filename prefix.
-
-## Translations
-
-Telegram-provided strings use the official Telegram translations. AsteraGram-specific translations are maintained with the project.
-
-## Acknowledgements
-
-- [Telegram for Android](https://github.com/DrKLO/Telegram)
-- [Catogram](https://github.com/Catogram/Catogram)
-- [Nekogram](https://gitlab.com/Nekogram/Nekogram)
-- [OwlGram](https://github.com/OwlGramDev/OwlGram)
-
-## License
-
-[GNU General Public License v3.0 or later](LICENSE). Third-party components retain their own licenses and notices.
+Based on ExteraGram
