@@ -1493,12 +1493,12 @@
     <string name="AsteraCardSenderAvatars">Small avatars beside messages</string>
     <string name="AsteraPluginOriginNotice">The plugin feature was originally developed for exteraGram.</string>
     <string name="AsteraGhostMode">Ghost mode</string>
-    <string name="AsteraGhostCardSummary">Typing, read receipts and online status</string>
+    <string name="AsteraGhostCardSummary">Privacy for messages and stories</string>
     <string name="AsteraHideTypingIndicator">Hide typing</string>
     <string name="AsteraHideTypingIndicatorSummary">Others won’t see when you type a message.</string>
     <string name="AsteraGhostHideAutomaticRead">Hide read receipts</string>
     <string name="AsteraGhostHideAutomaticReadSummary">Opening a regular private chat won’t mark messages as read.</string>
-    <string name="AsteraGhostOnlinePrivacy">Last seen &amp; online</string>
+    <string name="AsteraGhostOnlinePrivacy">Hide online status</string>
     <string name="AsteraAvatarShapeSummary">Changes how avatars look on this device.</string>
     <string name="AsteraInterfaceFont">Interface font</string>
     <string name="AsteraFontAndroid">Android system font</string>
@@ -1508,4 +1508,8 @@
     <string name="AsteraThemePineSummary">Deep forest green with mint highlights</string>
     <string name="AsteraThemeDawnSummary">Warm ivory with terracotta accents</string>
     <string name="AsteraThemePreviewError">Could not open the theme preview.</string>
+    <string name="AsteraGhostMasterSummary">Turns all four switches on or off.</string>
+    <string name="AsteraGhostOnlineLocalSummary">Stops automatic online updates from this device.</string>
+    <string name="AsteraGhostStories">Hide story views</string>
+    <string name="AsteraGhostStoriesSummary">This app won’t report views of regular stories.</string>
 </resources>

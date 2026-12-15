@@ -1,5 +1,6 @@
 package org.telegram.ui.Stories;
 
+import com.asteragram.messenger.preferences.ChatPrivacySettings;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -7060,6 +7061,10 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
         }
 
         public void checkSendView() {
+            // Do not mark views from this device for ordinary stories while opted in.
+            if (!isSelf && !isLive && ChatPrivacySettings.hideStoryViews(currentAccount)) {
+                return;
+            }
             TL_stories.PeerStories userStories = PeerStoriesView.this.userStories;
             if (userStories == null) {
                 userStories = storiesController.getStories(dialogId);

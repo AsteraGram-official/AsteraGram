@@ -1447,12 +1447,12 @@
     <string name="AsteraCardSenderAvatars">Маленькие аватарки рядом с сообщениями</string>
     <string name="AsteraPluginOriginNotice">Функция плагинов изначально была разработана для exteraGram.</string>
     <string name="AsteraGhostMode">Режим призрака</string>
-    <string name="AsteraGhostCardSummary">Набор текста, прочтение и онлайн</string>
+    <string name="AsteraGhostCardSummary">Приватность чатов и историй</string>
     <string name="AsteraHideTypingIndicator">Скрывать «печатает»</string>
     <string name="AsteraHideTypingIndicatorSummary">Собеседники не увидят, что вы набираете текст.</string>
     <string name="AsteraGhostHideAutomaticRead">Скрывать прочтение</string>
     <string name="AsteraGhostHideAutomaticReadSummary">При открытии обычного личного чата сообщения не отмечаются прочитанными.</string>
-    <string name="AsteraGhostOnlinePrivacy">Последний визит и онлайн</string>
+    <string name="AsteraGhostOnlinePrivacy">Скрывать статус онлайн</string>
     <string name="AsteraAvatarShapeSummary">Меняет форму аватарок только на этом устройстве.</string>
     <string name="AsteraInterfaceFont">Шрифт интерфейса</string>
     <string name="AsteraFontAndroid">Системный шрифт Android</string>
@@ -1462,4 +1462,8 @@
     <string name="AsteraThemePineSummary">Хвойный зелёный и мятные акценты</string>
     <string name="AsteraThemeDawnSummary">Тёплый кремовый и терракотовые акценты</string>
     <string name="AsteraThemePreviewError">Не удалось открыть предпросмотр темы.</string>
+    <string name="AsteraGhostMasterSummary">Включает или выключает все четыре функции.</string>
+    <string name="AsteraGhostOnlineLocalSummary">Не отправляет автоматические обновления «в сети» с этого устройства.</string>
+    <string name="AsteraGhostStories">Скрывать просмотр историй</string>
+    <string name="AsteraGhostStoriesSummary">Приложение не отправляет отметки о просмотре обычных историй.</string>
 </resources>

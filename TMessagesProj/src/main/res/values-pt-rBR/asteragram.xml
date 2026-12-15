@@ -680,12 +680,12 @@
     <!-- Non-translatable -->
     <string name="AsteraPluginOriginNotice">O recurso de plugins foi originalmente desenvolvido para o exteraGram.</string>
     <string name="AsteraGhostMode">Modo fantasma</string>
-    <string name="AsteraGhostCardSummary">Digitação, leitura e status online</string>
+    <string name="AsteraGhostCardSummary">Privacidade de chats e stories</string>
     <string name="AsteraHideTypingIndicator">Ocultar «digitando»</string>
     <string name="AsteraHideTypingIndicatorSummary">As outras pessoas não verão quando você digitar uma mensagem.</string>
     <string name="AsteraGhostHideAutomaticRead">Ocultar confirmações de leitura</string>
     <string name="AsteraGhostHideAutomaticReadSummary">Abrir uma conversa privada comum não marca as mensagens como lidas.</string>
-    <string name="AsteraGhostOnlinePrivacy">Visto por último e online</string>
+    <string name="AsteraGhostOnlinePrivacy">Ocultar status online</string>
     <string name="AsteraAvatarShapeSummary">Muda o formato dos avatares apenas neste dispositivo.</string>
     <string name="AsteraInterfaceFont">Fonte da interface</string>
     <string name="AsteraFontAndroid">Fonte do sistema Android</string>
@@ -695,4 +695,8 @@
     <string name="AsteraThemePineSummary">Verde floresta com detalhes em menta</string>
     <string name="AsteraThemeDawnSummary">Marfim quente com detalhes em terracota</string>
     <string name="AsteraThemePreviewError">Não foi possível abrir a prévia do tema.</string>
+    <string name="AsteraGhostMasterSummary">Ativa ou desativa as quatro opções.</string>
+    <string name="AsteraGhostOnlineLocalSummary">Impede atualizações automáticas de status neste dispositivo.</string>
+    <string name="AsteraGhostStories">Ocultar visualizações de stories</string>
+    <string name="AsteraGhostStoriesSummary">O aplicativo não informa visualizações de stories comuns.</string>
 </resources>

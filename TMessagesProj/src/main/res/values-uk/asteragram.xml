@@ -1089,12 +1089,12 @@
     <string name="SensitiveRequestSavedGift">ID збереженого подарунка</string>
     <string name="AsteraPluginOriginNotice">Спочатку функцію плагінів розробили для exteraGram.</string>
     <string name="AsteraGhostMode">Режим привида</string>
-    <string name="AsteraGhostCardSummary">Набір тексту, прочитання й онлайн</string>
+    <string name="AsteraGhostCardSummary">Приватність чатів та історій</string>
     <string name="AsteraHideTypingIndicator">Приховувати «друкує»</string>
     <string name="AsteraHideTypingIndicatorSummary">Співрозмовники не бачитимуть, що ви набираєте текст.</string>
     <string name="AsteraGhostHideAutomaticRead">Приховувати прочитання</string>
     <string name="AsteraGhostHideAutomaticReadSummary">Відкриття звичайного приватного чату не позначає повідомлення як прочитані.</string>
-    <string name="AsteraGhostOnlinePrivacy">Останній візит і онлайн</string>
+    <string name="AsteraGhostOnlinePrivacy">Приховувати статус онлайн</string>
     <string name="AsteraAvatarShapeSummary">Змінює вигляд аватарок лише на цьому пристрої.</string>
     <string name="AsteraInterfaceFont">Шрифт інтерфейсу</string>
     <string name="AsteraFontAndroid">Системний шрифт Android</string>
@@ -1104,4 +1104,8 @@
     <string name="AsteraThemePineSummary">Хвойний зелений із м’ятними акцентами</string>
     <string name="AsteraThemeDawnSummary">Теплий кремовий із теракотовими акцентами</string>
     <string name="AsteraThemePreviewError">Не вдалося відкрити попередній перегляд теми.</string>
+    <string name="AsteraGhostMasterSummary">Вмикає або вимикає всі чотири функції.</string>
+    <string name="AsteraGhostOnlineLocalSummary">Вимикає автоматичне оновлення статусу з цього пристрою.</string>
+    <string name="AsteraGhostStories">Приховувати перегляд історій</string>
+    <string name="AsteraGhostStoriesSummary">Застосунок не надсилає позначки про перегляд звичайних історій.</string>
 </resources>

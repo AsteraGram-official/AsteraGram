@@ -3,17 +3,15 @@ package com.asteragram.messenger.preferences
 import android.content.Context
 import android.view.View
 import org.telegram.messenger.AndroidUtilities.dp
-import org.telegram.messenger.ContactsController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
-import org.telegram.ui.PrivacyControlActivity
 import java.util.ArrayList
 
 class GhostPreferencesActivity : BasePreferencesActivity() {
     private enum class Item {
-        GHOST_HIDE_TYPING, GHOST_HIDE_AUTOMATIC_READ, GHOST_ONLINE_PRIVACY
+        ALL, GHOST_ONLINE_PRIVACY, GHOST_HIDE_TYPING, GHOST_HIDE_AUTOMATIC_READ, STORIES
     }
 
     override fun getTitle(): String = getString(R.string.AsteraGhostMode)
@@ -25,42 +23,31 @@ class GhostPreferencesActivity : BasePreferencesActivity() {
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(uCheck(
-            Item.GHOST_HIDE_TYPING,
-            getString(R.string.AsteraHideTypingIndicator),
-            ChatPrivacySettings.hideTyping(currentAccount),
-            subtext = getString(R.string.AsteraHideTypingIndicatorSummary),
-            linkAlias = "hideTyping"
-        ))
-        items.add(uCheck(
-            Item.GHOST_HIDE_AUTOMATIC_READ,
-            getString(R.string.AsteraGhostHideAutomaticRead),
-            ChatPrivacySettings.hideAutomaticRead(currentAccount),
-            subtext = getString(R.string.AsteraGhostHideAutomaticReadSummary),
-            linkAlias = "hideAutomaticRead"
-        ))
-        items.add(uButton(
-            Item.GHOST_ONLINE_PRIVACY,
-            getString(R.string.AsteraGhostOnlinePrivacy),
-            R.drawable.msg_secret,
-            showDivider = false,
-            linkAlias = "ghostOnlinePrivacy"
-        ))
-        items.add(UItem.asShadow())
+        fun addSwitch(item: Item, title: Int, summary: Int, checked: Boolean, alias: String) {
+            items.add(uCheck(item, getString(title), checked, subtext = getString(summary), linkAlias = alias).showDivider(false))
+            items.add(UItem.asShadow())
+        }
+        addSwitch(Item.ALL, R.string.AsteraGhostMode, R.string.AsteraGhostMasterSummary,
+            ChatPrivacySettings.allEnabled(currentAccount), "ghostAll")
+        addSwitch(Item.GHOST_ONLINE_PRIVACY, R.string.AsteraGhostOnlinePrivacy, R.string.AsteraGhostOnlineLocalSummary,
+            ChatPrivacySettings.hideOnline(currentAccount), "ghostOnlinePrivacy")
+        addSwitch(Item.GHOST_HIDE_TYPING, R.string.AsteraHideTypingIndicator, R.string.AsteraHideTypingIndicatorSummary,
+            ChatPrivacySettings.hideTyping(currentAccount), "hideTyping")
+        addSwitch(Item.GHOST_HIDE_AUTOMATIC_READ, R.string.AsteraGhostHideAutomaticRead, R.string.AsteraGhostHideAutomaticReadSummary,
+            ChatPrivacySettings.hideAutomaticRead(currentAccount), "hideAutomaticRead")
+        addSwitch(Item.STORIES, R.string.AsteraGhostStories, R.string.AsteraGhostStoriesSummary,
+            ChatPrivacySettings.hideStoryViews(currentAccount), "hideStoryViews")
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        when (Item.entries.getOrNull(item.id - 1)) {
-            Item.GHOST_HIDE_TYPING -> toggleBooleanSettingAndRefresh(item) {
-                ChatPrivacySettings.setHideTyping(currentAccount, it)
-            }
-            Item.GHOST_HIDE_AUTOMATIC_READ -> toggleBooleanSettingAndRefresh(item) {
-                ChatPrivacySettings.setHideAutomaticRead(currentAccount, it)
-            }
-            Item.GHOST_ONLINE_PRIVACY -> presentFragment(
-                PrivacyControlActivity(ContactsController.PRIVACY_RULES_TYPE_LASTSEEN, true)
-            )
-            null -> Unit
+        val selected = Item.entries.getOrNull(item.id - 1) ?: return
+        when (selected) {
+            Item.ALL -> ChatPrivacySettings.setAll(currentAccount, !ChatPrivacySettings.allEnabled(currentAccount))
+            Item.GHOST_ONLINE_PRIVACY -> ChatPrivacySettings.setHideOnline(currentAccount, !ChatPrivacySettings.hideOnline(currentAccount))
+            Item.GHOST_HIDE_TYPING -> ChatPrivacySettings.setHideTyping(currentAccount, !ChatPrivacySettings.hideTyping(currentAccount))
+            Item.GHOST_HIDE_AUTOMATIC_READ -> ChatPrivacySettings.setHideAutomaticRead(currentAccount, !ChatPrivacySettings.hideAutomaticRead(currentAccount))
+            Item.STORIES -> ChatPrivacySettings.setHideStoryViews(currentAccount, !ChatPrivacySettings.hideStoryViews(currentAccount))
         }
+        listView.adapter?.update(true)
     }
 }
