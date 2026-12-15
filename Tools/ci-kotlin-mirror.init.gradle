@@ -1,0 +1,12 @@
+// CI-only mirror for Kotlin plugin dependencies; Gradle Plugin Portal stays enabled.
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        maven {
+            name = 'GoogleMavenCentralKotlinMirror'
+            url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+            content { includeGroup('org.jetbrains.kotlin') }
+        }
+        // Adding a repository explicitly disables the implicit Plugin Portal.
+        gradlePluginPortal()
+    }
+}

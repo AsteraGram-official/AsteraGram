@@ -2,6 +2,9 @@ name: AsteraGram Android Release
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/android-release.yml']
 
 permissions:
   contents: read
@@ -12,7 +15,10 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+       startsWith(github.event.head_commit.message, 'Build AsteraGram using documented Kotlin mirror (one-off 2026-12-15)'))
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
@@ -51,6 +57,12 @@ jobs:
           yes | "$sdkmanager" --sdk_root="$sdk_root" --licenses >/dev/null || true
           "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
           test -x "$sdk_root/build-tools/36.0.0/apksigner"
+      - name: Configure CI mirror for Kotlin plugin dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+          install -D -m 0644 Tools/ci-kotlin-mirror.init.gradle "$init_dir/asteragram-kotlin-mirror.init.gradle"
       - name: Restore existing AsteraGram signing key
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
