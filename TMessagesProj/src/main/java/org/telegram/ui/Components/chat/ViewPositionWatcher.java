@@ -8,8 +8,11 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -39,7 +42,10 @@ public final class ViewPositionWatcher implements
         final OnChangedListener listener;
         final RectF last = new RectF();
         boolean multiwindow;
+        boolean trackReattach;
         boolean hasLast;
+        boolean everAttached;
+        @Nullable MultiwindowHook hook;
 
         Tracked(@NonNull ViewGroup parent, @NonNull OnChangedListener listener) {
             this.parent = parent;
@@ -47,7 +53,59 @@ public final class ViewPositionWatcher implements
         }
     }
 
+    private static final class MultiwindowHook implements ViewTreeObserver.OnPreDrawListener {
+        private final WeakReference<ViewPositionWatcher> watcherRef;
+        private final WeakReference<View> viewRef;
+        private ViewTreeObserver registeredOn;
+        private boolean detached;
+
+        MultiwindowHook(@NonNull ViewPositionWatcher watcher, @NonNull View view) {
+            this.watcherRef = new WeakReference<>(watcher);
+            this.viewRef = new WeakReference<>(view);
+        }
+
+        void ensureRegistered() {
+            final View view = viewRef.get();
+            if (view == null) return;
+            final ViewTreeObserver vto = view.getViewTreeObserver();
+            if (vto == null || !vto.isAlive() || vto == registeredOn) return;
+            if (registeredOn != null && registeredOn.isAlive()) {
+                registeredOn.removeOnPreDrawListener(this);
+            }
+            vto.removeOnPreDrawListener(this);
+            vto.addOnPreDrawListener(this);
+            registeredOn = vto;
+            detached = false;
+        }
+
+        void detach() {
+            detached = true;
+            final ViewTreeObserver previous = registeredOn;
+            registeredOn = null;
+            if (previous != null && previous.isAlive()) {
+                previous.removeOnPreDrawListener(this);
+            }
+            final View view = viewRef.get();
+            if (view == null || !view.isAttachedToWindow()) return;
+            final ViewTreeObserver vto = view.getViewTreeObserver();
+            if (vto != null && vto != previous && vto.isAlive()) {
+                vto.removeOnPreDrawListener(this);
+            }
+        }
+
+        @Override
+        public boolean onPreDraw() {
+            final ViewPositionWatcher watcher = detached ? null : watcherRef.get();
+            if (watcher == null) {
+                detach();
+                return true;
+            }
+            return watcher.onPreDraw();
+        }
+    }
+
     private final WeakHashMap<View, List<Tracked>> tracked = new WeakHashMap<>();
+    private final WeakHashMap<View, MultiwindowHook> multiwindowHooks = new WeakHashMap<>();
     private final RectF tmpRect = new RectF(); // reused for all calculations
     private static final int[] tmpCords = new int[2];
 
@@ -68,8 +126,17 @@ public final class ViewPositionWatcher implements
                           @NonNull ViewGroup parentView,
                           @NonNull OnChangedListener listener,
                           boolean multiwindow) {
+        subscribe(view, parentView, listener, multiwindow, false);
+    }
+
+    public void subscribe(@NonNull View view,
+                          @NonNull ViewGroup parentView,
+                          @NonNull OnChangedListener listener,
+                          boolean multiwindow,
+                          boolean trackReattach) {
         Tracked t = new Tracked(parentView, listener);
         t.multiwindow = multiwindow;
+        t.trackReattach = trackReattach;
         List<Tracked> tList = tracked.get(view);
         if (tList == null) {
             tList = new ArrayList<>(1);
@@ -77,25 +144,34 @@ public final class ViewPositionWatcher implements
         }
         tList.add(t);
 
-        computeRectInParent(view, parentView, tmpRect);
-        t.last.set(tmpRect);
-        // t.hasLast = true;
+        if (computeRectInParent(view, parentView, tmpRect)) {
+            t.last.set(tmpRect);
+            t.hasLast = true;
+        }
 
         ensureListening();
 
         if (multiwindow) {
-            new ViewOnPreDraw(view, this);
+            MultiwindowHook hook = multiwindowHooks.get(view);
+            if (hook == null) {
+                hook = new MultiwindowHook(this, view);
+                multiwindowHooks.put(view, hook);
+            }
+            t.hook = hook;
+            hook.ensureRegistered();
         }
     }
 
     /** Unsubscribe a specific view. */
     public void unsubscribe(@NonNull View view) {
         tracked.remove(view);
+        detachMultiwindowHook(view);
     }
 
     /** Clear all subscriptions. */
     public void clear() {
         tracked.clear();
+        detachAllMultiwindowHooks();
     }
 
     /** Stop watching entirely. */
@@ -103,6 +179,23 @@ public final class ViewPositionWatcher implements
         detachIfListening();
         anchorView.removeOnAttachStateChangeListener(this);
         tracked.clear();
+        detachAllMultiwindowHooks();
+    }
+
+    private void detachMultiwindowHook(@Nullable View view) {
+        if (view == null) return;
+        final MultiwindowHook hook = multiwindowHooks.remove(view);
+        if (hook != null) {
+            hook.detach();
+        }
+    }
+
+    private void detachAllMultiwindowHooks() {
+        if (multiwindowHooks.isEmpty()) return;
+        for (MultiwindowHook hook : multiwindowHooks.values()) {
+            hook.detach();
+        }
+        multiwindowHooks.clear();
     }
 
     // ─────────────── ViewTreeObserver lifecycle ───────────────
@@ -154,22 +247,52 @@ public final class ViewPositionWatcher implements
             attachIfPossible();
         }
 
-        if (tracked.isEmpty()) return true;
+        if (tracked.isEmpty()) {
+            detachIfListening();
+            detachAllMultiwindowHooks();
+            return true;
+        }
 
-        for (Map.Entry<View, List<Tracked>> e : tracked.entrySet()) {
+        for (Iterator<Map.Entry<View, List<Tracked>>> entryIterator = tracked.entrySet().iterator(); entryIterator.hasNext(); ) {
+            var e = entryIterator.next();
             View view = e.getKey();
             List<Tracked> tList = e.getValue();
-            if (view == null || tList == null) continue;
+            if (view == null || tList == null || tList.isEmpty()) {
+                entryIterator.remove();
+                detachMultiwindowHook(view);
+                continue;
+            }
+            if (!view.isAttachedToWindow()) {
+                for (int i = tList.size() - 1; i >= 0; --i) {
+                    Tracked t = tList.get(i);
+                    if (t.everAttached && !t.trackReattach) {
+                        tList.remove(i);
+                    }
+                }
+                if (tList.isEmpty()) {
+                    entryIterator.remove();
+                    detachMultiwindowHook(view);
+                }
+                continue;
+            }
 
-            for (Tracked t : tList) {
+            for (int i = tList.size() - 1; i >= 0; --i) {
+                var t = tList.get(i);
+                t.everAttached = true;
                 if (t.multiwindow) {
+                    if (t.hook != null) {
+                        t.hook.ensureRegistered();
+                    }
                     view.getLocationOnScreen(tmpCords);
                     tmpRect.set(tmpCords[0], tmpCords[1], tmpCords[0] + view.getWidth(), tmpCords[1] + view.getHeight());
 
                     t.parent.getLocationOnScreen(tmpCords);
                     tmpRect.offset(-tmpCords[0], -tmpCords[1]);
                 } else {
-                    if (!computeRectInParent(view, t.parent, tmpRect)) continue;
+                    if (!t.parent.isAttachedToWindow() || !computeRectInParent(view, t.parent, tmpRect)) {
+                        tList.remove(i);
+                        continue;
+                    }
                 }
 
                 if (!t.hasLast || !tmpRect.equals(t.last)) {
@@ -182,6 +305,16 @@ public final class ViewPositionWatcher implements
                     }
                 }
             }
+
+            if (tList.isEmpty()) {
+                entryIterator.remove();
+                detachMultiwindowHook(view);
+            }
+        }
+
+        if (tracked.isEmpty()) {
+            detachIfListening();
+            detachAllMultiwindowHooks();
         }
         return true;
     }
@@ -278,76 +411,5 @@ public final class ViewPositionWatcher implements
         final float b = t + view.getHeight();
         out.set(l, t, r, b);
         return true;
-    }
-
-
-
-
-
-
-
-    private static class ViewOnPreDraw {
-
-        private final View view;
-        private final ViewTreeObserver.OnPreDrawListener listener;
-
-        private ViewTreeObserver viewTreeObserver;
-
-        public ViewOnPreDraw(
-                @NonNull View view,
-                @NonNull ViewTreeObserver.OnPreDrawListener listener
-        ) {
-            this.view = view;
-            this.listener = listener;
-
-            view.addOnAttachStateChangeListener(attachStateChangeListener);
-
-            if (view.isAttachedToWindow()) {
-                attach();
-            }
-        }
-
-        private final View.OnAttachStateChangeListener attachStateChangeListener =
-                new View.OnAttachStateChangeListener() {
-                    @Override
-                    public void onViewAttachedToWindow(@NonNull View v) {
-                        attach();
-                    }
-
-                    @Override
-                    public void onViewDetachedFromWindow(@NonNull View v) {
-                        detach();
-                    }
-                };
-
-        private void attach() {
-            ViewTreeObserver observer = view.getViewTreeObserver();
-            if (viewTreeObserver == observer) {
-                return;
-            }
-
-            detach();
-
-            viewTreeObserver = observer;
-            if (observer.isAlive()) {
-                observer.addOnPreDrawListener(listener);
-            }
-        }
-
-        private void detach() {
-            if (viewTreeObserver == null) {
-                return;
-            }
-
-            if (viewTreeObserver.isAlive()) {
-                viewTreeObserver.removeOnPreDrawListener(listener);
-            }
-            viewTreeObserver = null;
-        }
-
-        public void destroy() {
-            detach();
-            view.removeOnAttachStateChangeListener(attachStateChangeListener);
-        }
     }
 }

@@ -15,7 +15,10 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
@@ -361,6 +364,15 @@ public class ReactionsEffectOverlay {
                     fragment.getFragmentView().getLocationOnScreen(loc);
                     setAlpha(((View) fragment.getFragmentView().getParent()).getAlpha());
                 } else if (!isStories && !(drawingCell instanceof GroupCallMessageCell)){
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (currentOverlay == ReactionsEffectOverlay.this) {
+                            currentOverlay = null;
+                        }
+                        if (currentShortOverlay == ReactionsEffectOverlay.this) {
+                            currentShortOverlay = null;
+                        }
+                        removeCurrentView();
+                    });
                     return;
                 }
                 float previewX, previewY;
@@ -561,7 +573,7 @@ public class ReactionsEffectOverlay {
                         float cy = effectImageView.getY() + (effectImageView.getHeight() * effectImageView.getScaleY()) * avatarY;
                         int size = AndroidUtilities.dp(16);
                         avatars.get(i).imageReceiver.setImageCoords(cx - size / 2f, cy - size / 2f, size, size);
-                        avatars.get(i).imageReceiver.setRoundRadius(size >> 1);
+                        avatars.get(i).imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(size, true));
                         canvas.save();
                         canvas.translate(0, particle.globalTranslationY);
                         canvas.scale(s, s, cx, cy);
@@ -754,6 +766,17 @@ public class ReactionsEffectOverlay {
         if (cell == null || visibleReaction == null || baseFragment == null || baseFragment.getParentActivity() == null) {
             return;
         }
+        if (baseFragment instanceof ChatActivity chatActivity &&
+                (ExteraConfig.getHideReactionsInChannels() && chatActivity.isChannel() ||
+                        ExteraConfig.getHideReactionsInGroups() && !chatActivity.isChannel() && chatActivity.getCurrentChat() != null ||
+                        ExteraConfig.getHideReactionsInPrivateChats() && chatActivity.getCurrentUser() != null))
+            return;
+        if (cell instanceof ChatMessageCell chatMessageCell &&
+                (ExteraConfig.getHideReactionsInChannels() && ChatObject.isChannelAndNotMegaGroup(chatMessageCell.getCurrentChat()) ||
+                        ExteraConfig.getHideReactionsInGroups() && !ChatObject.isChannelAndNotMegaGroup(chatMessageCell.getCurrentChat()) && chatMessageCell.getCurrentChat() != null ||
+                        ExteraConfig.getHideReactionsInPrivateChats() && chatMessageCell.getCurrentUser() != null))
+            return;
+
         boolean animationEnabled = MessagesController.getGlobalMainSettings().getBoolean("view_animations", true);
         if (!animationEnabled) {
             return;

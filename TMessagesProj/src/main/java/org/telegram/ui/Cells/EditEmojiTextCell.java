@@ -1,3 +1,4 @@
+
 package org.telegram.ui.Cells;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -6,6 +7,8 @@ import static org.telegram.ui.Components.EditTextEmoji.STYLE_GIFT;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.text.Editable;
@@ -61,6 +64,7 @@ public class EditEmojiTextCell extends FrameLayout implements Theme.Colorable {
         }
     }
     private int maxLength;
+    private final ImageView[] iconImageView = new ImageView[2];
 
     private boolean showLimitWhenEmpty;
     private int showLimitWhenNear = -1;
@@ -144,13 +148,13 @@ public class EditEmojiTextCell extends FrameLayout implements Theme.Colorable {
     }
 
     public EditEmojiTextCell(
-        Context context,
-        SizeNotifierFrameLayout parent,
-        String hint,
-        boolean multiline,
-        int maxLength,
-        int style,
-        Theme.ResourcesProvider resourceProvider
+            Context context,
+            SizeNotifierFrameLayout parent,
+            String hint,
+            boolean multiline,
+            int maxLength,
+            int style,
+            Theme.ResourcesProvider resourceProvider
     ) {
         super(context);
         this.maxLength = maxLength;
@@ -293,6 +297,34 @@ public class EditEmojiTextCell extends FrameLayout implements Theme.Colorable {
         addView(editTextEmoji, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
 
         updateLimitText();
+    }
+
+    public void setOnChangeIconListener(OnClickListener listener) {
+        editTextEmoji.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP, 72 - 7 - 21, 0, 0, 0));
+        for (int i = 0; i < iconImageView.length; i++) {
+            iconImageView[i] = new ImageView(getContext());
+            iconImageView[i].setFocusable(true);
+            iconImageView[i].setVisibility(i == 0 ? VISIBLE : GONE);
+            iconImageView[i].setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_stickers_menuSelector)));
+            iconImageView[i].setScaleType(ImageView.ScaleType.FIT_XY);
+            int p = AndroidUtilities.dp(8);
+            iconImageView[i].setPadding(p, p, p, p);
+            iconImageView[i].setOnClickListener(listener);
+            iconImageView[i].setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.MULTIPLY));
+            iconImageView[i].setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            addView(iconImageView[i], LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 8, 0));
+        }
+    }
+
+    public void setIcon(int icon, boolean animated) {
+        iconImageView[animated ? 1 : 0].setImageResource(icon);
+        if (animated) {
+            ImageView tmp = iconImageView[0];
+            iconImageView[0] = iconImageView[1];
+            iconImageView[1] = tmp;
+        }
+        AndroidUtilities.updateViewVisibilityAnimated(iconImageView[0], true, 0.5f, animated);
+        AndroidUtilities.updateViewVisibilityAnimated(iconImageView[1], false, 0.5f, animated);
     }
 
     public void setText(CharSequence text) {

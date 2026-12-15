@@ -47,7 +47,6 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.telegram.utils.wallpaper.WallpaperFiles;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
@@ -137,7 +136,7 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
             }
         }
         if (currentReplyEmoji != selectedReplyEmoji) {
-            lvl = Math.max(lvl, getMessagesController().config.channelBgIconLevelMin.get());
+            lvl = Math.max(lvl, getMessagesController().channelBgIconLevelMin);
         }
         if (currentProfileColor != selectedProfileColor) {
             MessagesController.PeerColors peerColors = getMessagesController().profilePeerColors;
@@ -159,19 +158,19 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
     }
 
     protected int getProfileIconLevelMin() {
-        return getMessagesController().config.channelProfileIconLevelMin.get();
+        return getMessagesController().channelProfileIconLevelMin;
     }
 
     protected int getCustomWallpaperLevelMin() {
-        return getMessagesController().config.channelCustomWallpaperLevelMin.get();
+        return getMessagesController().channelCustomWallpaperLevelMin;
     }
 
     protected int getWallpaperLevelMin() {
-        return getMessagesController().config.channelWallpaperLevelMin.get();
+        return getMessagesController().channelWallpaperLevelMin;
     }
 
     protected int getEmojiStatusLevelMin() {
-        return getMessagesController().config.channelEmojiStatusLevelMin.get();
+        return getMessagesController().channelEmojiStatusLevelMin;
     }
 
     protected int getEmojiStickersLevelMin() {
@@ -275,6 +274,9 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
         getNotificationCenter().removeObserver(this, NotificationCenter.boostByChannelCreated);
         getNotificationCenter().removeObserver(this, NotificationCenter.chatWasBoostedByUser);
         getNotificationCenter().removeObserver(this, NotificationCenter.dialogDeleted);
+
+        // fix official memory leak
+        Bulletin.removeDelegate(this);
     }
 
     public ChannelColorActivity(long dialogId) {
@@ -841,7 +843,7 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
                     lvl = peerColor.getLvl(isGroup);
                 }
             }
-            if (currentReplyEmoji != selectedReplyEmoji && getMessagesController().config.channelBgIconLevelMin.get() > currentLevel) {
+            if (currentReplyEmoji != selectedReplyEmoji && getMessagesController().channelBgIconLevelMin > currentLevel) {
                 type = LimitReachedBottomSheet.TYPE_BOOSTS_FOR_REPLY_ICON;
             }
             if (currentProfileEmoji != selectedProfileEmoji && getProfileIconLevelMin() > currentLevel) {
@@ -1206,8 +1208,8 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
                     if (position == replyEmojiRow) {
                         emojiCell.setAdaptiveEmojiColor(currentAccount, selectedReplyColor, true);
                         emojiCell.setText(LocaleController.getString(R.string.ChannelReplyLogo));
-                        if (currentLevel < getMessagesController().config.channelBgIconLevelMin.get()) {
-                            emojiCell.setLockLevel(getMessagesController().config.channelBgIconLevelMin.get());
+                        if (currentLevel < getMessagesController().channelBgIconLevelMin) {
+                            emojiCell.setLockLevel(getMessagesController().channelBgIconLevelMin);
                         } else {
                             emojiCell.setLockLevel(0);
                         }
@@ -2047,7 +2049,7 @@ public class ChannelColorActivity extends BaseFragment implements NotificationCe
                                 String wallpaperLink = line.substring(4);
                                 Uri uri = Uri.parse(wallpaperLink);
                                 themeInfo.slug = uri.getQueryParameter("slug");
-                                themeInfo.pathToWallpaper = WallpaperFiles.themePicture(wallpaperLink).getAbsolutePath();
+                                themeInfo.pathToWallpaper = new File(ApplicationLoader.getFilesDirFixed(), Utilities.MD5(wallpaperLink) + ".wp").getAbsolutePath();
 
                                 String mode = uri.getQueryParameter("mode");
                                 if (mode != null) {

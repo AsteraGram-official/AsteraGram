@@ -222,8 +222,8 @@ static int writeOggPage(ogg_page *page, FILE *os) {
     return written;
 }
 
-const opus_int32 bitrate = 30 * 1024;
-static const int opus_application = OPUS_APPLICATION_AUDIO;
+const opus_int32 bitrate = OPUS_BITRATE_MAX;
+static const int opus_application = OPUS_APPLICATION_VOIP;
 const opus_int32 frame_size = 960;
 const int with_cvbr = 1;
 const int max_ogg_delay = 0;

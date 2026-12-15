@@ -22,6 +22,8 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import com.asteragram.messenger.icons.IconManager;
+
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
@@ -62,9 +64,8 @@ public class FilesMigrationService extends Service {
         Notification notification = new Notification.Builder(this, NotificationsController.OTHER_NOTIFICATIONS_CHANNEL)
                 .setContentTitle(LocaleController.getString(R.string.MigratingFiles))
                 .setAutoCancel(false)
-                .setSmallIcon(R.drawable.notification)
+                .setSmallIcon(IconManager.getNotificationSystemIcon())
                 .build();
-
         isRunning = true;
         new Thread() {
             @Override
@@ -89,7 +90,7 @@ public class FilesMigrationService extends Service {
 
     public void migrateOldFolder() {
         File path = Environment.getExternalStorageDirectory();
-        if (Build.VERSION.SDK_INT >= 19 && !TextUtils.isEmpty(SharedConfig.storageCacheDir)) {
+        if (!TextUtils.isEmpty(SharedConfig.storageCacheDir)) {
             ArrayList<File> dirs = AndroidUtilities.getRootDirs();
             if (dirs != null) {
                 for (int a = 0, N = dirs.size(); a < N; a++) {
@@ -103,8 +104,8 @@ public class FilesMigrationService extends Service {
         }
 
         File newPath = ApplicationLoader.applicationContext.getExternalFilesDir(null);
-        File telegramPath = new File(newPath, "Telegram");
-        File oldPath = new File(path, "Telegram");
+        File telegramPath = new File(newPath, "exteraGram");
+        File oldPath = new File(path, "exteraGram");
 
         totalFilesCount = getFilesCount(oldPath);
 
@@ -151,7 +152,7 @@ public class FilesMigrationService extends Service {
                     try {
                         Files.move(path, dest.toPath());
                     } catch (Exception e) {
-                        FileLog.e(e, false);
+                        FileLog.e(e);
                         try {
                             path.toFile().delete();
                         } catch (Exception e1) {
@@ -181,7 +182,7 @@ public class FilesMigrationService extends Service {
                 Notification notification = new Notification.Builder(FilesMigrationService.this, NotificationsController.OTHER_NOTIFICATIONS_CHANNEL)
                         .setContentTitle(LocaleController.getString(R.string.MigratingFiles))
                         .setContentText(String.format("%s/%s", currentCount, totalFilesCount))
-                        .setSmallIcon(R.drawable.notification)
+                        .setSmallIcon(IconManager.getNotificationSystemIcon())
                         .setAutoCancel(false)
                         .setProgress(totalFilesCount, currentCount, false)
                         .build();
@@ -210,7 +211,7 @@ public class FilesMigrationService extends Service {
                     }
                 }
             }
-            File oldDirectory = new File(path, "Telegram");
+            File oldDirectory = new File(path, "exteraGram");
             hasOldFolder = oldDirectory.exists();
         }
         if (hasOldFolder) {

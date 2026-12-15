@@ -76,6 +76,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import org.telegram.ui.recyclerview.LinearSmoothScrollerCustom;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.utils.ui.ChatHeaderUiHelper;
+import com.asteragram.messenger.utils.chats.WidePosts;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
@@ -135,8 +137,9 @@ import org.telegram.ui.Components.EmbedBottomSheet;
 import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.Components.InviteLinkBottomSheet;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
+import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.PhonebookShareAlert;
+import org.telegram.ui.Components.PipRoundVideoView;
 import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.RecyclerAnimationScrollHelper;
 import org.telegram.ui.Components.RecyclerListView;
@@ -160,6 +163,7 @@ import org.telegram.ui.Components.chat.layouts.ChatActivityChannelButtonsLayout;
 import org.telegram.ui.Components.chat.layouts.ChatActivityFadeView;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
+import org.telegram.utils.glass.positions.GlassPositionsMerger;
 
 import java.io.BufferedWriter;
 import java.io.File;
@@ -337,6 +341,7 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
 
     public ChannelAdminLogActivity(TLRPC.Chat chat) {
         glassEngine.setGlassInvalidationListener(this::invalidateMergedVisibleBlurredPositionsAndSourcesImpl);
+        glassEngine.setPositionsMerger(new GlassPositionsMerger(Float.POSITIVE_INFINITY, dp(48)));
 
         navbarContentSourceWallpaper = new GlassSourceWrapped();
         navbarContentDrawableFactory = new BlurredBackgroundDrawableViewFactory(navbarContentSourceWallpaper);
@@ -403,6 +408,11 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
     }
 
     @Override
+    public int getNavigationBarColor() {
+        return getThemedColor(Theme.key_chat_messagePanelBackground);
+    }
+
+    @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
@@ -412,6 +422,9 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingProgressDidChanged);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.didSetNewWallpapper);
         notificationsLocker.unlock();
+
+        // fix official memory leak
+        Bulletin.removeDelegate(this);
     }
 
     private void updateEmptyPlaceholder() {
@@ -627,6 +640,7 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
 
                     if (chatAdapter != null) {
                         chatAdapter.notifyDataSetChanged();
+                        if (chatListView != null) chatListView.post(() -> checkScrollForLoad(true));
                     }
 
                     if (searchItem != null) {
@@ -932,9 +946,9 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
         });
 
         avatarContainer = new ChatAvatarContainer(context, null, false);
-        avatarContainer.setGlassMode();
+        ChatHeaderUiHelper.setupGlassAvatarContainer(avatarContainer);
         avatarContainer.setOccupyStatusBar(!AndroidUtilities.isTablet());
-        actionBar.addView(avatarContainer, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 54, 0, 52, 0));
+        actionBar.addView(avatarContainer, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, ChatHeaderUiHelper.getAvatarContainerLeftMargin(false), 0, 52, 0));
 
         ActionBarMenu menu = actionBar.createMenu();
         searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true).setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {
@@ -1043,6 +1057,9 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
             public void onUpdateBackgroundDrawable(Drawable drawable) {
                 super.onUpdateBackgroundDrawable(drawable);
 
+                if (drawable instanceof MotionBackgroundDrawable) {
+                    ((MotionBackgroundDrawable) drawable).setFastRenderAllowed();
+                }
 
                 final GlassSource source = wallpaperBitmapProvider.updateSourceFromBackgroundViewDrawable(drawable);
                 final int navigationBarColor = wallpaperBitmapProvider.getNavigationBarColor(source);
@@ -1050,6 +1067,9 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
                 final boolean isDark = brightness <= 0.9f;
                 // shouldHaveLightNavigationBarIcons = isDark;
 
+                if (source instanceof GlassSourceBitmap && getMeasuredWidth() > 0) {
+                    ((GlassSourceBitmap) source).setParentSize(getMeasuredWidth(), getMeasuredHeight(), 0);
+                }
                 navbarContentSourceWallpaper.setSource(source);
                 if (chatActivityFadeView != null) {
                     chatActivityFadeView.invalidate();
@@ -1140,7 +1160,11 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
 
         contentView.setOccupyStatusBar(!AndroidUtilities.isTablet());
         contentView.setBackgroundImage(Theme.getCachedWallpaper(), Theme.isWallpaperMotion());
-        actionBar.setupGlass(glassBackgroundDrawableFactory, BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider));
+        actionBar.setupGlass(
+            glassBackgroundDrawableFactory,
+            BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider),
+            ChatObject.isForum(currentChat));
+        ChatHeaderUiHelper.applyChatHeaderGlassStyle(actionBar);
         emptyViewContainer = new FrameLayout(context);
         emptyViewContainer.setVisibility(View.INVISIBLE);
         contentView.addView(emptyViewContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
@@ -1153,7 +1177,7 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
         emptyImageView = new ImageView(context);
         emptyImageView.setScaleType(ImageView.ScaleType.CENTER);
         emptyImageView.setImageResource(R.drawable.large_log_actions);
-        emptyImageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+        emptyImageView.setColorFilter(new PorterDuffColorFilter(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chat_serviceText) :Color.WHITE, PorterDuff.Mode.SRC_IN));
         emptyImageView.setVisibility(View.GONE);
         emptyLayoutView.addView(emptyImageView, LayoutHelper.createLinear(54, 54, Gravity.CENTER, 16, 20, 16, -4));
 
@@ -1447,8 +1471,7 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
 
         chatActivityFadeView = new ChatActivityFadeView(context);
         chatActivityFadeView.setup(navbarContentDrawableFactory);
-        chatActivityFadeView.setFadeZoneTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() + dp(2));
-        chatActivityFadeView.setFadeHeightTop(dp(60));
+        ChatHeaderUiHelper.setupChatTopFade(chatActivityFadeView, actionBar, getThemedColor(Theme.key_windowBackgroundGray), AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() + dp(2));
         chatActivityFadeView.setFadeZoneBottom(AndroidUtilities.navigationBarHeight + dp(9) + dp(44) + dp(7));
         chatActivityFadeView.setFadeHeightBottom(dp(60));
         contentView.addView(chatActivityFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -1462,8 +1485,10 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
         progressView.addView(progressView2, LayoutHelper.createFrame(36, 36, Gravity.CENTER));
 
         progressBar = new RadialProgressView(context);
+        progressBar.setStyle(RadialProgressView.STYLE_MATERIAL3_PROGRESS_INDETERMINATE_FLAT);
         progressBar.setSize(dp(28));
         progressBar.setProgressColor(Theme.getColor(Theme.key_chat_serviceText));
+        progressBar.setTrackColor(Theme.blendOver(Theme.getColor(Theme.key_chat_serviceBackground), Theme.multAlpha(Theme.getColor(Theme.key_chat_serviceText), Theme.isCurrentThemeDark() ? .65f : .8f)));
         progressView.addView(progressBar, LayoutHelper.createFrame(32, 32, Gravity.CENTER));
 
         floatingDateView = new ChatActionCell(context);
@@ -2548,7 +2573,7 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
                 roundVideoContainer.setTranslationY(-AndroidUtilities.roundMessageSize - 100);
                 fragmentView.invalidate();
                 if (messageObject != null && messageObject.isRoundVideo()) {
-                    if (checkTextureViewPosition || MediaController.getInstance().isPiPShown()) {
+                    if (checkTextureViewPosition || PipRoundVideoView.getInstance() != null) {
                         MediaController.getInstance().setCurrentVideoVisible(false);
                     }
                 }
@@ -2906,14 +2931,8 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
 
                     @Override
                     public void didPressAppUpdateButton() {
-                        if (ApplicationLoader.isStandaloneBuild()) {
-                            if (LaunchActivity.instance != null) {
-                                LaunchActivity.instance.checkAppUpdate(true, null);
-                            }
-                        } else if (BuildVars.isHuaweiStoreApp()) {
-                            Browser.openUrl(getContext(), BuildVars.HUAWEI_STORE_URL);
-                        } else {
-                            Browser.openUrl(getContext(), BuildVars.PLAYSTORE_APP_URL);
+                        if (LaunchActivity.instance != null) {
+                            LaunchActivity.instance.checkAppUpdate(true, null);
                         }
                     }
 
@@ -2983,22 +3002,24 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
                     @Override
                     public boolean didLongPressUserAvatar(ChatMessageCell cell, TLRPC.User user, float touchX, float touchY) {
                         if (user != null && user.id != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                            final TLRPC.User controllerUser = getMessagesController().getUser(user.id);
+                            final TLRPC.User previewUser = controllerUser != null ? controllerUser : user;
                             final AvatarPreviewer.MenuItem[] menuItems = {AvatarPreviewer.MenuItem.OPEN_PROFILE, AvatarPreviewer.MenuItem.SEND_MESSAGE};
-                            final TLRPC.UserFull userFull = getMessagesController().getUserFull(user.id);
+                            final TLRPC.UserFull userFull = getMessagesController().getUserFull(previewUser.id);
                             final AvatarPreviewer.Data data;
                             if (userFull != null) {
-                                data = AvatarPreviewer.Data.of(user, userFull, menuItems);
+                                data = AvatarPreviewer.Data.of(previewUser, userFull, menuItems);
                             } else {
-                                data = AvatarPreviewer.Data.of(user, classGuid, menuItems);
+                                data = AvatarPreviewer.Data.of(previewUser, classGuid, menuItems);
                             }
                             if (AvatarPreviewer.canPreview(data)) {
                                 AvatarPreviewer.getInstance().show((ViewGroup) fragmentView, getResourceProvider(), data, item -> {
                                     switch (item) {
                                         case SEND_MESSAGE:
-                                            openDialog(cell, user);
+                                            openDialog(cell, previewUser);
                                             break;
                                         case OPEN_PROFILE:
-                                            openProfile(user);
+                                            openProfile(previewUser);
                                             break;
                                     }
                                 });
@@ -3397,14 +3418,8 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
                 cell.setDelegate(new ChatMessageCell.ChatMessageCellDelegate() {
                     @Override
                     public void didPressAppUpdateButton() {
-                        if (ApplicationLoader.isStandaloneBuild()) {
-                            if (LaunchActivity.instance != null) {
-                                LaunchActivity.instance.checkAppUpdate(true, null);
-                            }
-                        } else if (BuildVars.isHuaweiStoreApp()) {
-                            Browser.openUrl(getContext(), BuildVars.HUAWEI_STORE_URL);
-                        } else {
-                            Browser.openUrl(getContext(), BuildVars.PLAYSTORE_APP_URL);
+                        if (LaunchActivity.instance != null) {
+                            LaunchActivity.instance.checkAppUpdate(true, null);
                         }
                     }
                 });
@@ -3441,6 +3456,9 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
                             if (topicId != prevTopicId) {
                                 pinnedBotton = false;
                             }
+                            if (pinnedBotton && WidePosts.shouldEmbedAuthorProfileAvatar(nextMessage) != WidePosts.shouldEmbedAuthorProfileAvatar(message)) {
+                                pinnedBotton = false;
+                            }
                         }
                     } else {
                         pinnedBotton = false;
@@ -3452,6 +3470,9 @@ public class ChannelAdminLogActivity extends BaseFragment implements Notificatio
                             long topicId = message.replyToForumTopic == null ? MessageObject.getTopicId(currentAccount, message.messageOwner, true) : message.replyToForumTopic.id;
                             long prevTopicId = prevMessage.replyToForumTopic == null ? MessageObject.getTopicId(currentAccount, prevMessage.messageOwner, true) : prevMessage.replyToForumTopic.id;
                             if (topicId != prevTopicId) {
+                                pinnedTop = false;
+                            }
+                            if (pinnedTop && WidePosts.shouldEmbedAuthorProfileAvatar(prevMessage) != WidePosts.shouldEmbedAuthorProfileAvatar(message)) {
                                 pinnedTop = false;
                             }
                         }

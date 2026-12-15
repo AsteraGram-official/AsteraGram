@@ -274,12 +274,6 @@ void Connection::onReceivedData(NativeByteBuffer *buffer) {
 }
 
 void Connection::connect() {
-    if (ConnectionsManager::getInstance(currentDatacenter->instanceNum).engineMode) {
-        // Engine mode carries every session in the engine (ConnectionsManagerEngine.cpp): a tgnet socket here is a
-        // path that missed its engineMode guard.
-        if (LOGS_ENABLED) DEBUG_E("connection(%p, account%u, dc%u, type %d) not opened in engine mode", this, currentDatacenter->instanceNum, currentDatacenter->getDatacenterId(), connectionType);
-        return;
-    }
     if (waitForReconnectTimer) {
         return;
     }
@@ -706,13 +700,18 @@ void Connection::onDisconnectedInternal(int32_t reason, int32_t error) {
                 failedConnectionCount = 0;
             }
         }
-        if (error == 0x68 || error == 0x71) {
+        if (error == 0x68 || error == 0x71 || error == 0x6f) {
             if (connectionType != ConnectionTypeProxy) {
                 waitForReconnectTimer = true;
                 reconnectTimer->setTimeout(lastReconnectTimeout, false);
                 lastReconnectTimeout *= 2;
                 if (lastReconnectTimeout > 400) {
                     lastReconnectTimeout = 400;
+                }
+                auto isProxy = !overrideProxyAddress.empty() || !ConnectionsManager::getInstance(currentDatacenter->instanceNum).proxyAddress.empty();
+                if (isProxy && error == 0x6f) {
+                    lastReconnectTimeout *= 3;
+                    if (LOGS_ENABLED) DEBUG_E("connection(%p, account%u, dc%u, type %d, error 0x%x) proxy is unreachable, sleeping for %ums", this, currentDatacenter->instanceNum, currentDatacenter->getDatacenterId(), connectionType, error, lastReconnectTimeout);
                 }
                 reconnectTimer->start();
             }

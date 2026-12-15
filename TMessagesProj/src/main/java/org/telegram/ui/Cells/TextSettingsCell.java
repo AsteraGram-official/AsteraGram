@@ -81,6 +81,7 @@ public class TextSettingsCell extends FrameLayout {
 
         textView = new TextView(context);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        textView.setTypeface(AndroidUtilities.regular());
         textView.setLines(1);
         textView.setMaxLines(1);
         textView.setSingleLine(true);
@@ -363,7 +364,7 @@ public class TextSettingsCell extends FrameLayout {
             canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.dp(3), AndroidUtilities.dp(3), paint);
             invalidate();
         }
-        valueTextView.setAlpha(1f - drawLoadingProgress);
+        valueTextView.setAlpha((1f - drawLoadingProgress) * (isEnabled() || !canDisable ? 1f : 0.5f));
         super.dispatchDraw(canvas);
 
         if (needDivider) {

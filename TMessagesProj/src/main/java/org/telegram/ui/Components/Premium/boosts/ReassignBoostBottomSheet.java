@@ -52,7 +52,6 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.Premium.PremiumGradient;
-import org.telegram.ui.Gifts.GiftRecipientSheet;
 import org.telegram.ui.Components.Premium.boosts.cells.selector.SelectorBtnCell;
 import org.telegram.ui.Components.Premium.boosts.cells.selector.SelectorUserCell;
 import org.telegram.ui.Components.RecyclerListView;
@@ -159,12 +158,6 @@ public class ReassignBoostBottomSheet extends BottomSheetWithRecyclerListView {
         fixNavigationBar();
         updateTitle();
         updateActionButton(false);
-        Bulletin.addDelegate(container, new Bulletin.Delegate() {
-            @Override
-            public int getTopOffset(int tag) {
-                return AndroidUtilities.statusBarHeight;
-            }
-        });
     }
 
     @Override
@@ -199,12 +192,23 @@ public class ReassignBoostBottomSheet extends BottomSheetWithRecyclerListView {
 
             }
         };
+
+        // fix official memory leak
+        Bulletin.addDelegate(container, new Bulletin.Delegate() {
+            @Override
+            public int getTopOffset(int tag) {
+                return AndroidUtilities.statusBarHeight;
+            }
+        });
     }
 
     @Override
     public void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         timer.cancel();
+
+        // fix official memory leak
+        Bulletin.removeDelegate(container);
     }
 
     @Override
@@ -359,7 +363,7 @@ public class ReassignBoostBottomSheet extends BottomSheetWithRecyclerListView {
                         () -> {
                             bottomSheet.dismiss();
                             NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(NotificationCenter.didStartedMultiGiftsSelector);
-                            AndroidUtilities.runOnUIThread(GiftRecipientSheet::open, 220);
+                            AndroidUtilities.runOnUIThread(UserSelectorBottomSheet::open, 220);
                         });
                 int indexOfReplacer = TextUtils.indexOf(text, replacer);
                 text.replace(indexOfReplacer, indexOfReplacer + replacer.length(), link);

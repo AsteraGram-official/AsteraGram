@@ -15,21 +15,19 @@ import androidx.annotation.NonNull;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
-import java.util.Map;
-
 public class GcmPushListenerService extends FirebaseMessagingService {
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
-        Map<String, String> data = message.getData();
-        long time = message.getSentTime();
-        PushDiagnostic.note("fcm", "has_payload=" + (data.get("p") != null)
-                + ", original_priority=" + message.getOriginalPriority() + ", priority=" + message.getPriority());
-
-        final String payload = data.get("p");
-        if (!TextUtils.isEmpty(payload)) {
-            PushListenerController.processRemoteMessage(PushListenerController.PUSH_TYPE_FIREBASE, payload, time);
+        String payload = message.getData().get("p");
+        PushDiagnostic.note("fcm", "payload=" + !TextUtils.isEmpty(payload) + ", original_priority=" + message.getOriginalPriority() + ", priority=" + message.getPriority() + ", sent_at=" + message.getSentTime());
+        if (TextUtils.isEmpty(payload)) {
+            return;
         }
+        if (BuildVars.LOGS_ENABLED) {
+            FileLog.d("FCM push received: priority=" + message.getPriority() + ", originalPriority=" + message.getOriginalPriority());
+        }
+        PushListenerController.processRemoteMessage(PushListenerController.PUSH_TYPE_FIREBASE, payload, message.getSentTime());
     }
 
     @Override

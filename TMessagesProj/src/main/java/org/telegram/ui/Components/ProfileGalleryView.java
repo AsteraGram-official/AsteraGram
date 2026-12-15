@@ -399,7 +399,6 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogPhotosLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.fileLoaded);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.fileLoadProgressChanged);
-        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.fileLoadProgressChanged);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.reloadDialogPhotos);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogPhotosUpdate);
 
@@ -659,6 +658,20 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
         return imagesLocations.get(index);
     }
 
+    public ImageLocation getCurrentAvatarImageLocation() {
+        final int index = getCurrentAvatarPhotoIndex();
+        if (index >= 0) {
+            return getImageLocation(index);
+        }
+
+        final int realPosition = getRealPosition();
+        if (realPosition >= 0) {
+            return getImageLocation(realPosition);
+        }
+
+        return null;
+    }
+
     public ImageLocation getRealImageLocation(int index) {
         if (index < 0 || index >= imagesLocations.size()) {
             return null;
@@ -758,7 +771,73 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
     }
 
     public void resetCurrentItem() {
-        setCurrentItem(adapter.getExtraCount(), false);
+        if (adapter == null) {
+            return;
+        }
+
+        final int target = getCurrentAvatarPage();
+        if (target < 0) {
+            return;
+        }
+
+        final int current = getCurrentItem();
+        if (current != target) {
+            setCurrentItem(target, false);
+        }
+    }
+
+    private int getCurrentAvatarPage() {
+        final int count = adapter.getCount();
+        if (count <= 0) {
+            return -1;
+        }
+
+        final int photoIndex = getCurrentAvatarPhotoIndex();
+        if (photoIndex >= 0) {
+            return adapter.getExtraCount() + photoIndex;
+        }
+
+        final int current = getCurrentItem();
+        if (current >= 0 && current < count) {
+            return current;
+        }
+
+        return adapter.getExtraCount();
+    }
+
+    private int getCurrentAvatarPhotoIndex() {
+        final TLRPC.Photo currentPhoto = getCurrentAvatarPhoto();
+        if (currentPhoto == null) {
+            return -1;
+        }
+
+        for (int i = 0; i < photos.size(); i++) {
+            TLRPC.Photo photo = photos.get(i);
+            if (photo != null && photo.id == currentPhoto.id) {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private TLRPC.Photo getCurrentAvatarPhoto() {
+        if (DialogObject.isChatDialog(dialogId)) {
+            return chatInfo != null ? chatInfo.chat_photo : null;
+        }
+
+        final MessagesController messagesController = MessagesController.getInstance(currentAccount);
+        final TLRPC.User user = messagesController.getUser(dialogId);
+        final TLRPC.UserFull userFull = messagesController.getUserFull(dialogId);
+        if (user == null || userFull == null) {
+            return null;
+        }
+
+        if (user.photo != null && user.photo.personal && userFull.personal_photo != null) {
+            return userFull.personal_photo;
+        }
+
+        return userFull.profile_photo;
     }
 
     public void setCurrentRealPosition(int realPosition, boolean smooth) {
@@ -1443,7 +1522,7 @@ public class ProfileGalleryView extends CircularViewPager implements Notificatio
         }
     }
 
-    private class AvatarImageView extends BackupImageView implements IViewWithInvalidateCallback {
+    private class AvatarImageView extends BackupImageView implements SizeNotifierFrameLayout.IViewWithInvalidateCallback {
 
         private final int radialProgressSize = AndroidUtilities.dp(64f);
 

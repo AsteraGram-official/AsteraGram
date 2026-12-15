@@ -58,7 +58,7 @@ public class ActiveAuctionsSheet extends BottomSheetWithRecyclerListView impleme
         ignoreTouchActionBar = false;
         headerMoveTop = dp(12);
 
-        fixNavigationBar();
+        fixNavigationBar(Theme.getColor(Theme.key_windowBackgroundGray));
 
         LinearLayout linearLayout = new LinearLayout(context);
         linearLayout.setOrientation(LinearLayout.VERTICAL);

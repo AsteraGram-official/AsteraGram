@@ -160,10 +160,10 @@ public class JoinToSendSettingsView extends LinearLayout {
             }));
         } else {
             joinRequestInfoCell.setText(LocaleController.getString(isChannel ?
-                R.string.ChannelSettingsJoinRequestInfo2 :
-                (isPublic ?
-                    R.string.GroupPublicSettingsJoinRequestInfo2:
-                    R.string.GroupPrivateSettingsJoinRequestInfo2)
+                    R.string.ChannelSettingsJoinRequestInfo2 :
+                    (isPublic ?
+                            R.string.GroupPublicSettingsJoinRequestInfo2:
+                            R.string.GroupPrivateSettingsJoinRequestInfo2)
             ));
         }
     }
@@ -215,11 +215,11 @@ public class JoinToSendSettingsView extends LinearLayout {
 
     private int calcHeight() {
         return (int) (
-            (joinToSendCell.getVisibility() == View.VISIBLE ?
-                joinHeaderCell.getMeasuredHeight() + joinToSendCell.getMeasuredHeight() + joinRequestCell.getMeasuredHeight() * toggleValue :
-                joinRequestCell.getMeasuredHeight()
-            ) +
-            AndroidUtilities.lerp(joinToSendInfoCell.getMeasuredHeight(), joinRequestInfoCell.getMeasuredHeight(), toggleValue)
+                (joinToSendCell.getVisibility() == View.VISIBLE ?
+                        joinHeaderCell.getMeasuredHeight() + joinToSendCell.getMeasuredHeight() + joinRequestCell.getMeasuredHeight() * toggleValue :
+                        joinRequestCell.getMeasuredHeight()
+                ) +
+                        AndroidUtilities.lerp(joinToSendInfoCell.getMeasuredHeight(), joinRequestInfoCell.getMeasuredHeight(), toggleValue)
         );
     }
 

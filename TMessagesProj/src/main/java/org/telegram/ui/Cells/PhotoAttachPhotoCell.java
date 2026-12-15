@@ -22,6 +22,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Region;
@@ -46,6 +48,8 @@ import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
+
+import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
@@ -171,16 +175,6 @@ public class PhotoAttachPhotoCell extends FrameLayout {
                     imageReceiver.setImageCoords(0, 0, getWidth(), getHeight());
                     blurImageReceiver.setImageCoords(0, 0, getWidth(), getHeight());
                 }
-                // the view's square is covered: by what it draws (the gray while there is no picture, it fades in, it is
-                // hidden or smaller than the square; the sheet's color under a picture with transparency), or by the
-                // gallery's grid, which fills the square with that color itself (see setSquareFilledByGrid)
-                if (!squareFilledByGrid) {
-                    final int color = squareColor();
-                    if (color != 0) {
-                        backgroundPaint.setColor(color);
-                        canvas.drawRect(0, 0, getWidth(), getHeight(), backgroundPaint);
-                    }
-                }
                 imageReceiver.draw(canvas);
 
                 if (hasSpoiler && spoilerRevealProgress != 1f && (photoEntry == null || !photoEntry.isAttachSpoilerRevealed)) {
@@ -273,10 +267,11 @@ public class PhotoAttachPhotoCell extends FrameLayout {
 
         videoPlayImageView = new ImageView(context);
         videoPlayImageView.setImageResource(R.drawable.play_mini_video);
+        if (Theme.isCurrentThemeMonet()) videoPlayImageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_mediaTimeText), PorterDuff.Mode.MULTIPLY));
         videoInfoContainer.addView(videoPlayImageView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL));
 
         videoTextView = new TextView(context);
-        videoTextView.setTextColor(0xffffffff);
+        videoTextView.setTextColor(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chat_mediaTimeText) : 0xffffffff);
         videoTextView.setTypeface(AndroidUtilities.bold());
         videoTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         videoTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -309,12 +304,6 @@ public class PhotoAttachPhotoCell extends FrameLayout {
         return fastScrollDelegate != null && fastScrollDelegate.isInFastScroll();
     }
 
-    public void onParentFastScrollFinished() {
-        if (allowLivePhotos && photoEntry != null) {
-            photoEntry.loadLivePhoto(onLivePhotoLoaded);
-        }
-    }
-
     public boolean canRevealSpoiler() {
         return hasSpoiler && spoilerRevealProgress == 0f && (photoEntry == null || !photoEntry.isAttachSpoilerRevealed);
     }
@@ -344,24 +333,36 @@ public class PhotoAttachPhotoCell extends FrameLayout {
         highQuality = highQuality && isChecked();
         if (this.highQuality != highQuality) {
             this.highQuality = highQuality;
+        }
+        updateVideoInfo();
+    }
 
-            if (photoEntry != null) {
-                if (photoEntry.isVideo && !photoEntry.isLivePhoto()) {
-                    imageView.setOrientation(0, true);
-                    videoInfoContainer.setVisibility(VISIBLE);
-                    videoPlayImageView.setVisibility(VISIBLE);
-                    ((LayoutParams) videoTextView.getLayoutParams()).leftMargin = dp(13);
-                    videoTextView.setText(AndroidUtilities.formatShortDuration(photoEntry.duration));
-                } else if (photoEntry.isHighQuality()) {
-                    videoInfoContainer.setVisibility(VISIBLE);
-                    videoPlayImageView.setVisibility(GONE);
-                    ((LayoutParams) videoTextView.getLayoutParams()).leftMargin = dp(0);
-                    videoTextView.setText(getString(R.string.ShortHighQuality));
-                } else {
-                    videoPlayImageView.setVisibility(GONE);
-                    videoInfoContainer.setVisibility(INVISIBLE);
-                }
-            }
+    private void updateVideoInfo() {
+        if (photoEntry == null) {
+            videoPlayImageView.setVisibility(GONE);
+            videoInfoContainer.setVisibility(INVISIBLE);
+            return;
+        }
+
+        if (photoEntry.isVideo && !photoEntry.isLivePhoto()) {
+            imageView.setOrientation(0, true);
+            videoInfoContainer.setVisibility(VISIBLE);
+            videoPlayImageView.setVisibility(VISIBLE);
+            ((LayoutParams) videoTextView.getLayoutParams()).leftMargin = dp(13);
+            videoTextView.setText(AndroidUtilities.formatShortDuration(photoEntry.duration));
+        } else if (photoEntry.isHighQuality() && !ExteraConfig.getAlwaysSendInHD()) {
+            videoInfoContainer.setVisibility(VISIBLE);
+            videoPlayImageView.setVisibility(GONE);
+            ((LayoutParams) videoTextView.getLayoutParams()).leftMargin = dp(0);
+            videoTextView.setText(getString(R.string.ShortHighQuality));
+        } else if (!photoEntry.isHighQuality() && ExteraConfig.getAlwaysSendInHD()) {
+            videoInfoContainer.setVisibility(VISIBLE);
+            videoPlayImageView.setVisibility(GONE);
+            ((LayoutParams) videoTextView.getLayoutParams()).leftMargin = dp(0);
+            videoTextView.setText(getString(R.string.ShortStandardQuality));
+        } else {
+            videoPlayImageView.setVisibility(GONE);
+            videoInfoContainer.setVisibility(INVISIBLE);
         }
     }
 
@@ -437,7 +438,7 @@ public class PhotoAttachPhotoCell extends FrameLayout {
         }
         if (hasSpoiler && SpoilerEffect2.supports()) {
             if (spoilerEffect2 == null) {
-                spoilerEffect2 = SpoilerEffect2.getInstance(container);
+                spoilerEffect2 = SpoilerEffect2.getInstance(this);
             }
         } else {
             if (spoilerEffect2 != null) {
@@ -529,14 +530,10 @@ public class PhotoAttachPhotoCell extends FrameLayout {
 
     public void setPhotoEntry(MediaController.PhotoEntry entry, boolean selectedMultiple, boolean needCheckShow, boolean last, boolean allowLivePhotos) {
         pressed = false;
-        if (photoEntry != null && photoEntry != entry) {
-            photoEntry.cancelLoadLivePhoto(onLivePhotoLoaded);
-        }
         photoEntry = entry;
         isLast = last;
         this.allowLivePhotos = allowLivePhotos;
-        // during a fast-scroll drag the cell shows this photo for a frame or two: the parse waits for the drag to end
-        if (allowLivePhotos && !isParentDoFastScroll()) {
+        if (allowLivePhotos) {
             photoEntry.loadLivePhoto(onLivePhotoLoaded);
         }
         if (photoEntry.isVideo && !photoEntry.isLivePhoto()) {
@@ -574,7 +571,7 @@ public class PhotoAttachPhotoCell extends FrameLayout {
         videoInfoContainer.setAlpha(showing ? 0.0f : 1.0f);
         requestLayout();
         setHasSpoiler(entry.hasSpoiler);
-        setHighQuality(entry.isHighQuality() && isChecked());
+        setHighQuality(entry.isHighQuality());
         setStarsPrice(entry.starsAmount, selectedMultiple);
     }
 
@@ -619,81 +616,8 @@ public class PhotoAttachPhotoCell extends FrameLayout {
         setStarsPrice(0, false);
     }
 
-    private int underColor = 0xffffffff;
-
-    /** The color under a picture with transparency: the background the cell lies on. */
-    public void setUnderColor(int color) {
-        if (underColor != color) {
-            underColor = color;
-            imageView.invalidate();
-        }
-    }
-
     public boolean isChecked() {
         return checkBox.isChecked();
-    }
-
-    /**
-     * Its square (itemSize, from its top left) is covered opaquely by what it draws, whatever its picture's state: the
-     * image view always fills its square (see squareColor) while it is shown whole, unscaled and without an alpha. A scale
-     * of the picture redraws the grid (see invalidateGrid), which then fills the frame around it (getGridSquareColor).
-     */
-    public boolean coversOpaquely() {
-        return itemSizeChanged && getVisibility() == VISIBLE && getAlpha() == 1f && getScaleX() == 1f && getScaleY() == 1f
-            && container.getVisibility() == VISIBLE && container.getAlpha() == 1f && container.getScaleX() == 1f && container.getScaleY() == 1f
-            && container.getTranslationX() == 0 && container.getTranslationY() == 0
-            && imageView.getVisibility() == VISIBLE && imageView.getAlpha() == 1f && imageView.getLeft() == 0 && imageView.getTop() == 0
-            && imageView.getWidth() >= getWidth() && imageView.getHeight() >= getWidth();
-    }
-
-    /**
-     * The cell's background (a translucent shade in the themes, made for the sheet's background under it) over that
-     * background: opaque, it covers the square where nothing is under the cell.
-     */
-    private int opaqueBackground() {
-        return ColorUtils.compositeColors(getThemedColor(Theme.key_chat_attachPhotoBackground), underColor);
-    }
-
-    /** The color under the picture in the square, 0 for none: the picture covers it opaquely. */
-    private int squareColor() {
-        final ImageReceiver receiver = imageView.getImageReceiver();
-        if (!receiver.hasNotThumb() || receiver.getCurrentAlpha() != 1.0f || !receiver.getVisible()) {
-            return opaqueBackground();
-        }
-        final Bitmap bitmap = receiver.getBitmap();
-        return bitmap == null || bitmap.hasAlpha() ? underColor : 0;
-    }
-
-    /** The grid fills the square with the cell's background (see setSquareFilledByGrid). */
-    private boolean squareFilledByGrid;
-
-    /**
-     * The color the grid fills the square with when it does (see setSquareFilledByGrid), 0 when it does not: only the
-     * frame around a scaled picture, of an opaque cell that does not clip its square to a rounded outline.
-     */
-    public int getGridSquareColor() {
-        if (!itemSizeChanged || getVisibility() != VISIBLE || getAlpha() != 1f || getScaleX() != 1f || getScaleY() != 1f || getClipToOutline()) {
-            return 0;
-        }
-        return container.getScaleX() != 1f || container.getScaleY() != 1f ? opaqueBackground() : 0;
-    }
-
-    /**
-     * The grid draws the square's background this frame instead of the cell; set by the grid before it draws its cells,
-     * so a change redraws the cell in the same frame.
-     */
-    public void setSquareFilledByGrid(boolean filled) {
-        if (squareFilledByGrid != filled) {
-            squareFilledByGrid = filled;
-            invalidate();
-            imageView.invalidate();
-        }
-    }
-
-    private void invalidateGrid() {
-        if (getParent() instanceof View) {
-            ((View) getParent()).invalidate();
-        }
     }
 
     public void setChecked(int num, boolean checked, boolean animated) {
@@ -704,13 +628,13 @@ public class PhotoAttachPhotoCell extends FrameLayout {
                 animator = null;
             }
             if (animated) {
+                final ValueAnimator radiusAnim = ValueAnimator.ofInt(imageView.getRoundRadius()[0], checked ? dp(12) : 0);
+                radiusAnim.addUpdateListener(a -> imageView.setRoundRadius((int) a.getAnimatedValue()));
                 animator = new AnimatorSet();
-                final ObjectAnimator scaleX = ObjectAnimator.ofFloat(container, View.SCALE_X, checked ? 0.787f : 1.0f);
-                // the grid fills the square while the picture is scaled (see coversOpaquely)
-                scaleX.addUpdateListener(a -> invalidateGrid());
                 animator.playTogether(
-                        scaleX,
-                        ObjectAnimator.ofFloat(container, View.SCALE_Y, checked ? 0.787f : 1.0f));
+                        ObjectAnimator.ofFloat(container, View.SCALE_X, checked ? 0.787f : 1.0f),
+                        ObjectAnimator.ofFloat(container, View.SCALE_Y, checked ? 0.787f : 1.0f),
+                        radiusAnim);
                 animator.setDuration(200);
                 animator.addListener(new AnimatorListenerAdapter() {
                     @Override
@@ -734,7 +658,7 @@ public class PhotoAttachPhotoCell extends FrameLayout {
             } else {
                 container.setScaleX(checked ? 0.787f : 1.0f);
                 container.setScaleY(checked ? 0.787f : 1.0f);
-                invalidateGrid();
+                imageView.setRoundRadius(checked ? dp(12) : 0);
             }
         }
         setHighQuality(photoEntry != null && photoEntry.isHighQuality() && isChecked());
@@ -794,7 +718,7 @@ public class PhotoAttachPhotoCell extends FrameLayout {
 
             container.setScaleX(checkBox.isChecked() ? 0.787f : 1.0f);
             container.setScaleY(checkBox.isChecked() ? 0.787f : 1.0f);
-            invalidateGrid();
+            imageView.setRoundRadius(checkBox.isChecked() ? dp(12) : 0);
         }
     }
 
@@ -836,9 +760,7 @@ public class PhotoAttachPhotoCell extends FrameLayout {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        // under a picture still loading or fading in: drawn by the image view itself (see its onDraw), which is redrawn
-        // when the picture arrives; this one is recorded only when the cell itself is redrawn
-        if (!squareFilledByGrid && (checkBox.isChecked() || container.getScaleX() != 1.0f || photoEntry != null && PhotoViewer.isShowingImage(photoEntry.path) || searchEntry != null && PhotoViewer.isShowingImage(searchEntry.getPathToAttach()))) {
+        if (checkBox.isChecked() || container.getScaleX() != 1.0f || !imageView.getImageReceiver().hasNotThumb() || imageView.getImageReceiver().getCurrentAlpha() != 1.0f || photoEntry != null && PhotoViewer.isShowingImage(photoEntry.path) || searchEntry != null && PhotoViewer.isShowingImage(searchEntry.getPathToAttach())) {
             backgroundPaint.setColor(getThemedColor(Theme.key_chat_attachPhotoBackground));
             canvas.drawRect(0, 0, imageView.getMeasuredWidth(), imageView.getMeasuredHeight(), backgroundPaint);
         }

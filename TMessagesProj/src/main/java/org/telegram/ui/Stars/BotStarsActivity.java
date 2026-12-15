@@ -36,6 +36,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.utils.ui.GlassUiHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BillingController;
 import org.telegram.messenger.FileLog;
@@ -53,7 +55,6 @@ import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_stars;
 import org.telegram.tgnet.tl.TL_stats;
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.TON.GramEarningsWithdraw;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -167,7 +168,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
             BotStarsController.getInstance(currentAccount).preloadTonStats(bot_id);
         }
 
-        withdrawInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(self ? formatPluralStringComma("SelfStarsWithdrawInfo", (int) getMessagesController().config.starsRevenueWithdrawalMin.get()) : getString(R.string.BotStarsWithdrawInfo), () -> {
+        withdrawInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(self ? formatPluralStringComma("SelfStarsWithdrawInfo", (int) getMessagesController().starsRevenueWithdrawalMin) : getString(R.string.BotStarsWithdrawInfo), () -> {
             Browser.openUrl(getContext(), getString(R.string.BotStarsWithdrawInfoLink));
         }), true);
     }
@@ -360,7 +361,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
                 return false;
             }
         }.setRound();
-        balanceButton.setEnabled(MessagesController.getInstance(currentAccount).config.channelRevenueWithdrawalEnabled.get());
+        balanceButton.setEnabled(MessagesController.getInstance(currentAccount).channelRevenueWithdrawalEnabled);
         balanceButton.setText(getString(R.string.BotStarsButtonWithdrawShortAll), false);
         balanceButton.setOnClickListener(v -> {
             withdraw();
@@ -420,15 +421,11 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
         tonBalanceLayout.addView(tonBalanceSubtitle, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 17, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 22, 4, 22, 0));
 
         tonBalanceButton = new ButtonWithCounterView(context, resourceProvider).setRound();
-        tonBalanceButton.setEnabled(MessagesController.getInstance(currentAccount).config.channelRevenueWithdrawalEnabled.get());
+        tonBalanceButton.setEnabled(MessagesController.getInstance(currentAccount).channelRevenueWithdrawalEnabled);
         tonBalanceButton.setText(getString(self ? R.string.MonetizationSelfWithdraw : R.string.MonetizationWithdraw), false);
         tonBalanceButton.setVisibility(View.GONE);
         tonBalanceButton.setOnClickListener(v -> {
             if (!v.isEnabled() || tonBalanceButton.isLoading()) {
-                return;
-            }
-            if (self && GramEarningsWithdraw.isAvailable(currentAccount)) {
-                showWithdrawToWalletAlert();
                 return;
             }
             TwoStepVerificationActivity passwordFragment = new TwoStepVerificationActivity();
@@ -626,7 +623,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
         FrameLayout tabs = transactionTabs;
         scrollCoordinator.setTabs(tabs, LayoutHelper.WRAP_CONTENT);
         tabs.setLayoutParams(LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, -4, 0, -4, 0));
+                LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0));
     }
 
     private void configureGlass(FrameLayout root) {
@@ -717,17 +714,17 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
             return;
         }
 
-        if (balanceEditTextValue < getMessagesController().config.starsRevenueWithdrawalMin.get()) {
+        if (balanceEditTextValue < getMessagesController().starsRevenueWithdrawalMin) {
             Drawable starDrawable = getContext().getResources().getDrawable(R.drawable.star_small_inner).mutate();
-            BulletinFactory.of(this).createSimpleBulletin(starDrawable, AndroidUtilities.replaceSingleTag(LocaleController.formatPluralString("BotStarsWithdrawMinLimit", (int) getMessagesController().config.starsRevenueWithdrawalMin.get()), () -> {
+            BulletinFactory.of(this).createSimpleBulletin(starDrawable, AndroidUtilities.replaceSingleTag(LocaleController.formatPluralString("BotStarsWithdrawMinLimit", (int) getMessagesController().starsRevenueWithdrawalMin), () -> {
                 Bulletin.hideVisible();
                 long balance = BotStarsController.getInstance(currentAccount).getAvailableBalance(bot_id);
-                if (balance < getMessagesController().config.starsRevenueWithdrawalMin.get()) {
+                if (balance < getMessagesController().starsRevenueWithdrawalMin) {
                     balanceEditTextAll = true;
                     balanceEditTextValue = balance;
                 } else {
                     balanceEditTextAll = false;
-                    balanceEditTextValue = getMessagesController().config.starsRevenueWithdrawalMin.get();
+                    balanceEditTextValue = getMessagesController().starsRevenueWithdrawalMin;
                 }
                 balanceEditTextIgnore = true;
                 balanceEditText.setText(Long.toString(balanceEditTextValue));
@@ -799,7 +796,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asCustom(BALANCE, balanceLayout));
             items.add(UItem.asShadow(-3, withdrawInfo));
             if (!self) {
-                if (getMessagesController().config.starrefConnectAllowed.get()) {
+                if (getMessagesController().starrefConnectAllowed) {
                     items.add(AffiliateProgramFragment.ColorfulTextCell.Factory.as(BUTTON_AFFILIATE, Theme.getColor(Theme.key_color_green, resourceProvider), R.drawable.filled_earn_stars, applyNewSpan(getString(R.string.BotAffiliateProgramRowTitle)), getString(R.string.BotAffiliateProgramRowText)));
                     items.add(UItem.asShadow(-4, null));
                 }
@@ -870,7 +867,7 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asBlackHeader(getString(R.string.BotMonetizationBalance)));
             items.add(UItem.asCustom(tonBalanceLayout));
             if (balanceInfo == null) {
-                balanceInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(MessagesController.getInstance(currentAccount).config.channelRevenueWithdrawalEnabled.get() ? R.string.BotMonetizationBalanceInfo : R.string.BotMonetizationBalanceInfoNotAvailable), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
+                balanceInfo = AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(MessagesController.getInstance(currentAccount).channelRevenueWithdrawalEnabled ? R.string.BotMonetizationBalanceInfo : R.string.BotMonetizationBalanceInfoNotAvailable), -1, REPLACING_TAG_TYPE_LINK_NBSP, () -> {
                     Browser.openUrl(getContext(), getString(R.string.BotMonetizationBalanceInfoLink));
                 }), true);
             }
@@ -1042,11 +1039,6 @@ public class BotStarsActivity extends BaseFragment implements NotificationCenter
         return AndroidUtilities.computePerceivedBrightness(Theme.getColor(Theme.key_windowBackgroundWhite)) > 0.721f;
     }
 
-
-    /** Gram Earnings of the own account go straight to the built-in wallet; Fragment stays the fallback. */
-    private void showWithdrawToWalletAlert() {
-        GramEarningsWithdraw.show(this, tonAvailableValue.crypto_amount, (password, passwordFragment) -> initWithdraw(false, 0, password, passwordFragment));
-    }
 
     private void initWithdraw(boolean stars, long stars_amount, TLRPC.InputCheckPasswordSRP password, TwoStepVerificationActivity passwordFragment) {
         Activity parentActivity = getParentActivity();

@@ -116,8 +116,6 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
 
         availableReactions.addAll(getMediaDataController().getEnabledReactionsList());
 
-        HeaderCell headerCell = new HeaderCell(context);
-        headerCell.setText(LocaleController.getString(R.string.AvailableReactions));
 
         contorlsLayout = new LinearLayout(context);
         contorlsLayout.setOrientation(LinearLayout.VERTICAL);
@@ -128,7 +126,6 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
         someReactions.setText(LocaleController.getString(R.string.SomeReactions), false, true);
         disableReactions = new RadioCell(context);
         disableReactions.setText(LocaleController.getString(R.string.NoReactions), false, false);
-        contorlsLayout.addView(headerCell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         contorlsLayout.addView(allReactions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         contorlsLayout.addView(someReactions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         contorlsLayout.addView(disableReactions, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
@@ -150,7 +147,12 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
 
         listView = new RecyclerListView(context);
         listView.setLayoutManager(new LinearLayoutManager(context));
-        listView.setAdapter(listAdapter = new RecyclerView.Adapter() {
+        listView.setAdapter(listAdapter = new RecyclerListView.SelectionAdapter() {
+            @Override
+            public boolean isEnabled(RecyclerView.ViewHolder holder) {
+                return holder.getItemViewType() == TYPE_REACTION;
+            }
+
             @NonNull
             @Override
             public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -192,11 +194,16 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
                         break;
                     case TYPE_HEADER:
                         HeaderCell headerCell = (HeaderCell) holder.itemView;
-                        headerCell.setText(LocaleController.getString(R.string.OnlyAllowThisReactions));
+                        if (position == 0) {
+                            headerCell.setText(LocaleController.getString(R.string.AvailableReactions));
+                        } else {
+                            headerCell.setText(LocaleController.getString(R.string.OnlyAllowThisReactions));
+                        }
+                        headerCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                         break;
                     case TYPE_REACTION:
                         AvailableReactionCell reactionCell = (AvailableReactionCell) holder.itemView;
-                        TLRPC.TL_availableReaction react = availableReactions.get(position - (3));
+                        TLRPC.TL_availableReaction react = availableReactions.get(position - 4);
                         reactionCell.bind(react, chatReactions.contains(react.reaction), currentAccount);
                         break;
                 }
@@ -204,22 +211,22 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
 
             @Override
             public int getItemCount() {
-                return 1 + 1 + (!chatReactions.isEmpty() ? 1 + availableReactions.size() : 0);
+                return 2 + 1 + (!chatReactions.isEmpty() ? 1 + availableReactions.size() : 0);
             }
 
             @Override
             public int getItemViewType(int position) {
-                if (position == 0) {
+                if (position == 1) {
                     return TYPE_CONTROLS_CONTAINER;
                 }
-                return position == 1 ? TYPE_INFO : position == 2 ? TYPE_HEADER : TYPE_REACTION;
+                return position == 2 ? TYPE_INFO : position == 0 || position == 3 ? TYPE_HEADER : TYPE_REACTION;
             }
         });
         listView.setOnItemClickListener((view, position) -> {
-            if (position <= (2)) return;
+            if (position <= 3) return;
 
             AvailableReactionCell cell = (AvailableReactionCell) view;
-            TLRPC.TL_availableReaction react = availableReactions.get(position - (3));
+            TLRPC.TL_availableReaction react = availableReactions.get(position - 4);
             boolean nc = !chatReactions.contains(react.reaction);
             if (nc) {
                 chatReactions.add(react.reaction);
@@ -227,7 +234,7 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
                 chatReactions.remove(react.reaction);
                 if (chatReactions.isEmpty()) {
                     if (listAdapter != null) {
-                        listAdapter.notifyItemRangeRemoved((2), 1 + availableReactions.size());
+                        listAdapter.notifyItemRangeRemoved(3, 1 + availableReactions.size());
                     }
                     setCheckedEnableReactionCell(SELECT_TYPE_NONE, true);
                 }
@@ -268,18 +275,18 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
                 }
             }
             if (listAdapter != null && animated) {
-                listAdapter.notifyItemRangeInserted((2), 1 + availableReactions.size());
+                listAdapter.notifyItemRangeInserted(3, 1 + availableReactions.size());
             }
         } else {
             if (!chatReactions.isEmpty()) {
                 chatReactions.clear();
                 if (listAdapter != null && animated) {
-                    listAdapter.notifyItemRangeRemoved((2), 1 + availableReactions.size());
+                    listAdapter.notifyItemRangeRemoved(3, 1 + availableReactions.size());
                 }
             }
         }
         if (listAdapter != null && animated) {
-            listAdapter.notifyItemChanged(1);
+            listAdapter.notifyItemChanged(2);
         }
         if (listAdapter != null && !animated) {
             listAdapter.notifyDataSetChanged();
@@ -339,7 +346,10 @@ public class ChatReactionsEditActivity extends BaseFragment implements Notificat
                 Theme.key_switchTrackBlue,
                 Theme.key_switchTrackBlueChecked,
                 Theme.key_switchTrackBlueThumb,
-                Theme.key_switchTrackBlueThumbChecked
+                Theme.key_switchTrackBlueThumbChecked,
+                Theme.key_switchTrack,
+                Theme.key_switchTrackChecked,
+                Theme.key_windowBackgroundWhite
         );
     }
 

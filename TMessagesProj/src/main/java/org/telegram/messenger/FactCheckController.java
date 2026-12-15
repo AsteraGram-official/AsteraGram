@@ -263,24 +263,32 @@ public class FactCheckController {
 
                 cursor = db.queryFinalized("SELECT data FROM fact_checks WHERE hash IN (" + TextUtils.join(", ", hashes) + ")");
                 while (cursor.next()) {
-                    NativeByteBuffer data = cursor.byteBufferValue(0);
-                    TLRPC.TL_factCheck factCheck = TLRPC.TL_factCheck.TLdeserialize(data, data.readInt32(false), false);
-                    if (factCheck == null) {
-                        continue;
-                    }
+                    NativeByteBuffer data = null;
+                    try {
+                        data = cursor.byteBufferValue(0);
+                        TLRPC.TL_factCheck factCheck = TLRPC.TL_factCheck.TLdeserialize(data, data.readInt32(false), false);
+                        if (factCheck == null) {
+                            continue;
+                        }
 
-                    int index = -1;
-                    for (int i = 0; i < keys.size(); ++i) {
-                        final Key key = keys.get(i);
-                        if (factCheck.hash == key.hash) {
-                            index = i;
+                        int index = -1;
+                        for (int i = 0; i < keys.size(); ++i) {
+                            final Key key = keys.get(i);
+                            if (factCheck.hash == key.hash) {
+                                index = i;
+                            }
+                        }
+                        if (index >= 0 && index < result.size()) {
+                            result.set(index, factCheck);
+                        }
+
+                        break;
+                    } finally {
+                        if (data != null) {
+                            data.reuse();
                         }
                     }
-                    if (index >= 0 && index < result.size()) {
-                        result.set(index, factCheck);
-                    }
 
-                    break;
                 }
                 cursor.dispose();
                 cursor = null;
@@ -304,13 +312,14 @@ public class FactCheckController {
         final MessagesStorage storage = MessagesStorage.getInstance(currentAccount);
         storage.getStorageQueue().postRunnable(() -> {
             SQLitePreparedStatement state = null;
+            NativeByteBuffer buffer = null;
             try {
                 SQLiteDatabase db = storage.getDatabase();
 
                 state = db.executeFast("REPLACE INTO fact_checks VALUES(?, ?, ?)");
                 state.requery();
                 state.bindLong(1, factCheck.hash);
-                NativeByteBuffer buffer = new NativeByteBuffer(factCheck.getObjectSize());
+                buffer = new NativeByteBuffer(factCheck.getObjectSize());
                 factCheck.serializeToStream(buffer);
                 state.bindByteBuffer(2, buffer);
                 state.bindLong(3, System.currentTimeMillis() + 1000 * 60 * 60 * 24 * 60);
@@ -323,6 +332,9 @@ public class FactCheckController {
             } finally {
                 if (state != null) {
                     state.dispose();
+                }
+                if (buffer != null) {
+                    buffer.reuse();
                 }
             }
         });
@@ -363,7 +375,7 @@ public class FactCheckController {
 
         final boolean creating = messageObject == null || messageObject.messageOwner == null || messageObject.messageOwner.factcheck == null;
         builder.setTitle(getString(R.string.FactCheckDialog));
-        final int MAX_LENGTH = MessagesController.getInstance(currentAccount).config.factcheckLengthLimit.get();
+        final int MAX_LENGTH = MessagesController.getInstance(currentAccount).factcheckLengthLimit;
         EditTextCaption editText = new EditTextCaption(context, resourcesProvider) {
             AnimatedColor limitColor = new AnimatedColor(this);
             private int limitCount;

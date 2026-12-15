@@ -78,6 +78,7 @@ public class HomeScreen extends Screen
         super(carContext);
         sessionStartMillis = System.currentTimeMillis();
         currentAccount = UserConfig.selectedAccount;
+        TelegramMediaSession.getInstance(carContext.getApplicationContext()).enablePlaybackMirroring();
         getLifecycle().addObserver(this);
     }
 
@@ -268,7 +269,7 @@ public class HomeScreen extends Screen
         } else if (chat != null) {
             senderBuilder.setName(chat.title != null ? chat.title : "").setKey("c" + chat.id);
         } else {
-            senderBuilder.setName("");
+            senderBuilder.setName("").setKey("d" + dialogId);
         }
 
         return new CarMessage.Builder()
@@ -300,7 +301,7 @@ public class HomeScreen extends Screen
         for (int i = 0; i < dialogs.size() && added < MAX_MUSIC_DIALOGS; i++) {
             long dialogId = dialogs.get(i);
             ArrayList<MessageObject> messages = session.getMusicMessages(dialogId);
-            if (messages == null || messages.isEmpty()) continue;
+            if (messages != null && messages.isEmpty()) continue;
             String title;
             TLRPC.FileLocation avatarLoc = null;
             if (DialogObject.isUserDialog(dialogId)) {
@@ -326,9 +327,11 @@ public class HomeScreen extends Screen
 
             Row.Builder row = new Row.Builder()
                     .setTitle(title)
-                    .addText(LocaleController.formatPluralString("MusicFiles", messages.size()))
                     .setBrowsable(true)
                     .setOnClickListener(() -> getScreenManager().push(new MusicSongsScreen(getCarContext(), dialogId, title)));
+            if (messages != null) {
+                row.addText(LocaleController.formatPluralString("MusicFiles", messages.size()));
+            }
 
             IconCompat icon = avatarLoc != null
                     ? iconFromAvatar(avatarLoc)

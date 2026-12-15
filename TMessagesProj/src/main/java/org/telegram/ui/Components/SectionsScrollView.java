@@ -13,13 +13,17 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.SystemClock;
+import android.util.SparseArray;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
+
+import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.FileLog;
 import org.telegram.ui.ActionBar.Theme;
@@ -34,13 +38,13 @@ import java.util.Objects;
 public class SectionsScrollView extends ScrollView implements IBlur3Capture {
 
     private static final float OPAQUE_BACKGROUND_OVERLAP = 1.0f;
-    private static final int SECTION_VALUES_COUNT = 5;
+    private static final int SECTION_VALUES_COUNT = 6;
     private static final long OVERSCROLL_CAPTURE_TIMEOUT_MS = 500L;
 
     private Theme.ResourcesProvider resourcesProvider;
     private LinearLayout contentView;
 
-    private final float sectionRadius = dp(16);
+    private final float sectionRadius = dp(ExteraConfig.getSectionRadiusDp());
     private final Paint backgroundPaint = new Paint();
     private final Paint sectionPaint = new Paint();
     private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -48,8 +52,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
     private final RectF cornerDst = new RectF();
     private final RectF captureRect = new RectF();
     private final Matrix inverseMatrix = new Matrix();
-    private Bitmap cornerBitmap;
-    private int bitmapSize;
+    private final SparseArray<Bitmap> cornerBitmaps = new SparseArray<>();
     private int bitmapBackgroundColor;
     private boolean drawBackground;
     private float[] sections = new float[SECTION_VALUES_COUNT * 16];
@@ -212,7 +215,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
                 start = prev = null;
                 continue;
             }
-            if (start != null && Math.abs(prev.getAlpha() - child.getAlpha()) > 0.1f) {
+            if (start != null && Math.abs(getChildAlpha(prev) - getChildAlpha(child)) > 0.1f) {
                 addSection(start, prev);
                 start = null;
             }
@@ -250,7 +253,25 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         sections[sectionsCount++] = top;
         sections[sectionsCount++] = right;
         sections[sectionsCount++] = bottom;
-        sections[sectionsCount++] = from.getAlpha();
+        sections[sectionsCount++] = getChildAlpha(from);
+        sections[sectionsCount++] = from == to && RecyclerListView.isRoundSectionView(from) ? (bottom - top) / 2f : sectionRadius;
+    }
+
+    private float getChildAlpha(View child) {
+        if (child == contentView || !(child.getParent() instanceof View)) return child.getAlpha();
+        return getChildAlpha((View) child.getParent()) * child.getAlpha();
+    }
+
+    @Override
+    public void onDescendantInvalidated(@NonNull View child, @NonNull View target) {
+        super.onDescendantInvalidated(child, target);
+        invalidate();
+    }
+
+    @Override
+    public ViewParent invalidateChildInParent(int[] location, Rect dirty) {
+        postInvalidateOnAnimation();
+        return super.invalidateChildInParent(location, dirty);
     }
 
     // bottom paddings of the gathered parents that end with this child (e.g. under LinkActionView buttons)
@@ -285,7 +306,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         backgroundPaint.setColor(backgroundColor);
         if (bitmapBackgroundColor != backgroundColor) {
             bitmapBackgroundColor = backgroundColor;
-            cornerBitmap = null;
+            cornerBitmaps.clear();
         }
     }
 
@@ -466,7 +487,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
                 final int sectionAlpha = Math.round(Color.alpha(sectionColor) * Math.max(0.0f, Math.min(1.0f, sections[i + 4])));
                 sectionPaint.setColor(ColorUtils.setAlphaComponent(sectionColor, sectionAlpha));
                 cornerDst.set(sections[i], sections[i + 1], sections[i + 2], sections[i + 3]);
-                canvas.drawRoundRect(cornerDst, sectionRadius, sectionRadius, sectionPaint);
+                canvas.drawRoundRect(cornerDst, sections[i + 5], sections[i + 5], sectionPaint);
             }
 
             canvas.save();
@@ -520,43 +541,47 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
     }
 
     private void drawSectionCorners(Canvas canvas, RectF clipRect) {
-        if (sectionsCount == 0 || sectionRadius <= 0.0f) return;
-        ensureCornerBitmap();
+        if (sectionsCount == 0) return;
         for (int i = 0; i < sectionsCount; i += SECTION_VALUES_COUNT) {
+            final float radius = sections[i + 5];
+            if (radius <= 0.0f) continue;
+            final int size = Math.max(1, (int) Math.ceil(radius));
+            final Bitmap bitmap = getCornerBitmap(size);
             final float left = sections[i];
             final float top = sections[i + 1];
             final float right = sections[i + 2];
             final float bottom = sections[i + 3];
-            drawCorner(canvas, 0, left, top, left + bitmapSize, top + bitmapSize, clipRect);
-            drawCorner(canvas, 1, right - bitmapSize, top, right, top + bitmapSize, clipRect);
-            drawCorner(canvas, 2, left, bottom - bitmapSize, left + bitmapSize, bottom, clipRect);
-            drawCorner(canvas, 3, right - bitmapSize, bottom - bitmapSize, right, bottom, clipRect);
+            drawCorner(canvas, bitmap, size, 0, left, top, left + size, top + size, clipRect);
+            drawCorner(canvas, bitmap, size, 1, right - size, top, right, top + size, clipRect);
+            drawCorner(canvas, bitmap, size, 2, left, bottom - size, left + size, bottom, clipRect);
+            drawCorner(canvas, bitmap, size, 3, right - size, bottom - size, right, bottom, clipRect);
         }
     }
 
-    private void ensureCornerBitmap() {
-        final int size = Math.max(1, (int) Math.ceil(sectionRadius));
-        if (cornerBitmap != null && bitmapSize == size) return;
-        bitmapSize = size;
-        cornerBitmap = Bitmap.createBitmap(size * 2, size * 2, Bitmap.Config.ARGB_8888);
-        final Canvas bitmapCanvas = new Canvas(cornerBitmap);
+    private Bitmap getCornerBitmap(int size) {
+        Bitmap bitmap = cornerBitmaps.get(size);
+        if (bitmap != null) return bitmap;
+        bitmap = Bitmap.createBitmap(size * 2, size * 2, Bitmap.Config.ARGB_8888);
+        final Canvas bitmapCanvas = new Canvas(bitmap);
         bitmapCanvas.drawColor(backgroundPaint.getColor());
         final Paint clearPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         clearPaint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.CLEAR));
-        bitmapCanvas.drawCircle(size, size, sectionRadius, clearPaint);
+        bitmapCanvas.drawCircle(size, size, size, clearPaint);
+        cornerBitmaps.put(size, bitmap);
+        return bitmap;
     }
 
     private void drawCorner(
-            Canvas canvas, int corner,
+            Canvas canvas, Bitmap bitmap, int size, int corner,
             float left, float top, float right, float bottom,
             RectF clipRect
     ) {
         if (!clipRect.intersects(left, top, right, bottom)) return;
-        final int srcLeft = (corner & 1) == 0 ? 0 : bitmapSize;
-        final int srcTop = corner < 2 ? 0 : bitmapSize;
-        cornerSrc.set(srcLeft, srcTop, srcLeft + bitmapSize, srcTop + bitmapSize);
+        final int srcLeft = (corner & 1) == 0 ? 0 : size;
+        final int srcTop = corner < 2 ? 0 : size;
+        cornerSrc.set(srcLeft, srcTop, srcLeft + size, srcTop + size);
         cornerDst.set(left, top, right, bottom);
-        canvas.drawBitmap(cornerBitmap, cornerSrc, cornerDst, bitmapPaint);
+        canvas.drawBitmap(bitmap, cornerSrc, cornerDst, bitmapPaint);
     }
 
     public static class SectionsLinearLayout extends LinearLayout {

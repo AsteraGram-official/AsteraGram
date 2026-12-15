@@ -2,11 +2,14 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import com.asteragram.messenger.utils.ui.GlassUiHelper;
+
 import org.telegram.messenger.FileLog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
@@ -150,7 +153,7 @@ public class DataUsage2Activity extends BaseFragment {
             }
         });
         getBaseSimpleGlass().setClipView(null);
-        frameLayout.addView(tabsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, -4, 0, -4, 0));
+        frameLayout.addView(tabsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0, GlassUiHelper.PILL_SIDE_MARGIN_DP, 0));
         listTopOverlay.setBackground(getBaseSimpleGlass().createActionBarFadeDrawable(listTopOverlay));
         simpleActionBar.setBackground(null);
 
@@ -1107,9 +1110,10 @@ public class DataUsage2Activity extends BaseFragment {
 
                 final boolean border = resourcesProvider != null ? resourcesProvider.isDark() : Theme.isCurrentThemeDark();
                 SettingsActivity.SettingCell.Background drawable = new SettingsActivity.SettingCell.Background();
-                drawable.setColor(imageColorTop, imageColorBottom);
+                drawable.setColor(imageColorTop, imageColorBottom, Theme.isCurrentThemeMonet());
                 drawable.setDrawBorder(border);
                 imageView.setBackground(drawable);
+                imageView.setColorFilter(new PorterDuffColorFilter(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chats_actionIcon) : Color.WHITE, PorterDuff.Mode.SRC_IN));
                 imageView.setImageResource(imageResId);
             }
 

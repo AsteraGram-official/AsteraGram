@@ -190,8 +190,7 @@ prepare_patched_source() {
 
     # The copy has no .git, and version.sh would otherwise describe this repository.
     [[ "$patch_count" == "0" ]] || version+="-tg$patch_count"
-    # FFmpeg 9 reads FF_VERSION (VERSION before 9.0).
-    printf '%s\n' "$version" > "$destination/FF_VERSION"
+    printf '%s\n' "$version" > "$destination/VERSION"
 }
 
 write_opus_pkgconfig() {

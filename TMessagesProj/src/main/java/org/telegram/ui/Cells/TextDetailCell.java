@@ -26,6 +26,8 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
 
+import com.asteragram.messenger.utils.system.VibratorUtils;
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
@@ -78,6 +80,7 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
             }
         });
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        textView.setTypeface(AndroidUtilities.regular());
         textView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         if (textMultiline) {
             setMinimumHeight(dp(60));
@@ -104,7 +107,7 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
         valueTextView.setOnLinkLongPressListener(span -> {
             if (span != null) {
                 try {
-                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                    performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.LONG_PRESS), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                 } catch (Exception ignore) {};
                 span.onClick(valueTextView);
             }
@@ -116,6 +119,7 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
             valueTextView.setSingleLine(true);
         }
         valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        valueTextView.setTypeface(AndroidUtilities.regular());
         valueTextView.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
         valueTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         valueTextView.setEllipsize(TextUtils.TruncateAt.END);
@@ -259,6 +263,14 @@ public class TextDetailCell extends FrameLayout implements Theme.Colorable {
 
     public void setContentDescriptionValueFirst(boolean contentDescriptionValueFirst) {
         this.contentDescriptionValueFirst = contentDescriptionValueFirst;
+    }
+
+    public TextView getTextView() {
+        return textView;
+    }
+
+    public String getText() {
+        return (String) textView.getText();
     }
 
     @Override

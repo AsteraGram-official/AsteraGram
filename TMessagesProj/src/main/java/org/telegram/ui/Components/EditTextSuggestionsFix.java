@@ -78,7 +78,19 @@ public class EditTextSuggestionsFix implements TextWatcher {
         Spannable spannable = (Spannable) cs;
         for (Map.Entry<Object, Pair<Integer, Integer>> e : saved.entrySet()) {
             if (spannable.getSpanStart(e.getKey()) != -1) continue;
-            spannable.setSpan(e.getKey(), e.getValue().first, e.getValue().second, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int start = e.getValue().first;
+            int end = e.getValue().second;
+            int len = spannable.length();
+            if (start > len || start < 0) {
+                continue;
+            }
+            if (end > len) {
+                end = len;
+            }
+            if (start > end) {
+                continue;
+            }
+            spannable.setSpan(e.getKey(), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
     }
 }

@@ -621,10 +621,11 @@ public class PollItemMenu extends Dialog {
         } else {
             isReactionsAvailable = !message.isSecretMedia() && chatActivity.getChatMode() != ChatActivity.MODE_QUICK_REPLIES && !chatActivity.isSecretChat() && !chatActivity.isInScheduleMode() && message.isReactionsAvailable() && (chatActivity.chatInfo != null && (!(chatActivity.chatInfo.available_reactions instanceof TLRPC.TL_chatReactionsNone) || chatActivity.chatInfo.paid_reactions_available) || (chatActivity.chatInfo == null && !ChatObject.isChannel(chatActivity.currentChat)) || chatActivity.currentUser != null || ChatObject.isMonoForum(chatActivity.currentChat)) && !availableReacts.isEmpty();
         }
-        final boolean showMessageSeen = !isReactionsViewAvailable && !chatActivity.isInScheduleMode() && chatActivity.currentChat != null && message.isOutOwner() && message.isSent() && !message.isEditing() && !message.isSending() && !message.isSendError() && !message.isContentUnread() && !message.isUnread() && (ConnectionsManager.getInstance(chatActivity.getCurrentAccount()).getCurrentTime() - message.messageOwner.date < chatActivity.getMessagesController().config.chatReadMarkExpirePeriod.get()) && (ChatObject.isMegagroup(chatActivity.currentChat) || !ChatObject.isChannel(chatActivity.currentChat)) && chatActivity.chatInfo != null && chatActivity.chatInfo.participants_count <= chatActivity.getMessagesController().config.chatReadMarkSizeThreshold.get() && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatJoinedByRequest) && chatActivity.getChatMode() != ChatActivity.MODE_SAVED && message.canSetReaction() && !ChatObject.isMonoForum(chatActivity.currentChat);
+        final boolean showMessageSeen = !isReactionsViewAvailable && !chatActivity.isInScheduleMode() && chatActivity.currentChat != null && message.isOutOwner() && message.isSent() && !message.isEditing() && !message.isSending() && !message.isSendError() && !message.isContentUnread() && !message.isUnread() && (ConnectionsManager.getInstance(chatActivity.getCurrentAccount()).getCurrentTime() - message.messageOwner.date < chatActivity.getMessagesController().chatReadMarkExpirePeriod) && (ChatObject.isMegagroup(chatActivity.currentChat) || !ChatObject.isChannel(chatActivity.currentChat)) && chatActivity.chatInfo != null && chatActivity.chatInfo.participants_count <= chatActivity.getMessagesController().chatReadMarkSizeThreshold && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatJoinedByRequest) && chatActivity.getChatMode() != ChatActivity.MODE_SAVED && message.canSetReaction() && !ChatObject.isMonoForum(chatActivity.currentChat);
         final boolean showMessageAuthor = chatActivity.currentChat != null && !message.isOut() && ChatObject.isMonoForum(chatActivity.currentChat) && ChatObject.canManageMonoForum(chatActivity.getCurrentAccount(), chatActivity.currentChat) && -chatActivity.currentChat.linked_monoforum_id == message.getFromChatId();
-        final boolean showPrivateMessageSeen = !isReactionsViewAvailable && chatActivity.currentChat == null && chatActivity.currentEncryptedChat == null && (chatActivity.currentUser != null && !UserObject.isUserSelf(chatActivity.currentUser) && !UserObject.isReplyUser(chatActivity.currentUser) && !UserObject.isAnonymous(chatActivity.currentUser) && !chatActivity.currentUser.bot && !UserObject.isService(chatActivity.currentUser.id)) && (chatActivity.userInfo == null || !chatActivity.userInfo.read_dates_private) && !chatActivity.isInScheduleMode() && message.isOutOwner() && message.isSent() && !message.isEditing() && !message.isSending() && !message.isSendError() && !message.isContentUnread() && !message.isUnread() && (chatActivity.getConnectionsManager().getCurrentTime() - message.messageOwner.date < chatActivity.getMessagesController().config.pmReadDateExpirePeriod.get()) && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatJoinedByRequest);
+        final boolean showPrivateMessageSeen = !isReactionsViewAvailable && chatActivity.currentChat == null && chatActivity.currentEncryptedChat == null && (chatActivity.currentUser != null && !UserObject.isUserSelf(chatActivity.currentUser) && !UserObject.isReplyUser(chatActivity.currentUser) && !UserObject.isAnonymous(chatActivity.currentUser) && !chatActivity.currentUser.bot && !UserObject.isService(chatActivity.currentUser.id)) && (chatActivity.userInfo == null || !chatActivity.userInfo.read_dates_private) && !chatActivity.isInScheduleMode() && message.isOutOwner() && message.isSent() && !message.isEditing() && !message.isSending() && !message.isSendError() && !message.isContentUnread() && !message.isUnread() && (chatActivity.getConnectionsManager().getCurrentTime() - message.messageOwner.date < chatActivity.getMessagesController().pmReadDateExpirePeriod) && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatJoinedByRequest);
         final boolean showPrivateMessageEdit = (chatActivity.currentUser == null || !UserObject.isReplyUser(chatActivity.currentUser) && !UserObject.isAnonymous(chatActivity.currentUser)) && !chatActivity.isInScheduleMode() && message.isEdited() && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatJoinedByRequest);
+        final boolean showPrivateMessageFwdOriginal = (chatActivity.currentUser == null || !UserObject.isReplyUser(chatActivity.currentUser) && !UserObject.isAnonymous(chatActivity.currentUser)) && !chatActivity.isInScheduleMode() && message.needDrawForwarded() && message.messageOwner.fwd_from != null && message.messageOwner.fwd_from.date > 0 && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatJoinedByRequest);
         ItemOptions messageOptions = ItemOptions.makeOptions(containerView, chatActivity.getResourceProvider(), null, isReactionsViewAvailable || showMessageSeen);
 
         MessageSeenView messageSeenView;
@@ -705,8 +706,16 @@ public class PollItemMenu extends Dialog {
             }, resourcesProvider);
             messageOptions.addView(messagePrivateSeenView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
             messageOptions.addGap();
-        } else if (showPrivateMessageEdit) {
+        }
+        if (showPrivateMessageEdit) {
             MessagePrivateSeenView messagePrivateSeenView = new MessagePrivateSeenView(getContext(), MessagePrivateSeenView.TYPE_EDIT, message, () -> {
+                dismiss(false);
+            }, resourcesProvider);
+            messageOptions.addView(messagePrivateSeenView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
+            messageOptions.addGap();
+        }
+        if (showPrivateMessageFwdOriginal) {
+            MessagePrivateSeenView messagePrivateSeenView = new MessagePrivateSeenView(getContext(), MessagePrivateSeenView.TYPE_FORWARD, message, () -> {
                 dismiss(false);
             }, resourcesProvider);
             messageOptions.addView(messagePrivateSeenView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
@@ -857,7 +866,7 @@ public class PollItemMenu extends Dialog {
             if (isOut) {
                 messageOptionsView.setTranslationX(page1x + dtx1 + myCell.getLeft() + myCell.getPollButtonsLeft() - dp(8) - messageOptionsView.getLeft());
             } else {
-                messageOptionsView.setTranslationX(page1x + dtx1 + (myCell.needDrawAvatar() ? dp(48) : 0) + myCell.getLeft() - messageOptionsView.getLeft());
+                messageOptionsView.setTranslationX(page1x + dtx1 + (myCell.needDrawAvatarOutside() ? dp(48) : 0) + myCell.getLeft() - messageOptionsView.getLeft());
             }
             messageOptionsViewMaxWidth = menuContainer.getMeasuredWidth() - (messageOptionsView.getX() - page1x);
 
@@ -877,7 +886,7 @@ public class PollItemMenu extends Dialog {
             if (isOut) {
                 taskOptionsView.setTranslationX(page0x + dtx2 + myTaskCell.getLeft() + myTaskCell.getPollButtonsLeft() - dp(8) - taskOptionsView.getLeft());
             } else {
-                taskOptionsView.setTranslationX(page0x + dtx2 + (myTaskCell.needDrawAvatar() ? dp(48) : 0) + myTaskCell.getLeft() - taskOptionsView.getLeft());
+                taskOptionsView.setTranslationX(page0x + dtx2 + (myTaskCell.needDrawAvatarOutside() ? dp(48) : 0) + myTaskCell.getLeft() - taskOptionsView.getLeft());
             }
             taskOptionsViewMaxWidth = menuContainer.getMeasuredWidth() - (taskOptionsView.getX() - page1x);
             taskOptionsView.setTranslationY(myTaskCell.getY() + (int) bottom - taskOptionsView.getTop() - menuContainer.getTop());

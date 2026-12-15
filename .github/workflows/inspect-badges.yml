@@ -1,0 +1,41 @@
+name: Inspect badge archive
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "badge.zip"
+      - ".github/workflows/inspect-badges.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect archive
+        shell: bash
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import zipfile
+          from pathlib import PurePosixPath
+          archive = "badge.zip"
+          with zipfile.ZipFile(archive) as z:
+              files = [i for i in z.infolist() if not i.is_dir()]
+              print("## badge.zip contents")
+              print(f"Files: {len(files)}")
+              print()
+              print("| Path | Size |")
+              print("|---|---:|")
+              for item in files:
+                  print(f"| `{item.filename.replace('|', '&#124;')}` | {item.file_size:,} bytes |")
+              print()
+              print("## Image files")
+              exts = {".png", ".webp", ".jpg", ".jpeg", ".gif", ".svg", ".avif"}
+              images = [i for i in files if PurePosixPath(i.filename).suffix.lower() in exts]
+              print(f"Image count: {len(images)}")
+              for item in images:
+                  print(f"- `{item.filename}`")
+          PY

@@ -106,6 +106,7 @@ public class CheckBox2 extends View {
         super.onLayout(changed, left, top, right, bottom);
         checkBoxBase.setBounds(0, 0, right - left, bottom - top);
     }
+    private final Paint paint = new Paint();
 
     @Override
     protected void onDraw(Canvas canvas) {
@@ -114,7 +115,6 @@ public class CheckBox2 extends View {
             int cy = getMeasuredHeight() >> 1;
             iconDrawable.setBounds(cx - iconDrawable.getIntrinsicWidth() / 2, cy - iconDrawable.getIntrinsicHeight() / 2, cx + iconDrawable.getIntrinsicWidth() / 2, cy + iconDrawable.getIntrinsicHeight() / 2);
             iconDrawable.draw(canvas);
-            Paint paint = new Paint();
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(AndroidUtilities.dp(1.2f));
             paint.setColor(Theme.getColor(Theme.key_switch2Track));

@@ -51,6 +51,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
+import org.telegram.ui.BlurSettingsBottomSheet;
 import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Components.AnimationProperties;
 import org.telegram.ui.Components.CombinedDrawable;
@@ -328,7 +329,7 @@ public class FloatingDebugView extends FrameLayout implements NotificationCenter
         mPrefs.edit()
                 .putFloat("x", fabXSpring.getSpring().getFinalPosition())
                 .putFloat("y", fabYSpring.getSpring().getFinalPosition())
-                .commit();
+                .apply();
     }
 
     private void updateDrawables() {
@@ -492,6 +493,10 @@ public class FloatingDebugView extends FrameLayout implements NotificationCenter
             SharedConfig.drawActionBarShadow = !SharedConfig.drawActionBarShadow;
             SharedConfig.saveDebugConfig();
             AndroidUtilities.forEachViews(LaunchActivity.instance.drawerLayoutContainer.getRootView(), View::invalidate);
+        }));
+        items.add(new FloatingDebugController.DebugItem("Show blur settings", () -> {
+            BlurSettingsBottomSheet.show(LaunchActivity.getLastFragment());
+            showBigMenu(false);
         }));
 
         items.add(new FloatingDebugController.DebugItem(LocaleController.getString(R.string.DebugGeneral)));

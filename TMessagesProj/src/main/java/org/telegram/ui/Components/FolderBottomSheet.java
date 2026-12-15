@@ -49,6 +49,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLObject;
@@ -67,6 +68,7 @@ import org.telegram.ui.ChatActivity;
 import org.telegram.ui.DialogsActivity;
 import org.telegram.ui.FilterCreateActivity;
 import org.telegram.ui.FiltersSetupActivity;
+import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.MainTabsActivity;
 
 import java.util.ArrayList;
@@ -1096,6 +1098,20 @@ public class FolderBottomSheet extends BottomSheetWithRecyclerListView {
                     userCell.getCheckBox().getCheckBoxBase().setAlpha(alreadyJoined.contains(did) ? .5f : 1f);
                     userCell.setChecked(selectedPeers.contains(did), false);
                     userCell.setObject(object, name, status);
+                    if (did < 0) {
+                        // extera
+                        var finalDid = did;
+                        userCell.setOpenChatView(() -> {
+                            dismiss();
+                            var controller = MessagesController.getInstance(UserConfig.selectedAccount);
+                            var chat = controller.getChat(-finalDid);
+                            if (chat == null) {
+                                // impossible tho
+                                return;
+                            }
+                            controller.openByUserName(chat.username, LaunchActivity.getLastFragment(), 1);
+                        });
+                    }
                 } else if (viewType == VIEW_TYPE_HEADER) {
                     HeaderCell headerCell = (HeaderCell) holder.itemView;
                     if (position == alreadyHeaderRow) {

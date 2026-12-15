@@ -8,6 +8,7 @@
 
 package org.telegram.messenger;
 
+import com.asteragram.messenger.ExteraConfig;
 import android.os.SystemClock;
 
 import org.telegram.messenger.utils.ImmutableByteArrayOutputStream;
@@ -299,14 +300,15 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
-        if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
+        if (ExteraConfig.getDownloadSpeedBoost() == 2) {
+            downloadChunkSizeBig = 1024 * 1024;
+            maxDownloadRequests = maxDownloadRequestsBig = 12;
+        } else if ((preloadPrefixSize > 0 || ExteraConfig.getDownloadSpeedBoost() == 1 || MessagesController.getInstance(currentAccount).getfileExperimentalParams) && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
-            maxDownloadRequests = 8;
-            maxDownloadRequestsBig = 8;
+            maxDownloadRequests = maxDownloadRequestsBig = 8;
         } else {
             downloadChunkSizeBig = 1024 * 128;
-            maxDownloadRequests = 4;
-            maxDownloadRequestsBig = 4;
+            maxDownloadRequests = maxDownloadRequestsBig = 4;
         }
         if (isStory) {
             // On slow connections the first part of a visible story arrives sooner when parts are small.
@@ -666,7 +668,7 @@ public class FileLoadOperation {
                             }
                         }
                     } catch (Exception e) {
-                        FileLog.e(e, false);
+                        FileLog.e(e);
                         if (AndroidUtilities.isENOSPC(e)) {
                             LaunchActivity.checkFreeDiscSpaceStatic(1);
                         } else if (AndroidUtilities.isEROFS(e)) {
@@ -779,6 +781,8 @@ public class FileLoadOperation {
             }
             if (state == stateFinished) {
                 result[1] = 1;
+            } else if (state == stateCanceled) {
+                result[1] = -1;
             }
             countDownLatch.countDown();
         });
@@ -853,7 +857,7 @@ public class FileLoadOperation {
     // Snapshot the policy for this operation, including its connection pool.
     // Streams use it too, like TDLib, which shares one downloader between streaming and downloads.
     private void updateDownloadByteBudget() {
-        useDownloadByteBudget = !MessagesController.getInstance(currentAccount).config.downloadImprovementKillswitch.get() &&
+        useDownloadByteBudget = !MessagesController.getInstance(currentAccount).downloadImprovementKillswitch &&
                 totalBytesCount > 0 && key == null && !encryptFile && !isPreloadVideoOperation && preloadPrefixSize == 0;
         if (useDownloadByteBudget) {
             boolean premium = UserConfig.getInstance(currentAccount).isPremium();
@@ -1094,10 +1098,10 @@ public class FileLoadOperation {
                 } catch (Exception e) {
                     if (AndroidUtilities.isENOSPC(e)) {
                         LaunchActivity.checkFreeDiscSpaceStatic(1);
-                        FileLog.e(e, false);
+                        FileLog.e(e);
                     } else if (AndroidUtilities.isEROFS(e)) {
                         SharedConfig.checkSdCard(cacheFileFinal);
-                        FileLog.e(e, false);
+                        FileLog.e(e);
                     } else {
                         FileLog.e(e);
                     }
@@ -1160,7 +1164,7 @@ public class FileLoadOperation {
                     }
                     preloadStream.seek(preloadStreamFileOffset);
                 } catch (Exception e) {
-                    FileLog.e(e, false);
+                    FileLog.e(e);
                 }
                 if (!isPreloadVideoOperation && preloadedBytesRanges == null) {
                     cacheFilePreload = null;
@@ -1201,7 +1205,7 @@ public class FileLoadOperation {
                         }
                     }
                 } catch (Exception e) {
-                    FileLog.e(e, !AndroidUtilities.isFilNotFoundException(e));
+                    FileLog.e(e);
                 }
             }
 
@@ -1265,10 +1269,10 @@ public class FileLoadOperation {
                     requestedBytesCount = downloadedBytes = 0;
                     if (AndroidUtilities.isENOSPC(e)) {
                         LaunchActivity.checkFreeDiscSpaceStatic(1);
-                        FileLog.e(e, false);
+                        FileLog.e(e);
                     } else if (AndroidUtilities.isEROFS(e)) {
                         SharedConfig.checkSdCard(cacheFileFinal);
-                        FileLog.e(e, false);
+                        FileLog.e(e);
                     } else {
                         FileLog.e(e);
                     }
@@ -1284,14 +1288,14 @@ public class FileLoadOperation {
                     fileOutputStream.seek(downloadedBytes);
                 }
             } catch (Exception e) {
-                FileLog.e(e, false);
+                FileLog.e(e);
                 if (AndroidUtilities.isENOSPC(e)) {
                     LaunchActivity.checkFreeDiscSpaceStatic(1);
                     onFail(true, -1);
                     return false;
                 } else if (AndroidUtilities.isEROFS(e)) {
                     SharedConfig.checkSdCard(cacheFileFinal);
-                    FileLog.e(e, false);
+                    FileLog.e(e);
                     onFail(true, -1);
                     return false;
                 }
@@ -1322,7 +1326,7 @@ public class FileLoadOperation {
                     delegate.saveFilePath(pathSaveData, cacheFileFinal);
                 }
             } catch (Exception e) {
-                FileLog.e(e, false);
+                FileLog.e(e);
                 if (AndroidUtilities.isENOSPC(e)) {
                     LaunchActivity.checkFreeDiscSpaceStatic(1);
                     onFail(true, -1);
@@ -1458,8 +1462,8 @@ public class FileLoadOperation {
 
     private void cancelRequests(Runnable fullyCancelled) {
         FileLog.d("cancelRequests" + (fullyCancelled != null ? " with callback" : ""));
+        int[] waitingForCancelledCount = new int[1];
         if (requestInfos != null) {
-            int[] waitingForCancelledCount = new int[1];
             int[] waitingDownloadSize = new int[ConnectionsManager.DownloadConnectionsCount];
             for (int a = 0; a < requestInfos.size(); a++) {
                 RequestInfo requestInfo = requestInfos.get(a);
@@ -1497,6 +1501,9 @@ public class FileLoadOperation {
                     ConnectionsManager.getInstance(currentAccount).discardConnection(datacenterId, connectionType);
                 }
             }
+        }
+        if (fullyCancelled != null && waitingForCancelledCount[0] == 0) {
+            fullyCancelled.run();
         }
     }
 
@@ -1640,7 +1647,7 @@ public class FileLoadOperation {
                         } catch (ZipException zipException) {
                             ungzip = false;
                         } catch (Throwable e) {
-                            FileLog.e(e, !AndroidUtilities.isFilNotFoundException(e));
+                            FileLog.e(e);
                             if (BuildVars.LOGS_ENABLED) {
                                 FileLog.e("unable to ungzip temp = " + cacheFileTempFinal + " to final = " + cacheFileFinal);
                             }
@@ -2090,7 +2097,7 @@ public class FileLoadOperation {
                     startDownloadRequest(requestInfo.connectionType);
                 }
             } catch (Exception e) {
-                FileLog.e(e, !AndroidUtilities.isFilNotFoundException(e) && !AndroidUtilities.isENOSPC(e));
+                FileLog.e(e);
                 if (AndroidUtilities.isENOSPC(e)) {
                     onFail(false, -1);
                 } else if (AndroidUtilities.isEROFS(e)) {

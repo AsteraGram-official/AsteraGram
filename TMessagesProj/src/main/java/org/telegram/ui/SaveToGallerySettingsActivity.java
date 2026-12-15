@@ -371,6 +371,7 @@ public class SaveToGallerySettingsActivity extends BaseFragment {
     }
 
     private class Adapter extends AdapterWithDiffUtils {
+
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

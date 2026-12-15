@@ -57,6 +57,7 @@ import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.AdjustPanLayoutHelper;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.SimpleTextView;
@@ -83,6 +84,7 @@ import org.telegram.ui.Components.poll.attached.PollAttachedMediaSticker;
 import org.telegram.ui.Components.poll.sheets.CountrySelectBottomSheet;
 import org.telegram.ui.ContentPreviewViewer;
 import org.telegram.ui.PhotoViewer;
+import org.telegram.ui.Stories.recorder.KeyboardNotifier;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -109,12 +111,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     private SuggestEmojiView suggestEmojiPanel;
     private HintView hintView;
     public EmojiView emojiView;
-    /** The emoji panel moves as the system keyboard does. */
-    private static final long KEYBOARD_DURATION = 250;
-    private static final android.view.animation.Interpolator KEYBOARD_INTERPOLATOR = org.telegram.ui.recyclerview.ChatListItemAnimator.DEFAULT_INTERPOLATOR;
-
-    /** A field asked for the keyboard that is not up yet: the emoji panel's room is kept meanwhile. */
-    private boolean awaitingKeyboard;
+    private final KeyboardNotifier keyboardNotifier;
     private boolean waitingForKeyboardOpen;
     private boolean destroyed;
     private final boolean isPremium;
@@ -272,9 +269,9 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         public void run() {
             if (currentCell != null) {
                 EditTextBoldCursor editText = currentCell.getEditField();
-                if (!destroyed && editText != null && waitingForKeyboardOpen && !keyboardVisible && !AndroidUtilities.usingHardwareInput && !AndroidUtilities.isInMultiwindow && parentAlert.isLargeScreen()) {
+                if (!destroyed && editText != null && waitingForKeyboardOpen && !keyboardVisible && !AndroidUtilities.usingHardwareInput && !AndroidUtilities.isInMultiwindow && AndroidUtilities.isTablet()) {
                     editText.requestFocus();
-                    parentAlert.showSoftInput(editText);
+                    AndroidUtilities.showKeyboard(editText);
                     AndroidUtilities.cancelRunOnUIThread(openKeyboardRunnable);
                     AndroidUtilities.runOnUIThread(openKeyboardRunnable, 100);
                 }
@@ -300,8 +297,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         updateRows();
 
         checkboxPaint.setColor(getThemedColor(Theme.key_telegram_color));
-        // added, not set: the sheet and the other poll layout (the checklist) keep theirs
-        parentAlert.sizeNotifierFrameLayout.addDelegate(this);
+        parentAlert.sizeNotifierFrameLayout.setDelegate(this);
         listAdapter = new ListAdapter(context);
 
         listView = new RecyclerListView(context) {
@@ -320,6 +316,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             }
         };
         setBlur3Capture(listView);
+        iBlur3CaptureView = listView;
         occupyStatusBar = true;
         occupyNavigationBar = true;
         listView.setItemAnimator(itemAnimator = new DefaultItemAnimator() {
@@ -340,7 +337,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         listView.setClipToPadding(false);
         listView.setVerticalScrollBarEnabled(false);
         listView.setSections(true);
-        listView.setLayoutManager(layoutManager = new FillLastLinearLayoutManager(context, LinearLayoutManager.VERTICAL, false, AndroidUtilities.dp(53 + 12) + parentAlert.getSafeInsetTop(), listView) {
+        listView.setLayoutManager(layoutManager = new FillLastLinearLayoutManager(context, LinearLayoutManager.VERTICAL, false, AndroidUtilities.dp(53 + 12) + AndroidUtilities.statusBarHeight, listView) {
 
             @Override
             public void smoothScrollToPosition(RecyclerView recyclerView, RecyclerView.State state, int position) {
@@ -352,7 +349,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                             dy += dp(160);
                         }
                         if (!smoothScrollToOption) {
-                            dy -= (topPadding - parentAlert.getSafeInsetTop() - AndroidUtilities.dp(7));
+                            dy -= (topPadding - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(7));
                         }
 
                         if (smoothScrollToOption && dy == 0) {
@@ -659,13 +656,13 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) {
-                    int offset = parentAlert.getSheetHeaderOffset();
+                    int offset = AndroidUtilities.dp(13);
                     int backgroundPaddingTop = parentAlert.getBackgroundPaddingTop();
-                    int top = parentAlert.getSheetMetrics().itemTop[0] - backgroundPaddingTop - offset;
-                    if (top + backgroundPaddingTop < parentAlert.getHeaderRowHeight()) {
+                    int top = parentAlert.scrollOffsetY[0] - backgroundPaddingTop - offset;
+                    if (top + backgroundPaddingTop < ActionBar.getCurrentActionBarHeight()) {
                         RecyclerListView.Holder holder = (RecyclerListView.Holder) listView.findViewHolderForAdapterPosition(1);
                         if (holder != null) {
-                            final int dy = holder.itemView.getTop() - parentAlert.getSafeInsetTop() - AndroidUtilities.dp(53 + 12);
+                            final int dy = holder.itemView.getTop() - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(53 + 12);
                             if (dy > 0) {
                                 listView.smoothScrollBy(0, dy);
                             }
@@ -702,6 +699,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             suggestEmojiPanel.setHorizontalPadding(AndroidUtilities.dp(24));
             addView(suggestEmojiPanel, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 160, Gravity.LEFT | Gravity.TOP));
         }
+        keyboardNotifier = new KeyboardNotifier(parentAlert.sizeNotifierFrameLayout, null);
         checkDoneButton();
     }
 
@@ -966,49 +964,12 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             return Integer.MAX_VALUE;
         }
         RecyclerListView.Holder holder = (RecyclerListView.Holder) listView.findContainingViewHolder(child);
-        int top = (int) child.getY() - parentAlert.getSafeInsetTop() - AndroidUtilities.dp(8 + 12);
+        int top = (int) child.getY() - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(8 + 12);
         int newOffset = top > 0 && holder != null && holder.getAdapterPosition() == 1 ? top : 0;
         if (top >= 0 && holder != null && holder.getAdapterPosition() == 1) {
             newOffset = top;
         }
         return newOffset + AndroidUtilities.dp(25);
-    }
-
-    @Override
-    public boolean hasOwnEmojiPanel() {
-        return true;
-    }
-
-    @Override
-    public View getOwnEmojiPanelView() {
-        return emojiView;
-    }
-
-    @Override
-    public boolean isOwnEmojiPanelVisible() {
-        return isPopupVisible();
-    }
-
-    @Override
-    public int getOwnEmojiPadding() {
-        return getEmojiPadding();
-    }
-
-    @Override
-    public int getOwnEmojiSearchPadding() {
-        return emojiView != null && isEmojiSearchOpened ? dp(120) : 0;
-    }
-
-    @Override
-    public void hideOwnEmojiPanelIfIdle() {
-        if (!isWaitingForKeyboardOpen() && !isPopupShowing() && !isAnimatePopupClosing() && !isEmojiSearchOpened) {
-            hideEmojiView();
-        }
-    }
-
-    @Override
-    public int getSheetTopMoveDelta() {
-        return -dp(3);
     }
 
     @Override
@@ -1030,12 +991,11 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     @Override
     public void onPreMeasure(int availableWidth, int availableHeight) {
         int padding;
-        // the keyboard (or the emoji panel) does not change the padding: it pins the sheet (see ChatAttachAlert#updateKeyboardPin)
-        if (isEmojiSearchOpened) {
+        if (parentAlert.sizeNotifierFrameLayout.measureKeyboardHeight() > AndroidUtilities.dp(20) || emojiViewVisible || isAnimatePopupClosing || isEmojiSearchOpened) {
             padding = AndroidUtilities.dp(52);
             parentAlert.setAllowNestedScroll(false);
         } else {
-            if (parentAlert.isLandscapeSheet()) {
+            if (!AndroidUtilities.isTablet() && AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y) {
                 padding = (int) (availableHeight / 3.5f);
             } else {
                 padding = (availableHeight / 5 * 2);
@@ -1044,9 +1004,9 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             if (padding < 0) {
                 padding = 0;
             }
-            parentAlert.setAllowNestedScroll(allowNesterScroll && !parentAlert.isKeyboardVisible() && !emojiViewVisible);
+            parentAlert.setAllowNestedScroll(allowNesterScroll);
         }
-        padding += parentAlert.getSafeInsetTop();
+        padding += AndroidUtilities.statusBarHeight;
         ignoreLayout = true;
         if (topPadding != padding || listView.getPaddingBottom() != listPaddingBottom) {
             topPadding = padding;
@@ -1160,8 +1120,8 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             }
         }
         int count = 0;
-        final int maxQuestionLength = todo ? getMessagesController().config.todoTitleLengthMax.get() : MAX_QUESTION_LENGTH;
-        final int maxAnswerLength = todo ? getMessagesController().config.todoItemLengthMax.get() : MAX_ANSWER_LENGTH;
+        final int maxQuestionLength = todo ? getMessagesController().todoTitleLengthMax : MAX_QUESTION_LENGTH;
+        final int maxAnswerLength = todo ? getMessagesController().todoItemLengthMax : MAX_ANSWER_LENGTH;
         if (!TextUtils.isEmpty(getFixedString(descriptionString)) && descriptionString.length() > MAX_CAPTION_LENGTH) {
             enabled = false;
         } else if (!TextUtils.isEmpty(getFixedString(solutionString)) && solutionString.length() > MAX_SOLUTION_LENGTH) {
@@ -1188,8 +1148,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         } else {
             allowNesterScroll = true;
         }
-        // a field's keyboard or emoji panel holds the sheet where it is (see onPreMeasure)
-        parentAlert.setAllowNestedScroll(allowNesterScroll && !parentAlert.isKeyboardVisible() && !emojiViewVisible);
+        parentAlert.setAllowNestedScroll(allowNesterScroll);
         doneItemEnabled = enabled;
         parentAlert.updateDoneItemEnabled();
     }
@@ -1197,15 +1156,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     @Override
     public boolean isDoneItemEnabled() {
         return doneItemEnabled;
-    }
-
-    /** "Create" is there in the half state too: the half state's band shows the title with it. */
-    @NonNull
-    @Override
-    public ChatAttachAlert.HeaderSpec getHeaderSpec() {
-        final ChatAttachAlert.HeaderSpec spec = super.getHeaderSpec();
-        spec.halfTitle = spec.title;
-        return spec;
     }
 
     @Override
@@ -1305,14 +1255,14 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     @Override
     public void onShow(ChatAttachAlert.AttachAlertLayout previousLayout) {
         try {
-            parentAlert.simpleActionBar.getTitleTextView().setBuildFullLayout(true);
+            parentAlert.actionBar.getTitleTextView().setBuildFullLayout(true);
         } catch (Exception ignore) {}
         if (todo) {
-            setHeaderTitle(getString(R.string.TodoTitle));
+            parentAlert.actionBar.setTitle(getString(R.string.TodoTitle));
         } else if (quizOnly) {
-            setHeaderTitle(getString(R.string.NewQuiz));
+            parentAlert.actionBar.setTitle(getString(R.string.NewQuiz));
         } else {
-            setHeaderTitle(getString(R.string.NewPoll));
+            parentAlert.actionBar.setTitle(getString(R.string.NewPoll));
         }
         parentAlert.updateDoneItemEnabled();
         layoutManager.scrollToPositionWithOffset(0, 0);
@@ -1322,7 +1272,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     public void onDestroy() {
         super.onDestroy();
         destroyed = true;
-        parentAlert.sizeNotifierFrameLayout.removeDelegate(this);
 
         NotificationCenter.getInstance(parentAlert.currentAccount).removeObserver(this, NotificationCenter.didReceivedWebpagesInUpdates);
         if (isPremium) {
@@ -1377,14 +1326,8 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             builder.setTitle(getString(todo ? R.string.CancelTodoAlertTitle : R.string.CancelPollAlertTitle));
             builder.setMessage(getString(todo ? R.string.CancelTodoAlertText : R.string.CancelPollAlertText));
             builder.setPositiveButton(getString(R.string.PassportDiscard), (dialogInterface, i) -> parentAlert.dismiss());
-            builder.setNegativeButton(getString(R.string.Cancel), (dialogInterface, i) -> parentAlert.onDismissPromptCancelled());
-            builder.setOnCancelListener(dialogInterface -> parentAlert.onDismissPromptCancelled());
-            builder.setOnPreDismissListener(dialogInterface -> {
-                if (discardPrompt == dialogInterface) {
-                    discardPrompt = null;
-                }
-            });
-            discardPrompt = builder.show();
+            builder.setNegativeButton(getString(R.string.Cancel), null);
+            builder.show();
         }
         return allowDiscard;
     }
@@ -1405,7 +1348,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             left = MAX_CAPTION_LENGTH - (descriptionString != null ? descriptionString.length() : 0);
         } else if (index == questionRow) {
             if (todo) {
-                max = getMessagesController().config.todoTitleLengthMax.get();
+                max = getMessagesController().todoTitleLengthMax;
             } else {
                 max = MAX_QUESTION_LENGTH;
             }
@@ -1416,7 +1359,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         } else if (index >= answerStartRow && index < answerStartRow + answersCount) {
             index -= answerStartRow;
             if (todo) {
-                max = getMessagesController().config.todoItemLengthMax.get();
+                max = getMessagesController().todoItemLengthMax;
             } else {
                 max = MAX_ANSWER_LENGTH;
             }
@@ -1469,20 +1412,12 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     private int lastSizeChangeValue1;
     private boolean lastSizeChangeValue2;
 
-    /** The keyboard a field asked for is up (the sheet's insets): no longer awaited. */
-    private void checkAwaitedKeyboard() {
-        if (awaitingKeyboard && parentAlert.isKeyboardVisible()) {
-            awaitingKeyboard = false;
-        }
-    }
-
     @Override
     public void onSizeChanged(int height, boolean isWidthGreater) {
-        checkAwaitedKeyboard();
         if (!isPremium) {
             return;
         }
-        if (height > dp(50) && keyboardVisible && !AndroidUtilities.isInMultiwindow && !parentAlert.isLargeScreen()) {
+        if (height > dp(50) && keyboardVisible && !AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
             if (isWidthGreater) {
                 keyboardHeightLand = height;
                 MessagesController.getGlobalEmojiSettings().edit().putInt("kbd_height_land3", keyboardHeightLand).commit();
@@ -1497,14 +1432,14 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             if (isEmojiSearchOpened) {
                 newHeight += AndroidUtilities.dp(120);
             }
-            newHeight += parentAlert.getSafeInsetBottom();
+            newHeight += AndroidUtilities.navigationBarHeight;
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) emojiView.getLayoutParams();
-            if (layoutParams.width != parentAlert.getWindowWidth() || layoutParams.height != newHeight || wasEmojiSearchOpened != isEmojiSearchOpened) {
-                layoutParams.width = parentAlert.getWindowWidth();
+            if (layoutParams.width != AndroidUtilities.displaySize.x || layoutParams.height != newHeight || wasEmojiSearchOpened != isEmojiSearchOpened) {
+                layoutParams.width = AndroidUtilities.displaySize.x;
                 layoutParams.height = newHeight;
                 emojiView.setLayoutParams(layoutParams);
                 emojiPadding = layoutParams.height;
-                checkAwaitedKeyboard();
+                keyboardNotifier.fire();
                 parentAlert.sizeNotifierFrameLayout.requestLayout();
                 if (wasEmojiSearchOpened != isEmojiSearchOpened) {
                     animateEmojiViewTranslationY(wasEmojiSearchOpened ? -AndroidUtilities.dp(120) : AndroidUtilities.dp(120), 0);
@@ -1522,7 +1457,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         boolean oldValue = keyboardVisible;
         if (currentCell != null) {
             final EditTextBoldCursor editText = currentCell.getEditField();
-            keyboardVisible = editText.isFocused() && (parentAlert.isKeyboardVisible() || awaitingKeyboard) && height > 0;
+            keyboardVisible = editText.isFocused() && keyboardNotifier.keyboardVisible() && height > 0;
         } else {
             keyboardVisible = false;
         }
@@ -1531,7 +1466,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         }
         if (emojiPadding != 0 && !keyboardVisible && keyboardVisible != oldValue && !emojiViewVisible) {
             emojiPadding = 0;
-            checkAwaitedKeyboard();
+            keyboardNotifier.fire();
             parentAlert.sizeNotifierFrameLayout.requestLayout();
         }
 
@@ -1576,14 +1511,14 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
 
     private void openKeyboardInternal() {
         if (currentCell != null) {
-            awaitingKeyboard = true;
+            keyboardNotifier.awaitKeyboard();
             final EditTextBoldCursor editText = currentCell.getEditField();
             editText.requestFocus();
-            parentAlert.showSoftInput(editText);
+            AndroidUtilities.showKeyboard(editText);
         }
         showEmojiPopup(AndroidUtilities.usingHardwareInput ? 0 : 2);
 
-        if (!AndroidUtilities.usingHardwareInput && !keyboardVisible && !AndroidUtilities.isInMultiwindow && !parentAlert.isLargeScreen()) {
+        if (!AndroidUtilities.usingHardwareInput && !keyboardVisible && !AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet()) {
             waitingForKeyboardOpen = true;
             AndroidUtilities.cancelRunOnUIThread(openKeyboardRunnable);
             AndroidUtilities.runOnUIThread(openKeyboardRunnable, 100);
@@ -1604,30 +1539,30 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             View currentView = emojiView;
 
             if (keyboardHeight <= 0) {
-                if (parentAlert.isLargeScreen()) {
+                if (AndroidUtilities.isTablet()) {
                     keyboardHeight = dp(150);
                 } else {
                     keyboardHeight = MessagesController.getGlobalEmojiSettings().getInt("kbd_height", dp(200));
                 }
             }
             if (keyboardHeightLand <= 0) {
-                if (parentAlert.isLargeScreen()) {
+                if (AndroidUtilities.isTablet()) {
                     keyboardHeightLand = dp(150);
                 } else {
                     keyboardHeightLand = MessagesController.getGlobalEmojiSettings().getInt("kbd_height_land3", dp(200));
                 }
             }
-            int currentHeight = (parentAlert.isWindowLandscape() ? keyboardHeightLand : keyboardHeight);
+            int currentHeight = (AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y ? keyboardHeightLand : keyboardHeight);
 
             FrameLayout.LayoutParams layoutParams = (FrameLayout.LayoutParams) currentView.getLayoutParams();
-            layoutParams.height = currentHeight + parentAlert.getSafeInsetBottom();
+            layoutParams.height = currentHeight + AndroidUtilities.navigationBarHeight;
             currentView.setLayoutParams(layoutParams);
-            if (!AndroidUtilities.isInMultiwindow && !parentAlert.isLargeScreen() && currentCell != null) {
-                parentAlert.hideSoftInput(currentCell.getEditField());
+            if (!AndroidUtilities.isInMultiwindow && !AndroidUtilities.isTablet() && currentCell != null) {
+                AndroidUtilities.hideKeyboard(currentCell.getEditField());
             }
 
             emojiPadding = currentHeight;
-            checkAwaitedKeyboard();
+            keyboardNotifier.fire();
             parentAlert.sizeNotifierFrameLayout.requestLayout();
 
             ChatActivityEnterViewAnimatedIconView emojiButton = currentCell == null ? null : currentCell.getEmojiButton();
@@ -1646,8 +1581,8 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                         emojiView.setTranslationY(0);
                     }
                 });
-                animator.setDuration(KEYBOARD_DURATION);
-                animator.setInterpolator(KEYBOARD_INTERPOLATOR);
+                animator.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+                animator.setInterpolator(AdjustPanLayoutHelper.keyboardInterpolator);
                 animator.start();
             }
         } else {
@@ -1666,7 +1601,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             if (show == 0) {
                 emojiPadding = 0;
             }
-            checkAwaitedKeyboard();
+            keyboardNotifier.fire();
             parentAlert.sizeNotifierFrameLayout.requestLayout();
         }
     }
@@ -1724,8 +1659,8 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                         hideEmojiView();
                     }
                 });
-                animator.setDuration(KEYBOARD_DURATION);
-                animator.setInterpolator(KEYBOARD_INTERPOLATOR);
+                animator.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+                animator.setInterpolator(AdjustPanLayoutHelper.keyboardInterpolator);
                 animator.start();
             } else {
                 hideEmojiView();
@@ -1746,7 +1681,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         int wasEmojiPadding = emojiPadding;
         emojiPadding = 0;
         if (wasEmojiPadding != emojiPadding) {
-            checkAwaitedKeyboard();
+            keyboardNotifier.fire();
         }
     }
 
@@ -1784,7 +1719,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         emojiView.setShouldDrawBackground(false);
         emojiView.allowEmojisForNonPremium(false);
         emojiView.setVisibility(GONE);
-        if (parentAlert.isLargeScreen()) {
+        if (AndroidUtilities.isTablet()) {
             emojiView.setForseMultiwindowLayout(true);
         }
         emojiView.setDelegate(new EmojiView.EmojiViewDelegate() {
@@ -1877,7 +1812,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             }
         });
         parentAlert.sizeNotifierFrameLayout.addView(emojiView);
-        emojiView.setBottomInset(parentAlert.getSafeInsetBottom());
+        emojiView.setBottomInset(AndroidUtilities.navigationBarHeight);
     }
 
     private void animateEmojiViewTranslationY(float fromY, float toY) {
@@ -1892,8 +1827,8 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                 emojiView.setTranslationY(toY);
             }
         });
-        animator.setDuration(KEYBOARD_DURATION);
-        animator.setInterpolator(KEYBOARD_INTERPOLATOR);
+        animator.setDuration(AdjustPanLayoutHelper.keyboardDuration);
+        animator.setInterpolator(AdjustPanLayoutHelper.keyboardInterpolator);
         animator.start();
     }
 
@@ -1973,7 +1908,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
             PollEditTextCell editTextCell = (PollEditTextCell) prevHolder.itemView;
             editTextCell.getTextView().requestFocus();
         } else if (editText.isFocused()) {
-            parentAlert.hideSoftInput(editText);
+            AndroidUtilities.hideKeyboard(editText);
             hideEmojiPopup(true);
         } else if (isEmojiSearchOpened) {
             hideEmojiPopup(true);
@@ -2065,12 +2000,12 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                         textCell.setColors(-1, Theme.key_telegram_color_text);
                         Drawable drawable1 = mContext.getResources().getDrawable(R.drawable.poll_add_circle);
                         Drawable drawable2 = mContext.getResources().getDrawable(R.drawable.poll_add_plus);
-                        drawable1.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_switchTrackChecked), PorterDuff.Mode.MULTIPLY));
-                        drawable2.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_checkboxCheck), PorterDuff.Mode.MULTIPLY));
                         addOptionCircleDrawable = drawable1;
                         addOptionPlusDrawable = drawable2;
                         CombinedDrawable combinedDrawable = new CombinedDrawable(drawable1, drawable2);
                         textCell.setTextAndIcon(getString(todo ? R.string.TodoNewTask : R.string.AddAnOption), combinedDrawable, false);
+                        drawable1.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_switchTrackChecked), PorterDuff.Mode.MULTIPLY));
+                        drawable2.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_checkboxCheck), PorterDuff.Mode.MULTIPLY));
                         textCell.imageLeft = 20;
                         textCell.offsetFromImage = 58;
                     }
@@ -2194,7 +2129,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                 if (requestFieldFocusAtPosition == position) {
                     EditTextBoldCursor editText = textCell.getTextView();
                     editText.requestFocus();
-                    parentAlert.showSoftInput(editText);
+                    AndroidUtilities.showKeyboard(editText);
                     requestFieldFocusAtPosition = -1;
                 }
                 if (!todo) {
@@ -2227,7 +2162,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                     }
                     currentCell = null;
                     editText.clearFocus();
-                    parentAlert.hideSoftInput(editText);
+                    AndroidUtilities.hideKeyboard(editText);
                 }
             }
         }
@@ -2668,7 +2603,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
                                         addNewField();
                                     } else {
                                         if (index == answersCount - 1) {
-                                            parentAlert.hideSoftInput(cell.getTextView());
+                                            AndroidUtilities.hideKeyboard(cell.getTextView());
                                         } else {
                                             holder = listView.findViewHolderForAdapterPosition(position + 1);
                                             if (holder != null && holder.itemView instanceof PollEditTextCell) {
@@ -2782,7 +2717,7 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
 
     private int getAnswersMaxCount() {
         if (todo) {
-            return getMessagesController().config.todoItemsMax.get();
+            return getMessagesController().todoItemsMax;
         } else {
             return getMessagesController().config.pollAnswersMax.get();
         }
@@ -3075,23 +3010,6 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
     }
 
     private ChatAttachAlert currentAttachAlert;
-    /** The poll's "discard?" prompt while it is shown. */
-    private AlertDialog discardPrompt;
-
-    /** The host's view is rebuilt: the prompt and the nested sheet close at once, without a question. */
-    void dismissForHostRecreation() {
-        if (discardPrompt != null) {
-            final AlertDialog dialog = discardPrompt;
-            discardPrompt = null;
-            dialog.dismiss();
-        }
-        final ChatAttachAlert nested = currentAttachAlert;
-        if (nested != null && nested.isShowing()) {
-            // its own close hooks run (they forget it here); it is destroyed with the host as this sheet is
-            nested.dismissForHostRecreation();
-            nested.onDestroy();
-        }
-    }
     private int currentAttachAlertIndex;
 
     private void openAttachMenuForOptions(int index) {
@@ -3310,29 +3228,5 @@ public class ChatAttachAlertPollLayout extends ChatAttachAlert.AttachAlertLayout
         colors.add(Theme.key_windowBackgroundWhiteGrayText4);
         colors.add(Theme.key_windowBackgroundGray);
         colors.add(Theme.key_windowBackgroundGrayShadow);
-    }
-
-    @Override
-    public boolean hideOwnEmojiPanel() {
-        if (emojiViewVisible) {
-            hideEmojiPopup(true);
-            return true;
-        }
-        return false;
-    }
-
-    @Override
-    public boolean tabsFollowKeyboard() {
-        // the keyboard is for the poll's fields: the tabs stay behind it
-        return false;
-    }
-
-    @Override
-    public void onKeyboardTransitionStart(boolean visible) {
-        super.onKeyboardTransitionStart(visible);
-        if (!visible && suggestEmojiPanel != null && !emojiViewVisible) {
-            // the suggestions belong to the typing (the poll's emoji panel in place of the keyboard keeps them)
-            suggestEmojiPanel.forceClose();
-        }
     }
 }

@@ -15,6 +15,8 @@ import androidx.annotation.NonNull;
 import androidx.core.math.MathUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.utils.chats.GlassMenuHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
@@ -131,6 +133,10 @@ public class ChatSelectionReactionMenuOverlay extends FrameLayout {
             reactionsContainerLayout.setClipChildren(false);
             reactionsContainerLayout.setClipToPadding(false);
             addView(reactionsContainerLayout, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 70 + mPadding, Gravity.RIGHT));
+
+            if (GlassMenuHelper.isEnabled(parentFragment.getCurrentAccount(), parentFragment.getResourceProvider())) {
+                GlassMenuHelper.applyToReactions(parentFragment.getGlassBackgroundDrawableFactory(), parentFragment.getResourceProvider(), reactionsContainerLayout);
+            }
         }
     }
 
@@ -301,7 +307,7 @@ public class ChatSelectionReactionMenuOverlay extends FrameLayout {
     private boolean isMessageTypeAllowed(MessageObject obj) {
         if (obj != null && obj.messageOwner != null && obj.messageOwner.rich_message != null) return true;
         return obj != null && !obj.needDrawBluredPreview() && (
-            MessageObject.isPhoto(obj.messageOwner) && MessageObject.getMedia(obj.messageOwner).webpage == null ||
+            MessageObject.isPhoto(obj.messageOwner) && MessageObject.getMedia(obj.messageOwner) != null && MessageObject.getMedia(obj.messageOwner).webpage == null ||
             obj.getDocument() != null && (
                 MessageObject.isVideoDocument(obj.getDocument()) ||
                 MessageObject.isGifDocument(obj.getDocument())

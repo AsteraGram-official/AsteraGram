@@ -92,7 +92,7 @@ public final class RichInlineButtonEditor {
     private static void showInlineLinkDialog(RichEditorListView.InlineButtonEdit edit, boolean inAttachDialog) {
         final TL_keyboard.InlineButtonType current = edit.getType();
         final boolean editing = current instanceof TL_keyboard.TL_inlineButtonTypeUrl;
-        final String initial = editing ? ((TL_keyboard.TL_inlineButtonTypeUrl) current).url : "http://";
+        final String initial = editing ? ((TL_keyboard.TL_inlineButtonTypeUrl) current).url : "https://";
         edit.hideSelectionUi();
         edit.showInputDialog(
             getString(editing ? R.string.RichEditorEditLinkButton : R.string.RichEditorCreateLinkButton),
@@ -148,7 +148,7 @@ public final class RichInlineButtonEditor {
         final boolean editing = edit.exists();
         final TL_keyboard.InlineButtonType current = edit.getType();
         final String url = current instanceof TL_keyboard.TL_inlineButtonTypeUrl
-            ? ((TL_keyboard.TL_inlineButtonTypeUrl) current).url : "http://";
+            ? ((TL_keyboard.TL_inlineButtonTypeUrl) current).url : "https://";
         showBlockTextAndValueDialog(
             context, resourcesProvider, edit, inAttachDialog,
             getString(editing ? R.string.RichEditorEditLinkButton : R.string.RichEditorCreateLinkButton),

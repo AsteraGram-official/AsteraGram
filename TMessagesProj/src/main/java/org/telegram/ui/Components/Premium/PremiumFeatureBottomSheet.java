@@ -659,6 +659,28 @@ public class PremiumFeatureBottomSheet extends BottomSheet implements Notificati
     }
 
     @Override
+    public void dismissInternal() {
+        super.dismissInternal();
+
+        // fix official memory leaks
+        if (viewPager != null) {
+            for (int i = 0; i < viewPager.getChildCount(); i++) {
+                ViewPage viewPage = (ViewPage) viewPager.getChildAt(i);
+                if (viewPage.topView instanceof VideoScreenPreview videoPreview) {
+                    try {
+                        videoPreview.onDestroy();
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
+                } else if (viewPage.topView instanceof PremiumStickersPreviewRecycler recycler) {
+                    recycler.autoPlayEnabled = false; // disable scheduling auto scroll
+                }
+            }
+            viewPager = null;
+        }
+    }
+
+    @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.billingProductDetailsUpdated || id == NotificationCenter.premiumPromoUpdated) {
             setButtonText();

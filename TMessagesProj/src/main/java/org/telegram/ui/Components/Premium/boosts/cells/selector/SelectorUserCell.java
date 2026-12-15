@@ -1,7 +1,5 @@
 package org.telegram.ui.Components.Premium.boosts.cells.selector;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
-
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.PorterDuff;
@@ -12,6 +10,8 @@ import android.view.View;
 import android.widget.ImageView;
 
 import androidx.annotation.Nullable;
+
+import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -196,7 +196,7 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
         this.user = user;
         this.chat = null;
         avatarDrawable.setInfo(user);
-        imageView.setRoundRadius(dp(20));
+        imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40));
         imageView.setForUserOrChat(user, avatarDrawable);
         titleTextView.setText(UserObject.getUserName(user));
         isOnline[0] = false;
@@ -246,7 +246,7 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
         optionsView.setVisibility(View.GONE);
         this.user = null;
         this.chat = null;
-        imageView.setRoundRadius(dp(20));
+        imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40));
         imageView.setImageDrawable(icon);
         titleTextView.setText(title);
         isOnline[0] = false;
@@ -264,7 +264,7 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
         this.chat = chat;
         this.user = null;
         avatarDrawable.setInfo(chat);
-        imageView.setRoundRadius(dp(ChatObject.isForum(chat) ? 12 : 20));
+        imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40, false, ChatObject.isForum(chat)));
         imageView.setForUserOrChat(chat, avatarDrawable);
 
         titleTextView.setText(chat.title);
@@ -292,7 +292,7 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
         this.chat = MessagesController.getInstance(UserConfig.selectedAccount).getChat(-DialogObject.getPeerDialogId(boost.peer));
 
         avatarDrawable.setInfo(chat);
-        imageView.setRoundRadius(dp(20));
+        imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40, false, ChatObject.isForum(chat)));
         imageView.setForUserOrChat(chat, avatarDrawable);
 
         titleTextView.setText(chat.title);

@@ -18,15 +18,10 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.ColorFilter;
-import android.graphics.Outline;
-import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
-import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -42,22 +37,25 @@ import android.widget.PopupWindow;
 import android.widget.ScrollView;
 
 import androidx.annotation.Keep;
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+
+import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.utils.ViewOutlineProviderImpl;
+import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.PopupSwipeBackLayout;
+import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.stream.IntStream;
 
 public class ActionBarPopupWindow extends PopupWindow {
 
@@ -107,6 +105,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         public boolean updateAnimation;
         public boolean clipChildren;
         public boolean swipeBackGravityRight;
+        public boolean swipeBackGravityCenterHorizontal;
         public boolean swipeBackGravityBottom;
 
         private OnDispatchKeyEventListener mOnDispatchKeyEventListener;
@@ -117,6 +116,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         private int lastStartedChild = 0;
         public boolean shownFromBottom;
         private boolean animationEnabled = true;
+        private boolean cascadeEnabled = false;
         private ArrayList<AnimatorSet> itemAnimators;
         private HashMap<View, Integer> positions = new HashMap<>();
         private int gapStartY = -1000000;
@@ -132,6 +132,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         private int backgroundColor = Color.WHITE;
         protected Drawable backgroundDrawable;
+        private BlurredBackgroundDrawableViewFactory glassBackgroundFactory;
 
         private boolean fitItems;
         private final Theme.ResourcesProvider resourcesProvider;
@@ -140,6 +141,8 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         public int subtractBackgroundHeight;
         Rect rect;
+
+        ViewTreeObserver.OnScrollChangedListener onScrollChangedListener;
 
         public Rect getPadding() {
             return bgPaddings;
@@ -159,7 +162,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         public ActionBarPopupWindowLayout(Context context, int resId, Theme.ResourcesProvider resourcesProvider, int flags) {
             super(context);
-            this.resourcesProvider = resourcesProvider = Theme.getWindowsProvider(resourcesProvider);
+            this.resourcesProvider = resourcesProvider;
 
             if (resId != 0) {
                 backgroundDrawable = getResources().getDrawable(resId).mutate();
@@ -185,12 +188,13 @@ public class ActionBarPopupWindow extends PopupWindow {
             if ((flags & FLAG_DONT_USE_SCROLLVIEW) == 0) {
                 try {
                     scrollView = new ScrollView(context);
-                    scrollView.getViewTreeObserver().addOnScrollChangedListener(new ViewTreeObserver.OnScrollChangedListener() {
+                    onScrollChangedListener = new ViewTreeObserver.OnScrollChangedListener() {
                         @Override
                         public void onScrollChanged() {
                             invalidate();
                         }
-                    });
+                    };
+
                     scrollView.setVerticalScrollBarEnabled(false);
                     if (swipeBackLayout != null) {
                         swipeBackLayout.addView(scrollView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, shownFromBottom ? Gravity.BOTTOM : Gravity.TOP));
@@ -231,7 +235,7 @@ public class ActionBarPopupWindow extends PopupWindow {
                             } else if (tag instanceof Integer) {
                                 fixWidth = Math.max((Integer) tag, view.getMeasuredWidth());
                                 gapStartY = view.getMeasuredHeight();
-                                gapEndY = gapStartY + dp(6);
+                                gapEndY = gapStartY + dp(8);
                             }
                             if (viewsToFix == null) {
                                 viewsToFix = new ArrayList<>();
@@ -254,6 +258,32 @@ public class ActionBarPopupWindow extends PopupWindow {
                     }
                     return super.drawChild(canvas, child, drawingTime);
                 }
+
+                @Override
+                public void addView(View child, int index, ViewGroup.LayoutParams params) {
+                    child.setAlpha(0f);
+                    child.setTranslationY(AndroidUtilities.dp(shownFromBottom ? 12 : -12));
+
+                    super.addView(child, index, params);
+                    applyItemsOverrides(child);
+
+                    if (cascadeEnabled && child instanceof ActionBarMenuSubItem && ExteraConfig.getGroupMessageMenu()) {
+                        int itemIndex = (int) IntStream.range(0, getChildCount())
+                                .mapToObj(this::getChildAt)
+                                .filter(childAt -> childAt instanceof ActionBarMenuSubItem && childAt.getVisibility() == View.VISIBLE)
+                                .count();
+                        child.post(() -> child.animate()
+                                .alpha(child.isEnabled() ? 1f : 0.5f)
+                                .translationY(0)
+                                .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                                .setStartDelay(10L + itemIndex * 35L)
+                                .setDuration(400L)
+                                .start());
+                    } else {
+                        child.setAlpha(child.isEnabled() ? 1f : 0.5f);
+                        child.setTranslationY(0);
+                    }
+                }
             };
             linearLayout.setOrientation(LinearLayout.VERTICAL);
             if (scrollView != null) {
@@ -272,6 +302,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
         public int addViewToSwipeBack(View v) {
             swipeBackLayout.addView(v, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, shownFromBottom ? Gravity.BOTTOM : Gravity.TOP));
+            applyItemsOverrides(v);
             return swipeBackLayout.getChildCount() - 1;
         }
 
@@ -295,6 +326,15 @@ public class ActionBarPopupWindow extends PopupWindow {
             if (backgroundColor != color && backgroundDrawable != null) {
                 backgroundDrawable.setColorFilter(new PorterDuffColorFilter(backgroundColor = color, PorterDuff.Mode.MULTIPLY));
             }
+        }
+
+        public void setGlassBackgroundFactory(@Nullable BlurredBackgroundDrawableViewFactory factory) {
+            glassBackgroundFactory = factory;
+        }
+
+        @Nullable
+        public BlurredBackgroundDrawableViewFactory getGlassBackgroundFactory() {
+            return glassBackgroundFactory;
         }
 
         @Keep
@@ -409,6 +449,10 @@ public class ActionBarPopupWindow extends PopupWindow {
             animationEnabled = value;
         }
 
+        public void setCascadeEnabled(boolean value) {
+            cascadeEnabled = value;
+        }
+
         @Override
         public void addView(View child) {
             linearLayout.addView(child);
@@ -449,6 +493,15 @@ public class ActionBarPopupWindow extends PopupWindow {
         }
 
         Path path;
+
+        private int getSwipeBackScaledLeft(int scaledWidth) {
+            if (swipeBackLayout != null && swipeBackLayout.stickToRight) {
+                return getMeasuredWidth() - scaledWidth;
+            } else if (swipeBackLayout != null && swipeBackLayout.stickToCenterHorizontal) {
+                return (getMeasuredWidth() - scaledWidth) / 2;
+            }
+            return 0;
+        }
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
@@ -492,16 +545,16 @@ public class ActionBarPopupWindow extends PopupWindow {
                     backgroundDrawable.setAlpha(applyAlpha ? backAlpha : 255);
                     if (shownFromBottom) {
                         final int height = getMeasuredHeight();
-                        AndroidUtilities.rectTmp2.set(0, (int) (height * (1.0f - backScaleY)), (int) (getMeasuredWidth() * backScaleX), height);
+                        int scaledWidth = (int) (getMeasuredWidth() * backScaleX);
+                        int left = getSwipeBackScaledLeft(scaledWidth);
+                        AndroidUtilities.rectTmp2.set(left, (int) (height * (1.0f - backScaleY)), left + scaledWidth, height);
                     } else {
                         if (start > -dp(16)) {
                             int h = (int) (getMeasuredHeight() * backScaleY);
                             if (a == 0) {
-                                if (swipeBackLayout != null && swipeBackLayout.stickToRight) {
-                                    AndroidUtilities.rectTmp2.set(getMeasuredWidth() - (int) (getMeasuredWidth() * backScaleX), (scrollView == null ? 0 : -scrollView.getScrollY()) + (gapStartY != -1000000 ? dp(1) : 0), getMeasuredWidth(), (gapStartY != -1000000 ? Math.min(h, start + dp(16)) : h) - subtractBackgroundHeight);
-                                } else {
-                                    AndroidUtilities.rectTmp2.set(0, (scrollView == null ? 0 : -scrollView.getScrollY()) + (gapStartY != -1000000 ? dp(1) : 0), (int) (getMeasuredWidth() * backScaleX), (gapStartY != -1000000 ? Math.min(h, start + dp(16)) : h) - subtractBackgroundHeight);
-                                }
+                                int scaledWidth = (int) (getMeasuredWidth() * backScaleX);
+                                int left = getSwipeBackScaledLeft(scaledWidth);
+                                AndroidUtilities.rectTmp2.set(left, (scrollView == null ? 0 : -scrollView.getScrollY()) + (gapStartY != -1000000 ? dp(1) : 0), left + scaledWidth, (gapStartY != -1000000 ? Math.min(h, start + dp(16)) : h) - subtractBackgroundHeight);
                             } else {
                                 if (h < end) {
                                     if (gapStartY != -1000000) {
@@ -509,18 +562,14 @@ public class ActionBarPopupWindow extends PopupWindow {
                                     }
                                     continue;
                                 }
-                                if (swipeBackLayout != null && swipeBackLayout.stickToRight) {
-                                    AndroidUtilities.rectTmp2.set(getMeasuredWidth() - (int) (getMeasuredWidth() * backScaleX), end, getMeasuredWidth(), h - subtractBackgroundHeight);
-                                } else {
-                                    AndroidUtilities.rectTmp2.set(0, end, (int) (getMeasuredWidth() * backScaleX), h - subtractBackgroundHeight);
-                                }
+                                int scaledWidth = (int) (getMeasuredWidth() * backScaleX);
+                                int left = getSwipeBackScaledLeft(scaledWidth);
+                                AndroidUtilities.rectTmp2.set(left, end, left + scaledWidth, h - subtractBackgroundHeight);
                             }
                         } else {
-                            if (swipeBackLayout != null && swipeBackLayout.stickToRight) {
-                                AndroidUtilities.rectTmp2.set(getMeasuredWidth() - (int) (getMeasuredWidth() * backScaleX), (gapStartY < 0 ? 0 : -dp(16)), getMeasuredWidth(), (int) (getMeasuredHeight() * backScaleY) - subtractBackgroundHeight);
-                            } else {
-                                AndroidUtilities.rectTmp2.set(0, (gapStartY < 0 ? 0 : -dp(16)), (int) (getMeasuredWidth() * backScaleX), (int) (getMeasuredHeight() * backScaleY) - subtractBackgroundHeight);
-                            }
+                            int scaledWidth = (int) (getMeasuredWidth() * backScaleX);
+                            int left = getSwipeBackScaledLeft(scaledWidth);
+                            AndroidUtilities.rectTmp2.set(left, (gapStartY < 0 ? 0 : -dp(16)), left + scaledWidth, (int) (getMeasuredHeight() * backScaleY) - subtractBackgroundHeight);
                         }
                     }
                     if (reactionsEnterProgress != 1f) {
@@ -593,54 +642,6 @@ public class ActionBarPopupWindow extends PopupWindow {
             return linearLayout.getChildCount();
         }
 
-        /**
-         * The rows of a glass menu go to the top and bottom edges of its shape with an inset there: the first and last
-         * rows grow by it (padded by it, their content stays), so their ripples reach the edges; an edge that is not a
-         * row is padded instead. The same on the nested pages; 0 takes it off.
-         */
-        public void setEdgeRowsInset(int inset) {
-            View first = null, last = null;
-            for (int a = 0, N = linearLayout.getChildCount(); a < N; a++) {
-                final View child = linearLayout.getChildAt(a);
-                if (child instanceof ActionBarMenuSubItem) {
-                    ((ActionBarMenuSubItem) child).setEdgeInsets(0, 0);
-                }
-                if (child.getVisibility() != GONE) {
-                    if (first == null) {
-                        first = child;
-                    }
-                    last = child;
-                }
-            }
-            int paddingTop = 0, paddingBottom = 0;
-            if (inset > 0 && first != null) {
-                final int top = first instanceof ActionBarMenuSubItem ? inset : 0;
-                final int bottom = last instanceof ActionBarMenuSubItem ? inset : 0;
-                paddingTop = inset - top;
-                paddingBottom = inset - bottom;
-                if (first == last) {
-                    if (top > 0 || bottom > 0) {
-                        ((ActionBarMenuSubItem) first).setEdgeInsets(top, bottom);
-                    }
-                } else {
-                    if (top > 0) {
-                        ((ActionBarMenuSubItem) first).setEdgeInsets(top, 0);
-                    }
-                    if (bottom > 0) {
-                        ((ActionBarMenuSubItem) last).setEdgeInsets(0, bottom);
-                    }
-                }
-            }
-            linearLayout.setPadding(linearLayout.getPaddingLeft(), paddingTop, linearLayout.getPaddingRight(), paddingBottom);
-            if (swipeBackLayout != null) {
-                for (int i = 1; i < swipeBackLayout.getChildCount(); i++) {
-                    if (swipeBackLayout.getChildAt(i) instanceof ActionBarPopupWindowLayout) {
-                        ((ActionBarPopupWindowLayout) swipeBackLayout.getChildAt(i)).setEdgeRowsInset(inset);
-                    }
-                }
-            }
-        }
-
         public View getItemAt(int index) {
             return linearLayout.getChildAt(index);
         }
@@ -655,7 +656,56 @@ public class ActionBarPopupWindow extends PopupWindow {
             int count = linearLayout.getChildCount();
             for (int a = 0; a < count; a++) {
                 View child = linearLayout.getChildAt(a);
-                child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? 6 : 0, a == count - 1 ? 6 : 0));
+                child.setBackground(Theme.createRadSelectorDrawable(color, a == 0 ? 10 : 0, a == count - 1 ? 10 : 0));
+            }
+        }
+
+        private int itemsSelectorRadOverride = -1, itemsSelectorPaddingOverride = -1, itemsExtraHeightOverride;
+
+        public void setItemsSelectorOverride(int selectorRad, int basePadding, int extraHeight) {
+            itemsSelectorRadOverride = selectorRad;
+            itemsSelectorPaddingOverride = basePadding;
+            itemsExtraHeightOverride = extraHeight;
+            applyItemsSelectorOverride(this);
+        }
+
+        private Integer gapColorOverride;
+
+        public void setGapColorOverride(Integer color) {
+            gapColorOverride = color;
+            if (color != null) {
+                applyGapColorOverride(this);
+            }
+        }
+
+        private void applyItemsOverrides(View view) {
+            if (itemsSelectorRadOverride >= 0) {
+                applyItemsSelectorOverride(view);
+            }
+            if (gapColorOverride != null) {
+                applyGapColorOverride(view);
+            }
+        }
+
+        private void applyGapColorOverride(View view) {
+            if (view instanceof GapView) {
+                ((GapView) view).setColor(gapColorOverride);
+            } else if (view instanceof ViewGroup && !(view instanceof ActionBarMenuSubItem)) {
+                final ViewGroup group = (ViewGroup) view;
+                for (int a = 0, count = group.getChildCount(); a < count; a++) {
+                    applyGapColorOverride(group.getChildAt(a));
+                }
+            }
+        }
+
+        private void applyItemsSelectorOverride(View view) {
+            if (view instanceof ActionBarMenuSubItem) {
+                ((ActionBarMenuSubItem) view).setSelectorOverride(itemsSelectorRadOverride, itemsSelectorPaddingOverride, itemsExtraHeightOverride);
+            } else if (view instanceof ViewGroup) {
+                final ViewGroup group = (ViewGroup) view;
+                for (int a = 0, count = group.getChildCount(); a < count; a++) {
+                    applyItemsSelectorOverride(group.getChildAt(a));
+                }
             }
         }
 
@@ -728,6 +778,23 @@ public class ActionBarPopupWindow extends PopupWindow {
             this.reactionsEnterProgress = transitionEnterProgress;
             invalidate();
         }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (onScrollChangedListener != null) {
+                getViewTreeObserver().addOnScrollChangedListener(onScrollChangedListener);
+            }
+        }
+
+        // fix official memory leak
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            if (onScrollChangedListener != null && getViewTreeObserver().isAlive()) {
+                getViewTreeObserver().removeOnScrollChangedListener(onScrollChangedListener);
+            }
+        }
     }
 
     public ActionBarPopupWindow() {
@@ -762,19 +829,6 @@ public class ActionBarPopupWindow extends PopupWindow {
 
     public void setAnimationEnabled(boolean value) {
         animationEnabled = value;
-    }
-
-    // [NEWS-PREVIEW] kept, so another interceptor can run before it (PopupWindow has no getter)
-    private View.OnTouchListener touchInterceptor;
-
-    @Override
-    public void setTouchInterceptor(View.OnTouchListener l) {
-        touchInterceptor = l;
-        super.setTouchInterceptor(l);
-    }
-
-    public View.OnTouchListener getTouchInterceptor() {
-        return touchInterceptor;
     }
 
     @SuppressWarnings("PrivateAPI")
@@ -1173,6 +1227,7 @@ public class ActionBarPopupWindow extends PopupWindow {
     public static class GapView extends FrameLayout {
 
         Drawable shadowDrawable;
+        boolean dividerVisible = true;
 
         public GapView(Context context, Theme.ResourcesProvider resourcesProvider) {
             this(context, resourcesProvider, Theme.key_actionBarDefaultSubmenuSeparator);
@@ -1192,10 +1247,15 @@ public class ActionBarPopupWindow extends PopupWindow {
             setBackgroundColor(color);
         }
 
+        public void setDividerVisible(boolean visible) {
+            dividerVisible = visible;
+            invalidate();
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            if (shadowDrawable != null) {
+            if (dividerVisible && shadowDrawable != null) {
                 shadowDrawable.setBounds(0, 0, getWidth(), getHeight());
                 shadowDrawable.draw(canvas);
             }

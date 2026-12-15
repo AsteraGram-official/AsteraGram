@@ -20,6 +20,8 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -184,6 +186,7 @@ public class RichEditorToolbar extends FrameLayout implements Theme.Colorable {
         aiButton.setScaleType(ImageView.ScaleType.CENTER);
         ThemeBind.colorFilter(aiButton, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider, PorterDuff.Mode.SRC_IN);
         aiButton.setBackground(RichEditor.withShadow(trackFill(aiButton, Theme.key_glass_targetMainTabs, Theme.createRadSelectorDrawable(color(Theme.key_glass_targetMainTabs), Theme.blendOver(color(Theme.key_glass_targetMainTabs), color(Theme.key_listSelector)), dp(22), dp(22)))));
+        aiButton.setVisibility(ExteraConfig.getTelegramAiEditor() ? View.VISIBLE : View.GONE);
         bottomPanel.addView(aiButton, LayoutHelper.createLinear(44, 44, 0, Gravity.LEFT | Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
         ScaleStateListAnimator.apply(aiButton);
         aiButton.setContentDescription("AI");
@@ -257,7 +260,7 @@ public class RichEditorToolbar extends FrameLayout implements Theme.Colorable {
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 final int avail = MeasureSpec.getSize(widthMeasureSpec);
                 int reserved = getPaddingLeft() + getPaddingRight();
-                if (formattingLayout1 != null) {
+                if (formattingLayout1 != null && formattingLayout1.getVisibility() == View.VISIBLE) {
                     formattingLayout1.measure(
                         MeasureSpec.makeMeasureSpec(avail, MeasureSpec.AT_MOST),
                         MeasureSpec.makeMeasureSpec(dp(44), MeasureSpec.EXACTLY));
@@ -399,6 +402,7 @@ public class RichEditorToolbar extends FrameLayout implements Theme.Colorable {
         formattingLayout1.setOrientation(LinearLayout.HORIZONTAL);
         formattingLayout1.setPadding(dp(2), 0, dp(2), 0);
         formattingLayout1.setBackground(RichEditor.withShadow(trackFill(formattingLayout1, Theme.key_glass_targetMainTabs, Theme.createRoundRectDrawable(dp(22), color(Theme.key_glass_targetMainTabs)))));
+        formattingLayout1.setVisibility(ExteraConfig.getTelegramAiEditor() ? View.VISIBLE : View.GONE);
         formattingPanel.addView(formattingLayout1, 0, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 44, Gravity.BOTTOM, 0, 0, 8, 0));
 
         aiStyleButton = new RichEditor.Button(context, R.drawable.input_ai, resourcesProvider);
@@ -408,12 +412,13 @@ public class RichEditorToolbar extends FrameLayout implements Theme.Colorable {
         aiStyleButton.setOnClickListener(v -> delegate.onAiStyle());
         formattingLayout1.addView(aiStyleButton, LayoutHelper.createLinear(38, 38, Gravity.CENTER_VERTICAL));
 
-        sendButton = new ChatActivityEnterView.SendButton(context, R.drawable.send_plane_24, resourcesProvider, true) {
+        sendButton = new ChatActivityEnterView.SendButton(context, R.drawable.send_extera_24, resourcesProvider, true) {
             @Override
             public boolean isOpen() {
                 return sendLoading || super.isOpen();
             }
         };
+        sendButton.centeredBackground = true;
         sendButton.setBackground(RichEditor.withShadow(trackFill(sendButton, Theme.key_chat_messagePanelSend, Theme.createRoundRectDrawable(dp(22), color(Theme.key_chat_messagePanelSend)))));
         ScaleStateListAnimator.apply(sendButton);
         bottomPanel.addView(sendButton, LayoutHelper.createLinear(44, 44, 0, Gravity.RIGHT, 8, 0, 0, 0));
@@ -490,15 +495,6 @@ public class RichEditorToolbar extends FrameLayout implements Theme.Colorable {
             bp.topMargin = px;
             backButton.setLayoutParams(bp);
         }
-    }
-
-    /**
-     * Moves the undo/redo (and back) buttons by {@code ty} px from their offset (see setTopButtonsOffset) without a new
-     * layout: for a place that changes every frame.
-     */
-    public void setTopButtonsTranslationY(float ty) {
-        historyButtons.setTranslationY(ty);
-        backButton.setTranslationY(ty);
     }
 
     public void setHistoryEnabled(boolean canUndo, boolean canRedo) {
@@ -674,7 +670,7 @@ public class RichEditorToolbar extends FrameLayout implements Theme.Colorable {
     }
 
     public void setSendEditing(boolean editing) {
-        sendButton.setResourceId(editing ? R.drawable.input_done : R.drawable.send_plane_24);
+        sendButton.setResourceId(editing ? R.drawable.input_done : R.drawable.send_extera_24);
     }
 
     public void setSendLoading(boolean loading) {

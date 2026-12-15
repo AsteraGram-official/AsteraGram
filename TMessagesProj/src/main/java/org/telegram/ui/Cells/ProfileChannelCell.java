@@ -221,6 +221,8 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
                 final MessageObject lastMessage = messageObjects.get(messageObjects.size() - 1);
                 dialogCell.setDialog(-channel.id, lastMessage, messageObjects, lastMessage.messageOwner.date, false, animated);
             }
+            dialogCell.update(0);
+            dialogCell.invalidate();
         }
 
         if (!animated) {
@@ -353,6 +355,8 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
                             req.id.add(id);
                     }
                     ConnectionsManager.getInstance(currentAccount).sendRequest(req, (response, err) -> AndroidUtilities.runOnUIThread(() -> {
+                        if (thisSearchId != searchId) return;
+
                         if (response instanceof TLRPC.messages_Messages) {
                             final TLRPC.messages_Messages res = (TLRPC.messages_Messages) response;
                             MessagesController.getInstance(currentAccount).putUsers(res.users, false);
@@ -364,7 +368,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
 
                             if (!res.messages.isEmpty()) {
                                 messageObjects.clear();
-                                Collections.sort(messages, Comparator.comparingInt(msg -> msg.id));
+                                Collections.sort(res.messages, Comparator.comparingInt(msg -> msg.id));
                                 final TLRPC.Message lastMessage = res.messages.get(res.messages.size() - 1);
                                 final long grouped_id = lastMessage.grouped_id;
                                 if (grouped_id != 0) {
@@ -376,13 +380,9 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
                                 } else {
                                     messageObjects.add(new MessageObject(currentAccount, lastMessage, false, true));
                                 }
-
-                                if (!messageObjects.isEmpty()) {
-                                    done(false);
-                                }
                             }
+                            done(false);
                         } else {
-                            if (thisSearchId != searchId) return;
                             done(true);
                         }
                     }));

@@ -33,6 +33,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.asteragram.messenger.utils.system.VibratorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BillingController;
 import org.telegram.messenger.ChatObject;
@@ -439,15 +440,15 @@ public class LinkEditActivity extends BaseFragment {
                         } else {
                             try {
                                 long stars = Long.parseLong(newText.toString());
-                                if (stars > getMessagesController().config.starsSubscriptionAmountMax.get()) {
+                                if (stars > getMessagesController().starsSubscriptionAmountMax) {
                                     ignoreTextChanged = true;
-                                    stars = getMessagesController().config.starsSubscriptionAmountMax.get();
+                                    stars = getMessagesController().starsSubscriptionAmountMax;
                                     setText(Long.toString(stars));
                                     ignoreTextChanged = false;
                                 }
                                 subPriceView.setText(formatString(
                                         getConnectionsManager().isTestBackend() ? R.string.RequireMonthlyFeePriceTest5Minutes : R.string.RequireMonthlyFeePrice,
-                                        BillingController.getInstance().formatCurrency((long) (stars / 1000.0 * MessagesController.getInstance(currentAccount).config.starsUsdWithdrawRate1000.get()), "USD")
+                                        BillingController.getInstance().formatCurrency((long) (stars / 1000.0 * MessagesController.getInstance(currentAccount).starsUsdWithdrawRate1000), "USD")
                                 ));
                             } catch (Exception e) {
                                 FileLog.e(e);
@@ -581,10 +582,7 @@ public class LinkEditActivity extends BaseFragment {
         int timeIndex = timeChooseView.getSelectedIndex();
         if (timeIndex < dispalyedDates.size() && dispalyedDates.get(timeIndex) < 0) {
             AndroidUtilities.shakeView(timeEditText);
-            Vibrator vibrator = (Vibrator) timeEditText.getContext().getSystemService(Context.VIBRATOR_SERVICE);
-            if (vibrator != null) {
-                vibrator.vibrate(200);
-            }
+            VibratorUtils.vibrate();
             return;
         }
 

@@ -87,6 +87,8 @@ public class SpoilersTextView extends TextView implements TextSelectionHelper.Si
             if (isSpoilersRevealed || revealPending || revealInProgress || !revealOnClick) return;
             startReveal(x, y);
         });
+
+        setTypeface(AndroidUtilities.regular());
     }
 
     public void reveal() {
@@ -158,6 +160,7 @@ public class SpoilersTextView extends TextView implements TextSelectionHelper.Si
     protected LinkSpanDrawable.LinksTextView.OnLinkPress onLongPressListener;
 
     private LinkSpanDrawable<ClickableSpan> pressedLink;
+    private boolean linkLongPressed;
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
@@ -181,6 +184,7 @@ public class SpoilersTextView extends TextView implements TextSelectionHelper.Si
                             onLongPressListener.run(span);
                             pressedLink = null;
                             links.clear();
+                            linkLongPressed = clearLinkOnLongPress;
                         }
                     }, ViewConfiguration.getLongPressTimeout());
                     return true;
@@ -198,10 +202,15 @@ public class SpoilersTextView extends TextView implements TextSelectionHelper.Si
                     return true;
                 }
                 pressedLink = null;
+                if (linkLongPressed) {
+                    linkLongPressed = false;
+                    return true;
+                }
             }
             if (event.getAction() == MotionEvent.ACTION_CANCEL) {
                 links.clear();
                 pressedLink = null;
+                linkLongPressed = false;
             }
         }
         if (pressedLink != null) {
@@ -334,6 +343,12 @@ public class SpoilersTextView extends TextView implements TextSelectionHelper.Si
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         updateAnimatedEmoji(true);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        AnimatedEmojiSpan.release(this, animatedEmoji);
     }
 
     @Override

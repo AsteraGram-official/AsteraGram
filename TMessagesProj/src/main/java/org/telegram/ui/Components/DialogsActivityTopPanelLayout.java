@@ -77,6 +77,10 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout implemen
         this.defaultRadiusDp = defaultRadius;
     }
 
+    public int getDefaultRadiusDp() {
+        return defaultRadiusDp;
+    }
+
     /** also called on every theme update (Theme.Colorable) */
     @Override
     public void updateColors() {
@@ -152,12 +156,12 @@ public class DialogsActivityTopPanelLayout extends AnimatedLinearLayout implemen
                 continue;
             }
 
-            final int wasAlpha = Theme.dividerPaint.getAlpha();
-            Theme.dividerPaint.setAlpha((int) (wasAlpha * alpha));
+            final int wasAlpha = Theme.forcedDividerPaint.getAlpha();
+            Theme.forcedDividerPaint.setAlpha((int) (wasAlpha * alpha));
             final float offsetL = getPaddingLeft() + dp(16) * (1f - alpha);
             final float offsetR = getPaddingRight() + dp(16) * (1f - alpha);
-            canvas.drawLine(offsetL, top, getWidth() - offsetR, top, Theme.dividerPaint);
-            Theme.dividerPaint.setAlpha(wasAlpha);
+            canvas.drawLine(offsetL, top, getWidth() - offsetR, top, Theme.forcedDividerPaint);
+            Theme.forcedDividerPaint.setAlpha(wasAlpha);
         }
 
         exceptCall = callDrawnView != null;

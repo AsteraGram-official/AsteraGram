@@ -29,7 +29,6 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.GroupCallActivity;
-import org.telegram.ui.RtmpStreamActivity;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.utils.pip.PipContent;
 import org.telegram.utils.pip.PipCoordinator;
@@ -183,9 +182,6 @@ public class RtmpStreamPipContent implements PipContent, NotificationCenter.Noti
         if (GroupCallActivity.groupCallInstance != null) {
             GroupCallActivity.groupCallInstance.dismiss();
         }
-        if (RtmpStreamActivity.instance != null) {
-            RtmpStreamActivity.instance.dismiss();
-        }
         notifyVisibility();
         return true;
     }
@@ -305,10 +301,6 @@ public class RtmpStreamPipContent implements PipContent, NotificationCenter.Noti
         if (sheet != null && sheet.getWindow() != null) {
             sheet.getWindow().getDecorView().setVisibility(hidden ? View.INVISIBLE : View.VISIBLE);
         }
-        final RtmpStreamActivity screen = RtmpStreamActivity.instance;
-        if (screen != null && screen.getWindow() != null) {
-            screen.getWindow().getDecorView().setVisibility(hidden ? View.INVISIBLE : View.VISIBLE);
-        }
     }
 
     /* Geometry */
@@ -393,7 +385,8 @@ public class RtmpStreamPipContent implements PipContent, NotificationCenter.Noti
 
     @Override
     public boolean isPrimaryVisible() {
-        return RtmpStreamActivity.instance != null && GroupCallActivity.groupCallUiVisible;
+        final GroupCallActivity sheet = GroupCallActivity.groupCallInstance;
+        return sheet != null && GroupCallActivity.groupCallUiVisible && sheet.isRtmpStream();
     }
 
     /** No hint: the system shows the app icon while the window shrinks, as for calls. */
@@ -435,7 +428,7 @@ public class RtmpStreamPipContent implements PipContent, NotificationCenter.Noti
             }
             return;
         }
-        if (GroupCallActivity.groupCallInstance == null && RtmpStreamActivity.instance == null) {
+        if (GroupCallActivity.groupCallInstance == null) {
             GroupCallActivity.create(activity, AccountInstance.getInstance(service.getAccount()), null, null, false, null);
         }
         closeFloatingForSheet();

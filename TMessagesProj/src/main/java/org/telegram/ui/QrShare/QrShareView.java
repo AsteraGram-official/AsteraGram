@@ -37,6 +37,10 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.GlassOutlineStyle;
+import com.asteragram.messenger.utils.ui.GlassUiHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.Emoji;
@@ -4049,7 +4053,7 @@ public class QrShareView extends View {
         if (nameLayout != null && nameLayoutWidth == cardWidth) return nameLayout;
         nameLayoutWidth = cardWidth;
         final String userText = (caption != null ? caption : "").toUpperCase();
-        nameTextPaint.setTypeface(AndroidUtilities.getTypeface("fonts/rcondensedbold.ttf"));
+        nameTextPaint.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_CONDENSED_BOLD));
         final int textMaxWidth = cardWidth - dp(20) * 2;
         nameLayout = null;
         for (int i = 0; i <= 2; ++i) {
@@ -4562,7 +4566,7 @@ public class QrShareView extends View {
         // glint: the light band crossing this glass (same field, same frame as the pattern): a soft white sheen
         // following the band, sampled at the element's left / centre / right along the sweep, ≤ 10% white at peak
         final float gl = liftThis || glassSheet ? 0f : RimTune.v[RimTune.GLINT] / 100f * glintGate;
-        if ((gl > 0f || RimTune.v[RimTune.GLINT_SURF] > 0f) && shining && !(liftThis || glassSheet)) {
+        if ((gl > 0f || RimTune.v[RimTune.GLINT_SURF] > 0f) && shining && !(liftThis || glassSheet) && ExteraConfig.getGlassOutlineStyle() == GlassOutlineStyle.GLARE) {
             final int vw = getWidth(), vh = getHeight();
             final float s0 = shine(gb.left, gb.centerY(), vw, vh), s1 = shine(gb.centerX(), gb.centerY(), vw, vh), s2 = shine(gb.right, gb.centerY(), vw, vh);
             if (s0 + s1 + s2 > 0.01f) {
@@ -4979,6 +4983,7 @@ public class QrShareView extends View {
      * inset < 0 grows the rim geometry. shape == null → a round rect (r, radius).
      */
     private void drawDarkOut(Canvas c, Path shape, RectF r, float radius, float alpha) {
+        if (GlassUiHelper.drawOutline(c, shape, r, radius, alpha)) return;
         if (shape == null && QrGlass.drawRim(c, r, radius, rimGroup(), alpha)) return; // baked (see QrGlass)
         ensureRims();
         final int grp = rimGroup();

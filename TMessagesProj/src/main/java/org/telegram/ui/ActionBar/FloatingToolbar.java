@@ -26,7 +26,6 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Outline;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
@@ -42,7 +41,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
-import android.util.Log;
 import android.util.Size;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -71,7 +69,6 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
-import androidx.appcompat.view.menu.MenuItemImpl;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -79,14 +76,10 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
-import org.telegram.messenger.SharedConfig;
-import org.telegram.messenger.TranslateController;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.GradientProtectionDrawable;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.ScaleStateListAnimator;
-import org.telegram.ui.Components.TextStyleSpan;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 
@@ -319,9 +312,10 @@ public final class FloatingToolbar {
         R.id.menu_strike,
         R.id.menu_link,
         R.id.menu_mono,
-        R.id.menu_underline,
-        R.id.menu_spoiler,
-        R.id.menu_quote
+        R.id.menu_code,
+            R.id.menu_underline,
+            R.id.menu_spoiler,
+            R.id.menu_quote
     );
 
     private final class FloatingToolbarPopup {
@@ -993,20 +987,6 @@ public final class FloatingToolbar {
 
         private boolean hasOverflow() {
             return mOverflowPanelSize != null;
-        }
-
-        public void layoutStyleItems(List<Integer> buttons) {
-            if (buttons == null || buttons.isEmpty()) {
-                mMainPanel.setOrientation(LinearLayout.HORIZONTAL);
-                mMainPanelButtons = null;
-                mLineHeight = dp(48);
-                return;
-            }
-            mMainPanel.setOrientation(LinearLayout.VERTICAL);
-            mMainPanelButtons = new LinearLayout(mContext);
-            mMainPanelButtons.setOrientation(LinearLayout.HORIZONTAL);
-            mMainPanel.addView(mMainPanelButtons);
-            mLineHeight = dp(48 + 48);
         }
 
         public List<MenuItem> layoutMainPanelItems(List<MenuItem> menuItems, final int toolbarWidth) {

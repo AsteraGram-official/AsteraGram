@@ -96,7 +96,7 @@ public class LetterDrawable extends Drawable {
     public void setTitle(String title) {
         stringBuilder.setLength(0);
         if (title != null && title.length() > 0) {
-            stringBuilder.append(title.substring(0, 1));
+            stringBuilder.append(title, 0, Character.charCount(title.codePointAt(0)));
         }
 
         if (stringBuilder.length() > 0) {

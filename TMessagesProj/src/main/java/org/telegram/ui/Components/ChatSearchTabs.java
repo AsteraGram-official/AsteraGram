@@ -27,11 +27,12 @@ public class ChatSearchTabs extends FrameLayout {
     public float shownT;
     public void setShown(float shownT) {
         this.shownT = shownT;
-        if (tabs != null) {
-            tabs.setPivotX(tabs.getWidth() / 2f);
-            tabs.setPivotY(0);
-            tabs.setScaleX(lerp(0.8f, 1, shownT));
-            tabs.setScaleY(lerp(0.8f, 1, shownT));
+        for (int i = 0; i < getChildCount(); i++) {
+            final View child = getChildAt(i);
+            child.setPivotX(child.getWidth() / 2f);
+            child.setPivotY(0);
+            child.setScaleX(lerp(0.8f, 1, shownT));
+            child.setScaleY(lerp(0.8f, 1, shownT));
         }
         setAlpha(shownT);
         invalidate();
@@ -45,11 +46,22 @@ public class ChatSearchTabs extends FrameLayout {
     private float actionBarTagsT;
     private ValueAnimator actionBarTagsAnimator;
     public void show(boolean show) {
+        show(show, true);
+    }
+
+    public void show(boolean show, boolean animated) {
         shown = show;
         if (actionBarTagsAnimator != null) {
             Animator a = actionBarTagsAnimator;
             actionBarTagsAnimator = null;
             a.cancel();
+        }
+        if (!animated) {
+            actionBarTagsT = show ? 1f : 0f;
+            setVisibility(show ? View.VISIBLE : View.GONE);
+            setShown(actionBarTagsT);
+            onShownUpdate(true);
+            return;
         }
         if (show) {
             setVisibility(View.VISIBLE);

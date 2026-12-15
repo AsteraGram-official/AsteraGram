@@ -369,8 +369,15 @@ public class DraftsController {
         } else if (storyItem.media.photo != null) {
             draft.editPhotoId = entry.editPhotoId =storyItem.media.photo.id;
         }
+
+        // fix official memory leak
+
+        // caption in StoryEntry holds reference to
+        // WindowView of StoryRecorder, so just reconstruct it
+        var cleanEntry = draft.toEntry();
+
         drafts.remove(entry);
-        drafts.add(0, entry);
+        drafts.add(0, cleanEntry);
         append(draft);
     }
 

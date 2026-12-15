@@ -9,7 +9,9 @@ import android.util.SparseArray;
 
 import androidx.annotation.Nullable;
 
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildConfig;
+import org.telegram.messenger.BuildVars;
 
 import me.vkryl.core.reference.ReferenceList;
 
@@ -45,6 +47,17 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
             sInstance = new Choreographer60FpsContent();
         }
         return sInstance;
+    }
+
+    public static void onApplicationStateChanged() {
+        if (sInstance != null) {
+            sInstance.mChoreographer.removeFrameCallback(sInstance);
+            sInstance.mAccumulatedNs = 0;
+            sInstance.mLastVsyncNs = 0;
+            if (ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePaused) {
+                sInstance.mChoreographer.postFrameCallback(sInstance);
+            }
+        }
     }
 
     // ── State ─────────────────────────────────────────────────────────────────
@@ -210,7 +223,9 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
     // ── Private implementation ────────────────────────────────────────────────
 
     private Choreographer60FpsContent() {
-        mChoreographer.postFrameCallback(this);
+        if (ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePaused) {
+            mChoreographer.postFrameCallback(this);
+        }
     }
 
     @Override
@@ -366,7 +381,7 @@ public final class Choreographer60FpsContent implements Choreographer.FrameCallb
     }
 
     private static void checkMainThread() {
-        if (BuildConfig.DEBUG_PRIVATE_VERSION || BuildConfig.DEBUG_VERSION) {
+        if (BuildVars.DEBUG_PRIVATE_VERSION || BuildConfig.DEBUG_VERSION) {
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 throw new IllegalStateException("Choreographer60FpsContent must be used on the main thread");
             }

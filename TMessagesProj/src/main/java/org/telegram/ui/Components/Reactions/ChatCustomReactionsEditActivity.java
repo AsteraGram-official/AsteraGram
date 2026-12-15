@@ -110,7 +110,7 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
     private boolean initialPaid;
     private int initialSelectedType;
 
-    private final int maxReactionsCount = getMessagesController().config.boostsChannelLevelMax.get();
+    private final int maxReactionsCount = getMessagesController().boostsChannelLevelMax;
     private boolean emojiKeyboardVisible = false;
     private boolean allowShowEmojiKeyboard;
     private BoolAnimator emojiKeyboardAnimator;
@@ -327,9 +327,9 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
         if (info instanceof TLRPC.TL_chatFull ? (info.flags & 1048576) != 0 : (info.flags2 & 8192) != 0) {
             currentReactionsCount = reactionsCount = info.reactions_limit;
         } else {
-            currentReactionsCount = reactionsCount = getMessagesController().config.reactionsUniqMax.get();
+            currentReactionsCount = reactionsCount = getMessagesController().reactionsUniqMax;
         }
-        slideView.set(reactionsCount, SlideIntChooseView.Options.make(0, "MaximumReactionsValue", 1, getMessagesController().config.reactionsUniqMax.get()), value -> {
+        slideView.set(reactionsCount, SlideIntChooseView.Options.make(0, "MaximumReactionsValue", 1, getMessagesController().reactionsUniqMax), value -> {
             reactionsCount = value;
         });
         addReactionSettingsView(slideView, false);
@@ -794,6 +794,7 @@ public class ChatCustomReactionsEditActivity extends BaseFragment implements Not
         }
         getNotificationCenter().removeObserver(this, NotificationCenter.reactionsDidLoad);
         getNotificationCenter().removeObserver(this, NotificationCenter.dialogDeleted);
+        getNotificationCenter().removeObserver(this, NotificationCenter.reactionsDidLoad);
     }
 
     @Override

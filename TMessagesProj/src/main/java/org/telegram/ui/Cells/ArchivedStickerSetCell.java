@@ -86,9 +86,7 @@ public class ArchivedStickerSetCell extends FrameLayout implements Checkable {
             ThemeBind.selectorBackground(deleteButton, Theme.getRoundRectSelectorDrawable(Theme.getColor(Theme.key_featuredStickers_removeButtonText)), null, ThemeBind.alpha(Theme.key_featuredStickers_removeButtonText, 0x19));
             deleteButton.setTypeface(AndroidUtilities.bold());
             ViewHelper.setPadding(deleteButton, 8, 0, 8, 0);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                deleteButton.setOutlineProvider(null);
-            }
+            deleteButton.setOutlineProvider(null);
             addView(deleteButton, LayoutHelper.createFrameRelatively(LayoutHelper.WRAP_CONTENT, 28, Gravity.TOP | Gravity.END, 0, 18, 14, 0));
 
             final OnClickListener toggleListener = v -> toggle();

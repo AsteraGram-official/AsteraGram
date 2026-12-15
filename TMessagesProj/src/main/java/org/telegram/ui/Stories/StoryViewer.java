@@ -50,10 +50,14 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.viewpager.widget.ViewPager;
 
 import androidx.media3.exoplayer.ExoPlayer;
+
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.ui.AspectRatioFrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.DialogObject;
@@ -61,6 +65,7 @@ import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.FileStreamLoadOperation;
 import org.telegram.messenger.ImageReceiver;
+import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -84,12 +89,13 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RadialProgress;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
+import org.telegram.ui.Components.VideoPlayer;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.recorder.LivePlayerView;
 
 import java.util.ArrayList;
 
-public class StoryViewer implements NotificationCenter.NotificationCenterDelegate, BaseFragment.AttachedSheet {
+public class StoryViewer implements NotificationCenter.NotificationCenterDelegate, BaseFragment.AttachedSheet, AudioManager.OnAudioFocusChangeListener {
 
     public static boolean animationInProgress;
 
@@ -181,6 +187,10 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
     AspectRatioFrameLayout aspectRatioFrameLayout;
     VideoPlayerHolder playerHolder;
     LivePlayer livePlayer;
+    private final AudioManager audioManager;
+    private volatile boolean hasAudioFocus;
+    private volatile boolean audioFocusPaused;
+    private volatile boolean audioFocusRequested;
     private TextureView textureView;
     private SurfaceView surfaceView;
     public LivePlayerView liveView;
@@ -287,6 +297,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
     public StoryViewer(BaseFragment fragment) {
         inputBackgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         this.fragment = fragment;
+        audioManager = (AudioManager) ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
     }
 
     public void setSpeed(float speed) {
@@ -426,6 +437,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS |
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         isClosed = false;
+        requestAudioFocus(false);
         unreadStateChanged = false;
 
         BaseFragment fragment = LaunchActivity.getLastFragment();
@@ -783,6 +795,12 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                             }
                             if (animateAvatar) {
                                 boolean crossfade = transitionViewHolder != null && transitionViewHolder.crossfadeToAvatarImage != null;
+                                TLRPC.Chat chat = null;
+                                PeerStoriesView peerView = storiesViewPager.getCurrentPeerView();
+                                if (peerView != null && peerView.currentStory != null && peerView.currentStory.storyItem != null) {
+                                    chat = MessagesController.getInstance(currentAccount).getChat(-peerView.currentStory.storyItem.dialogId);
+                                }
+                                boolean isForum = chat != null && chat.forum;
                                 if (!crossfade || progressToOpen != 0) {
                                     if (transitionViewHolder != null && transitionViewHolder.params != null && transitionViewHolder.params.drawnLive) {
                                         canvas.saveLayerAlpha(rect3.left - dp(4), rect3.top - dp(4), rect3.right + dp(4), rect3.bottom + dp(4), 0xFF, Canvas.ALL_SAVE_FLAG);
@@ -790,7 +808,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                                     headerView.backupImageView.getImageReceiver().setImageCoords(rect3);
 
                                     Integer cellAvatarImageRadius = transitionViewHolder != null ? transitionViewHolder.getAvatarImageRoundRadius() : null;
-                                    int newRoundRadius = (int) (lerp(rect3.width() / 2f, cellAvatarImageRadius != null ? cellAvatarImageRadius : rect3.width() / 2f, 1f - progressToOpen));
+                                    int newRoundRadius = (int) lerp(ExteraConfig.getAvatarCorners(rect3.width(), true, isForum), cellAvatarImageRadius != null ? cellAvatarImageRadius : ExteraConfig.getAvatarCorners(rect3.width(), true, isForum), 1f - progressToOpen);
 
                                     headerView.backupImageView.getImageReceiver().setRoundRadius(newRoundRadius);
                                     headerView.backupImageView.getImageReceiver().setVisible(true, false);
@@ -823,7 +841,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                                     int oldRadius = transitionViewHolder.crossfadeToAvatarImage.getRoundRadius()[0];
                                     boolean isVisible = transitionViewHolder.crossfadeToAvatarImage.getVisible();
                                     transitionViewHolder.crossfadeToAvatarImage.setImageCoords(rect3);
-                                    transitionViewHolder.crossfadeToAvatarImage.setRoundRadius((int) (rect3.width() / 2f));
+                                    transitionViewHolder.crossfadeToAvatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(rect3.width(), true, isForum));
                                     transitionViewHolder.crossfadeToAvatarImage.setVisible(true, false);
                                     canvas.saveLayerAlpha(rect3, (int) (255 * (1f - progressToOpen)), Canvas.ALL_SAVE_FLAG);
                                     transitionViewHolder.crossfadeToAvatarImage.draw(canvas);
@@ -1123,7 +1141,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                 @Override
                 protected void onAttachedToWindow() {
                     super.onAttachedToWindow();
-                    if (ATTACH_TO_FRAGMENT && !ATTACHED_FRAGMENT_IS_EDGE_TO_EDGE) {
+                    if (fragment != null && ATTACH_TO_FRAGMENT && !ATTACHED_FRAGMENT_IS_EDGE_TO_EDGE) {
                         AndroidUtilities.requestAdjustResize(fragment.getParentActivity(), fragment.getClassGuid());
                     }
                     Bulletin.addDelegate(this, new Bulletin.Delegate() {
@@ -1395,9 +1413,9 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                         final LivePlayer fromPip = LiveStoryPipContent.takePlayer(call);
                         if (livePlayer != null && livePlayer != fromPip) {
                             if (livePlayer.outgoing || LiveStoryPipContent.keepsPlayer(livePlayer)) {
-                                if (fromPip == null && liveView.isAttachedTo(livePlayer))
+                                if (fromPip == null && livePlayer.getDisplaySink() == liveView.getSink())
                                     return;
-                                livePlayer.clearDisplay();
+                                livePlayer.setDisplaySink(null);
                             } else {
                                 livePlayer.destroy();
                             }
@@ -1427,15 +1445,15 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                             if (LivePlayer.recording != null && LivePlayer.recording.equals(call)) {
                                 livePlayer = LivePlayer.recording;
                             } else {
-                                livePlayer = LivePlayer.create(context, currentAccount, storyItem, dialogId, storyId, rtmp_stream, call);
+                                livePlayer = new LivePlayer(context, currentAccount, storyItem, dialogId, storyId, rtmp_stream, call);
                             }
                         }
-                        liveView.attachPlayer(livePlayer);
+                        livePlayer.setDisplaySink(liveView.getSink());
                         LiveStoryPipContent.onPrimary(StoryViewer.this, livePlayer);
                         currentPlayerScope = scope;
                         currentPlayerScope.firstFrameRendered = false;
                         currentPlayerScope.renderView = aspectRatioFrameLayout;
-                        currentPlayerScope.textureView = liveView.getVideoTextureView();
+                        currentPlayerScope.textureView = liveView.textureView;
                         currentPlayerScope.surfaceView = liveView.surfaceView;
                         currentPlayerScope.livePlayer = livePlayer;
                         liveView.setScope(dialogId, currentPlayerScope);
@@ -1451,7 +1469,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         if (livePlayer != null) {
                             if (livePlayer.outgoing) {
-                                livePlayer.clearDisplay();
+                                livePlayer.setDisplaySink(null);
                             } else {
                                 livePlayer.destroy();
                             }
@@ -1471,7 +1489,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         if (livePlayer != null) {
                             if (livePlayer.outgoing) {
-                                livePlayer.clearDisplay();
+                                livePlayer.setDisplaySink(null);
                             } else {
                                 livePlayer.destroy();
                             }
@@ -1540,6 +1558,9 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     switchToLive(false, uri != null);
                     playerSavedPosition = 0;
+                    if (!sameUri) {
+                        audioFocusPaused = false;
+                    }
                     updatePlayingMode();
                 }
 
@@ -2215,6 +2236,9 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         isInTouchMode = b;
         if (isInTouchMode) {
             volumeControl.hide();
+        } else if (audioFocusPaused) {
+            audioFocusPaused = false;
+            updateLiveVolume();
         }
         updatePlayingMode();
     }
@@ -2251,16 +2275,80 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             isLikesReactions ||
             progressToDismiss != 0 ||
             storiesIntro != null ||
+            audioFocusPaused ||
             ATTACH_TO_FRAGMENT && fragment != null && fragment.getLastStoryViewer() != this
         );
+    }
+
+    private void updateLiveVolume() {
+        if (livePlayer != null) {
+            livePlayer.setVolume(audioFocusPaused ? 0 : (1.0f - progressToDismiss) * progressToOpen);
+        }
+    }
+
+    private void requestAudioFocus(boolean request) {
+        if (audioManager == null) {
+            return;
+        }
+        if (request && SharedConfig.pauseMusicOnMedia) {
+            if (!hasAudioFocus) {
+                int result = audioManager.requestAudioFocus(this, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+                if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    hasAudioFocus = true;
+                    audioFocusRequested = true;
+                }
+            }
+        } else if (audioFocusRequested) {
+            hasAudioFocus = false;
+            audioFocusPaused = false;
+            audioFocusRequested = false;
+            audioManager.abandonAudioFocus(this);
+            updateLiveVolume();
+            MediaController.getInstance().tryResumePausedAudio();
+        }
+    }
+
+    @Override
+    public void onAudioFocusChange(int focusChange) {
+        AndroidUtilities.runOnUIThread(() -> {
+            if (isClosed || !SharedConfig.pauseMusicOnMedia) {
+                requestAudioFocus(false);
+                return;
+            }
+            if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+                audioFocusPaused = false;
+                hasAudioFocus = true;
+                audioFocusRequested = true;
+                updateLiveVolume();
+                updatePlayingMode();
+            } else if (focusChange == AudioManager.AUDIOFOCUS_LOSS || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                hasAudioFocus = false;
+                audioFocusPaused = true;
+                if (playerHolder != null && playerHolder.isPlaying()) {
+                    playerHolder.pause();
+                }
+                updateLiveVolume();
+                updatePlayingMode();
+            }
+        });
     }
 
     public void updatePlayingMode() {
         if (storiesViewPager == null) {
             return;
         }
+        final boolean live = livePlayer != null && !livePlayer.outgoing;
+        if ((live || playerHolder != null) && isShowing && !isClosed) {
+            if (live || playerHolder.audioTrackState == VideoPlayer.AUDIO_TRACK_STATE_PRESENT) {
+                if (!hasAudioFocus && !audioFocusPaused) {
+                    requestAudioFocus(true);
+                }
+            } else if (hasAudioFocus && playerHolder.audioTrackState == VideoPlayer.AUDIO_TRACK_STATE_ABSENT) {
+                requestAudioFocus(false);
+            }
+        }
         boolean pause = isPaused();
-        if (ATTACH_TO_FRAGMENT && (fragment.isPaused() || !fragment.isLastFragment())) {
+        if (ATTACH_TO_FRAGMENT && fragment.isPaused()) {
             pause = true;
         }
         if (ArticleViewer.getInstance().isVisible()) {
@@ -2336,9 +2424,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             if (peerStoriesView != null) {
                 peerStoriesView.progressToDismissUpdated();
             }
-            if (livePlayer != null) {
-                livePlayer.setVolume((1.0f - progressToDismiss) * progressToOpen);
-            }
+            updateLiveVolume();
         }
 
         if (windowView != null) {
@@ -2371,9 +2457,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             if (containerView != null) {
                 containerView.checkHwAcceleration(progressToOpen);
             }
-            if (livePlayer != null) {
-                livePlayer.setVolume((1.0f - progressToDismiss) * progressToOpen);
-            }
+            updateLiveVolume();
             checkNavBarColor();
             if (windowView != null) {
                 windowView.invalidate();
@@ -2408,9 +2492,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                 if (peerStoriesView != null) {
                     peerStoriesView.updatePosition();
                 }
-                if (livePlayer != null) {
-                    livePlayer.setVolume((1.0f - progressToDismiss) * progressToOpen);
-                }
+                updateLiveVolume();
 
                 if (showViewsAfterOpening) {
                     showViewsAfterOpening = false;
@@ -2517,6 +2599,65 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         }
     }
 
+    private void cleanupBeforeExit() {
+        if (containerView != null) {
+            containerView.disableHwAcceleration();
+        }
+        checkNavBarColor();
+        locker.unlock();
+        if (storiesIntro != null) {
+            storiesIntro.stopAnimation();
+            AndroidUtilities.removeFromParent(storiesIntro);
+            storiesIntro = null;
+        }
+        if (transitionViewHolder.avatarImage != null) {
+            transitionViewHolder.avatarImage.setVisible(true, true);
+            transitionViewHolder.avatarImage = null;
+        }
+        if (transitionViewHolder.storyImage != null) {
+            transitionViewHolder.storyImage.setAlpha(1f);
+            transitionViewHolder.storyImage.setVisible(true, true);
+        }
+        if (transitionViewHolder.radialProgressUpload != null) {
+            final PeerStoriesView peerStoriesView = getCurrentPeerView();
+            if (peerStoriesView != null && peerStoriesView.headerView.radialProgress != null) {
+                transitionViewHolder.radialProgressUpload.copyParams(peerStoriesView.headerView.radialProgress);
+            }
+        }
+        if (currentPlayerScope != null) {
+            currentPlayerScope.invalidate();
+        }
+        if (surfaceView != null) {
+                        surfaceView.setVisibility(View.INVISIBLE);
+                    }release();
+        try {
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    if (windowView == null) {
+                        return;
+                    }
+                    if (ATTACH_TO_FRAGMENT) {
+                        AndroidUtilities.removeFromParent(windowView);
+                    } else {
+                        windowManager.removeView(windowView);
+                    }
+                    windowView = null;
+                    destroyPages();
+                } catch (Exception e2) {
+
+                }
+            });
+        } catch (Exception e) {
+
+        }
+        isShowing = false;
+        foundViewToClose = false;
+        if (onCloseListener != null) {
+            onCloseListener.run();
+            onCloseListener = null;
+        }
+    }
+
     private void startCloseAnimation(boolean backAnimation) {
         setNavigationButtonsColor(false);
         updateTransitionParams();
@@ -2530,9 +2671,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             if (windowView != null) {
                 windowView.invalidate();
             }
-            if (livePlayer != null) {
-                livePlayer.setVolume((1.0f - progressToDismiss) * progressToOpen);
-            }
+            updateLiveVolume();
         });
         if (!backAnimation) {
             fromX = fromY = 0;
@@ -2558,63 +2697,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                 @Override
                 public void onAnimationEnd(Animator animation) {
                     super.onAnimationEnd(animation);
-                    if (containerView != null) {
-                        containerView.disableHwAcceleration();
-                    }
-                    checkNavBarColor();
-                    locker.unlock();
-                    if (storiesIntro != null) {
-                        storiesIntro.stopAnimation();
-                        AndroidUtilities.removeFromParent(storiesIntro);
-                        storiesIntro = null;
-                    }
-                    if (transitionViewHolder.avatarImage != null) {
-                        transitionViewHolder.avatarImage.setVisible(true, true);
-                        transitionViewHolder.avatarImage = null;
-                    }
-                    if (transitionViewHolder.storyImage != null) {
-                        transitionViewHolder.storyImage.setAlpha(1f);
-                        transitionViewHolder.storyImage.setVisible(true, true);
-                    }
-                    if (transitionViewHolder.radialProgressUpload != null) {
-                        final PeerStoriesView peerStoriesView = getCurrentPeerView();
-                        if (peerStoriesView != null && peerStoriesView.headerView.radialProgress != null) {
-                            transitionViewHolder.radialProgressUpload.copyParams(peerStoriesView.headerView.radialProgress);
-                        }
-                    }
-                    if (currentPlayerScope != null) {
-                        currentPlayerScope.invalidate();
-                    }
-                    if (surfaceView != null) {
-                        surfaceView.setVisibility(View.INVISIBLE);
-                    }
-                    release();
-                    try {
-                        AndroidUtilities.runOnUIThread(() -> {
-                            try {
-                                if (windowView == null) {
-                                    return;
-                                }
-                                if (ATTACH_TO_FRAGMENT) {
-                                    AndroidUtilities.removeFromParent(windowView);
-                                } else {
-                                    windowManager.removeView(windowView);
-                                }
-                                windowView = null;
-                                destroyPages();
-                            } catch (Exception e2) {
-
-                            }
-                        });
-                    } catch (Exception e) {
-
-                    }
-                    isShowing = false;
-                    foundViewToClose = false;
-                    if (onCloseListener != null) {
-                        onCloseListener.run();
-                        onCloseListener = null;
-                    }
+                    cleanupBeforeExit();
                 }
             });
             openCloseAnimator.setDuration(320);
@@ -2639,12 +2722,13 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             playerHolder.release(null);
             playerHolder = null;
         }
+        requestAudioFocus(false);
         if (liveView != null) {
             liveView.setScope(0, null);
         }
         if (livePlayer != null && !LiveStoryPipContent.keepsPlayer(livePlayer)) {
             if (livePlayer.outgoing) {
-                livePlayer.clearDisplay();
+                livePlayer.setDisplaySink(null);
             } else {
                 livePlayer.destroy();
             }
@@ -2674,6 +2758,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         isClosed = true;
         invalidateOutRect = true;
         updatePlayingMode();
+        requestAudioFocus(false);
         startCloseAnimation(backAnimation);
         if (unreadStateChanged) {
             unreadStateChanged = false;
@@ -2782,6 +2867,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             lastFragment.presentFragment(fragment);
             close(false);
         }
+        cleanupBeforeExit();
     }
 
     public Theme.ResourcesProvider getResourceProvider() {
@@ -3057,7 +3143,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (livePlayer != null) {
                 if (livePlayer.outgoing) {
-                    livePlayer.clearDisplay();
+                    livePlayer.setDisplaySink(null);
                 } else {
                     livePlayer.destroy();
                 }
@@ -3067,6 +3153,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         if (storiesIntro != null) {
             storiesIntro.stopAnimation();
         }
+        requestAudioFocus(false);
     }
 
     public interface PlaceProvider {
@@ -3140,6 +3227,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
     public class VideoPlayerHolder extends VideoPlayerHolderBase {
 
         boolean logBuffering;
+        volatile int audioTrackState = VideoPlayer.AUDIO_TRACK_STATE_UNKNOWN;
 
         public VideoPlayerHolder(SurfaceView surfaceView, TextureView textureView) {
             if (USE_SURFACE_VIEW) {
@@ -3189,6 +3277,23 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                     });
                 }
             }
+        }
+
+        @Override
+        public void onAudioTrackChanged(int audioTrackState) {
+            this.audioTrackState = audioTrackState;
+            if (audioTrackState == VideoPlayer.AUDIO_TRACK_STATE_UNKNOWN) {
+                return;
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                if (StoryViewer.this.playerHolder != this) {
+                    return;
+                }
+                if (audioTrackState == VideoPlayer.AUDIO_TRACK_STATE_PRESENT) {
+                    audioFocusPaused = false;
+                }
+                updatePlayingMode();
+            });
         }
     }
 

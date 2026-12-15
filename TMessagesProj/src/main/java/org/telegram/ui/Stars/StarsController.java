@@ -214,8 +214,7 @@ public class StarsController {
                     MessagesController.getInstance(currentAccount).putUsers(r.users, false);
                     MessagesController.getInstance(currentAccount).putChats(r.chats, false);
 
-                    // a page request in flight would add the same transactions again
-                    if (transactions[ALL_TRANSACTIONS].isEmpty() && !loading[ALL_TRANSACTIONS]) {
+                    if (transactions[ALL_TRANSACTIONS].isEmpty()) {
                         for (TL_stars.StarsTransaction t : r.history) {
                             transactions[ALL_TRANSACTIONS].add(t);
                             transactions[t.amount.amount > 0 ? INCOMING_TRANSACTIONS : OUTGOING_TRANSACTIONS].add(t);
@@ -574,7 +573,7 @@ public class StarsController {
     private void bulletinError(String err) {
         BaseFragment fragment = LaunchActivity.getLastFragment();
         BulletinFactory b = fragment != null && fragment.visibleDialog == null ? BulletinFactory.of(fragment) : BulletinFactory.global();
-        b.createSimpleBulletin(R.raw.error, BulletinFactory.errorText(err)).show();
+        b.createSimpleBulletin(R.raw.error, formatString(R.string.UnknownErrorCode, err)).show();
     }
 
 
@@ -2184,7 +2183,7 @@ public class StarsController {
             currentPendingReactions = new PendingPaidReactions(key, messageObject, chatActivity, ConnectionsManager.getInstance(currentAccount).getCurrentTime(), affect);
             currentPendingReactions.peer = peer;
         }
-        if (currentPendingReactions.amount + amount > MessagesController.getInstance(currentAccount).config.starsPaidReactionAmountMax.get()) {
+        if (currentPendingReactions.amount + amount > MessagesController.getInstance(currentAccount).starsPaidReactionAmountMax) {
             currentPendingReactions.close();
             currentPendingReactions = new PendingPaidReactions(key, messageObject, chatActivity, ConnectionsManager.getInstance(currentAccount).getCurrentTime(), affect);
         }
@@ -2847,8 +2846,7 @@ public class StarsController {
                     }
                     return;
                 }
-                // with the same message and name choice: the short overload would drop them
-                getResellingGiftForm(gift, dialogId, message, hideMyName, whenDone);
+                getResellingGiftForm(gift, dialogId, whenDone);
             });
             return;
         }
@@ -2911,7 +2909,7 @@ public class StarsController {
                     }
                     return;
                 }
-                buyResellingGift(form, gift, dialogId, message, hideMyName, whenDone);
+                buyResellingGift(form, gift, dialogId, whenDone);
             });
             return;
         }
@@ -2958,8 +2956,7 @@ public class StarsController {
                     final boolean[] purchased = new boolean[] { false };
                     StarsIntroActivity.StarsNeededSheet sheet = new StarsIntroActivity.StarsNeededSheet(context, resourcesProvider, stars, StarsIntroActivity.StarsNeededSheet.TYPE_STAR_GIFT_BUY, name, () -> {
                         purchased[0] = true;
-                        // after the top-up, with the same message and name choice
-                        buyResellingGift(form, gift, dialogId, message, hideMyName, whenDone);
+                        buyResellingGift(form, gift, dialogId, whenDone);
                     }, 0);
                     sheet.setOnDismissListener(d -> {
                         if (whenDone != null && !purchased[0]) {
@@ -3035,49 +3032,6 @@ public class StarsController {
         GiftsCollections collections = giftCollections.get(dialogId);
         if (collections != null) {
             collections.invalidate(false);
-        }
-    }
-
-    /**
-     * Reloads every loaded profile list that shows this unique gift: once it is bought, the seller's profile, from
-     * which it was opened, would keep showing it on sale until reopened.
-     */
-    public void invalidateProfileGiftsWith(String slug) {
-        if (TextUtils.isEmpty(slug)) return;
-        final ArrayList<Long> dialogIds = new ArrayList<>();
-        for (int i = 0; i < giftLists.size(); ++i) {
-            if (giftLists.valueAt(i).hasUniqueGift(slug)) dialogIds.add(giftLists.keyAt(i));
-        }
-        for (int i = 0; i < giftCollections.size(); ++i) {
-            final GiftsCollections collections = giftCollections.valueAt(i);
-            boolean has = collections.all != null && collections.all.hasUniqueGift(slug);
-            for (final GiftsList list : collections.gifts.values()) {
-                has = has || list.hasUniqueGift(slug);
-            }
-            if (has && !dialogIds.contains(giftCollections.keyAt(i))) dialogIds.add(giftCollections.keyAt(i));
-        }
-        for (int i = 0; i < dialogIds.size(); ++i) {
-            invalidateProfileGifts(dialogIds.get(i));
-        }
-    }
-
-    /**
-     * Puts a fresh copy of a unique gift into every loaded profile list without reloading them, e.g. once the server
-     * reports a Fragment listing made from the wallet.
-     */
-    public void replaceUniqueGiftLocally(TL_stars.TL_starGiftUnique gift) {
-        if (gift == null || TextUtils.isEmpty(gift.slug)) return;
-        for (int i = 0; i < giftLists.size(); ++i) {
-            giftLists.valueAt(i).replaceUniqueGiftLocally(gift);
-        }
-        for (int i = 0; i < giftCollections.size(); ++i) {
-            final GiftsCollections collections = giftCollections.valueAt(i);
-            if (collections.all != null) {
-                collections.all.replaceUniqueGiftLocally(gift);
-            }
-            for (final GiftsList list : collections.gifts.values()) {
-                list.replaceUniqueGiftLocally(gift);
-            }
         }
     }
 
@@ -3555,29 +3509,6 @@ public class StarsController {
             }
         }
 
-        public void replaceUniqueGiftLocally(TL_stars.TL_starGiftUnique gift) {
-            boolean changed = false;
-            for (final TL_stars.SavedStarGift g : gifts) {
-                if (g.gift instanceof TL_stars.TL_starGiftUnique && g.gift != gift && TextUtils.equals(((TL_stars.TL_starGiftUnique) g.gift).slug, gift.slug)) {
-                    g.gift = gift;
-                    changed = true;
-                }
-            }
-            if (changed) {
-                notifyUpdate();
-            }
-        }
-
-        public boolean hasUniqueGift(String slug) {
-            for (int i = 0; i < gifts.size(); ++i) {
-                final TL_stars.SavedStarGift saved = gifts.get(i);
-                if (saved != null && saved.gift instanceof TL_stars.TL_starGiftUnique && TextUtils.equals(saved.gift.slug, slug)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
         public boolean removeGiftLocally(TL_stars.SavedStarGift gift) {
             for (int i = 0; i < gifts.size(); ++i) {
                 if (StarsController.eq(gifts.get(i), gift)) {
@@ -3799,7 +3730,7 @@ public class StarsController {
                     req.peer = MessagesController.getInstance(currentAccount).getInputPeer(dialogId);
                 }
                 req.offset = first ? "" : lastOffset;
-                req.limit = first ? Math.max(MessagesController.getInstance(currentAccount).config.stargiftsPinnedToTopLimit.get(), 15) : 30;
+                req.limit = first ? Math.max(MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit, 15) : 30;
                 if (isCollection) {
                     req.flags |= 64;
                     req.collection_id = collectionId;
@@ -3807,15 +3738,13 @@ public class StarsController {
                 request = req;
             }
             final int[] reqId = new int[1];
-            // the own user, the owner of the gifts, may come as it was before an own change on its way meanwhile
-            final int selfStateVersion = MessagesController.getInstance(currentAccount).getSelfStateVersion();
             reqId[0] = currentRequestId = ConnectionsManager.getInstance(currentAccount).sendRequest(request, (res, err) -> AndroidUtilities.runOnUIThread(() -> {
                 if (reqId[0] != currentRequestId) return;
                 loading = false;
                 currentRequestId = -1;
                 if (res instanceof TL_stars.TL_payments_savedStarGifts) {
                     final TL_stars.TL_payments_savedStarGifts rez = (TL_stars.TL_payments_savedStarGifts) res;
-                    MessagesController.getInstance(currentAccount).putUsers(rez.users, false, selfStateVersion);
+                    MessagesController.getInstance(currentAccount).putUsers(rez.users, false);
                     MessagesController.getInstance(currentAccount).putChats(rez.chats, false);
 
                     if (first) {
@@ -3945,10 +3874,10 @@ public class StarsController {
                 if (!pin) {
                     return false;
                 }
-                if (pinned.size() + 1 > MessagesController.getInstance(currentAccount).config.stargiftsPinnedToTopLimit.get()) {
+                if (pinned.size() + 1 > MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit) {
                     if (fixLimit) {
                         hitLimit = true;
-                        while (pinned.size() > 0 && pinned.size() + 1 > MessagesController.getInstance(currentAccount).config.stargiftsPinnedToTopLimit.get()) {
+                        while (pinned.size() > 0 && pinned.size() + 1 > MessagesController.getInstance(currentAccount).stargiftsPinnedToTopLimit) {
                             TL_stars.SavedStarGift pinnedGift = pinned.remove(pinned.size() - 1);
                             pinnedGift.pinned_to_top = false;
                         }
@@ -3988,53 +3917,6 @@ public class StarsController {
             if (toPosition < 0 || toPosition >= gifts.size()) return;
 
             gifts.add(toPosition, g);
-        }
-
-        /** The order to bring back if the reordering is discarded: the gifts as they are now. */
-        public ArrayList<TL_stars.SavedStarGift> getOrderSnapshot() {
-            return new ArrayList<>(gifts);
-        }
-
-        /** Whether the gifts that were in {@code snapshot} are in another order now (more pages may have loaded since). */
-        public boolean isOrderChanged(ArrayList<TL_stars.SavedStarGift> snapshot) {
-            if (snapshot == null) {
-                return false;
-            }
-            for (int i = 0, n = Math.min(snapshot.size(), gifts.size()); i < n; ++i) {
-                if (!StarsController.eq(snapshot.get(i), gifts.get(i))) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        /** Puts the gifts back in the order of {@code snapshot}, locally only; gifts loaded after it stay after them. */
-        public void restoreOrder(ArrayList<TL_stars.SavedStarGift> snapshot) {
-            savedPinnedState = null;
-            if (snapshot == null) {
-                return;
-            }
-            final ArrayList<TL_stars.SavedStarGift> rest = new ArrayList<>(gifts);
-            final ArrayList<TL_stars.SavedStarGift> restored = new ArrayList<>(gifts.size());
-            for (final TL_stars.SavedStarGift old : snapshot) {
-                for (int i = 0; i < rest.size(); ++i) {
-                    if (StarsController.eq(old, rest.get(i))) {
-                        restored.add(rest.remove(i));
-                        break;
-                    }
-                }
-            }
-            restored.addAll(rest);
-            gifts.clear();
-            gifts.addAll(restored);
-        }
-
-        /** Sends the order of a finished reordering when it differs from {@code snapshot}. */
-        public void sendReorder(ArrayList<TL_stars.SavedStarGift> snapshot) {
-            savedPinnedState = null;
-            if (snapshot == null || isOrderChanged(snapshot)) {
-                sendPinnedOrder();
-            }
         }
 
         public void reorderDone() {

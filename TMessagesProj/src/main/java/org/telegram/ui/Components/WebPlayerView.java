@@ -56,7 +56,6 @@ import org.telegram.messenger.Bitmaps;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.R;
@@ -121,7 +120,7 @@ public class WebPlayerView extends ViewGroup implements VideoPlayer.VideoPlayerD
 
     private boolean isStream;
 
-    private boolean allowInlineAnimation = Build.VERSION.SDK_INT >= 21;
+    private boolean allowInlineAnimation = true;
 
     private static final int AUDIO_NO_FOCUS_NO_DUCK = 0;
     private static final int AUDIO_NO_FOCUS_CAN_DUCK = 1;
@@ -454,67 +453,49 @@ public class WebPlayerView extends ViewGroup implements VideoPlayer.VideoPlayerD
         InputStream httpConnectionStream = null;
         boolean done = false;
         StringBuilder result = null;
-        HttpURLConnection httpConnection = null;
+        URLConnection httpConnection = null;
         try {
             URL downloadUrl = new URL(url);
-            String cookies = null;
-            int redirectCount = 0;
-            while (true) {
-                if (!ImageLoader.isSafeHttpUrl(downloadUrl)) {
-                    return null;
-                }
-                URLConnection connection = downloadUrl.openConnection();
-                if (!(connection instanceof HttpURLConnection)) {
-                    return null;
-                }
-                httpConnection = (HttpURLConnection) connection;
-                httpConnection.setInstanceFollowRedirects(false);
-                httpConnection.addRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:10.0) Gecko/20150101 Firefox/47.0 (Chrome)");
-                if (tryGzip) {
-                    httpConnection.addRequestProperty("Accept-Encoding", "gzip, deflate");
-                }
-                httpConnection.addRequestProperty("Accept-Language", "en-us,en;q=0.5");
-                httpConnection.addRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
-                httpConnection.addRequestProperty("Accept-Charset", "ISO-8859-1,utf-8;q=0.7,*;q=0.7");
-                if (cookies != null) {
-                    httpConnection.setRequestProperty("Cookie", cookies);
-                }
-                if (headers != null) {
-                    for (HashMap.Entry<String, String> entry : headers.entrySet()) {
-                        httpConnection.addRequestProperty(entry.getKey(), entry.getValue());
-                    }
-                }
-                httpConnection.setConnectTimeout(5000);
-                httpConnection.setReadTimeout(5000);
-                int status = httpConnection.getResponseCode();
-                if (status == HttpURLConnection.HTTP_MOVED_TEMP
-                        || status == HttpURLConnection.HTTP_MOVED_PERM
-                        || status == HttpURLConnection.HTTP_SEE_OTHER
-                        || status == 307
-                        || status == 308) {
-                    if (++redirectCount > 5) {
-                        httpConnection.disconnect();
-                        return null;
-                    }
-                    String newUrl = httpConnection.getHeaderField("Location");
-                    String newCookies = httpConnection.getHeaderField("Set-Cookie");
-                    httpConnection.disconnect();
-                    if (TextUtils.isEmpty(newUrl)) {
-                        return null;
-                    }
-                    URL nextUrl = new URL(downloadUrl, newUrl);
-                    if (downloadUrl.getHost().equalsIgnoreCase(nextUrl.getHost())) {
-                        if (newCookies != null) {
-                            cookies = newCookies;
-                        }
-                    } else {
-                        cookies = null;
-                    }
-                    downloadUrl = nextUrl;
-                    continue;
-                }
-                break;
+            httpConnection = downloadUrl.openConnection();
+            httpConnection.addRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:10.0) Gecko/20150101 Firefox/47.0 (Chrome)");
+            if (tryGzip) {
+                httpConnection.addRequestProperty("Accept-Encoding", "gzip, deflate");
             }
+            httpConnection.addRequestProperty("Accept-Language", "en-us,en;q=0.5");
+            httpConnection.addRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            httpConnection.addRequestProperty("Accept-Charset", "ISO-8859-1,utf-8;q=0.7,*;q=0.7");
+            if (headers != null) {
+                for (HashMap.Entry<String, String> entry : headers.entrySet()) {
+                    httpConnection.addRequestProperty(entry.getKey(), entry.getValue());
+                }
+            }
+            httpConnection.setConnectTimeout(5000);
+            httpConnection.setReadTimeout(5000);
+            if (httpConnection instanceof HttpURLConnection) {
+                HttpURLConnection httpURLConnection = (HttpURLConnection) httpConnection;
+                httpURLConnection.setInstanceFollowRedirects(true);
+                int status = httpURLConnection.getResponseCode();
+                if (status == HttpURLConnection.HTTP_MOVED_TEMP || status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_SEE_OTHER) {
+                    String newUrl = httpURLConnection.getHeaderField("Location");
+                    String cookies = httpURLConnection.getHeaderField("Set-Cookie");
+                    downloadUrl = new URL(newUrl);
+                    httpConnection = downloadUrl.openConnection();
+                    httpConnection.setRequestProperty("Cookie", cookies);
+                    httpConnection.addRequestProperty("User-Agent", "Mozilla/5.0 (X11; Linux x86_64; rv:10.0) Gecko/20150101 Firefox/47.0 (Chrome)");
+                    if (tryGzip) {
+                        httpConnection.addRequestProperty("Accept-Encoding", "gzip, deflate");
+                    }
+                    httpConnection.addRequestProperty("Accept-Language", "en-us,en;q=0.5");
+                    httpConnection.addRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+                    httpConnection.addRequestProperty("Accept-Charset", "ISO-8859-1,utf-8;q=0.7,*;q=0.7");
+                    if (headers != null) {
+                        for (HashMap.Entry<String, String> entry : headers.entrySet()) {
+                            httpConnection.addRequestProperty(entry.getKey(), entry.getValue());
+                        }
+                    }
+                }
+            }
+            httpConnection.connect();
             if (tryGzip) {
                 try {
                     httpConnectionStream = new GZIPInputStream(httpConnection.getInputStream());
@@ -526,14 +507,7 @@ public class WebPlayerView extends ViewGroup implements VideoPlayer.VideoPlayerD
                     } catch (Exception ignore) {
 
                     }
-                    URLConnection retryConnection = downloadUrl.openConnection();
-                    if (!(retryConnection instanceof HttpURLConnection)) {
-                        return null;
-                    }
-                    httpConnection = (HttpURLConnection) retryConnection;
-                    httpConnection.setInstanceFollowRedirects(false);
-                    httpConnection.setConnectTimeout(5000);
-                    httpConnection.setReadTimeout(5000);
+                    httpConnection = downloadUrl.openConnection();
                     httpConnection.connect();
                     httpConnectionStream = httpConnection.getInputStream();
                 }
@@ -804,7 +778,7 @@ public class WebPlayerView extends ViewGroup implements VideoPlayer.VideoPlayerD
                                         JSExtractor extractor = new JSExtractor(jsCode);
                                         functionCode = extractor.extractFunction(functionName);
                                         if (!TextUtils.isEmpty(functionCode) && playerId != null) {
-                                            preferences.edit().putString(playerId, functionCode).putString(playerId + "n", functionName).commit();
+                                            preferences.edit().putString(playerId, functionCode).putString(playerId + "n", functionName).apply();
                                         }
                                     } catch (Exception e) {
                                         FileLog.e(e);
@@ -813,29 +787,14 @@ public class WebPlayerView extends ViewGroup implements VideoPlayer.VideoPlayerD
                             }
                         }
                         if (!TextUtils.isEmpty(functionCode)) {
-                            if (Build.VERSION.SDK_INT >= 21) {
-                                functionCode += functionName + "('" + sig.substring(3) + "');";
-                            } else {
-                                functionCode += "window." + interfaceName + ".returnResultToJava(" + functionName + "('" + sig.substring(3) + "'));";
-                            }
+                            functionCode += functionName + "('" + sig.substring(3) + "');";
                             final String functionCodeFinal = functionCode;
                             try {
                                 AndroidUtilities.runOnUIThread(() -> {
-                                    if (Build.VERSION.SDK_INT >= 21) {
-                                        webView.evaluateJavascript(functionCodeFinal, value -> {
-                                            result[0] = result[0].replace(sig, "/signature/" + value.substring(1, value.length() - 1));
-                                            countDownLatch.countDown();
-                                        });
-                                    } else {
-                                        try {
-                                            String javascript = "<script>" + functionCodeFinal + "</script>";
-                                            byte[] data = javascript.getBytes("UTF-8");
-                                            final String base64 = Base64.encodeToString(data, Base64.DEFAULT);
-                                            webView.loadUrl("data:text/html;charset=utf-8;base64," + base64);
-                                        } catch (Exception e) {
-                                            FileLog.e(e);
-                                        }
-                                    }
+                                    webView.evaluateJavascript(functionCodeFinal, value -> {
+                                        result[0] = result[0].replace(sig, "/signature/" + value.substring(1, value.length() - 1));
+                                        countDownLatch.countDown();
+                                    });
                                 });
                                 countDownLatch.await();
                                 encrypted = false;

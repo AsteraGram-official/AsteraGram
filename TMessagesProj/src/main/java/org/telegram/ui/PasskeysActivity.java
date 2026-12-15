@@ -21,6 +21,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import com.asteragram.messenger.utils.PasskeysUtil;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
@@ -36,6 +38,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.BackupImageView;
@@ -111,6 +114,11 @@ public class PasskeysActivity extends BaseFragment {
         items.add(UItem.asShadow(AndroidUtilities.replaceArrows(AndroidUtilities.replaceSingleTag(getString(R.string.PasskeyInfo), () -> {
             showLearnSheet(getContext(), currentAccount, resourceProvider, passkeys.size() + 1 <= getMessagesController().config.passkeysAccountPasskeysMax.get());
         }), true)));
+        items.add(UItem.asButton(-2, R.drawable.msg_settings, getString(R.string.Settings)));
+        items.add(UItem.asShadow(AndroidUtilities.replaceMultipleTags(getString(R.string.PasskeyInfo2),
+            () -> Browser.openUrl(getContext(), PasskeysUtil.BITWARDEN_URL),
+            () -> Browser.openUrl(getContext(), PasskeysUtil.KEEPASSDX_URL)
+        )));
     }
 
     private void openMenu(View view) {
@@ -171,12 +179,19 @@ public class PasskeysActivity extends BaseFragment {
                             .show();
                         return;
                     }
-                    BulletinFactory.of(this).showForError(error, true);
+                    var factory = BulletinFactory.of(this);
+                    if (error.startsWith("No create options")) {
+                        PasskeysUtil.showUnsupportedBulletin(factory);
+                    } else {
+                        factory.showForError(error, true);
+                    }
                 } else if (passkey != null) {
                     MessagesController.getInstance(currentAccount).removeSuggestion(0, "SETUP_PASSKEY");
                     added(passkey);
                 }
             });
+        } else if (item.id == -2) {
+            PasskeysUtil.openSettings(getParentActivity());
         } else if (item.object != null) {
             openMenu(view);
         }
@@ -396,8 +411,13 @@ public class PasskeysActivity extends BaseFragment {
                 BaseFragment fragment = LaunchActivity.getSafeLastFragment();
                 if (fragment == null) return;
 
+                var factory = BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider());
                 if (error != null) {
-                    BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(error);
+                    if (error.startsWith("No create options")) {
+                        PasskeysUtil.showUnsupportedBulletin(factory);
+                    } else {
+                        factory.showForError(error);
+                    }
                 } else if (passkey != null) {
                     MessagesController.getInstance(currentAccount).removeSuggestion(0, "SETUP_PASSKEY");
                     if (fragment instanceof PasskeysActivity) {
@@ -426,7 +446,7 @@ public class PasskeysActivity extends BaseFragment {
                                 fragment2.presentFragment(activity);
                                 AndroidUtilities.runOnUIThread(() -> activity.added(passkey), 150);
                             } else if (err != null) {
-                                BulletinFactory.of(sheet.topBulletinContainer, sheet.getResourcesProvider()).showForError(error);
+                                factory.showForError(err);
                             }
                         });
                     }

@@ -19,9 +19,11 @@ import androidx.annotation.NonNull;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LiteMode;
 
+import java.lang.ref.WeakReference;
+
 public class LinkPath extends CornerPath {
 
-    private Layout currentLayout;
+    private WeakReference<Layout> currentLayout;
     private int currentLine;
     private float lastTop = -1;
     private float xOffset, yOffset;
@@ -62,14 +64,14 @@ public class LinkPath extends CornerPath {
 
     public void setCurrentLayout(Layout layout, int start, float xOffset, float yOffset) {
         if (layout == null) {
-            currentLayout = null;
+            currentLayout = new WeakReference<>(null);
             currentLine = 0;
             lastTop = -1;
             this.xOffset = xOffset;
             this.yOffset = yOffset;
             return;
         }
-        currentLayout = layout;
+        currentLayout = new WeakReference<>(layout);
         currentLine = layout.getLineForOffset(start);
         lastTop = -1;
         this.xOffset = xOffset;
@@ -108,7 +110,7 @@ public class LinkPath extends CornerPath {
 
     @Override
     public void addRect(float left, float top, float right, float bottom, @NonNull Direction dir) {
-        if (currentLayout == null) {
+        if (currentLayout == null || currentLayout.get() == null) {
             superAddRect(left, top, right, bottom, dir);
             return;
         }
@@ -121,8 +123,8 @@ public class LinkPath extends CornerPath {
                 lastTop = top;
                 currentLine++;
             }
-            float lineRight = currentLayout.getLineRight(currentLine);
-            float lineLeft = currentLayout.getLineLeft(currentLine);
+            float lineRight = currentLayout.get().getLineRight(currentLine);
+            float lineLeft = currentLayout.get().getLineLeft(currentLine);
             if (left >= lineRight || left <= lineLeft && right <= lineLeft) {
                 return;
             }
@@ -139,10 +141,10 @@ public class LinkPath extends CornerPath {
             if (Build.VERSION.SDK_INT >= 28) {
                 y2 = bottom;
                 if (bottom - top > lineHeight) {
-                    y2 = yOffset + (bottom != currentLayout.getHeight() ? (currentLayout.getLineBottom(currentLine) - currentLayout.getSpacingAdd()) : 0);
+                    y2 = yOffset + (bottom != currentLayout.get().getHeight() ? (currentLayout.get().getLineBottom(currentLine) - currentLayout.get().getSpacingAdd()) : 0);
                 }
             } else {
-                y2 = bottom - (bottom != currentLayout.getHeight() ? currentLayout.getSpacingAdd() : 0);
+                y2 = bottom - (bottom != currentLayout.get().getHeight() ? currentLayout.get().getSpacingAdd() : 0);
             }
             if (baselineShift < 0) {
                 y2 += baselineShift;

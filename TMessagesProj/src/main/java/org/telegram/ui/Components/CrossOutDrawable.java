@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -15,6 +16,7 @@ import android.graphics.drawable.Drawable;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.Theme;
@@ -34,6 +36,11 @@ public class CrossOutDrawable extends Drawable {
     private float xOffset;
     private float lenOffsetTop;
     private float lenOffsetBottom;
+
+    private float startXPadding;
+    private float startYPadding;
+    private float stopXPadding;
+    private float stopYPadding;
 
     public CrossOutDrawable(Context context, int iconRes, int colorKey) {
         iconDrawable = ContextCompat.getDrawable(context, iconRes);
@@ -74,7 +81,7 @@ public class CrossOutDrawable extends Drawable {
                 progress = 0;
             }
         }
-        int newColor = colorKey < 0 ? Color.WHITE : Theme.getColor(colorKey);
+        int newColor = colorKey < 0 ? ColorUtils.blendARGB(Color.WHITE, Color.BLACK, inversionProgress) : Theme.getColor(colorKey);
         if (color != newColor) {
             color = newColor;
             paint.setColor(newColor);
@@ -88,10 +95,10 @@ public class CrossOutDrawable extends Drawable {
         canvas.saveLayerAlpha(rectF, 255, Canvas.ALL_SAVE_FLAG);
         iconDrawable.draw(canvas);
 
-        float startX = rectF.left + AndroidUtilities.dpf2(4.5f) + xOffset + lenOffsetTop;
-        float startY = rectF.top + AndroidUtilities.dpf2(4.5f) - AndroidUtilities.dp(1) + lenOffsetTop;
-        float stopX = rectF.right - AndroidUtilities.dp(3) + xOffset - lenOffsetBottom;
-        float stopY = rectF.bottom - AndroidUtilities.dp(1) - AndroidUtilities.dp(3) - lenOffsetBottom;
+        float startX = rectF.left + AndroidUtilities.dpf2(4.5f) + xOffset + lenOffsetTop + startXPadding;
+        float startY = rectF.top + AndroidUtilities.dpf2(4.5f) - AndroidUtilities.dp(1) + lenOffsetTop + startYPadding;
+        float stopX = rectF.right - AndroidUtilities.dp(3) + xOffset - lenOffsetBottom - stopXPadding;
+        float stopY = rectF.bottom - AndroidUtilities.dp(1) - AndroidUtilities.dp(3) - lenOffsetBottom - stopYPadding;
         if (cross) {
             stopX = startX + (stopX - startX) * progress;
             stopY = startY + (stopY - startY) * progress;
@@ -147,6 +154,14 @@ public class CrossOutDrawable extends Drawable {
         invalidateSelf();
     }
 
+    public void setPaddings(float left, float right, float top, float bottom) {
+        this.startXPadding = left;
+        this.stopXPadding = right;
+        this.startYPadding = top;
+        this.stopYPadding = bottom;
+        invalidateSelf();
+    }
+
     public void setStrokeWidth(float w) {
         paint.setStrokeWidth(w);
         xRefPaint.setStrokeWidth(w * 1.47f);
@@ -154,5 +169,18 @@ public class CrossOutDrawable extends Drawable {
 
     public float getProgress() {
         return progress;
+    }
+
+    private float inversionProgress = 0f;
+
+    public void invertColor(boolean invert) {
+        float to = invert ? 1f : 0f;
+        ValueAnimator animator = ValueAnimator.ofFloat(1f - to, to).setDuration(350);
+        animator.setInterpolator(Easings.easeOutQuad);
+        animator.addUpdateListener(animation -> {
+            inversionProgress = (Float) animation.getAnimatedValue();
+            invalidateSelf();
+        });
+        animator.start();
     }
 }

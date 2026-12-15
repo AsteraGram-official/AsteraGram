@@ -43,6 +43,11 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.GroupCreateUserCell;
 
+
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.folders.FolderRoles;
+import com.asteragram.messenger.utils.folders.FolderUiHelper;
+
 public class GroupCreateSpan extends View implements Theme.Colorable {
 
     private String countryIso2;
@@ -151,6 +156,12 @@ public class GroupCreateSpan extends View implements Theme.Colorable {
                     uid = Long.MIN_VALUE + 9;
                     firstName = LocaleController.getString(R.string.FilterNewChats);
                     break;
+                case FolderRoles.TYPE_OWNER:
+                case FolderRoles.TYPE_ADMIN:
+                    avatarDrawable.setAvatarType(FolderRoles.TYPE_OWNER.equals(str) ? AvatarDrawable.AVATAR_TYPE_FILTER_OWNER : AvatarDrawable.AVATAR_TYPE_FILTER_ADMIN);
+                    uid = FolderRoles.spanUidOf(FolderRoles.modeOf(str));
+                    firstName = FolderUiHelper.getRoleName(str);
+                    break;
                 case "premium":
                     isFlag = true;
                     avatarDrawable.setColor(Theme.getColor(Theme.key_premiumGradientBackground2, resourcesProvider));
@@ -230,7 +241,7 @@ public class GroupCreateSpan extends View implements Theme.Colorable {
         }
 
         imageReceiver = new ImageReceiver();
-        imageReceiver.setRoundRadius(dp(16));
+        imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(small ? 28 : 32));
         imageReceiver.setParentView(this);
         imageReceiver.setImageCoords(drawAvatarBackground ? 0 : dp(4), 0, dp(small ? 28 : 32), dp(small ? 28 : 32));
 
@@ -375,7 +386,7 @@ public class GroupCreateSpan extends View implements Theme.Colorable {
         canvas.save();
         rect.set(0, 0, getMeasuredWidth(), dp(small ? 28 : 32));
         backPaint.setColor(Color.argb(colors[6] + (int) ((colors[7] - colors[6]) * progress), colors[0] + (int) ((colors[1] - colors[0]) * progress), colors[2] + (int) ((colors[3] - colors[2]) * progress), colors[4] + (int) ((colors[5] - colors[4]) * progress)));
-        canvas.drawRoundRect(rect, dp(small ? 14 : 16), dp(small ? 14 : 16), backPaint);
+        canvas.drawRoundRect(rect, ExteraConfig.getAvatarCorners(small ? 28 : 32), ExteraConfig.getAvatarCorners(small ? 28 : 32), backPaint);
         if (progress != 1f) {
             imageReceiver.draw(canvas);
         }
@@ -384,7 +395,8 @@ public class GroupCreateSpan extends View implements Theme.Colorable {
             float alpha = Color.alpha(color) / 255.0f;
             backPaint.setColor(color);
             backPaint.setAlpha((int) (255 * progress * alpha));
-            canvas.drawCircle(dp(small ? 14 : 16), dp(small ? 14 : 16), dp(small ? 14 : 16), backPaint);
+            canvas.drawRoundRect(0, 0, AndroidUtilities.dp(small ? 28 : 32), AndroidUtilities.dp(small ? 28 : 32), ExteraConfig.getAvatarCorners(small ? 28 : 32), ExteraConfig.getAvatarCorners(small ? 28 : 32), backPaint);
+            //canvas.drawCircle(dp(small ? 14 : 16), dp(small ? 14 : 16), dp(small ? 14 : 16), backPaint);
             canvas.save();
             canvas.rotate(45 * (1.0f - progress), dp(16), dp(16));
             deleteDrawable.setBounds(dp(small ? 9 : 11), dp(small ? 9 : 11), dp(small ? 19 : 21), dp(small ? 19 : 21));

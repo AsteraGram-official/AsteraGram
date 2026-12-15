@@ -55,6 +55,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import org.telegram.ui.recyclerview.LinearSmoothScrollerCustom;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.system.VibratorUtils;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ContactsController;
@@ -361,7 +364,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
 //                            AndroidUtilities.shakeViewSpring(view, shiftDp = -shiftDp);
 //                            BotWebViewVibrationEffect.APP_ERROR.vibrate();
                             try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                                performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                             } catch (Throwable ignore) {}
                             new AlertDialog.Builder(getContext(), resourcesProvider)
                                 .setTitle(getString(R.string.GroupTooLarge))
@@ -2129,7 +2132,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
                 } else if (viewType == VIEW_TYPE_HEADER_CELL) {
                     ((org.telegram.ui.Cells.HeaderCell) holder.itemView).setText(item.text);
                 } else if (viewType == VIEW_TYPE_SLIDER) {
-                    int max = (int) MessagesController.getInstance(currentAccount).config.starsPaidMessageAmountMax.get();
+                    int max = (int) MessagesController.getInstance(currentAccount).starsPaidMessageAmountMax;
                     final int[] steps = SlideIntChooseView.cut(new int[] { 0, 1, 10, 50, 100, 200, 250, 400, 500, 1000, 2500, 5000, 7500, 9000, 10_000 }, max);
                     ((SlideIntChooseView) holder.itemView).set((int) Utilities.clamp(commentsPrice, max, 0), SlideIntChooseView.Options.make(0, steps, 20, (type, val) -> type == 0 ? val == 0 ? getString(R.string.LiveStoryPricePerCommentFree) : LocaleController.formatPluralStringComma("Stars", val) : "" + val), newValue -> {
                         commentsPrice = newValue;
@@ -3055,10 +3058,10 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
             super(context);
             this.resourcesProvider = resourcesProvider;
 
-            avatarDrawable.setRoundRadius(AndroidUtilities.dp(40));
+            avatarDrawable.setRoundRadius(ExteraConfig.getAvatarCorners(40));
 
             imageView = new BackupImageView(context);
-            imageView.setRoundRadius(AndroidUtilities.dp(20));
+            imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40));
             addView(imageView);
 
             titleTextView = new SimpleTextView(context);
@@ -3170,7 +3173,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
             dialogId = user == null ? 0 : user.id;
 
             avatarDrawable.setInfo(user);
-            imageView.setRoundRadius(dp(20));
+            imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40));
             imageView.setForUserOrChat(user, avatarDrawable);
 
             CharSequence text = UserObject.getUserName(user);
@@ -3194,7 +3197,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
             dialogId = chat == null ? 0 : -chat.id;
 
             avatarDrawable.setInfo(chat);
-            imageView.setRoundRadius(dp(ChatObject.isForum(chat) ? 12 : 20));
+            imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40, false, ChatObject.isForum(chat)));
             imageView.setForUserOrChat(chat, avatarDrawable);
 
             CharSequence text = chat.title;
@@ -3316,7 +3319,7 @@ public class StoryPrivacyBottomSheet extends BottomSheet implements Notification
             checkBox.setVisibility(View.GONE);
             radioButton.setVisibility(needCheck ? View.VISIBLE : View.GONE);
             imageView.setImageDrawable(avatarDrawable);
-            imageView.setRoundRadius(dp(20));
+            imageView.setRoundRadius(ExteraConfig.getAvatarCorners(40));
         }
 
         private void setSubtitle(CharSequence text) {

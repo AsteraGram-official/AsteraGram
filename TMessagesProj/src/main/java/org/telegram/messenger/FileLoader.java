@@ -21,6 +21,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -189,6 +190,7 @@ public class FileLoader extends BaseController {
     public static final int IMAGE_TYPE_SVG = 3;
     public static final int IMAGE_TYPE_SVG_WHITE = 4;
     public static final int IMAGE_TYPE_THEME_PREVIEW = 5;
+    public static final int IMAGE_TYPE_SVG_DOCUMENT = 6;
 
 //    private final FileLoaderPriorityQueue largeFilesQueue = new FileLoaderPriorityQueue("large files queue", 2);
 //    private final FileLoaderPriorityQueue filesQueue = new FileLoaderPriorityQueue("files queue", 3);
@@ -198,7 +200,7 @@ public class FileLoader extends BaseController {
     private final FileLoaderPriorityQueue[] smallFilesQueue = new FileLoaderPriorityQueue[5];
     private final FileLoaderPriorityQueue[] largeFilesQueue = new FileLoaderPriorityQueue[5];
 
-    public final static long DEFAULT_MAX_FILE_SIZE = 1024L * 1024L * 2000L;
+    public final static long DEFAULT_MAX_FILE_SIZE = 1024L * 1024L * 2001L;
     public final static long DEFAULT_MAX_FILE_SIZE_PREMIUM = DEFAULT_MAX_FILE_SIZE * 2L;
 
     public final static int PRELOAD_CACHE_TYPE = 11;
@@ -226,7 +228,7 @@ public class FileLoader extends BaseController {
     private FileLoaderDelegate delegate = null;
 
     private int lastReferenceId;
-    private final ConcurrentHashMap<Integer, Object> parentObjectReferences = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Integer, WeakReference<Object>> parentObjectReferences = new ConcurrentHashMap<>();
 
     private static final FileLoader[] Instance = new FileLoader[UserConfig.MAX_ACCOUNT_COUNT];
 
@@ -280,12 +282,13 @@ public class FileLoader extends BaseController {
 
     public int getFileReference(Object parentObject) {
         int reference = lastReferenceId++;
-        parentObjectReferences.put(reference, parentObject);
+        parentObjectReferences.put(reference, new WeakReference<>(parentObject));
         return reference;
     }
 
     public Object getParentObject(int reference) {
-        return parentObjectReferences.get(reference);
+        WeakReference<Object> ref = parentObjectReferences.get(reference);
+        return ref == null ? null : ref.get();
     }
 
     public void setLoadingVideoInternal(TLRPC.Document document, boolean player) {
@@ -818,6 +821,35 @@ public class FileLoader extends BaseController {
         loadFile(null, null, document, null, null, null, null, 0, priority, cacheType);
     }
 
+    private static boolean isOwnMediaDocument(MessageObject messageObject, TLRPC.Document document) {
+        if (messageObject == null || document == null) {
+            return false;
+        }
+        TLRPC.Document ownDocument = messageObject.getDocumentFast();
+        if (ownDocument != null && ownDocument.id == document.id) {
+            return true;
+        }
+        TLRPC.MessageMedia media = MessageObject.getMedia(messageObject.messageOwner);
+        if (media == null) {
+            return false;
+        }
+        for (int a = 0, N = media.alt_documents.size(); a < N; a++) {
+            TLRPC.Document altDocument = media.alt_documents.get(a);
+            if (altDocument != null && altDocument.id == document.id) {
+                return isVideoQualityDocument(altDocument);
+            }
+        }
+        return false;
+    }
+
+    private static boolean isVideoQualityDocument(TLRPC.Document document) {
+        for (int a = 0, N = document.attributes.size(); a < N; a++) {
+            if (document.attributes.get(a) instanceof TLRPC.TL_documentAttributeVideo) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     private FileLoadOperation loadFileInternal(final TLRPC.Document document, final SecureDocument secureDocument, final WebFile webDocument, TLRPC.TL_fileLocationToBeDeprecated location, final ImageLocation imageLocation, Object parentObject, final String locationExt, final long locationSize, int priority, FileLoadOperationStream stream, final long streamOffset, boolean streamPriority, final int cacheType) {
         String fileName;
@@ -1012,7 +1044,7 @@ public class FileLoader extends BaseController {
                 }
                 if (parentObject instanceof MessageObject) {
                     MessageObject messageObject = (MessageObject) parentObject;
-                    if (document != null && messageObject.putInDownloadsStore) {
+                    if (document != null && messageObject.putInDownloadsStore && !messageObject.isAnyKindOfSticker() && isOwnMediaDocument(messageObject, document)) {
                         getDownloadController().onDownloadComplete(messageObject);
                     }
                 }
@@ -1035,8 +1067,10 @@ public class FileLoader extends BaseController {
                     delegate.fileDidFailedLoad(fileName, reason);
                 }
 
-                if (document != null && parentObject instanceof MessageObject && reason == 0) {
-                    getDownloadController().onDownloadFail((MessageObject) parentObject, reason);
+                if (document != null && parentObject instanceof MessageObject messageObject && reason == 0) {
+                    if (messageObject.putInDownloadsStore && !messageObject.isAnyKindOfSticker() && isOwnMediaDocument(messageObject, document)) {
+                        getDownloadController().onDownloadFail(messageObject, reason);
+                    }
                 } else if (reason == -1) {
                     LaunchActivity.checkFreeDiscSpaceStatic(2);
                 }
@@ -1204,8 +1238,7 @@ public class FileLoader extends BaseController {
         try {
             latch.await();
         } catch (Exception e) {
-            FileLog.e(e, false);
-            if (ignoreInterruption) awaitFileLoadOperation(latch, false);
+            FileLog.e(e);
         }
     }
 
@@ -1345,6 +1378,14 @@ public class FileLoader extends BaseController {
      * Return real file name. Used before file.exist()
      */
     public File getPathToAttach(TLObject attach, String size, String ext, boolean forceCache, boolean useFileDatabaseQueue) {
+        return getPathToAttach(attach, size, ext, forceCache, useFileDatabaseQueue, UserConfig.selectedAccount);
+    }
+
+    public File getPathToAttachForAccount(TLRPC.Document document) {
+        return getPathToAttach(document, null, null, false, true, currentAccount);
+    }
+
+    private File getPathToAttach(TLObject attach, String size, String ext, boolean forceCache, boolean useFileDatabaseQueue, int account) {
         File dir = null;
         long documentId = 0;
         int dcId = 0;
@@ -1431,7 +1472,7 @@ public class FileLoader extends BaseController {
             return new File("");
         }
         if (documentId != 0) {
-            String path = getInstance(UserConfig.selectedAccount).getFileDatabase().getPath(documentId, dcId, type, useFileDatabaseQueue);
+            String path = getInstance(account).getFileDatabase().getPath(documentId, dcId, type, useFileDatabaseQueue);
             if (path != null) {
                 return new File(path);
             }

@@ -45,6 +45,8 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -77,7 +79,7 @@ import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.ForegroundColorSpanThemable;
 import org.telegram.ui.Components.InviteMembersBottomSheet;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
+import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.RecyclerListView;
 
 import java.io.File;
@@ -312,6 +314,7 @@ public class EditWidgetActivity extends BaseFragment {
                             } else {
                                 avatarDrawable = new AvatarDrawable(chat);
                             }
+                            avatarDrawable.setRoundRadius(ExteraConfig.getAvatarCorners(size, true, chat != null && chat.forum));
                             avatarDrawable.setBounds(0, 0, size, size);
                             avatarDrawable.draw(canvas);
                         } else {
@@ -323,9 +326,10 @@ public class EditWidgetActivity extends BaseFragment {
                             float scale = size / (float) bitmap.getWidth();
                             canvas.save();
                             canvas.scale(scale, scale);
+                            float cornerRadius = ExteraConfig.getAvatarCorners(bitmap.getWidth(), true, chat != null && chat.forum);
                             roundPaint.setShader(shader);
                             bitmapRect.set(0, 0, bitmap.getWidth(), bitmap.getHeight());
-                            canvas.drawRoundRect(bitmapRect, bitmap.getWidth(), bitmap.getHeight(), roundPaint);
+                            canvas.drawRoundRect(bitmapRect, cornerRadius, cornerRadius, roundPaint);
                             canvas.restore();
                         }
                         canvas.setBitmap(null);
@@ -391,23 +395,11 @@ public class EditWidgetActivity extends BaseFragment {
                                     String innerMessage;
                                     if (message.messageOwner.media instanceof TLRPC.TL_messageMediaPoll) {
                                         TLRPC.TL_messageMediaPoll mediaPoll = (TLRPC.TL_messageMediaPoll) message.messageOwner.media;
-                                        if (Build.VERSION.SDK_INT >= 18) {
-                                            innerMessage = String.format("\uD83D\uDCCA \u2068%s\u2069", mediaPoll.poll.question.text);
-                                        } else {
-                                            innerMessage = String.format("\uD83D\uDCCA %s", mediaPoll.poll.question.text);
-                                        }
+                                        innerMessage = String.format("\uD83D\uDCCA \u2068%s\u2069", mediaPoll.poll.question.text);
                                     } else if (message.messageOwner.media instanceof TLRPC.TL_messageMediaGame) {
-                                        if (Build.VERSION.SDK_INT >= 18) {
-                                            innerMessage = String.format("\uD83C\uDFAE \u2068%s\u2069", message.messageOwner.media.game.title);
-                                        } else {
-                                            innerMessage = String.format("\uD83C\uDFAE %s", message.messageOwner.media.game.title);
-                                        }
+                                        innerMessage = String.format("\uD83C\uDFAE \u2068%s\u2069", message.messageOwner.media.game.title);
                                     } else if (message.type == MessageObject.TYPE_MUSIC) {
-                                        if (Build.VERSION.SDK_INT >= 18) {
-                                            innerMessage = String.format("\uD83C\uDFA7 \u2068%s - %s\u2069", message.getMusicAuthor(), message.getMusicTitle());
-                                        } else {
-                                            innerMessage = String.format("\uD83C\uDFA7 %s - %s", message.getMusicAuthor(), message.getMusicTitle());
-                                        }
+                                        innerMessage = String.format("\uD83C\uDFA7 \u2068%s - %s\u2069", message.getMusicAuthor(), message.getMusicTitle());
                                     } else {
                                         innerMessage = message.messageText.toString();
                                     }
@@ -587,15 +579,17 @@ public class EditWidgetActivity extends BaseFragment {
                                     avatarDrawable = new AvatarDrawable(chat);
                                 }
                                 avatarDrawable.setBounds(0, 0, size, size);
+                                avatarDrawable.setRoundRadius(ExteraConfig.getAvatarCorners(size, true, chat != null && chat.forum));
                                 avatarDrawable.draw(canvas);
                             } else {
                                 BitmapShader shader = new BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
                                 float scale = size / (float) bitmap.getWidth();
                                 canvas.save();
                                 canvas.scale(scale, scale);
+                                float cornerRadius = ExteraConfig.getAvatarCorners(bitmap.getWidth(), true, chat != null && chat.forum);
                                 roundPaint.setShader(shader);
                                 bitmapRect.set(0, 0, bitmap.getWidth(), bitmap.getHeight());
-                                canvas.drawRoundRect(bitmapRect, bitmap.getWidth(), bitmap.getHeight(), roundPaint);
+                                canvas.drawRoundRect(bitmapRect, cornerRadius, cornerRadius, roundPaint);
                                 canvas.restore();
                             }
                             canvas.setBitmap(null);
@@ -815,7 +809,7 @@ public class EditWidgetActivity extends BaseFragment {
                     SharedPreferences.Editor editor = preferences.edit();
                     editor.putInt("account" + currentWidgetId, currentAccount);
                     editor.putInt("type" + currentWidgetId, widgetType);
-                    editor.commit();
+                    editor.apply();
 
                     AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(getParentActivity());
                     if (widgetType == TYPE_CHATS) {

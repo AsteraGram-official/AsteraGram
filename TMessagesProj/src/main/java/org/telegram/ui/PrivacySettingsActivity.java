@@ -500,10 +500,28 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                 }
             } else if (position == passkeysRow) {
                 if (Build.VERSION.SDK_INT < 28 || !BuildVars.SUPPORTS_PASSKEYS) return;
-                if (currentPasskeys != null && currentPasskeys.size() > 0) {
-                    presentFragment(new PasskeysActivity(currentPasskeys));
+                if (currentPassword == null || !currentPassword.has_password) {
+                    BulletinFactory.of(PrivacySettingsActivity.this)
+                            .createSimpleBulletin(
+                                    R.raw.chats_infotip,
+                                    AndroidUtilities.replaceTags(getString(R.string.PaymentCardSavePaymentInformationInfoLine2).replace("*", "**")),
+                                    getString(R.string.Enable),
+                                    () -> presentFragment(
+                                            new TwoStepVerificationSetupActivity(
+                                                    TextUtils.isEmpty(currentPassword.email_unconfirmed_pattern)
+                                                            ? TwoStepVerificationSetupActivity.TYPE_INTRO
+                                                            : TwoStepVerificationSetupActivity.TYPE_EMAIL_CONFIRM,
+                                                    currentPassword
+                                            )
+                                    )
+                            )
+                            .show();
                 } else {
-                    PasskeysActivity.showLearnSheet(context, currentAccount, resourceProvider, true);
+                    if (currentPasskeys != null && !currentPasskeys.isEmpty()) {
+                        presentFragment(new PasskeysActivity(currentPasskeys));
+                    } else {
+                        PasskeysActivity.showLearnSheet(context, currentAccount, resourceProvider, true);
+                    }
                 }
             } else if (position == passcodeRow) {
                 presentFragment(PasscodeActivity.determineOpenFragment());
@@ -513,7 +531,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                 } else {
                     getMessagesController().secretWebpagePreview = 1;
                 }
-                MessagesController.getGlobalMainSettings().edit().putInt("secretWebpage2", getMessagesController().secretWebpagePreview).commit();
+                MessagesController.getGlobalMainSettings().edit().putInt("secretWebpage2", getMessagesController().secretWebpagePreview).apply();
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(getMessagesController().secretWebpagePreview == 1);
                 }
@@ -769,7 +787,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         groupsRow = rowCount++;
         privacyShadowRow = rowCount++;
 
-        if (getMessagesController().config.autoarchiveAvailable.get() || getUserConfig().isPremium()) {
+        if (getMessagesController().autoarchiveAvailable || getUserConfig().isPremium()) {
             newChatsHeaderRow = rowCount++;
             newChatsRow = rowCount++;
             newChatsSectionRow = rowCount++;
@@ -1195,7 +1213,7 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
                         ThemeBind.colorFilter(imageView, Theme.key_windowBackgroundWhiteGrayIcon, PorterDuff.Mode.MULTIPLY);
                     } else if (position == noncontactsRow) {
                         value = getString(feeValue ? R.string.ContactsAndFee : noncontactsValue ? R.string.ContactsAndPremium : R.string.P2PEverybody);
-                        textCell.setTextAndValue(getMessagesController().config.newNoncontactPeersRequirePremiumWithoutOwnpremium.get() && !getMessagesController().config.starsPaidMessagesAvailable.get() ? getString(R.string.PrivacyMessages) : addPremiumStar(getString(R.string.PrivacyMessages)), value, musicRow != -1);
+                        textCell.setTextAndValue(getMessagesController().newNoncontactPeersRequirePremiumWithoutOwnpremium && !getMessagesController().starsPaidMessagesAvailable ? getString(R.string.PrivacyMessages) : addPremiumStar(getString(R.string.PrivacyMessages)), value, musicRow != -1);
                     } else if (position == passportRow) {
                         textCell.setText(getString("TelegramPassport", R.string.TelegramPassport), true);
                     } else if (position == deleteAccountRow) {
@@ -1424,15 +1442,15 @@ public class PrivacySettingsActivity extends BaseFragment implements Notificatio
         }
     }
 
-    private SpannableString premiumStar;
-    private CharSequence addPremiumStar(String text) {
+    private static SpannableString premiumStar;
+    public static CharSequence addPremiumStar(String text) {
 //        if (getUserConfig().isPremium()) {
 //            return text;
 //        }
         if (premiumStar == null) {
             premiumStar = new SpannableString("★");
-            Drawable drawable = new AnimatedEmojiDrawable.WrapSizeDrawable(PremiumGradient.getInstance().premiumStarMenuDrawable, dp(18), dp(18));
-            drawable.setBounds(0, 0, dp(18), dp(18));
+            Drawable drawable = new AnimatedEmojiDrawable.WrapSizeDrawable(PremiumGradient.getInstance().premiumStarMenuDrawable, dp(16), dp(16));
+            drawable.setBounds(0, 0, dp(16), dp(16));
             premiumStar.setSpan(new ImageSpan(drawable, DynamicDrawableSpan.ALIGN_CENTER), 0, premiumStar.length(), Spanned.SPAN_INCLUSIVE_EXCLUSIVE);
         }
         return new SpannableStringBuilder(text).append("  ").append(premiumStar);

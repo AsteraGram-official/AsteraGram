@@ -133,6 +133,10 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
     private float spoilerMaxRadius;
     private SpoilerEffect2 mediaSpoilerEffect2;
     private final Path rectPath = new Path();
+    private final Path chipPath = new Path();
+    private final float[] chipRadii = new float[8];
+    private final Path spoilerClipPath = new Path();
+    private final float[] spoilerClipRadii = new float[8];
     private Text sensitiveText, sensitiveTextShort, sensitiveTextShort2;
 
     public final static int STYLE_SHARED_MEDIA = 0;
@@ -181,7 +185,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
 
         viewsText.setCallback(this);
         viewsText.setTextSize(dp(12));
-        viewsText.setTextColor(Color.WHITE);
+        viewsText.setTextColor(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chat_mediaTimeText) : Color.WHITE);
         viewsText.setTypeface(AndroidUtilities.bold());
         viewsText.setOverrideFullWidth(AndroidUtilities.displaySize.x);
 
@@ -194,7 +198,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         }
         this.style = style;
         if (style == STYLE_CACHE) {
-            checkBoxBase = new CheckBoxBase(this, 21, null);
+            checkBoxBase = new CheckBoxBase(this, 21, sharedResources.resourcesProvider);
             checkBoxBase.setColor(-1, Theme.key_sharedMedia_photoPlaceholder, Theme.key_checkboxCheck);
             checkBoxBase.setDrawUnchecked(true);
             checkBoxBase.setBackgroundType(0);
@@ -609,7 +613,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
                 if (crossfadeProgress > 0.5f && crossfadeToColumnsCount != 9 && currentParentColumnsCount != 9) {
                     padPlus += 1;
                 }
-                canvas.drawRect(leftpadding + padPlus, padding + padPlus, leftpadding + padPlus + imageWidth, padding + padPlus + imageHeight, globalGradientView.getPaint());
+                canvas.drawRect(leftpadding + padPlus, padPlus, leftpadding + padPlus + imageWidth, padPlus + imageHeight, globalGradientView.getPaint());
             }
             invalidate();
         }
@@ -620,8 +624,20 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             canvas.save();
         }
 
-        if (((checkBoxBase != null && checkBoxBase.isChecked()) || PhotoViewer.isShowingImage(currentMessageObject)) && !check2) {
-            canvas.drawRect(leftpadding, toppadding, leftpadding + imageWidth - rightpadding, toppadding + imageHeight - bottompadding, sharedResources.backgroundPaint);
+        if (((checkBoxBase != null && checkBoxBase.isChecked()) || checkBoxProgress > 0 || PhotoViewer.isShowingImage(currentMessageObject)) && !check2) {
+            final float chipTl = isFirst && isTop ? dp(18) : 0;
+            final float chipTr = isLast  && isTop ? dp(18) : 0;
+            if (chipTl == 0 && chipTr == 0) {
+                canvas.drawRect(leftpadding, 0, leftpadding + imageWidth, imageHeight, sharedResources.backgroundPaint);
+            } else {
+                AndroidUtilities.rectTmp.set(leftpadding, 0, leftpadding + imageWidth, imageHeight);
+                chipRadii[0] = chipRadii[1] = chipTl;
+                chipRadii[2] = chipRadii[3] = chipTr;
+                chipRadii[4] = chipRadii[5] = chipRadii[6] = chipRadii[7] = 0;
+                chipPath.rewind();
+                chipPath.addRoundRect(AndroidUtilities.rectTmp, chipRadii, Path.Direction.CW);
+                canvas.drawPath(chipPath, sharedResources.backgroundPaint);
+            }
         }
 
         if (isStory && currentParentColumnsCount == 1) {
@@ -644,23 +660,28 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             }
             imageReceiver.setImageCoords((imageWidth - w) / 2, 0, w, getHeight());
         } else if (checkBoxProgress > 0) {
-            float offset = dp(check2 ? 7 : 10) * checkBoxProgress;
-            imageReceiver.setImageCoords(leftpadding + offset, padding + offset, imageWidth - offset * 2, imageHeight - offset * 2);
-            blurImageReceiver.setImageCoords(leftpadding + offset, padding + offset, imageWidth - offset * 2, imageHeight - offset * 2);
+            final float currentScale = lerp(1.0f, check2 ? 0.825f : 0.787f, checkBoxProgress);
+            final float w  = imageWidth  * currentScale;
+            final float h  = imageHeight * currentScale;
+            final float cx = leftpadding + imageWidth  / 2f;
+            final float cy = imageHeight / 2f;
+            imageReceiver.setImageCoords(cx - w / 2f, cy - h / 2f, w, h);
+            blurImageReceiver.setImageCoords(cx - w / 2f, cy - h / 2f, w, h);
         } else {
             float padPlus = 0;
             if (crossfadeProgress > 0.5f && crossfadeToColumnsCount != 9 && currentParentColumnsCount != 9) {
                 padPlus = 1;
             }
-            imageReceiver.setImageCoords(leftpadding + padPlus, padding + padPlus, imageWidth, imageHeight);
-            blurImageReceiver.setImageCoords(leftpadding + padPlus, padding + padPlus, imageWidth, imageHeight);
+            imageReceiver.setImageCoords(leftpadding + padPlus, padPlus, imageWidth, imageHeight);
+            blurImageReceiver.setImageCoords(leftpadding + padPlus, padPlus, imageWidth, imageHeight);
         }
         imageReceiver.setRoundRadius(
-            lerp(isFirst && isTop ? dp(18) : dp(1), dp(8), checkBoxProgress),
-            lerp(isLast  && isTop ? dp(18) : dp(1), dp(8), checkBoxProgress),
-            lerp(dp(1), dp(8), checkBoxProgress),
-            lerp(dp(1), dp(8), checkBoxProgress)
+            (int) lerp(isFirst && isTop ? dp(18) : dp(1), dp(12), checkBoxProgress),
+            (int) lerp(isLast  && isTop ? dp(18) : dp(1), dp(12), checkBoxProgress),
+            (int) lerp(dp(1), dp(12), checkBoxProgress),
+            (int) lerp(dp(1), dp(12), checkBoxProgress)
         );
+        blurImageReceiver.setRoundRadius(imageReceiver.getRoundRadius());
         if (check2) {
             canvas.save();
             if (reorder || reordering) {
@@ -675,20 +696,29 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             imageReceiver.draw(canvas);
             if (currentMessageObject != null && currentMessageObject.hasMediaSpoilers() && !currentMessageObject.isMediaSpoilersRevealedInSharedMedia) {
                 canvas.save();
-                canvas.clipRect(leftpadding, toppadding, leftpadding + imageWidth - rightpadding, toppadding + imageHeight - bottompadding);
+                AndroidUtilities.rectTmp.set(imageReceiver.getImageX(), imageReceiver.getImageY(), imageReceiver.getImageX2(), imageReceiver.getImageY2());
+                final int[] imageRadii = imageReceiver.getRoundRadius();
+                spoilerClipRadii[0] = spoilerClipRadii[1] = imageRadii[0];
+                spoilerClipRadii[2] = spoilerClipRadii[3] = imageRadii[1];
+                spoilerClipRadii[4] = spoilerClipRadii[5] = imageRadii[2];
+                spoilerClipRadii[6] = spoilerClipRadii[7] = imageRadii[3];
+                spoilerClipPath.rewind();
+                spoilerClipPath.addRoundRect(AndroidUtilities.rectTmp, spoilerClipRadii, Path.Direction.CW);
+                canvas.clipPath(spoilerClipPath);
 
                 if (spoilerRevealProgress != 0f) {
                     path.rewind();
                     path.addCircle(spoilerRevealX, spoilerRevealY, spoilerMaxRadius * spoilerRevealProgress, Path.Direction.CW);
-
                     canvas.clipPath(path, Region.Op.DIFFERENCE);
                 }
 
                 blurImageReceiver.draw(canvas);
 
                 if (mediaSpoilerEffect2 != null) {
-                    canvas.clipRect(imageReceiver.getImageX(), imageReceiver.getImageY(), imageReceiver.getImageX2(), imageReceiver.getImageY2());
+                    canvas.save();
+                    canvas.translate(imageReceiver.getImageX(), imageReceiver.getImageY());
                     mediaSpoilerEffect2.draw(canvas, this, (int) imageReceiver.getImageWidth(), (int) imageReceiver.getImageHeight());
+                    canvas.restore();
                 } else {
                     if (mediaSpoilerEffect == null) {
                         mediaSpoilerEffect = new SpoilerEffect();
@@ -698,6 +728,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
                     mediaSpoilerEffect.setBounds((int) imageReceiver.getImageX(), (int) imageReceiver.getImageY(), (int) imageReceiver.getImageX2(), (int) imageReceiver.getImageY2());
                     mediaSpoilerEffect.draw(canvas);
                 }
+
                 canvas.restore();
 
                 if (currentMessageObject.isSensitive()) {
@@ -705,7 +736,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
                         SpannableStringBuilder sensitiveTextString = new SpannableStringBuilder("x " + getString(R.string.MessageSensitiveContent));
                         ColoredImageSpan span = new ColoredImageSpan(R.drawable.filled_sensitive);
                         sensitiveTextString.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        sensitiveText = new Text(sensitiveTextString, 14, AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+                        sensitiveText = new Text(sensitiveTextString, 14, AndroidUtilities.bold());
                     }
                     int textPadding = 13, textHeight = 32;
                     Text text = sensitiveText;
@@ -714,14 +745,14 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
                             SpannableStringBuilder sensitiveTextString = new SpannableStringBuilder("x " + getString(R.string.MessageSensitiveContentShort));
                             ColoredImageSpan span = new ColoredImageSpan(R.drawable.filled_sensitive);
                             sensitiveTextString.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                            sensitiveTextShort = new Text(sensitiveTextString, 14, AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+                            sensitiveTextShort = new Text(sensitiveTextString, 14, AndroidUtilities.bold());
                         }
                         text = sensitiveTextShort;
                     }
                     if (imageWidth < 2 * dp(textPadding + textPadding) + text.getCurrentWidth()) {
                         if (sensitiveTextShort2 == null) {
                             SpannableStringBuilder sensitiveTextString = new SpannableStringBuilder(getString(R.string.MessageSensitiveContentShort));
-                            sensitiveTextShort2 = new Text(sensitiveTextString, 13, AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+                            sensitiveTextShort2 = new Text(sensitiveTextString, 13, AndroidUtilities.bold());
                         }
                         text = sensitiveTextShort2;
                         textPadding = 10;
@@ -820,8 +851,8 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
                 x = imageWidth + dp(2) - dp(22 + 5 * checkBoxProgress);
                 y = dp(-2) + dp(5) * checkBoxProgress;
             } else {
-                x = imageWidth + dp(2) - dp(25);
-                y = 0;
+                x = imageWidth + dp(2) - dp(29);
+                y = dp(5);
             }
             canvas.translate(x, y);
             checkBoxBase.draw(canvas);
@@ -899,7 +930,11 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         if (drawVideoIcon) {
             canvas.save();
             canvas.translate(videoInfoLayot == null ? dp(5) : dp(4), (dp(17) - sharedResources.playDrawable.getIntrinsicHeight()) / 2f);
-            sharedResources.playDrawable.setAlpha((int) (255 * imageAlpha * alpha));
+            if (Theme.isCurrentThemeMonet()) {
+                sharedResources.playDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_mediaTimeText), PorterDuff.Mode.MULTIPLY));
+            } else {
+                sharedResources.playDrawable.setAlpha((int) (255 * imageAlpha * alpha));
+            }
             sharedResources.playDrawable.draw(canvas);
             canvas.restore();
         }
@@ -1001,7 +1036,11 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
 
         canvas.save();
         canvas.translate(dp(3), (dp(17) - sharedResources.viewDrawable.getBounds().height()) / 2f);
-        sharedResources.viewDrawable.setAlpha((int) (255 * imageAlpha * alpha));
+        if (Theme.isCurrentThemeMonet()) {
+            sharedResources.viewDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chat_mediaTimeText), PorterDuff.Mode.MULTIPLY));
+        } else {
+            sharedResources.viewDrawable.setAlpha((int) (255 * imageAlpha * alpha));
+        }
         sharedResources.viewDrawable.draw(canvas);
         canvas.restore();
 
@@ -1163,7 +1202,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             return;
         }
         if (checkBoxBase == null) {
-            checkBoxBase = new CheckBoxBase(this, 21, null);
+            checkBoxBase = new CheckBoxBase(this, 21, sharedResources.resourcesProvider);
             checkBoxBase.setColor(-1, Theme.key_sharedMedia_photoPlaceholder, Theme.key_checkboxCheck);
             if (check2 && imageReceiverColor != 0) {
                 checkBoxBase.setBackgroundColor(Theme.blendOver(imageReceiverColor, Theme.multAlpha(Color.WHITE, .25f)));
@@ -1234,10 +1273,12 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         Paint highlightPaint = new Paint();
         SparseArray<String> imageFilters = new SparseArray<>();
         private final HashMap<Integer, Bitmap> privacyBitmaps = new HashMap<>();
+        final Theme.ResourcesProvider resourcesProvider;
 
         public SharedResources(Context context, Theme.ResourcesProvider resourcesProvider) {
+            this.resourcesProvider = resourcesProvider;
             textPaint.setTextSize(dp(12));
-            textPaint.setColor(Color.WHITE);
+            textPaint.setColor(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chat_mediaTimeText) : 0xffffffff);
             textPaint.setTypeface(AndroidUtilities.bold());
             playDrawable = ContextCompat.getDrawable(context, R.drawable.play_mini_video).mutate();
             playDrawable.setBounds(0, 0, playDrawable.getIntrinsicWidth(), playDrawable.getIntrinsicHeight());

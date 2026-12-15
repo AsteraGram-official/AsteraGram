@@ -28,6 +28,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
 import androidx.core.graphics.ColorUtils;
 
+import com.asteragram.messenger.utils.text.LocaleUtils;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
@@ -86,9 +88,6 @@ public final class BulletinFactory {
         if (baseFragment.visibleDialog instanceof BottomSheet) {
             return BulletinFactory.of(((BottomSheet) baseFragment.visibleDialog).container, baseFragment.getResourceProvider());
         }
-        if (baseFragment.visibleDialog instanceof AttachSheetDialog) {
-            return BulletinFactory.of(((AttachSheetDialog) baseFragment.visibleDialog).container, baseFragment.getResourceProvider());
-        }
         return BulletinFactory.of(baseFragment);
     }
 
@@ -97,16 +96,8 @@ public final class BulletinFactory {
         if (error == null) {
             return createErrorBulletin(LocaleController.formatString(R.string.UnknownError));
         } else {
-            return createErrorBulletin(errorText(error.text));
+            return createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error.text));
         }
-    }
-
-    /** The text of a server error: the codes the app can tell in words, "An error occurred: CODE" for the others. */
-    public static String errorText(String code) {
-        if ("STARGIFT_ALREADY_TRANSFERRED".equals(code)) {
-            return LocaleController.getString(R.string.GiftErrorAlreadyTransferred);
-        }
-        return LocaleController.formatString(R.string.UnknownErrorCode, code);
     }
 
     public void showForError(TLRPC.TL_error error) {
@@ -119,7 +110,7 @@ public final class BulletinFactory {
             b.hideAfterBottomSheet = false;
             b.show(top);
         } else if (error.code != 406) {
-            Bulletin b = createErrorBulletin(errorText(error.text));
+            Bulletin b = createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error.text));
             b.hideAfterBottomSheet = false;
             b.show(top);
         }
@@ -134,7 +125,7 @@ public final class BulletinFactory {
             b.hideAfterBottomSheet = false;
             b.show(top);
         } else {
-            Bulletin b = createErrorBulletin(errorText(errorCode));
+            Bulletin b = createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, errorCode));
             b.hideAfterBottomSheet = false;
             b.show(top);
         }
@@ -153,7 +144,7 @@ public final class BulletinFactory {
 
     public static void showError(String error) {
         if (!LaunchActivity.isActive) return;
-        global().createErrorBulletin(errorText(error)).show();
+        global().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error)).show();
     }
     public static void showError(String error, FrameLayout topContainer, Theme.ResourcesProvider resourcesProvider) {
         if (!LaunchActivity.isActive) return;
@@ -162,7 +153,7 @@ public final class BulletinFactory {
             return;
         }
         Bulletin bulletin = of(topContainer, resourcesProvider)
-                .createErrorBulletin(errorText(error));
+                .createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error));
         bulletin.hideAfterBottomSheet = false;
         bulletin.show();
     }
@@ -170,16 +161,21 @@ public final class BulletinFactory {
     public static void showError(TLRPC.TL_error error) {
         if (!LaunchActivity.isActive) return;
         if (error != null && error.code == 406) return;
-        global().createErrorBulletin(errorText(error.text)).show();
+        global().createErrorBulletin(LocaleController.formatString(R.string.UnknownErrorCode, error.text)).show();
     }
 
     public enum FileType {
+
+        STICKER("StickerSavedHint", R.string.StickerSavedHint, Icon.SAVED_TO_GALLERY),
+        EMOJI("EmojiSavedHint", R.string.EmojiSavedHint, Icon.SAVED_TO_GALLERY),
 
         PHOTO("PhotoSavedHint", R.string.PhotoSavedHint, Icon.SAVED_TO_GALLERY),
         PHOTOS("PhotosSavedHint", Icon.SAVED_TO_GALLERY),
 
         VIDEO("VideoSavedHint", R.string.VideoSavedHint, Icon.SAVED_TO_GALLERY),
         VIDEOS("VideosSavedHint", Icon.SAVED_TO_GALLERY),
+
+        GIF_TO_GALLERY("GifGallerySavedHint", R.string.GifGallerySavedHint, Icon.SAVED_TO_GALLERY),
 
         LIVEPHOTO("LivePhotoSavedHint", R.string.LivePhotoSavedHint, Icon.SAVED_TO_GALLERY),
         LIVEPHOTOS("LivePhotosSavedHint", Icon.SAVED_TO_GALLERY),
@@ -270,6 +266,14 @@ public final class BulletinFactory {
         this.resourcesProvider = resourcesProvider;
     }
 
+    public Bulletin createSimpleBulletin(CharSequence text, CharSequence subtext, int num) {
+        final Bulletin.TwoLineLottieLayout layout = new Bulletin.TwoLineLottieLayout(getContext(), resourcesProvider);
+        layout.setSticker(num);
+        layout.titleTextView.setText(text);
+        layout.subtitleTextView.setText(subtext);
+        return create(layout, Bulletin.DURATION_PROLONG);
+    }
+
     public Bulletin createSimpleBulletin(int iconRawId, CharSequence text) {
         return createSimpleBulletinWithIconSize(iconRawId, text, 36);
     }
@@ -293,11 +297,11 @@ public final class BulletinFactory {
             ImageLocation.getForDocument(thumbSize, document), "28_28",
             null, 0, 0, null
         );
-        layout.imageView.getImageReceiver().setRoundRadius(dp(5));
+        layout.imageView.getImageReceiver().setRoundRadius(dp(8));
         layout.titleTextView.setText(text);
-        layout.titleTextView.setSingleLine(true);
+        layout.titleTextView.setSingleLine(false);
         layout.titleTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        layout.titleTextView.setMaxLines(1);
+        layout.titleTextView.setMaxLines(2);
         layout.titleTextView.setTypeface(null);
         layout.subtitleTextView.setVisibility(View.GONE);
         return create(layout, text.length() < 20 ? Bulletin.DURATION_SHORT : Bulletin.DURATION_LONG);
@@ -367,7 +371,7 @@ public final class BulletinFactory {
     public Bulletin createSimpleBulletinWithIconSize(int iconRawId, CharSequence text, int iconSize) {
         final Bulletin.LottieLayout layout = new Bulletin.LottieLayout(getContext(), resourcesProvider);
         layout.setAnimation(iconRawId, iconSize, iconSize);
-        layout.textView.setText(text);
+        layout.textView.setText(AndroidUtilities.replaceTags(text.toString()));
         layout.textView.setSingleLine(false);
         layout.textView.setMaxLines(2);
         return create(layout, text.length() < 20 ? Bulletin.DURATION_SHORT : Bulletin.DURATION_LONG);
@@ -484,8 +488,8 @@ public final class BulletinFactory {
         layout.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         layout.textView.setTextDirection(View.TEXT_DIRECTION_LOCALE);
         layout.textView.setSingleLine(false);
-        layout.textView.setMaxLines(3);
-        layout.textView.setText(text);
+        layout.textView.setMaxLines(4);
+        layout.textView.setText(AndroidUtilities.replaceTags(text.toString()));
         layout.setButton(new Bulletin.UndoButton(getContext(), true, icon, resourcesProvider).setText(button).setUndoAction(onButtonClick));
         return create(layout, duration);
     }
@@ -498,18 +502,6 @@ public final class BulletinFactory {
         layout.textView.setMaxLines(2);
         layout.setButton(new Bulletin.UndoButton(getContext(), true, resourcesProvider).setText(button).setUndoAction(onButtonClick));
         return create(layout, Bulletin.DURATION_LONG);
-    }
-
-    public Bulletin createSimpleBulletin(int iconRawId, CharSequence text, boolean pillStyle) {
-        if (!pillStyle) return createSimpleBulletin(iconRawId, text);
-        return create(new PillBulletinLayout(getContext(), resourcesProvider, iconRawId, text), 1780)
-                .setPillStyle(true).setTag(Bulletin.TAG_CHANNEL_MEMBERSHIP);
-    }
-
-    public Bulletin createSimpleBulletin(Drawable drawable, CharSequence text, boolean pillStyle) {
-        if (!pillStyle) return createSimpleBulletin(drawable, text);
-        return create(new PillBulletinLayout(getContext(), resourcesProvider, drawable, text), 1780)
-                .setPillStyle(true).setTag(Bulletin.TAG_CHANNEL_MEMBERSHIP);
     }
 
     public Bulletin createSimpleBulletin(Drawable drawable, CharSequence text) {
@@ -761,10 +753,10 @@ public final class BulletinFactory {
         return create(layout, Bulletin.DURATION_LONG);
     }
 
-    public Bulletin createEmojiBulletin(String emoji, String text) {
+    public Bulletin createEmojiBulletin(String emoji, CharSequence text) {
         final Bulletin.LottieLayout layout = new Bulletin.LottieLayout(getContext(), resourcesProvider);
         layout.setAnimation(MediaDataController.getInstance(UserConfig.selectedAccount).getEmojiAnimatedSticker(emoji), 36, 36);
-        layout.textView.setText(text);
+        layout.textView.setText(AndroidUtilities.replaceTags(text));
         layout.textView.setSingleLine(false);
         layout.textView.setMaxLines(2);
         return create(layout, Bulletin.DURATION_LONG);
@@ -780,6 +772,9 @@ public final class BulletinFactory {
             ThemeBind.colorFilter(layout.imageView, Theme.key_undo_infoColor, PorterDuff.Mode.SRC_IN);
         }
         layout.setAnimation(document, 36, 36);
+        if (layout.imageView.getImageReceiver() != null) {
+            layout.imageView.getImageReceiver().setRoundRadius(dp(5));
+        }
         layout.textView.setText(text);
         layout.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         layout.textView.setSingleLine(false);
@@ -831,13 +826,15 @@ public final class BulletinFactory {
         }
         layout.setAnimation(document, 36, 36);
         if (layout.imageView.getImageReceiver() != null) {
-            layout.imageView.getImageReceiver().setRoundRadius(dp(4));
+            layout.imageView.getImageReceiver().setRoundRadius(dp(8));
         }
-        layout.textView.setText(text);
+        layout.textView.setText(text.toString().contains("**") ? AndroidUtilities.replaceTags(text) : text);
         layout.textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         layout.textView.setSingleLine(false);
-        layout.textView.setMaxLines(3);
-        layout.setButton(new Bulletin.UndoButton(getContext(), true, resourcesProvider).setText(button).setUndoAction(onButtonClick));
+        layout.textView.setMaxLines(4);
+        if (button != null && onButtonClick != null) {
+            layout.setButton(new Bulletin.UndoButton(getContext(), true, resourcesProvider).setText(button).setUndoAction(onButtonClick));
+        }
         return create(layout, Bulletin.DURATION_LONG);
     }
 
@@ -980,7 +977,7 @@ public final class BulletinFactory {
     public Bulletin createErrorBulletin(CharSequence errorMessage, Theme.ResourcesProvider resourcesProvider) {
         Bulletin.LottieLayout layout = new Bulletin.LottieLayout(getContext(), resourcesProvider);
         layout.setAnimation(R.raw.chats_infotip);
-        layout.textView.setText(errorMessage);
+        layout.textView.setText(AndroidUtilities.replaceTags(errorMessage.toString()));
         layout.textView.setSingleLine(false);
         layout.textView.setMaxLines(2);
         return create(layout, Bulletin.DURATION_SHORT);

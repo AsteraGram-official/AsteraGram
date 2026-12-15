@@ -7,6 +7,7 @@ import static org.telegram.ui.Components.Premium.boosts.cells.selector.SelectorU
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -358,7 +359,7 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
 
     public TL_payments.starRefProgram getDefaultProgram() {
         final TL_payments.starRefProgram program = new TL_payments.starRefProgram();
-        program.commission_permille = Utilities.clamp(50, getMessagesController().config.starrefMaxCommissionPermille.get(), getMessagesController().config.starrefMinCommissionPermille.get());
+        program.commission_permille = Utilities.clamp(50, getMessagesController().starrefMaxCommissionPermille, getMessagesController().starrefMinCommissionPermille);
         program.duration_months = 1;
         return program;
     }
@@ -380,7 +381,7 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
         items.add(UItem.asHeader(getString(R.string.AffiliateProgramCommission)));
         items.add(UItem.asIntSlideView(
             1,
-            getMessagesController().config.starrefMinCommissionPermille.get(), program.commission_permille, getMessagesController().config.starrefMaxCommissionPermille.get(),
+            getMessagesController().starrefMinCommissionPermille, program.commission_permille, getMessagesController().starrefMaxCommissionPermille,
             val -> String.format(Locale.US, "%.1f%%", val / 10.0f),
             val -> { program.commission_permille = val; updateEnabled(); }
         ).setMinSliderValue(initialProgram == null ? -1 : initialProgram.commission_permille));
@@ -675,9 +676,13 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
             arrowView.setScaleType(ImageView.ScaleType.CENTER);
             addView(arrowView, LayoutHelper.createFrame(24, 24, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 10, 0));
 
+            var shouldApplyMonet = Theme.isCurrentThemeMonet(resourcesProvider);
+            var monetColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            var monetBackgroundColor = Theme.getColor(Theme.key_chats_actionBackground, resourcesProvider);
+
             percentView = new TextView(context);
-            percentView.setTextColor(0xFFFFFFFF);
-            ThemeBind.fillBackground(percentView, Theme.createRoundRectDrawable(dp(4), Theme.getColor(Theme.key_color_green, resourcesProvider)), ThemeBind.of(Theme.key_color_green), resourcesProvider);
+            percentView.setTextColor (shouldApplyMonet ? monetColor : Color.WHITE);
+            percentView.setBackground(Theme.createRoundRectDrawable(dp(4), shouldApplyMonet ? monetBackgroundColor : Theme.getColor(Theme.key_color_green, resourcesProvider)));
             percentView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             percentView.setTypeface(AndroidUtilities.bold());
             percentView.setPadding(dp(5), 0, dp(4), 0);
@@ -688,13 +693,10 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
 
         public void set(int color, int iconResId, CharSequence title, CharSequence text) {
             imageView.setImageResource(iconResId);
-            final Drawable iconBackground = Theme.createRoundRectDrawable(dp(9), color);
-            if (color == Theme.getColor(Theme.key_color_green, resourcesProvider)) {
-                // every caller passes key_color_green: follow theme changes
-                ThemeBind.fillBackground(imageView, iconBackground, ThemeBind.of(Theme.key_color_green), resourcesProvider);
-            } else {
-                imageView.setBackground(iconBackground);
-            }
+            var shouldApplyMonet = Theme.isCurrentThemeMonet(resourcesProvider);
+            var monetColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            imageView.setBackground(Theme.createRoundRectDrawable(dp(9), shouldApplyMonet ? Theme.getColor(Theme.key_chats_actionBackground, resourcesProvider) : color));
+            imageView.setColorFilter(shouldApplyMonet ? monetColor : Color.WHITE, PorterDuff.Mode.SRC_IN);
 
             titleView.setText(title);
             if (TextUtils.isEmpty(text)) {
@@ -731,6 +733,9 @@ public class AffiliateProgramFragment extends GradientHeaderActivity implements 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             super.onMeasure(MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY), heightMeasureSpec);
+        }
+
+        public void setColorFilter(int i, PorterDuff.Mode mode) {
         }
 
         public static class Factory extends UItem.UItemFactory<ColorfulTextCell> {

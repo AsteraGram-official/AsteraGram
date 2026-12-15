@@ -27,6 +27,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ContactsController;
@@ -73,8 +75,8 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
     private final ShareAdapter listAdapter;
     private final ShareSearchAdapter searchAdapter;
     private final EmptyTextProgressView emptyView;
-    private final ChatAttachAlert.LayoutTopFadeView fadeView;
-    private final ChatAttachAlert.AttachSearchField searchField;
+    private final View fadeView;
+    private final FragmentSearchField searchField;
 
     private PhonebookShareAlertDelegate delegate;
 
@@ -120,7 +122,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
             avatarDrawable = new AvatarDrawable(resourcesProvider);
 
             avatarImageView = new BackupImageView(context);
-            avatarImageView.setRoundRadius(AndroidUtilities.dp(23));
+            avatarImageView.setRoundRadius(ExteraConfig.getAvatarCorners(46));
             addView(avatarImageView, LayoutHelper.createFrame(46, 46, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 14, 9, LocaleController.isRTL ? 14 : 0, 0));
 
             nameTextView = new SimpleTextView(context) {
@@ -362,9 +364,11 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
 
         searchAdapter = new ShareSearchAdapter(context);
 
+        fadeView = new ChatAttachAlert.SearchFadeView(context, Theme.key_windowBackgroundWhite, resourcesProvider);
+        fadeView.setVisibility(INVISIBLE);
+
         frameLayout = new FrameLayout(context);
         searchField = new ChatAttachAlert.AttachSearchField(context, parentAlert, resourcesProvider);
-        fadeView = new ChatAttachAlert.LayoutTopFadeView(context, parentAlert, searchField::getBottom);
         searchField.setPadding(dp(4), dp(4), dp(4), dp(4));
         searchField.editText.setHint(LocaleController.getString(R.string.SearchFriends));
         searchField.editText.addTextChangedListener(new TextWatcherImpl() {
@@ -395,7 +399,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         frameLayout.addView(fadeView, LayoutHelper.createFrameMatchParent());
 
         MarginLayoutParams lp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.TOP | Gravity.LEFT, 7, 8, 7, 4);
-        lp.topMargin += parentAlert.getSafeInsetTop();
+        lp.topMargin += AndroidUtilities.statusBarHeight;
         frameLayout.addView(searchField, lp);
 
         emptyView = new EmptyTextProgressView(context, null, resourcesProvider);
@@ -406,10 +410,11 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         listView = new RecyclerListView(context, resourcesProvider) {
             @Override
             protected boolean allowSelectChildAtPosition(float x, float y) {
-                return y >= parentAlert.getSheetMetrics().itemTop[0] + AndroidUtilities.dp(30) + (!parentAlert.inBubbleMode ? parentAlert.getSafeInsetTop() : 0);
+                return y >= parentAlert.scrollOffsetY[0] + AndroidUtilities.dp(30) + (!parentAlert.inBubbleMode ? AndroidUtilities.statusBarHeight : 0);
             }
         };
         setBlur3Capture(listView);
+        iBlur3CaptureView = listView;
         occupyStatusBar = true;
         occupyNavigationBar = true;
 
@@ -422,7 +427,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                     @Override
                     public int calculateDyToMakeVisible(View view, int snapPreference) {
                         int dy = super.calculateDyToMakeVisible(view, snapPreference);
-                        dy -= (listView.getPaddingTop() - parentAlert.getSafeInsetTop() - AndroidUtilities.dp(8));
+                        dy -= (listView.getPaddingTop() - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(8));
                         return dy;
                     }
 
@@ -515,7 +520,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         });
 
         lp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 60, Gravity.LEFT | Gravity.TOP);
-        lp.height += parentAlert.getSafeInsetTop();
+        lp.height += AndroidUtilities.statusBarHeight;
         addView(frameLayout, lp);
 
         NotificationCenter.getInstance(parentAlert.currentAccount).addWeakObserver(this, NotificationCenter.contactsDidLoad);
@@ -728,7 +733,7 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         }
         View child = listView.getChildAt(0);
         RecyclerListView.Holder holder = (RecyclerListView.Holder) listView.findContainingViewHolder(child);
-        int top = child.getTop() - parentAlert.getSafeInsetTop() - AndroidUtilities.dp(8);
+        int top = child.getTop() - AndroidUtilities.statusBarHeight - AndroidUtilities.dp(8);
         int newOffset = top > 0 && holder != null && holder.getAdapterPosition() == 0 ? top : 0;
         if (top >= 0 && holder != null && holder.getAdapterPosition() == 0) {
             newOffset = top;
@@ -763,14 +768,14 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
             padding = AndroidUtilities.dp(8);
             parentAlert.setAllowNestedScroll(false);
         } else {
-            if (parentAlert.isLandscapeSheet()) {
+            if (!AndroidUtilities.isTablet() && AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y) {
                 padding = (int) (availableHeight / 3.5f);
             } else {
                 padding = (availableHeight / 5 * 2);
             }
             parentAlert.setAllowNestedScroll(true);
         }
-        padding += parentAlert.getSafeInsetTop();
+        padding += AndroidUtilities.statusBarHeight;
         listView.setPaddingWithoutRequestLayout(0, padding, 0, listPaddingBottom);
     }
 
@@ -796,13 +801,6 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
                 listAdapter.notifyDataSetChanged();
             }
         }
-    }
-
-    @Override
-    protected void collectCaptureViews(ArrayList<View> out) {
-        // the search field and its panel are never captured: they have the sheet's glass
-        out.add(emptyView);
-        super.collectCaptureViews(out);
     }
 
     @Override
@@ -1214,7 +1212,8 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
     @Override
     public void onFactorChanged(int id, float factor, float fraction, FactorAnimator callee) {
         if (id == ANIMATOR_ID_FADE_VISIBLE) {
-            fadeView.setFadeAlpha(factor);
+            fadeView.setAlpha(factor);
+            fadeView.setVisibility(factor > 0 ? VISIBLE : INVISIBLE);
         }
     }
 
@@ -1265,19 +1264,5 @@ public class ChatAttachAlertContactsLayout extends ChatAttachAlert.AttachAlertLa
         colors.add(Theme.key_dialogTextGray2);
         colors.add(Theme.key_divider);
         colors.add(Theme.key_listSelector);
-    }
-
-    @Override
-    public boolean onBackPressed() {
-        if (searchField.leaveSearch()) {
-            return true;
-        }
-        return super.onBackPressed();
-    }
-
-    @Override
-    public boolean tabsFollowKeyboard() {
-        // the keyboard is for the search: the tabs stay behind it
-        return false;
     }
 }

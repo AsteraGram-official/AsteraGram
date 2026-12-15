@@ -91,7 +91,7 @@ public class PollAddOptionFieldLayout extends FrameLayout implements ViewTreeObs
             }
 
             @Override
-            public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+            public InputConnection onCreateInputConnection(@NonNull EditorInfo outAttrs) {
                 InputConnection conn = super.onCreateInputConnection(outAttrs);
                 outAttrs.imeOptions &= ~EditorInfo.IME_FLAG_NO_ENTER_ACTION;
                 return conn;

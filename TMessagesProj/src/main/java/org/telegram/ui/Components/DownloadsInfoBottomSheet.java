@@ -39,7 +39,7 @@ public class DownloadsInfoBottomSheet extends BottomSheet {
         super(context, needFocus);
         setApplyBottomPadding(false);
         setApplyTopPadding(false);
-        fixNavigationBarKey(Theme.key_windowBackgroundWhite);
+        fixNavigationBarKey(Theme.key_dialogBackground);
 
         LinearLayout linearLayout = new LinearLayout(context);
         linearLayout.setOrientation(LinearLayout.VERTICAL);

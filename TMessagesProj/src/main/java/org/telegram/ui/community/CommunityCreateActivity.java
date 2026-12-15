@@ -19,6 +19,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
+import com.asteragram.messenger.AvatarCornerType;
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ChatObject;
@@ -290,7 +293,7 @@ public class CommunityCreateActivity extends BaseFragment implements Notificatio
             this.resourcesProvider = resourcesProvider;
 
             avatarView = new BackupImageView(context);
-            avatarView.setRoundRadius(dp(20));
+            avatarView.setRoundRadius(ExteraConfig.getAvatarCorners(AVATAR_SIZE, false, AvatarCornerType.COMMUNITY));
             addView(avatarView, LayoutHelper.createFrame(AVATAR_SIZE, AVATAR_SIZE, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 36, 0, 0));
 
             titleView = new TextView(context);
@@ -313,7 +316,10 @@ public class CommunityCreateActivity extends BaseFragment implements Notificatio
         @Override
         protected void dispatchDraw(@NonNull Canvas canvas) {
             super.dispatchDraw(canvas);
-            DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable, avatarView.getLeft() + avatarView.getWidth() / 2f, avatarView.getTop() + avatarView.getHeight() / 2f, avatarView.getHeight());
+            DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable,
+                    avatarView.getLeft() + avatarView.getWidth() / 2f,
+                    avatarView.getTop() + avatarView.getHeight() / 2f,
+                    avatarView.getHeight());
         }
 
         @Override

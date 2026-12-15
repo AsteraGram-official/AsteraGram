@@ -65,6 +65,10 @@ public final class TelegramQRCodeWriter {
   }
 
   public Bitmap encode(String contents, int width, int height, Map<EncodeHintType, ?> hints, Bitmap bitmap, float radiusFactor, int backgroundColor, int color) throws WriterException {
+    return encode(contents, width, height, hints, bitmap, radiusFactor, backgroundColor, color, true);
+  }
+
+  public Bitmap encode(String contents, int width, int height, Map<EncodeHintType, ?> hints, Bitmap bitmap, float radiusFactor, int backgroundColor, int color, boolean drawLogo) throws WriterException {
 
     if (contents.isEmpty()) {
       throw new IllegalArgumentException("Found empty contents");
@@ -124,7 +128,7 @@ public final class TelegramQRCodeWriter {
     rect.setShape(GradientDrawable.RECTANGLE);
     rect.setCornerRadii(radii);
 
-    imageBloks = Math.round((size - 32) / 4.65f / multiple);
+    imageBloks = !drawLogo ? 0 : Math.round((size - 32) / 4.65f / multiple);
     if (imageBloks % 2 != inputWidth % 2) {
       imageBloks++;
     }
@@ -193,8 +197,9 @@ public final class TelegramQRCodeWriter {
     if (centerDrawable != null) {
       centerDrawable.setBounds(imageX, imageX, imageX + imageSize, imageX + imageSize);
       centerDrawable.draw(canvas);
-    } else {
-      Bitmap icon = SvgHelper.getBitmap(readRes(R.raw.qr_logo), imageSize, imageSize, false);
+    } else if (drawLogo) {
+      String svg = readRes(null, R.raw.qr_logo);
+      Bitmap icon = SvgHelper.getBitmap(svg, imageSize, imageSize, false);
       canvas.drawBitmap(icon, imageX, imageX, null);
       icon.recycle();
     }

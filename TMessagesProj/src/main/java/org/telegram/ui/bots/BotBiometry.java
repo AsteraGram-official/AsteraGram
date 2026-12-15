@@ -85,7 +85,7 @@ public class BotBiometry {
     }
 
     private BotBiometry(Context context, int currentAccount, long botId) {
-        this.context = context;
+        this.context = context.getApplicationContext();
         this.currentAccount = currentAccount;
         this.botId = botId;
         load();

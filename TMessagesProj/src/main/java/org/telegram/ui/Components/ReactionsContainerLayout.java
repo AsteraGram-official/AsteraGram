@@ -48,6 +48,8 @@ import androidx.core.util.Consumer;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.utils.chats.GlassMenuHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ChatObject;
@@ -193,6 +195,11 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
 
     private Rect shadowPad = new Rect();
     private Drawable shadow;
+    private BlurredBackgroundDrawable glassBackground;
+    private BlurredBackgroundDrawable glassBackgroundBubbleBig;
+    private BlurredBackgroundDrawable glassBackgroundBubbleSmall;
+    private BlurredBackgroundDrawableViewFactory glassBackgroundFactory;
+    private BlurredBackgroundProvider glassBackgroundColorProvider;
     private final boolean animationEnabled;
 
     private List<String> triggeredReactions = new ArrayList<>();
@@ -508,8 +515,12 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             return;
         }
         reactionsWindow = new CustomEmojiReactionsWindow(type, fragment, allReactionsList, selectedReactions, this, resourcesProvider, forceAttachToParent);
-        if (backgroundFactory != null) {
-            reactionsWindow.setBackgroundFactory(backgroundFactory, backgroundColorProvider);
+        if (glassBackgroundFactory != null) {
+            reactionsWindow.setGlassBackground(
+                glassBackgroundFactory.create(reactionsWindow.containerView, true)
+                    .setColorProvider(glassBackgroundColorProvider),
+                glassBackgroundFactory.create(reactionsWindow.containerView, true)
+                    .setColorProvider(glassBackgroundColorProvider));
         }
         reactionsWindow.setLongPressEnabled(delegate == null || delegate.allowLongPress());
         invalidateLoopViews();
@@ -618,32 +629,6 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         listAdapter.updateItems(animated);
     }
 
-    private BlurredBackgroundDrawable blurredBackgroundDrawable;
-    private BlurredBackgroundDrawable blurredBackgroundDrawable1;
-    private BlurredBackgroundDrawable blurredBackgroundDrawable2;
-
-    private BlurredBackgroundDrawableViewFactory backgroundFactory;
-    private BlurredBackgroundProvider backgroundColorProvider;
-
-    public void setBackgroundFactory(BlurredBackgroundDrawableViewFactory backgroundFactory, BlurredBackgroundProvider backgroundColorProvider) {
-        this.backgroundFactory = backgroundFactory;
-        this.backgroundColorProvider = backgroundColorProvider;
-        this.blurredBackgroundDrawable = backgroundFactory.create(this, true)
-            .setColorProvider(backgroundColorProvider)
-            .setRadius(dp(24))
-            .setPadding(dp(8));
-        this.blurredBackgroundDrawable1 = backgroundFactory.create(this, true)
-            .setColorProvider(backgroundColorProvider)
-            .setRadius(dp(8))
-            .setPadding(dp(8));
-        this.blurredBackgroundDrawable2 = backgroundFactory.create(this, true)
-            .setColorProvider(backgroundColorProvider)
-            .setRadius(dp(4))
-            .setPadding(dp(8));
-    }
-
-
-
     @Override
     protected void dispatchDraw(Canvas canvas) {
         long dt = Math.min(16, System.currentTimeMillis() - lastUpdate);
@@ -718,9 +703,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         if (type != TYPE_STORY) {
             shadow.setAlpha((int) (Utilities.clamp(1f - (customEmojiReactionsEnterProgress / 0.05f), 1f, 0f) * 255));
             shadow.setBounds((int) (getPaddingLeft() + (getWidth() - getPaddingRight() + shadowPad.right) * lt - shadowPad.left), getPaddingTop() - shadowPad.top - (int) expandSize, (int) ((getWidth() - getPaddingRight() + shadowPad.right) * rt), getHeight() - getPaddingBottom() + shadowPad.bottom + (int) expandSize);
-            if (blurredBackgroundDrawable == null) {
-                shadow.draw(canvas);
-            }
+            shadow.draw(canvas);
         }
 
         canvas.restoreToCount(s);
@@ -733,17 +716,10 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
             }
             if (type == TYPE_STORY || delegate.drawBackground()) {
                 delegate.drawRoundRect(canvas, rect, radius, getX(), getY(), 255, false);
+            } else if (glassBackground != null) {
+                GlassMenuHelper.draw(glassBackground, canvas, rect, radius, 255);
             } else {
-                if (blurredBackgroundDrawable != null) {
-                    rect.round(AndroidUtilities.rectTmp2);
-                    AndroidUtilities.rectTmp2.inset(-dp(8), -dp(8));
-
-                    blurredBackgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
-                    blurredBackgroundDrawable.setAlpha(bgPaint.getAlpha());
-                    blurredBackgroundDrawable.draw(canvas);
-                } else {
-                    canvas.drawRoundRect(rect, radius, radius, bgPaint);
-                }
+                canvas.drawRoundRect(rect, radius, radius, bgPaint);
             }
 
             if (hasStar) {
@@ -906,6 +882,15 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         drawBubbles(canvas, br, cPr, sr, alpha);
     }
 
+    public void setGlassBackground(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundProvider colorProvider) {
+        glassBackgroundFactory = factory;
+        glassBackgroundColorProvider = colorProvider;
+        glassBackground = factory.create(this, true).setColorProvider(colorProvider);
+        glassBackgroundBubbleBig = factory.create(this, true).setColorProvider(colorProvider);
+        glassBackgroundBubbleSmall = factory.create(this, true).setColorProvider(colorProvider);
+        invalidate();
+    }
+
     private void drawBubbles(Canvas canvas, float br, float cPr, float sr, int alpha) {
         if (type == TYPE_STORY) {
             return;
@@ -924,21 +909,15 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         bgPaint.setAlpha(alpha);
         shadow.setBounds((int) (cx - br - sPad * cPr), (int) (cy - br - sPad * cPr), (int) (cx + br + sPad * cPr), (int) (cy + br + sPad * cPr));
         shadow.draw(canvas);
+
         if (delegate.drawBackground()) {
             rectF.set(cx - br, cy - br, cx + br, cy + br);
             delegate.drawRoundRect(canvas, rectF, br, getX(), getY(), alpha, false);
+        } else if (glassBackgroundBubbleBig != null) {
+            rectF.set(cx - br, cy - br, cx + br, cy + br);
+            GlassMenuHelper.draw(glassBackgroundBubbleBig, canvas, rectF, br, alpha);
         } else {
-            if (blurredBackgroundDrawable1 != null) {
-                AndroidUtilities.rectTmp.set(cx - br, cy - br, cx + br, cy + br);
-                AndroidUtilities.rectTmp.round(AndroidUtilities.rectTmp2);
-                AndroidUtilities.rectTmp2.inset(-dp(8), -dp(8));
-
-                blurredBackgroundDrawable1.setBounds(AndroidUtilities.rectTmp2);
-                blurredBackgroundDrawable1.setAlpha(bgPaint.getAlpha());
-                blurredBackgroundDrawable1.draw(canvas);
-            } else {
-                canvas.drawCircle(cx, cy, br, bgPaint);
-            }
+            canvas.drawCircle(cx, cy, br, bgPaint);
         }
 
         cx = LocaleController.isRTL || mirrorX ? bigCircleOffset - bigCircleRadius : getWidth() - bigCircleOffset + bigCircleRadius;
@@ -951,18 +930,11 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         if (delegate.drawBackground()) {
             rectF.set(cx - sr, cy - sr, cx + sr, cy + sr);
             delegate.drawRoundRect(canvas, rectF, sr, getX(), getY(), alpha, false);
+        } else if (glassBackgroundBubbleSmall != null) {
+            rectF.set(cx - sr, cy - sr, cx + sr, cy + sr);
+            GlassMenuHelper.draw(glassBackgroundBubbleSmall, canvas, rectF, sr, alpha);
         } else {
-            if (blurredBackgroundDrawable2 != null) {
-                AndroidUtilities.rectTmp.set(cx - sr, cy - sr, cx + sr, cy + sr);
-                AndroidUtilities.rectTmp.round(AndroidUtilities.rectTmp2);
-                AndroidUtilities.rectTmp2.inset(-dp(8), -dp(8));
-
-                blurredBackgroundDrawable2.setBounds(AndroidUtilities.rectTmp2);
-                blurredBackgroundDrawable2.setAlpha(bgPaint.getAlpha());
-                blurredBackgroundDrawable2.draw(canvas);
-            } else {
-                canvas.drawCircle(cx, cy, sr, bgPaint);
-            }
+            canvas.drawCircle(cx, cy, sr, bgPaint);
         }
         canvas.restore();
 
@@ -1653,24 +1625,24 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
     }
 
     public void clearRecentReactions() {
-        AlertDialog alertDialog = new AlertDialog.Builder(getContext())
-                .setTitle(LocaleController.getString(R.string.ClearRecentReactionsAlertTitle))
-                .setMessage(LocaleController.getString(R.string.ClearRecentReactionsAlertMessage))
-                .setPositiveButton(LocaleController.getString(R.string.ClearButton), (dialog, which) -> {
+//        AlertDialog alertDialog = new AlertDialog.Builder(getContext())
+//                .setTitle(LocaleController.getString(R.string.ClearRecentReactionsAlertTitle))
+//                .setMessage(LocaleController.getString(R.string.ClearRecentReactionsAlertMessage))
+//                .setPositiveButton(LocaleController.getString(R.string.ClearButton), (dialog, which) -> {
                     MediaDataController.getInstance(currentAccount).clearRecentReactions();
                     List<ReactionsLayoutInBubble.VisibleReaction> visibleReactions = new ArrayList<>();
                     fillRecentReactionsList(visibleReactions);
                     setVisibleReactionsList(visibleReactions, true);
                     lastVisibleViews.clear();
                     reactionsWindow.setRecentReactions(visibleReactions);
-                })
-                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
-                .create();
-        alertDialog.show();
-        TextView button = (TextView) alertDialog.getButton(DialogInterface.BUTTON_POSITIVE);
-        if (button != null) {
-            ThemeBind.textColor(button, Theme.key_text_RedBold);
-        }
+//                })
+//                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+//                .create();
+//        alertDialog.show();
+//        TextView button = (TextView) alertDialog.getButton(DialogInterface.BUTTON_POSITIVE);
+//        if (button != null) {
+//            button.setTextColor(Theme.getColor(Theme.key_text_RedBold));
+//        }
     }
 
     ChatScrimPopupContainerLayout chatScrimPopupContainerLayout;
@@ -2614,7 +2586,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                     if (type == TYPE_STORY || type == TYPE_STORY_LIKES || type == TYPE_STICKER_SET_EMOJI) {
                         customEmojiReactionsIconView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
                     } else {
-                        ThemeBind.colorFilter(customEmojiReactionsIconView, Theme.key_dialogBackground, PorterDuff.Mode.MULTIPLY);
+                        customEmojiReactionsIconView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.isCurrentThemeDark() ? Theme.key_actionBarDefaultSubmenuItemIcon : Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
                     }
                     ThemeBind.selectorBackground(customEmojiReactionsIconView, Theme.createSimpleSelectorCircleDrawable(dp(28), Color.TRANSPARENT, ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_listSelector), 40)), null, ThemeBind.alpha(Theme.key_listSelector, 40));
                     customEmojiReactionsIconView.setPadding(dp(2), dp(2), dp(2), dp(2));

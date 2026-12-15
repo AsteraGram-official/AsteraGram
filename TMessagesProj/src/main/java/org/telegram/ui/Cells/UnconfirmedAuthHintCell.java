@@ -318,7 +318,7 @@ public class UnconfirmedAuthHintCell extends FrameLayout implements Theme.Colora
         linearLayout.setOrientation(LinearLayout.VERTICAL);
 
         RLottieImageView imageView = new RLottieImageView(getContext());
-        imageView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+        imageView.setColorFilter(new PorterDuffColorFilter(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chats_actionIcon) : Color.WHITE, PorterDuff.Mode.SRC_IN));
         imageView.setAnimation(R.raw.ic_ban, 50, 50);
         imageView.playAnimation();
         imageView.setScaleType(ImageView.ScaleType.CENTER);

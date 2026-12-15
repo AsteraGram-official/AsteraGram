@@ -7,6 +7,7 @@ import android.content.DialogInterface;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -19,7 +20,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
-import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -32,11 +32,15 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.SessionCell;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.Switch;
+import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
+
+import com.asteragram.messenger.utils.ui.UIUtil;
 
 public class SessionBottomSheet extends BottomSheet {
 
@@ -79,6 +83,7 @@ public class SessionBottomSheet extends BottomSheet {
         TextView timeView = new TextView(context);
         ThemeBind.textColor(timeView, Theme.key_windowBackgroundWhiteGrayText);
         timeView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+        timeView.setTypeface(AndroidUtilities.regular());
         timeView.setGravity(Gravity.CENTER);
         linearLayout.addView(timeView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 21, 4, 21, 21));
 
@@ -235,15 +240,8 @@ public class SessionBottomSheet extends BottomSheet {
         }
 
         if (!isCurrentSession) {
-            TextView buttonTextView = new TextView(context);
-            buttonTextView.setPadding(dp(34), 0, dp(34), 0);
-            buttonTextView.setGravity(Gravity.CENTER);
-            buttonTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            buttonTextView.setTypeface(AndroidUtilities.bold());
-            buttonTextView.setText(LocaleController.getString(R.string.TerminateSession));
-
-            ThemeBind.textColor(buttonTextView, Theme.key_featuredStickers_buttonText);
-            ThemeBind.selectorBackground(buttonTextView, Theme.createSimpleSelectorRoundRectDrawable(dp(24), Theme.getColor(Theme.key_chat_attachAudioBackground), ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhite), 120)), ThemeBind.of(Theme.key_chat_attachAudioBackground), ThemeBind.alpha(Theme.key_windowBackgroundWhite, 120));
+            ButtonWithCounterView buttonTextView = new ButtonWithCounterView(context, null);
+            buttonTextView.setText(LocaleController.getString(R.string.TerminateSession), false);
 
             linearLayout.addView(buttonTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, 0, 16, 15, 16, 16));
 
@@ -381,14 +379,21 @@ public class SessionBottomSheet extends BottomSheet {
                 colorKey2 = Theme.key_avatar_background2Pink;
             }
         }
-
-        ThemeBind.fillBackground(imageView, Theme.createCircleDrawable(dp(42), Theme.getColor(colorKey)), ThemeBind.of(colorKey));
-//        imageView.setBackground(new SessionCell.CircleGradientDrawable(AndroidUtilities.dp(42), Theme.getColor(colorKey), Theme.getColor(colorKey2)));
-        if (animation) {
+        boolean isExtera = session.app_name.toLowerCase().contains("exteragram");
+        if (isExtera) {
+            imageView.setBackground(Theme.createCircleDrawable(dp(42), ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background)));
+        } else {
+            imageView.setBackground(new SessionCell.CircleGradientDrawable(AndroidUtilities.dp(42), Theme.getColor(colorKey), Theme.getColor(colorKey2)));
+        }
+        if (animation && !isExtera) {
             int[] colors = new int[]{0x000000, Theme.getColor(colorKey)};
             imageView.setAnimation(iconId, 50, 50, colors);
         } else {
-            imageView.setImageDrawable(ContextCompat.getDrawable(getContext(), iconId));
+            var icon = ContextCompat.getDrawable(getContext(), isExtera ? R.drawable.ic_foreground : iconId).mutate();
+            if (isExtera) {
+                icon = new BitmapDrawable(ApplicationLoader.applicationContext.getResources(), UIUtil.drawableToBitmap(icon, dp(70), dp(70)));
+            }
+            imageView.setImageDrawable(icon);
         }
     }
 
@@ -412,12 +417,14 @@ public class SessionBottomSheet extends BottomSheet {
 
             valueText = new TextView(context);
             valueText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            valueText.setTypeface(AndroidUtilities.regular());
             valueText.setGravity(Gravity.LEFT);
             ThemeBind.textColor(valueText, Theme.key_windowBackgroundWhiteBlackText);
             linearLayout.addView(valueText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, needSwitch ? 64 : 0, 0));
 
             descriptionText = new TextView(context);
             descriptionText.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
+            descriptionText.setTypeface(AndroidUtilities.regular());
             descriptionText.setGravity(Gravity.LEFT);
             ThemeBind.textColor(descriptionText, Theme.key_windowBackgroundWhiteGrayText);
             linearLayout.addView(descriptionText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 4, needSwitch ? 64 : 0, 0));
@@ -428,6 +435,8 @@ public class SessionBottomSheet extends BottomSheet {
                 switchView.setDrawIconType(1);
                 addView(switchView, LayoutHelper.createFrame(37, 40, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 21, 0, 21, 0));
             }
+
+            setClipChildren(false);
         }
 
         @Override

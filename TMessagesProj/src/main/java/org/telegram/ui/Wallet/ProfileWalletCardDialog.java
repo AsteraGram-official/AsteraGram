@@ -249,7 +249,6 @@ public class ProfileWalletCardDialog extends Dialog {
             SpannableStringBuilder label = new SpannableStringBuilder("G  ").append(buttonText);
             ColoredImageSpan icon = new ColoredImageSpan(R.drawable.mini_gram_24);
             icon.setSize(dp(20));
-            icon.setOverrideColor(Color.WHITE);
             label.setSpan(icon, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             send.setText(label, false);
         }

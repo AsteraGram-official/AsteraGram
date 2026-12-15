@@ -128,6 +128,7 @@ public class BotWebViewMenuContainer extends FrameLayout implements Notification
     private ActionBarMenuItem botCollapseItem;
     private ActionBar.ActionBarMenuOnItemClick actionBarOnItemClick;
     private ActionBarMenuSubItem settingsItem;
+    private ActionBarMenuSubItem pinItem;
     private ActionBarMenuSubItem addToHomeScreenItem;
 
     private Editable savedEditText;
@@ -265,6 +266,7 @@ public class BotWebViewMenuContainer extends FrameLayout implements Notification
             botMenuItem.setVisibility(GONE);
 
             botMenuItem.addSubItem(R.id.menu_reload_page, R.drawable.msg_retry, LocaleController.getString(R.string.BotWebViewReloadPage));
+            pinItem = botMenuItem.addSubItem(R.id.menu_pin, R.drawable.msg_pin, LocaleController.getString(R.string.PinMessage));
             settingsItem = botMenuItem.addSubItem(R.id.menu_settings, R.drawable.msg_settings, LocaleController.getString(R.string.BotWebViewSettings));
             settingsItem.setVisibility(View.GONE);
             addToHomeScreenItem = botMenuItem.addSubItem(R.id.menu_add_to_home_screen_bot, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
@@ -715,6 +717,9 @@ public class BotWebViewMenuContainer extends FrameLayout implements Notification
                                 webViewContainer.reload();
                             } else if (id == R.id.menu_settings) {
                                 webViewContainer.onSettingsButtonPressed();
+                            } else if (id == R.id.menu_pin) {
+                                swipeContainer.isPinned ^= true;
+                                pinItem.setTextAndIcon(LocaleController.getString(swipeContainer.isPinned ? R.string.UnpinMessage : R.string.PinMessage), swipeContainer.isPinned ? R.drawable.msg_unpin : R.drawable.msg_pin);
                             } else if (id == R.id.menu_add_to_home_screen_bot) {
                                 MediaDataController.getInstance(currentAccount).installShortcut(botId, MediaDataController.SHORTCUT_TYPE_ATTACHED_BOT);
                             } else if (id == R.id.menu_tos_bot) {

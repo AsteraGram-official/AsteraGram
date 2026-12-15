@@ -249,8 +249,16 @@ public class QuoteSpan implements LeadingMarginSpan {
                         block.span.end = Math.min(newEnd, spannable.length());
                         spannable.removeSpan(spans[i]);
                         spannable.removeSpan(spans[i].styleSpan);
-                        spannable.setSpan(spans[i], block.span.start, block.span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                        spannable.setSpan(spans[i].styleSpan, block.span.start, block.span.end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+                        int finalStart = block.span.start;
+                        int finalEnd = block.span.end;
+
+                        if (finalStart > finalEnd) {
+                            finalStart = finalEnd;
+                        }
+                        spannable.setSpan(spans[i], finalStart, finalEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        spannable.setSpan(spans[i].styleSpan, finalStart, finalEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
                         if (updateLayout != null) {
                             updateLayout[0] = true;
                         }
@@ -265,6 +273,9 @@ public class QuoteSpan implements LeadingMarginSpan {
                     int collapseStartLine = Math.min(startLine + COLLAPSE_LINES, layout.getLineCount());
                     int collapseStart = layout.getLineStart(collapseStartLine);
                     int collapseEnd = block.span.end;
+                    if (collapseStart > spannable.length()) {
+                        collapseStart = spannable.length();
+                    }
                     if (collapseStart < collapseEnd) {
                         if (block.span.collapsedSpan == null) {
                             block.span.collapsedSpan = new QuoteCollapsedPart(block.span);

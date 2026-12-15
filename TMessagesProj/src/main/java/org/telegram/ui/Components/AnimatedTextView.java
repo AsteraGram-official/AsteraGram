@@ -165,8 +165,6 @@ public class AnimatedTextView extends View {
         private TimeInterpolator animateInterpolator = CubicBezierInterpolator.EASE_OUT_QUINT;
         private float animateWave = -1;
         private float moveAmplitude = .3f;
-        /** [DICTATION] changed parts fade out fully before the new ones fade in (no overlapping, ghosted text). */
-        public boolean sequentialFade;
 
         private float scaleAmplitude = 0;
 
@@ -257,28 +255,6 @@ public class AnimatedTextView extends View {
                 return t;
             }
 
-            if (startEndDiff) {
-                // the wave runs over the changed middle only, from where it starts: measured from the line's start, a
-                // change near the end began late — after the kept parts (they move on the plain t) had made its room
-                float start = Float.MAX_VALUE, end = 0;
-                if (currentParts != null) {
-                    for (Part p : currentParts) {
-                        if (p.toOppositeIndex >= 0) continue;
-                        start = Math.min(start, p.offset);
-                        end = Math.max(end, p.offset + p.width);
-                    }
-                }
-                if (oldParts != null) {
-                    for (Part p : oldParts) {
-                        if (p.toOppositeIndex >= 0) continue;
-                        start = Math.min(start, p.offset);
-                        end = Math.max(end, p.offset + p.width);
-                    }
-                }
-                if (end <= start) return t;
-                return interpolate(AndroidUtilities.cascade(rawT, Math.max(0, part.offset - start), end - start, waveWidth));
-            }
-
             // Place both texts in the same horizontal space, matching draw()'s alignment.
             final boolean rtl = isRTL && !ignoreRTL;
             final float widthDifference = totalWidth - textWidth;
@@ -354,7 +330,7 @@ public class AnimatedTextView extends View {
                         final float s = snapScaleToIdentity(lerp(1f - scaleAmplitude, 1f, localT));
                         canvas.scale(s, s, current.width / 2f, current.layout.getHeight() / 2f);
                     }
-                    current.draw(canvas, j >= 0 ? 1f : sequentialFade ? Math.max(0f, localT * 2f - 1f) : localT); // [DICTATION]
+                    current.draw(canvas, j >= 0 ? 1f : localT);
                     canvas.restore();
                 }
                 for (int i = 0; i < oldParts.length; ++i) {
@@ -386,7 +362,7 @@ public class AnimatedTextView extends View {
                         final float s = snapScaleToIdentity(lerp(1f, 1f - scaleAmplitude, localT));
                         canvas.scale(s, s, old.width / 2f, old.layout.getHeight() / 2f);
                     }
-                    old.draw(canvas, sequentialFade ? Math.max(0f, 1f - localT * 2f) : 1f - localT); // [DICTATION]
+                    old.draw(canvas, 1f - localT);
                     canvas.restore();
                 }
             } else {
@@ -616,6 +592,15 @@ public class AnimatedTextView extends View {
             }
         }
 
+        public void relayoutText() {
+            if (currentText == null) {
+                return;
+            }
+            CharSequence text = currentText;
+            currentText = null;
+            setText(text, false, true);
+        }
+
         private void clearOldParts() {
             if (oldParts != null) {
                 for (int i = 0; i < oldParts.length; ++i) {
@@ -626,12 +611,12 @@ public class AnimatedTextView extends View {
         }
 
         private void clearCurrentParts() {
-            if (oldParts != null) {
-                for (int i = 0; i < oldParts.length; ++i) {
-                    oldParts[i].detach();
+            if (currentParts != null) {
+                for (int i = 0; i < currentParts.length; ++i) {
+                    currentParts[i].detach();
                 }
             }
-            oldParts = null;
+            currentParts = null;
         }
 
         public CharSequence getText() {
@@ -1048,7 +1033,9 @@ public class AnimatedTextView extends View {
                     resetCurrentHeight();
                     for (int i = 0; i < currentParts.length; ++i) {
                         StaticLayout layout = makeLayout(currentParts[i].layout.getText(), width - (int) Math.ceil(Math.min(currentWidth, oldWidth)));
-                        currentParts[i] = new Part(layout, currentParts[i].offset, currentParts[i].toOppositeIndex);
+                        final Part previous = currentParts[i];
+                        currentParts[i] = new Part(layout, previous.offset, previous.toOppositeIndex);
+                        previous.detach();
                         currentWidth += currentParts[i].width;
                         includeCurrentPartHeight(currentParts[i]);
                     }
@@ -1058,7 +1045,9 @@ public class AnimatedTextView extends View {
                     resetOldHeight();
                     for (int i = 0; i < oldParts.length; ++i) {
                         StaticLayout layout = makeLayout(oldParts[i].layout.getText(), width - (int) Math.ceil(Math.min(currentWidth, oldWidth)));
-                        oldParts[i] = new Part(layout, oldParts[i].offset, oldParts[i].toOppositeIndex);
+                        final Part previous = oldParts[i];
+                        oldParts[i] = new Part(layout, previous.offset, previous.toOppositeIndex);
+                        previous.detach();
                         oldWidth += oldParts[i].width;
                         includeOldPartHeight(oldParts[i]);
                     }
@@ -1170,7 +1159,7 @@ public class AnimatedTextView extends View {
         }
 
         public void setAnimationProperties(float moveAmplitude, long startDelay, long duration, TimeInterpolator interpolator) {
-            setAnimationProperties(moveAmplitude, startDelay, duration, 1.0f, interpolator);
+            setAnimationProperties(moveAmplitude, startDelay, duration, 0f, interpolator);
         }
 
         public void setAnimationProperties(float moveAmplitude, long startDelay, long duration, float wave, TimeInterpolator interpolator) {
@@ -1293,6 +1282,7 @@ public class AnimatedTextView extends View {
                 toSetMoveDown = false;
             }
         });
+        setTypeface(AndroidUtilities.regular());
     }
 
     public void setMaxWidth(int width) {
@@ -1308,11 +1298,11 @@ public class AnimatedTextView extends View {
         }
         if (lastMaxWidth != width && getLayoutParams().width != 0) {
             drawable.setBounds(getPaddingLeft(), getPaddingTop(), width - getPaddingRight(), height - getPaddingBottom());
-            drawable.setText(drawable.getText(), false, true);
+            drawable.relayoutText();
         }
         lastMaxWidth = width;
         if (adaptWidth && MeasureSpec.getMode(widthMeasureSpec) == MeasureSpec.AT_MOST) {
-            width = getPaddingLeft() + (int) Math.ceil(drawable.getWidth()) + getPaddingRight();
+            width = getPaddingLeft() + (int) Math.ceil(drawable.getAnimateToWidth()) + getPaddingRight();
         }
         setMeasuredDimension(width, height);
     }
@@ -1370,10 +1360,10 @@ public class AnimatedTextView extends View {
                 return;
             }
         }
-        int wasWidth = (int) drawable.getWidth();
+        int wasWidth = (int) drawable.getAnimateToWidth();
         drawable.setBounds(getPaddingLeft(), getPaddingTop(), lastMaxWidth - getPaddingRight(), getMeasuredHeight() - getPaddingBottom());
         drawable.setText(text, animated, moveDown);
-        if (wasWidth < drawable.getWidth() || !animated && wasWidth != drawable.getWidth()) {
+        if (wasWidth != (int) drawable.getAnimateToWidth() || !animated) {
             requestLayout();
         }
     }

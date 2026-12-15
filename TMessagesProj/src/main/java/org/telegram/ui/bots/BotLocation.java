@@ -89,7 +89,7 @@ public class BotLocation {
     }
 
     private BotLocation(Context context, int currentAccount, long botId) {
-        this.context = context;
+        this.context = context.getApplicationContext() != null ? context.getApplicationContext() : context;
         this.currentAccount = currentAccount;
         this.botId = botId;
         load();
@@ -111,7 +111,7 @@ public class BotLocation {
             final TLRPC.User bot = MessagesController.getInstance(currentAccount).getUser(botId);
             final AlertDialog.Builder b = new AlertDialog.Builder(getActivity(), null);
             b.setMessage(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.BotLocationPermissionRequest, UserObject.getUserName(bot), UserObject.getUserName(bot))));
-            b.setTopImage(new BotUserLocationDrawable(context, UserConfig.getInstance(currentAccount).getCurrentUser(), bot), Theme.getColor(Theme.key_dialogTopBackground)); b.setTopBackgroundColorKey(Theme.key_dialogTopBackground, null);
+            b.setTopImage(new BotUserLocationDrawable(activity, UserConfig.getInstance(currentAccount).getCurrentUser(), bot), Theme.getColor(Theme.key_dialogTopBackground)); b.setTopBackgroundColorKey(Theme.key_dialogTopBackground, null);
             if (needToOpenSettings()) {
                 b.setPositiveButton(LocaleController.getString(R.string.BotLocationPermissionSettings), (di, w) -> {
                     try {
@@ -256,7 +256,7 @@ public class BotLocation {
             final TLRPC.User bot = MessagesController.getInstance(currentAccount).getUser(botId);
             final AlertDialog.Builder b = new AlertDialog.Builder(activity, null);
             b.setMessage(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.BotLocationPermissionRequest, UserObject.getUserName(bot), UserObject.getUserName(bot))));
-            b.setTopImage(new BotUserLocationDrawable(context, UserConfig.getInstance(currentAccount).getCurrentUser(), bot), Theme.getColor(Theme.key_dialogTopBackground)); b.setTopBackgroundColorKey(Theme.key_dialogTopBackground, null);
+            b.setTopImage(new BotUserLocationDrawable(activity, UserConfig.getInstance(currentAccount).getCurrentUser(), bot), Theme.getColor(Theme.key_dialogTopBackground)); b.setTopBackgroundColorKey(Theme.key_dialogTopBackground, null);
             if (!appHasPermission() && needToOpenSettings()) {
                 b.setPositiveButton(LocaleController.getString(R.string.BotLocationPermissionSettings), (di, w) -> {
                     try {

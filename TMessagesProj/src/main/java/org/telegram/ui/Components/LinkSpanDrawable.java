@@ -615,6 +615,7 @@ public class LinkSpanDrawable<S extends CharacterStyle> {
             }
             x -= getPaddingLeft();
             y -= getTextPaddingTop();
+            x += getScrollX();
             final int line = textLayout.getLineForVertical(y);
             final int off = textLayout.getOffsetForHorizontal(line, x);
             final float left = textLayout.getLineLeft(line);
@@ -751,7 +752,6 @@ public class LinkSpanDrawable<S extends CharacterStyle> {
                 }
                 AnimatedEmojiSpan.drawAnimatedEmojis(canvas, layout, stack, 0, null, 0, 0, 0, 1f, emojiColorFilter);
             } catch (Exception e) {
-                if (!loggedError) FileLog.e(e, true);
                 loggedError = true;
             }
             if (restore) {
@@ -782,7 +782,9 @@ public class LinkSpanDrawable<S extends CharacterStyle> {
         @Override
         public void setText(CharSequence text, TextView.BufferType type) {
             super.setText(text, type);
-            stack = AnimatedEmojiSpan.update(emojiCacheType(), this, stack, getLayout());
+            if (isAttachedToWindow()) {
+                stack = AnimatedEmojiSpan.update(emojiCacheType(), this, stack, getLayout());
+            }
         }
 
         @Override
@@ -791,7 +793,9 @@ public class LinkSpanDrawable<S extends CharacterStyle> {
                 widthMeasureSpec = MeasureSpec.makeMeasureSpec(Math.min(maxWidth, MeasureSpec.getSize(widthMeasureSpec)), MeasureSpec.getMode(widthMeasureSpec));
             }
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            stack = AnimatedEmojiSpan.update(emojiCacheType(), this, stack, getLayout());
+            if (isAttachedToWindow()) {
+                stack = AnimatedEmojiSpan.update(emojiCacheType(), this, stack, getLayout());
+            }
         }
 
         @Override

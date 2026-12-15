@@ -435,6 +435,11 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
         lockOrientation(tab.orientationLocked);
         return true;
     }
+    // fix official memory leak
+
+    // explanation is in ActionBarLayout
+    private final Runnable invalidateRunnable;
+    private final Runnable relayoutRunnable;
 
     public BotWebViewSheet(@NonNull Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context, R.style.TransparentDialog);
@@ -875,6 +880,12 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
         navBarColor = getColor(Theme.key_windowBackgroundGray);
         AndroidUtilities.setNavigationBarColor(this, navBarColor, false);
         windowView = new WindowView(context);
+
+        // fix official memory leak
+        invalidateRunnable = windowView::invalidate;
+        relayoutRunnable = this::relayout;
+        //
+
         windowView.setDelegate((keyboardHeight, isWidthGreater) -> {
             if (keyboardHeight > AndroidUtilities.dp(20)) {
                 swipeContainer.stickTo(-swipeContainer.getOffsetY() + swipeContainer.getTopActionBarOffsetY());
@@ -913,7 +924,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
         fullscreenButtons = new BotFullscreenButtons(getContext());
         fullscreenButtons.setAlpha(0f);
         fullscreenButtons.setVisibility(View.GONE);
-        fullscreenBlur = !MessagesController.getInstance(currentAccount).config.disableBotFullscreenBlur.get() && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH;
+        fullscreenBlur = !MessagesController.getInstance(currentAccount).disableBotFullscreenBlur && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH;
         fullscreenButtons.setParentRenderNode(fullscreenBlur ? swipeContainer.getRenderNode() : null);
         windowView.addView(fullscreenButtons, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
         fullscreenButtons.setOnCloseClickListener(() -> {
@@ -1016,7 +1027,9 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
 
         bottomTabs = LaunchActivity.instance != null ? LaunchActivity.instance.getBottomSheetTabs() : null;
         if (bottomTabs != null) {
-            bottomTabs.listen(windowView::invalidate, this::relayout);
+            // fix official memory leak
+            bottomTabs.listen(invalidateRunnable, relayoutRunnable);
+            //
             bottomTabsClip = new BottomSheetTabs.ClipTools(bottomTabs);
         }
     }
@@ -1526,6 +1539,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             menu.addItem(R.id.menu_collapse_bot, R.drawable.arrow_more);
         }
         optionsItem = menu.addItem(0, optionsIcon = new BotFullscreenButtons.OptionsIcon(getContext()));
+        optionsItem.setOpensMenuOnClick(true);
         optionsItem.setOnClickListener(v -> {
             openOptions();
         });
@@ -1797,7 +1811,8 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             so.add(R.drawable.msg_arrow_back, LocaleController.getString(R.string.Back), o::closeSwipeback);
             so.addGap();
             for (BotDownloads.FileDownload file : botDownloads.getFiles()) {
-                final ActionBarMenuSubItem fileItem = so.add(file.file_name, "", () -> {}).getLast();
+                final ActionBarMenuSubItem fileItem = so.add(file.file_name, "", () -> {
+                }).getLast();
                 fileItems.put(file, fileItem);
             }
             updateDownloadBulletin();
@@ -1809,45 +1824,48 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             o.addGap();
         }
         o
-            .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.msg_bot, LocaleController.getString(R.string.BotWebViewOpenBot), () -> {
-                if (parentActivity instanceof LaunchActivity) {
-                    ((LaunchActivity) parentActivity).presentFragment(ChatActivity.of(botId));
-                }
-                dismiss(true);
-            })
-            .addIf(onVerifiedAge == null && hasSettings, R.drawable.msg_settings, LocaleController.getString(R.string.BotWebViewSettings), () -> {
-                webViewContainer.onSettingsButtonPressed();
-            })
-            .add(R.drawable.msg_retry, LocaleController.getString(R.string.BotWebViewReloadPage), () -> {
-                if (webViewContainer.getWebView() != null) {
-                    webViewContainer.getWebView().animate().cancel();
-                    webViewContainer.getWebView().animate().alpha(0).start();
-                }
+                .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.msg_bot, LocaleController.getString(R.string.BotWebViewOpenBot), () -> {
+                    if (parentActivity instanceof LaunchActivity) {
+                        ((LaunchActivity) parentActivity).presentFragment(ChatActivity.of(botId));
+                    }
+                    dismiss(true);
+                })
+                .addIf(onVerifiedAge == null && hasSettings, R.drawable.msg_settings, LocaleController.getString(R.string.BotWebViewSettings), () -> {
+                    webViewContainer.onSettingsButtonPressed();
+                })
+                .add(swipeContainer.isPinned ? R.drawable.msg_unpin : R.drawable.msg_pin, LocaleController.getString(swipeContainer.isPinned ? R.string.UnpinMessage : R.string.PinMessage), () -> {
+                    swipeContainer.isPinned ^= true;
+                    options = null; // костыль шо пиздос
+                })
+                .add(R.drawable.msg_retry, LocaleController.getString(R.string.BotWebViewReloadPage), () -> {
+                    if (webViewContainer.getWebView() != null) {
+                        webViewContainer.getWebView().animate().cancel();
+                        webViewContainer.getWebView().animate().alpha(0).start();
+                    }
 
-                progressView.setLoadProgress(0);
-                progressView.setAlpha(1f);
-                progressView.setVisibility(View.VISIBLE);
+                    progressView.setLoadProgress(0);
+                    progressView.setAlpha(1f);
+                    progressView.setVisibility(View.VISIBLE);
 
-                webViewContainer.setBotUser(fakeWebView ? null : MessagesController.getInstance(currentAccount).getUser(botId));
-                if (!fakeWebView) {
-                    webViewContainer.loadFlickerAndSettingsItem(currentAccount, botId, null);
-                }
-                webViewContainer.reload();
-            })
-            .addIf(onVerifiedAge == null && userbot != null && userbot.bot_has_main_app, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut), () -> {
-                MediaDataController.getInstance(currentAccount).installShortcut(botId, MediaDataController.SHORTCUT_TYPE_ATTACHED_BOT);
-            })
-            .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.menu_intro, LocaleController.getString(R.string.BotWebViewToS), () -> {
-                Browser.openUrl(getContext(), LocaleController.getString(R.string.BotWebViewToSLink));
-            })
-            .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.msg_report, LocaleController.getString(R.string.BotWebViewReportBot), () -> {
+                    webViewContainer.setBotUser(fakeWebView ? null : MessagesController.getInstance(currentAccount).getUser(botId));
+                    if (!fakeWebView) {
+                        webViewContainer.loadFlickerAndSettingsItem(currentAccount, botId, null);
+                    }
+                    webViewContainer.reload();
+                })
+                .addIf(onVerifiedAge == null && userbot != null && userbot.bot_has_main_app, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut), () -> {
+                    MediaDataController.getInstance(currentAccount).installShortcut(botId, MediaDataController.SHORTCUT_TYPE_ATTACHED_BOT);
+                })
+                .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.menu_intro, LocaleController.getString(R.string.BotWebViewToS), () -> {
+                    Browser.openUrl(getContext(), LocaleController.getString(R.string.BotWebViewToSLink));
+                })
+                .addIf(onVerifiedAge == null && !fakeWebView, R.drawable.msg_report, LocaleController.getString(R.string.BotWebViewReportBot), () -> {
                 ReportBottomSheet.openChat(currentAccount, getContext(), BulletinFactory.of(Bulletin.BulletinWindow.make(getContext()), resourcesProvider), botId);
             })
             .addIf(onVerifiedAge == null && currentBot != null && (currentBot.show_in_side_menu || currentBot.show_in_attach_menu), R.drawable.msg_delete, LocaleController.getString(R.string.BotWebViewDeleteBot), () -> {
-                deleteBot(currentAccount, botId, () -> dismiss());
-            });
-
-        if (actionBarColor != Theme.getColor(Theme.key_windowBackgroundWhite)) {
+                    deleteBot(currentAccount, botId, () -> dismiss());
+                });
+    if (actionBarColor != Theme.getColor(Theme.key_windowBackgroundWhite)) {
             final int backgroundColor = AndroidUtilities.computePerceivedBrightness(actionBarColor) >= .721f ? 0xffffffff : 0xFF181819;
             final int textColor = AndroidUtilities.computePerceivedBrightness(backgroundColor) >= .721f ? Color.BLACK : Color.WHITE;
             final int iconColor = Theme.multAlpha(textColor, .85f);
@@ -1862,13 +1880,11 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
                 }
             }
         }
-        o
-            .setGravity(Gravity.RIGHT)
-            .translate(-insets.right, 0)
-            .forceTop(true)
-            .setDrawScrim(false)
-            .setDimAlpha(0)
-            .show();
+        o            .setGravity(Gravity.RIGHT)
+                .translate(-insets.right, 0)
+                .forceTop(true)
+                .setDrawScrim(false).setDimAlpha(0)
+                .show();
     }
 
     private void showBulletin(Utilities.CallbackReturn<BulletinFactory, Bulletin> make) {
@@ -2215,6 +2231,11 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             });
         }
         activeSheets.remove(this);
+
+        // fix official memory leak
+        if (bottomTabs != null) {
+            bottomTabs.stopListening(invalidateRunnable, relayoutRunnable);
+        }
     }
 
     public BulletinFactory getBulletinFactory() {
@@ -2342,7 +2363,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
     public void setFullscreen(boolean fullscreen, boolean animated, boolean blur) {
         if (this.fullscreen == fullscreen) return;
         this.fullscreen = fullscreen;
-        this.fullscreenBlur = blur && !MessagesController.getInstance(currentAccount).config.disableBotFullscreenBlur.get() && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH;
+        this.fullscreenBlur = blur && !MessagesController.getInstance(currentAccount).disableBotFullscreenBlur && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH;
         if (fullscreenAnimator != null) {
             fullscreenAnimator.cancel();
         }
@@ -2774,7 +2795,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
                 invalidate();
                 updateWindowFlags();
                 if (LaunchActivity.instance != null && fullscreen) {
-                    LaunchActivity.instance.setNavigationBarColor(navBarColor);
+                    LaunchActivity.instance.checkSystemBarColors(true, true, true);
                 }
             }
         }
@@ -2820,7 +2841,7 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
         if (errorContainer == null) {
             swipeContainer.addView(errorContainer = new ArticleViewer.ErrorContainer(getContext()), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             errorContainer.setTranslationY(-1);
-            errorContainer.buttonView.setOnClickListener(v -> {
+            errorContainer.getButtonView().setOnClickListener(v -> {
                 BotWebViewContainer.MyWebView webView = webViewContainer.getWebView();
                 if (webView != null) {
                     webView.reload();

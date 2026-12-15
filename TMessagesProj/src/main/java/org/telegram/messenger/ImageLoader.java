@@ -40,19 +40,21 @@ import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 
+import com.asteragram.messenger.icons.SvgDocumentPreview;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.DispatchQueuePriority;
 import org.telegram.messenger.secretmedia.EncryptedFileInputStream;
 import org.telegram.messenger.utils.BitmapsCache;
-import org.telegram.utils.wallpaper.WallpaperGiftBitmapDrawable;
+import org.telegram.messenger.wallpaper.WallpaperGiftBitmapDrawable;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.Components.AnimatedFileDrawable;
 import org.telegram.ui.Components.BackgroundGradientDrawable;
-import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
+import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.RLottieDiceDrawable;
 import org.telegram.ui.Components.RLottieDrawable;
 import org.telegram.ui.Components.SlotsDrawable;
@@ -70,7 +72,6 @@ import java.io.InputStreamReader;
 import java.io.InterruptedIOException;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
-import java.net.InetAddress;
 import java.net.SocketException;
 import java.net.SocketTimeoutException;
 import java.net.URL;
@@ -256,60 +257,27 @@ public class ImageLoader {
             InputStream httpConnectionStream = null;
             boolean done = false;
 
-            HttpURLConnection httpConnection = null;
+            URLConnection httpConnection = null;
             try {
                 URL downloadUrl = new URL(url);
-                String cookies = null;
-                int redirectCount = 0;
-                while (true) {
-                    if (!isSafeHttpUrl(downloadUrl)) {
-                        canRetry = false;
-                        return false;
-                    }
-                    URLConnection connection = downloadUrl.openConnection();
-                    if (!(connection instanceof HttpURLConnection)) {
-                        canRetry = false;
-                        return false;
-                    }
-                    httpConnection = (HttpURLConnection) connection;
-                    httpConnection.setInstanceFollowRedirects(false);
-                    httpConnection.addRequestProperty("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 10_0 like Mac OS X) AppleWebKit/602.1.38 (KHTML, like Gecko) Version/10.0 Mobile/14A5297c Safari/602.1");
-                    if (cookies != null) {
+                httpConnection = downloadUrl.openConnection();
+                httpConnection.addRequestProperty("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 10_0 like Mac OS X) AppleWebKit/602.1.38 (KHTML, like Gecko) Version/10.0 Mobile/14A5297c Safari/602.1");
+                httpConnection.setConnectTimeout(5000);
+                httpConnection.setReadTimeout(5000);
+                if (httpConnection instanceof HttpURLConnection) {
+                    HttpURLConnection httpURLConnection = (HttpURLConnection) httpConnection;
+                    httpURLConnection.setInstanceFollowRedirects(true);
+                    int status = httpURLConnection.getResponseCode();
+                    if (status == HttpURLConnection.HTTP_MOVED_TEMP || status == HttpURLConnection.HTTP_MOVED_PERM || status == HttpURLConnection.HTTP_SEE_OTHER) {
+                        String newUrl = httpURLConnection.getHeaderField("Location");
+                        String cookies = httpURLConnection.getHeaderField("Set-Cookie");
+                        downloadUrl = new URL(newUrl);
+                        httpConnection = downloadUrl.openConnection();
                         httpConnection.setRequestProperty("Cookie", cookies);
+                        httpConnection.addRequestProperty("User-Agent", "Mozilla/5.0 (iPhone; CPU iPhone OS 10_0 like Mac OS X) AppleWebKit/602.1.38 (KHTML, like Gecko) Version/10.0 Mobile/14A5297c Safari/602.1");
                     }
-                    httpConnection.setConnectTimeout(5000);
-                    httpConnection.setReadTimeout(5000);
-                    int status = httpConnection.getResponseCode();
-                    if (status == HttpURLConnection.HTTP_MOVED_TEMP
-                            || status == HttpURLConnection.HTTP_MOVED_PERM
-                            || status == HttpURLConnection.HTTP_SEE_OTHER
-                            || status == 307
-                            || status == 308) {
-                        if (++redirectCount > 5) {
-                            canRetry = false;
-                            httpConnection.disconnect();
-                            return false;
-                        }
-                        String newUrl = httpConnection.getHeaderField("Location");
-                        String newCookies = httpConnection.getHeaderField("Set-Cookie");
-                        httpConnection.disconnect();
-                        if (TextUtils.isEmpty(newUrl)) {
-                            canRetry = false;
-                            return false;
-                        }
-                        URL nextUrl = new URL(downloadUrl, newUrl);
-                        if (downloadUrl.getHost().equalsIgnoreCase(nextUrl.getHost())) {
-                            if (newCookies != null) {
-                                cookies = newCookies;
-                            }
-                        } else {
-                            cookies = null;
-                        }
-                        downloadUrl = nextUrl;
-                        continue;
-                    }
-                    break;
                 }
+                httpConnection.connect();
                 httpConnectionStream = httpConnection.getInputStream();
 
                 fileOutputStream = new RandomAccessFile(tempFile, "rws");
@@ -458,7 +426,7 @@ public class ImageLoader {
                         }
                     }
                 } catch (Exception e) {
-                    FileLog.e(e, false);
+                    FileLog.e(e);
                 }
                 httpConnectionStream = httpConnection.getInputStream();
 
@@ -504,7 +472,7 @@ public class ImageLoader {
                 } else if (e instanceof FileNotFoundException) {
                     canRetry = false;
                 }
-                FileLog.e(e, false);
+                FileLog.e(e);
             } finally {
                 try {
                     if (httpConnection != null) {
@@ -638,7 +606,7 @@ public class ImageLoader {
                     } else if (e instanceof InterruptedIOException) {
                         sentLogs = false;
                     }
-                    FileLog.e(e, sentLogs);
+                    FileLog.e(e);
                 }
             }
 
@@ -651,7 +619,7 @@ public class ImageLoader {
                         }
                     }
                 } catch (Exception e) {
-                    FileLog.e(e, false);
+                    FileLog.e(e);
                 }
                 if (imageSize == 0 && httpConnection != null) {
                     try {
@@ -930,6 +898,8 @@ public class ImageLoader {
                     FileLog.e(e);
                 }
                 onPostExecute(bitmapDrawable);
+            } else if (cacheImage.imageType == FileLoader.IMAGE_TYPE_SVG_DOCUMENT) {
+                onPostExecute(SvgDocumentPreview.decode(cacheImage.finalFilePath, SvgDocumentPreview.THUMB_FILTER.equals(cacheImage.filter)));
             } else if (cacheImage.imageType == FileLoader.IMAGE_TYPE_SVG || cacheImage.imageType == FileLoader.IMAGE_TYPE_SVG_WHITE) {
                 int w = AndroidUtilities.displaySize.x;
                 int h = AndroidUtilities.displaySize.y;
@@ -1046,7 +1016,7 @@ public class ImageLoader {
                             compressed = true;
                         }
                     } catch (Exception e) {
-                        FileLog.e(e, false);
+                        FileLog.e(e);
                     } finally {
                         if (randomAccessFile != null) {
                             try {
@@ -1372,7 +1342,7 @@ public class ImageLoader {
                     if (e instanceof FileNotFoundException) {
                         sentLog = false;
                     }
-                    FileLog.e(e, sentLog);
+                    FileLog.e(e);
                 }
 
                 if (cacheImage.type == ImageReceiver.TYPE_THUMB) {
@@ -1474,14 +1444,10 @@ public class ImageLoader {
                             }
                         }
                     } catch (Throwable e) {
-                        FileLog.e(e, !(e instanceof FileNotFoundException));
+                        FileLog.e(e);
                     }
                 } else {
                     try {
-                        int delay = 20;
-                        if (mediaId != null) {
-                            delay = 0;
-                        }
                         lastCacheOutTime = SystemClock.elapsedRealtime();
                         synchronized (sync) {
                             if (isCancelled) {
@@ -1547,7 +1513,9 @@ public class ImageLoader {
                                     byte[] data = bytes != null && bytes.length >= len ? bytes : null;
                                     if (data == null) {
                                         bytes = data = new byte[len];
-                                        bytesLocal.set(bytes);
+                                        if (len < 1024 * 1024 * 50) { // 50 mb
+                                            bytesLocal.set(bytes);
+                                        }
                                     }
                                     f.readFully(data, 0, len);
                                     f.close();
@@ -1630,7 +1598,7 @@ public class ImageLoader {
                             }
                         }
                     } catch (Throwable e) {
-                        FileLog.e(e, !(e instanceof FileNotFoundException));
+                        FileLog.e(e);
                     }
                 }
                 Thread.interrupted();
@@ -2515,14 +2483,14 @@ public class ImageLoader {
                     try {
                         if (ApplicationLoader.applicationContext.getExternalMediaDirs().length > 0) {
                             publicMediaDir = getPublicStorageDir();
-                            publicMediaDir = new File(publicMediaDir, "Telegram");
+                            publicMediaDir = new File(publicMediaDir, "exteraGram");
                             publicMediaDir.mkdirs();
                         }
                     } catch (Exception e) {
                         FileLog.e(e);
                     }
                     newPath = ApplicationLoader.applicationContext.getExternalFilesDir(null);
-                    telegramPath = new File(newPath, "Telegram");
+                    telegramPath = new File(newPath, "exteraGram");
                 } else {
                     boolean isSdCard = !TextUtils.isEmpty(SharedConfig.storageCacheDir) && path.getAbsolutePath().startsWith(SharedConfig.storageCacheDir);
                     if (!isSdCard) {
@@ -2531,7 +2499,7 @@ public class ImageLoader {
                             path = ApplicationLoader.applicationContext.getExternalFilesDir(null);
                         }
                     }
-                    telegramPath = new File(path, "Telegram");
+                    telegramPath = new File(path, "exteraGram");
                 }
                 telegramPath.mkdirs();
 
@@ -2541,7 +2509,7 @@ public class ImageLoader {
                         File dir = dirs.get(a);
                         if (dir != null && !TextUtils.isEmpty(SharedConfig.storageCacheDir) && dir.getAbsolutePath().startsWith(SharedConfig.storageCacheDir)) {
                             path = dir;
-                            telegramPath = new File(path, "Telegram");
+                            telegramPath = new File(path, "exteraGram");
                             telegramPath.mkdirs();
                             break;
                         }
@@ -2550,7 +2518,7 @@ public class ImageLoader {
 
                 if (telegramPath.isDirectory()) {
                     try {
-                        File imagePath = new File(telegramPath, "Telegram Images");
+                        File imagePath = new File(telegramPath, "exteraGram Images");
                         imagePath.mkdir();
                         if (imagePath.isDirectory() && canMoveFiles(cachePath, imagePath, FileLoader.MEDIA_DIR_IMAGE)) {
                             mediaDirs.put(FileLoader.MEDIA_DIR_IMAGE, imagePath);
@@ -2563,7 +2531,7 @@ public class ImageLoader {
                     }
 
                     try {
-                        File videoPath = new File(telegramPath, "Telegram Video");
+                        File videoPath = new File(telegramPath, "exteraGram Video");
                         videoPath.mkdir();
                         if (videoPath.isDirectory() && canMoveFiles(cachePath, videoPath, FileLoader.MEDIA_DIR_VIDEO)) {
                             mediaDirs.put(FileLoader.MEDIA_DIR_VIDEO, videoPath);
@@ -2576,7 +2544,7 @@ public class ImageLoader {
                     }
 
                     try {
-                        File audioPath = new File(telegramPath, "Telegram Audio");
+                        File audioPath = new File(telegramPath, "exteraGram Audio");
                         audioPath.mkdir();
                         if (audioPath.isDirectory() && canMoveFiles(cachePath, audioPath, FileLoader.MEDIA_DIR_AUDIO)) {
                             AndroidUtilities.createEmptyFile(new File(audioPath, ".nomedia"));
@@ -2590,7 +2558,7 @@ public class ImageLoader {
                     }
 
                     try {
-                        File documentPath = new File(telegramPath, "Telegram Documents");
+                        File documentPath = new File(telegramPath, "exteraGram Documents");
                         documentPath.mkdir();
                         if (documentPath.isDirectory() && canMoveFiles(cachePath, documentPath, FileLoader.MEDIA_DIR_DOCUMENT)) {
                             AndroidUtilities.createEmptyFile(new File(documentPath, ".nomedia"));
@@ -2604,7 +2572,7 @@ public class ImageLoader {
                     }
 
                     try {
-                        File normalNamesPath = new File(telegramPath, "Telegram Files");
+                        File normalNamesPath = new File(telegramPath, "exteraGram Files");
                         normalNamesPath.mkdir();
                         if (normalNamesPath.isDirectory() && canMoveFiles(cachePath, normalNamesPath, FileLoader.MEDIA_DIR_FILES)) {
                             AndroidUtilities.createEmptyFile(new File(normalNamesPath, ".nomedia"));
@@ -2618,7 +2586,7 @@ public class ImageLoader {
                     }
 
                     try {
-                        File normalNamesPath = new File(telegramPath, "Telegram Stories");
+                        File normalNamesPath = new File(telegramPath, "exteraGram Stories");
                         normalNamesPath.mkdir();
                         if (normalNamesPath.isDirectory() && canMoveFiles(cachePath, normalNamesPath, FileLoader.MEDIA_DIR_STORIES)) {
                             AndroidUtilities.createEmptyFile(new File(normalNamesPath, ".nomedia"));
@@ -2633,7 +2601,7 @@ public class ImageLoader {
                 }
                 if (publicMediaDir != null && publicMediaDir.isDirectory()) {
                     try {
-                        File imagePath = new File(publicMediaDir, "Telegram Images");
+                        File imagePath = new File(publicMediaDir, "exteraGram Images");
                         imagePath.mkdir();
                         if (imagePath.isDirectory() && canMoveFiles(cachePath, imagePath, FileLoader.MEDIA_DIR_IMAGE)) {
                             mediaDirs.put(FileLoader.MEDIA_DIR_IMAGE_PUBLIC, imagePath);
@@ -2646,7 +2614,7 @@ public class ImageLoader {
                     }
 
                     try {
-                        File videoPath = new File(publicMediaDir, "Telegram Video");
+                        File videoPath = new File(publicMediaDir, "exteraGram Video");
                         videoPath.mkdir();
                         if (videoPath.isDirectory() && canMoveFiles(cachePath, videoPath, FileLoader.MEDIA_DIR_VIDEO)) {
                             mediaDirs.put(FileLoader.MEDIA_DIR_VIDEO_PUBLIC, videoPath);
@@ -2884,11 +2852,13 @@ public class ImageLoader {
         }
         WebInstantView.cancelLoadPhoto(imageReceiver);
         ArrayList<Runnable> runnables = imageReceiver.getLoadingOperations();
-        if (!runnables.isEmpty()) {
-            for (int i = 0; i < runnables.size(); i++) {
-                imageLoadQueue.cancelRunnable(runnables.get(i));
+        synchronized (runnables) {
+            if (!runnables.isEmpty()) {
+                for (int i = 0; i < runnables.size(); i++) {
+                    imageLoadQueue.cancelRunnable(runnables.get(i));
+                }
+                runnables.clear();
             }
-            runnables.clear();
         }
         imageReceiver.addLoadingImageRunnable(null);
         imageLoadQueue.postRunnable(() -> {
@@ -2906,9 +2876,7 @@ public class ImageLoader {
                 }
                 int TAG = imageReceiver.getTag(type);
                 if (TAG != 0) {
-                    if (a == 0) {
-                        removeFromWaitingForThumb(TAG, imageReceiver);
-                    }
+                    removeFromWaitingForThumb(TAG, imageReceiver);
                     CacheImage ei = imageLoadingByTag.get(TAG);
                     if (ei != null) {
                         ei.removeImageReceiver(imageReceiver);
@@ -3593,6 +3561,8 @@ public class ImageLoader {
                 url = url + "." + getHttpUrlExtension(object.webFile.url, defaultExt);
             } else if (object.secureDocument != null) {
                 url = url + "." + ext;
+            } else if (object.imageType == FileLoader.IMAGE_TYPE_SVG_DOCUMENT) {
+                url = FileLoader.getAttachFileName(object.document);
             } else if (object.document != null) {
                 if (a == 0 && qualityThumb) {
                     key = "q_" + key;
@@ -3877,56 +3847,6 @@ public class ImageLoader {
     public static File getHttpFilePath(String url, String defaultExt) {
         String ext = getHttpUrlExtension(url, defaultExt);
         return new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), Utilities.MD5(url) + "." + ext);
-    }
-
-    public static boolean isHttpUrl(String url) {
-        if (TextUtils.isEmpty(url)) {
-            return false;
-        }
-        try {
-            URL parsed = new URL(url);
-            String protocol = parsed.getProtocol();
-            return ("http".equalsIgnoreCase(protocol) || "https".equalsIgnoreCase(protocol)) && !TextUtils.isEmpty(parsed.getHost());
-        } catch (Throwable e) {
-            return false;
-        }
-    }
-
-    public static boolean isSafeHttpUrl(URL url) throws UnknownHostException {
-        if (url == null) {
-            return false;
-        }
-        String protocol = url.getProtocol();
-        if (!"http".equalsIgnoreCase(protocol) && !"https".equalsIgnoreCase(protocol)) {
-            return false;
-        }
-        String host = url.getHost();
-        if (TextUtils.isEmpty(host)) {
-            return false;
-        }
-        InetAddress[] addresses = InetAddress.getAllByName(host);
-        if (addresses == null || addresses.length == 0) {
-            return false;
-        }
-        for (InetAddress address : addresses) {
-            if (address.isAnyLocalAddress()
-                    || address.isLoopbackAddress()
-                    || address.isLinkLocalAddress()
-                    || address.isSiteLocalAddress()
-                    || address.isMulticastAddress()) {
-                return false;
-            }
-            byte[] raw = address.getAddress();
-            if (raw != null) {
-                if (raw.length == 4 && ((raw[0] & 0xff) == 0 || ((raw[0] & 0xff) == 100 && (raw[1] & 0xc0) == 64))) {
-                    return false;
-                }
-                if (raw.length == 16 && (raw[0] & 0xfe) == 0xfc) {
-                    return false;
-                }
-            }
-        }
-        return true;
     }
 
     public void loadHttpFile(String url, String defaultExt, int currentAccount) {
@@ -4381,22 +4301,13 @@ public class ImageLoader {
         } catch (Throwable e) {
             FileLog.e(e);
             ImageLoader.getInstance().clearMemory();
-            System.gc();
-            try {
-                return scaleAndSaveImageInternal(photoSize, bitmap, compressFormat, progressive, w, h, photoW, photoH, scaleFactor, quality, cache, scaleAnyway, forceCacheDir);
-            } catch (Throwable e2) {
-                FileLog.e(e2);
-                return null;
-            }
+            return null;
         }
     }
 
     public static String getHttpUrlExtension(String url, String defaultExt) {
         String ext = null;
-        String last = lastPathSegmentFast(url);
-        if (last == null) {
-            last = Uri.parse(url).getLastPathSegment();
-        }
+        String last = Uri.parse(url).getLastPathSegment();
         if (!TextUtils.isEmpty(last) && last.length() > 1) {
             url = last;
         }
@@ -4408,36 +4319,6 @@ public class ImageLoader {
             ext = defaultExt;
         }
         return ext;
-    }
-
-    /**
-     * Uri.getLastPathSegment() for the plain case, without Uri's per-segment charset decoder:
-     * nothing to decode (no '%'), no query or fragment, and a non-empty path that doesn't end with '/'.
-     * Returns null when the url is not such a case, and the caller falls back to Uri.
-     */
-    private static String lastPathSegmentFast(String url) {
-        if (url == null || url.isEmpty() || url.charAt(url.length() - 1) == '/'
-                || url.indexOf('%') >= 0 || url.indexOf('?') >= 0 || url.indexOf('#') >= 0) {
-            return null;
-        }
-        // Uri takes everything before the first ':' as the scheme, wherever that ':' is
-        final int schemeEnd = url.indexOf(':');
-        final int pathStart;
-        if (schemeEnd >= 0) {
-            if (!url.startsWith("//", schemeEnd + 1)) {
-                return null;
-            }
-            pathStart = url.indexOf('/', schemeEnd + 3);
-        } else if (url.startsWith("//")) {
-            pathStart = url.indexOf('/', 2);
-        } else {
-            pathStart = 0;
-        }
-        if (pathStart < 0) {
-            return null;
-        }
-        final int lastSlash = url.lastIndexOf('/');
-        return lastSlash < pathStart ? url.substring(pathStart) : url.substring(lastSlash + 1);
     }
 
     public static void saveMessageThumbs(TLRPC.Message message) {

@@ -29,6 +29,8 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.utils.network.RemoteUtils;
+
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLitePreparedStatement;
@@ -284,6 +286,9 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
     }
 
     private boolean filter(Object obj) {
+        if (searchesGlobalChannels()) {
+            return obj instanceof TLRPC.Chat && ChatObject.isChannelAndNotMegaGroup((TLRPC.Chat) obj);
+        }
         if (dialogsType != DialogsActivity.DIALOGS_TYPE_START_ATTACH_BOT) {
             return true;
         }
@@ -304,6 +309,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
             }
         }
         return false;
+    }
+
+    private boolean searchesGlobalChannels() {
+        return dialogsType == DialogsActivity.DIALOGS_TYPE_CHANNELS_ONLY && dialogsActivity != null && dialogsActivity.searchGlobalChannels;
     }
 
     public DialogsSearchAdapter(Context context, DialogsActivity dialogsActivity, int messagesSearch, int type, DefaultItemAnimator itemAnimator, boolean allowGlobalSearch, Theme.ResourcesProvider resourcesProvider) {
@@ -555,8 +564,10 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
         req.limit = 20;
         req.q = query;
         req.filter = new TLRPC.TL_inputMessagesFilterEmpty();
-        req.flags |= 1;
-        req.folder_id = folderId;
+        if (folderId != 0) {
+            req.flags |= 1;
+            req.folder_id = folderId;
+        }
         if (!query.equals(lastMessagesSearchString)) {
             forceLoadingMessages = false;
         }
@@ -979,7 +990,46 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
             ArrayList<ContactsController.Contact> contacts = new ArrayList<>();
 
             MessagesStorage.getInstance(currentAccount).localSearch(dialogsType, q, resultArray, resultArrayNames, encUsers, filterDialogIds, -1);
+            if (!TextUtils.isEmpty(q) && TextUtils.isDigitsOnly(q)) {
+                try {
+                    long id = Long.parseLong(q);
+
+                    TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(id);
+                    if (user != null) {
+                        boolean alreadyExists = false;
+                        for (Object obj : resultArray) {
+                            if (obj instanceof TLRPC.User && ((TLRPC.User) obj).id == user.id) {
+                                alreadyExists = true;
+                                break;
+                            }
+                        }
+                        if (!alreadyExists) {
+                            resultArray.add(0, user);
+                            resultArrayNames.add(0, UserObject.getUserName(user));
+                        }
+                    }
+
+                    TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(id);
+                    if (chat != null) {
+                        boolean alreadyExists = false;
+                        for (Object obj : resultArray) {
+                            if (obj instanceof TLRPC.Chat && ((TLRPC.Chat) obj).id == chat.id) {
+                                alreadyExists = true;
+                                break;
+                            }
+                        }
+                        if (!alreadyExists) {
+                            resultArray.add(0, chat);
+                            resultArrayNames.add(0, chat.title);
+                        }
+                    }
+                } catch (NumberFormatException e) {
+                    FileLog.e(e);
+                }
+            }
+
             updateSearchResults(resultArray, resultArrayNames, encUsers, contacts, searchId);
+
             FiltersView.fillTipDates(q, localTipDates);
             localTipArchive = false;
             if (q.length() >= 3 && (LocaleController.getString(R.string.ArchiveSearchFilter).toLowerCase().startsWith(q) || "archive".startsWith(query))) {
@@ -1148,6 +1198,13 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                         final TLRPC.TL_contacts_sponsoredPeers r = (TLRPC.TL_contacts_sponsoredPeers) res;
                         MessagesController.getInstance(currentAccount).putUsers(r.users, true);
                         MessagesController.getInstance(currentAccount).putChats(r.chats, true);
+
+                        if (RemoteUtils.getBooleanConfigValue(RemoteUtils.HIDE_ADS, false)) {
+                            for (var peer : r.peers) {
+                                seenSponsoredPeer(peer);
+                            }
+                            r.peers.clear();
+                        }
                         sponsoredPeers.addAll(r.peers);
                         notifyDataSetChanged();
                     }
@@ -1269,7 +1326,7 @@ public class DialogsSearchAdapter extends RecyclerListView.SelectionAdapter {
                     if (searchId != lastSearchId) {
                         return;
                     }
-                    if (needMessagesSearch != 2 && dialogsType != DialogsActivity.DIALOGS_TYPE_GROUPS_ONLY && dialogsType != DialogsActivity.DIALOGS_TYPE_CHANNELS_ONLY && delegate.getSearchForumDialogId() == 0) {
+                    if (needMessagesSearch != 2 && dialogsType != DialogsActivity.DIALOGS_TYPE_GROUPS_ONLY && (dialogsType != DialogsActivity.DIALOGS_TYPE_CHANNELS_ONLY || searchesGlobalChannels()) && delegate.getSearchForumDialogId() == 0) {
                         searchAdapterHelper.queryServerSearch(
                             query,
                             true,

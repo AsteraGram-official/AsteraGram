@@ -41,6 +41,7 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
                 boolean changed = false;
                 if (getAnimatedImeBottomInset() == 0 && inAppKeyboardState == IN_APP_IME_STATE_HIDE_AFTER_ANIMATION_END || inAppKeyboardState == IN_APP_IME_STATE_HIDE_AFTER_KEYBOARD_OPEN) {
                     inAppKeyboardState = IN_APP_IME_STATE_HIDDEN;
+                    inAppKeyboardBackProgress = 0;
                     changed = true;
                 }
                 if (finalFactor == 1f) {
@@ -85,37 +86,12 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
         setInsets(insets, lastInsets != null);
     }
 
-    /** The keyboard's inset (with the in-app keyboard) as this holder animates it, without the animated insets provider's. */
-    public float getHolderAnimatedImeBottomInset() {
-        return insetsImeRect.getBottom();
-    }
-
-    /** The system's insets animation of the IME runs now (see getSystemAnimatedImeBottomInset). */
-    public boolean isSystemImeAnimating() {
-        return animatedInsetsProvider != null && activeAnimations > 0;
-    }
-
-    /** The IME's inset as the system's insets animation moved it last, without this holder's own animation. */
-    public float getSystemAnimatedImeBottomInset() {
-        return animatedImeInset;
-    }
-
-    /** This holder animates a change of its insets now (the in-app keyboard's, or insets set with an animation). */
-    public boolean isAnimating() {
-        return insetsAnimator.isAnimating();
-    }
-
-    /** The insets at once, without this holder's animation (the owner animates their change itself). */
-    public void setInsetsWithoutAnimation(@Nullable WindowInsetsCompat insets) {
-        setInsets(insets, false);
-    }
-
     @Nullable
     protected WindowInsetsCompat filterInsets(@Nullable WindowInsetsCompat insets) {
         return insets;
     }
 
-    private void setInsets(@Nullable WindowInsetsCompat insets, boolean animated) {
+    public void setInsets(@Nullable WindowInsetsCompat insets, boolean animated) {
         insets = filterInsets(insets);
         this.lastInsets = insets;
 
@@ -125,6 +101,7 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
             insets.getInsetsIgnoringVisibility(insetsType)
         ) : Insets.NONE;
         final Insets imeInsets = insets != null ? insets.getInsets(WindowInsetsCompat.Type.ime()) : Insets.NONE;
+        systemBottomInset = systemInsets.bottom;
 
         final KeyboardState.State oldKeyboardState = keyboardState.getState();
         final KeyboardState.State newKeyboardState = keyboardState.setKeyboardVisibility(imeInsets.bottom > 0, !animated, false);
@@ -200,6 +177,10 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     @Override
     public float getAnimatedMaxBottomInset() {
+        if (inAppKeyboardBackProgress > 0) {
+            return Math.max(systemBottomInset, getAnimatedImeBottomInset());
+        }
+
         if (animatedInsetsProvider != null && activeAnimations > 0) {
             return Math.max(animatedImeInset, insetsMaxRect.getBottom());
         }
@@ -218,11 +199,12 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
     @Override
     public float getAnimatedImeBottomInset() {
+        final float inputBottomInset = insetsImeRect.getBottom() * (1f - inAppKeyboardBackProgress);
         if (animatedInsetsProvider != null && activeAnimations > 0) {
-            return Math.max(animatedImeInset, insetsImeRect.getBottom());
+            return Math.max(animatedImeInset, inputBottomInset);
         }
 
-        return insetsImeRect.getBottom();
+        return inputBottomInset;
     }
 
     @Override
@@ -240,6 +222,16 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
     private int inAppKeyboardState = IN_APP_IME_STATE_HIDDEN;
     private int inAppKeyboardHeight;
     private int inAppKeyboardViewHeight;
+    private float inAppKeyboardBackProgress;
+    private int systemBottomInset;
+
+    @Override
+    public void setInAppKeyboardBackProgress(float progress) {
+        if (inAppKeyboardBackProgress != progress) {
+            inAppKeyboardBackProgress = progress;
+            onUpdateListener.run();
+        }
+    }
 
     @Override
     public void requestInAppKeyboardHeight(int inAppKeyboardHeight) {
@@ -250,6 +242,7 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
 
             this.inAppKeyboardHeight = inAppKeyboardHeight;
             this.inAppKeyboardState = IN_APP_IME_STATE_VISIBLE;
+            this.inAppKeyboardBackProgress = 0;
 
             setInsets(lastInsets);
         }
@@ -314,42 +307,19 @@ public class WindowInsetsStateHolder implements WindowInsetsProvider, WindowInse
         activeAnimations++;
     }
 
-    /**
-     * Forgets the insets, the running animations and the in-app keyboard, without an animation: a window shown again
-     * starts from its next insets.
-     */
-    public void reset() {
-        AndroidUtilities.cancelRunOnUIThread(closeInAppKeyboard);
-        inAppKeyboardState = IN_APP_IME_STATE_HIDDEN;
-        inAppKeyboardHeight = 0;
-        inAppKeyboardViewHeight = 0;
-        activeAnimations = 0;
-        animatedImeInset = 0;
-        lastInsets = null;
-        setInsets(null, false);
-    }
-
-    private boolean useLastInsetsOnAnimationEnd;
-
-    /**
-     * The owner feeds every insets dispatch of the target (the window's root) through {@link #setInsets}: at the end of
-     * an animation those last insets are taken as they are instead of being read from the view again.
-     */
-    public void setUseLastInsetsOnAnimationEnd(boolean value) {
-        useLastInsetsOnAnimationEnd = value;
-    }
+    public boolean settleViaTreeDispatch;
 
     @Override
     public void onAnimatedInsetsFinished() {
         if (animatedInsetsProviderTarget != null) {
             animatedInsetsProviderTarget.postOnAnimation(() -> {
-                if (activeAnimations == 0) {
-                    // forgotten by reset()
-                    return;
-                }
                 activeAnimations--;
                 if (activeAnimations == 0) {
-                    setInsets(useLastInsetsOnAnimationEnd ? lastInsets : WindowAnimatedInsetsProvider.calculateWindowInsets(animatedInsetsProviderTarget), false);
+                    if (settleViaTreeDispatch) {
+                        ViewCompat.requestApplyInsets(animatedInsetsProviderTarget);
+                    } else {
+                        setInsets(WindowAnimatedInsetsProvider.calculateWindowInsets(animatedInsetsProviderTarget), false);
+                    }
                 }
             });
         }

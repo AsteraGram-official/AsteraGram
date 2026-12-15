@@ -13,7 +13,6 @@ import android.system.OsConstants;
 import android.util.Base64;
 
 import org.json.JSONObject;
-import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.Wallet.GramWallet.SecretPhrase;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
@@ -345,7 +344,6 @@ public class GramWalletStorage {
 
     public static boolean deviceHasFingerprint(Context context) {
         if (context == null || Build.VERSION.SDK_INT < 23) return false;
-        if (SharedConfig.passcodeHash == null || SharedConfig.passcodeHash.length() == 0) return false;
         try {
             KeyguardManager manager = (KeyguardManager) context.getSystemService(Context.KEYGUARD_SERVICE);
             return manager != null && manager.isDeviceSecure();

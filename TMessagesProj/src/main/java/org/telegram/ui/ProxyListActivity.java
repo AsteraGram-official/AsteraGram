@@ -30,6 +30,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Keep;
@@ -40,7 +41,13 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.ProxyDisableCondition;
+import com.asteragram.messenger.proxy.ProxyController;
+import com.asteragram.messenger.utils.ui.PopupUtils;
+
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.DownloadController;
 import org.telegram.messenger.LocaleController;
@@ -49,14 +56,15 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.ProxyRotationController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
-import org.telegram.utils.proxy.ProxySettings;
 import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.RequestTimeDelegate;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.SimpleActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BackDrawable;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
@@ -65,6 +73,7 @@ import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CheckBox2;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
@@ -73,13 +82,14 @@ import org.telegram.ui.Components.SlideChooseView;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Collections;
 import java.util.List;
 
 public class ProxyListActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
     private final static boolean IS_PROXY_ROTATION_AVAILABLE = true;
     private static final int MENU_DELETE = 0;
     private static final int MENU_SHARE = 1;
+    private static final int MENU_PIN = 2;
+    private static final ProxyDisableCondition[] PROXY_DISABLE_CONDITIONS = ProxyDisableCondition.values();
 
     private ListAdapter listAdapter;
     private RecyclerListView listView;
@@ -91,9 +101,12 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private boolean useProxySettings;
 
     private int rowCount;
+    private int mainHeaderRow;
     @Keep
     private int useProxyRow;
+    private int proxyDisableRow;
     private int useProxyShadowRow;
+    private int proxyDisableShadowRow;
     private int connectionsHeaderRow;
     private int proxyStartRow;
     private int proxyEndRow;
@@ -106,12 +119,19 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private int deleteAllRow;
 
     private ItemTouchHelper itemTouchHelper;
+    private ActionBarMenuItem pinMenuItem;
     private ActionBarMenuItem shareMenuItem;
     private ActionBarMenuItem deleteMenuItem;
 
     private List<SharedConfig.ProxyInfo> selectedItems = new ArrayList<>();
     private List<SharedConfig.ProxyInfo> proxyList = new ArrayList<>();
-    private boolean wasCheckedAllList;
+    private boolean checkedProxies;
+    private boolean refreshActionEnabled;
+    private final View.OnClickListener refreshActionClickListener = v -> {
+        if (refreshActionEnabled) {
+            refreshProxyStatus();
+        }
+    };
 
     public class TextDetailProxyCell extends FrameLayout implements Theme.Colorable {
 
@@ -137,12 +157,15 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         private TextView textView;
         private TextView valueTextView;
         private ImageView checkImageView;
+        private ImageView reorderImageView;
         private SharedConfig.ProxyInfo currentInfo;
         private Drawable checkDrawable;
+        private Drawable pinDrawable;
 
         private CheckBox2 checkBox;
         private boolean isSelected;
         private boolean isSelectionEnabled;
+        private boolean isReorderAvailable;
 
         private int color;
 
@@ -178,6 +201,14 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             addView(checkImageView, LayoutHelper.createFrame(48, 48, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, 8, 8, 8, 0));
             checkImageView.setOnClickListener(v -> presentFragment(new ProxySettingsActivity(currentInfo)));
 
+            reorderImageView = new ImageView(context);
+            reorderImageView.setImageResource(R.drawable.list_reorder);
+            reorderImageView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2), PorterDuff.Mode.MULTIPLY));
+            reorderImageView.setScaleType(ImageView.ScaleType.CENTER);
+            reorderImageView.setContentDescription(LocaleController.getString(R.string.ProfileBotReorder));
+            reorderImageView.setVisibility(GONE);
+            addView(reorderImageView, LayoutHelper.createFrame(48, 48, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, 8, 0, 8, 0));
+
             checkBox = new CheckBox2(context, 21);
             checkBox.setColor(Theme.key_checkbox, Theme.key_radioBackground, Theme.key_checkboxCheck);
             checkBox.setDrawBackgroundAsArc(14);
@@ -193,15 +224,28 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         }
 
         public void setProxy(SharedConfig.ProxyInfo proxyInfo) {
-            textView.setText(proxyInfo.settings.getType() == ProxySettings.Type.WEB
-                    ? proxyInfo.settings.getAddress() + " (WEB)"
-                    : proxyInfo.settings.getAddress() + ":" + proxyInfo.settings.getPort());
+            textView.setText(ProxyController.getInstance().getDisplayName(proxyInfo));
             currentInfo = proxyInfo;
+
+            if (pinDrawable == null) {
+                pinDrawable = getContext().getResources().getDrawable(R.drawable.msg_pin_mini).mutate();
+                textView.setCompoundDrawablePadding(AndroidUtilities.dp(4));
+            }
+            if (ProxyController.getInstance().isPinned(proxyInfo)) {
+                pinDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_chats_pinnedIcon), PorterDuff.Mode.MULTIPLY));
+                if (LocaleController.isRTL) {
+                    textView.setCompoundDrawablesWithIntrinsicBounds(null, null, pinDrawable, null);
+                } else {
+                    textView.setCompoundDrawablesWithIntrinsicBounds(pinDrawable, null, null, null);
+                }
+            } else {
+                textView.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
+            }
         }
 
         public void updateStatus() {
             int colorKey;
-            if (SharedConfig.currentProxy == currentInfo && useProxySettings) {
+            if (ProxyController.getInstance().getCurrentProxy() == currentInfo && useProxySettings) {
                 if (currentConnectionState == ConnectionsManager.ConnectionStateConnected || currentConnectionState == ConnectionsManager.ConnectionStateUpdating) {
                     colorKey = Theme.key_windowBackgroundWhiteBlueText6;
                     if (currentInfo.ping != 0) {
@@ -261,6 +305,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 checkBox.setAlpha(1f);
                 checkBox.setScaleX(1f);
                 checkBox.setScaleY(1f);
+                updateReorderHandle(false);
             } else {
                 ValueAnimator animator = ValueAnimator.ofFloat(enabled ? 0 : 1, enabled ? 1 : 0).setDuration(200);
                 animator.setInterpolator(CubicBezierInterpolator.DEFAULT);
@@ -304,6 +349,56 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     }
                 });
                 animator.start();
+                updateReorderHandle(true);
+            }
+        }
+
+        public void setReorderAvailable(boolean available, boolean animated) {
+            if (isReorderAvailable == available && (!animated || reorderImageView.getVisibility() == ((isSelectionEnabled && available) ? VISIBLE : GONE))) {
+                return;
+            }
+            isReorderAvailable = available;
+            updateReorderHandle(animated);
+        }
+
+        private void updateReorderHandle(boolean animated) {
+            boolean visible = isSelectionEnabled && isReorderAvailable;
+            reorderImageView.animate().cancel();
+            if (!animated) {
+                reorderImageView.setVisibility(visible ? VISIBLE : GONE);
+                reorderImageView.setAlpha(1f);
+                reorderImageView.setScaleX(1f);
+                reorderImageView.setScaleY(1f);
+                return;
+            }
+            if (visible) {
+                reorderImageView.setVisibility(VISIBLE);
+                reorderImageView.setAlpha(0f);
+                reorderImageView.setScaleX(0.5f);
+                reorderImageView.setScaleY(0.5f);
+                reorderImageView.animate()
+                        .alpha(1f)
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(200)
+                        .setInterpolator(CubicBezierInterpolator.DEFAULT)
+                        .start();
+            } else if (reorderImageView.getVisibility() == VISIBLE) {
+                reorderImageView.animate()
+                        .alpha(0f)
+                        .scaleX(0.5f)
+                        .scaleY(0.5f)
+                        .setDuration(200)
+                        .setInterpolator(CubicBezierInterpolator.DEFAULT)
+                        .withEndAction(() -> {
+                            if (!isSelectionEnabled || !isReorderAvailable) {
+                                reorderImageView.setVisibility(GONE);
+                            }
+                            reorderImageView.setAlpha(1f);
+                            reorderImageView.setScaleX(1f);
+                            reorderImageView.setScaleY(1f);
+                        })
+                        .start();
             }
         }
 
@@ -353,7 +448,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     public boolean onFragmentCreate() {
         super.onFragmentCreate();
 
-        SharedConfig.loadProxyList();
+        ProxyController.getInstance().loadProxyList();
         currentConnectionState = ConnectionsManager.getInstance(currentAccount).getConnectionState();
 
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.proxyChangedByRotation);
@@ -361,8 +456,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.proxyCheckDone);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.didUpdateConnectionState);
 
-        final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-        useProxySettings = preferences.getBoolean("proxy_enabled", false) && !SharedConfig.proxyList.isEmpty();
+        reloadSettingsFromPreferences();
 
         updateRows(true);
 
@@ -414,15 +508,82 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
         listView.setAdapter(listAdapter);
-        listView.setOnItemClickListener((view, position) -> {
-            if (position == useProxyRow) {
-                if (SharedConfig.currentProxy == null) {
-                    if (!proxyList.isEmpty()) {
-                        SharedConfig.currentProxy = proxyList.get(0);
+        itemTouchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+            private boolean orderChanged;
 
+            @Override
+            public boolean isLongPressDragEnabled() {
+                return false;
+            }
+
+            @Override
+            public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                int position = getProxyPosition(viewHolder);
+                if (position == RecyclerView.NO_POSITION) {
+                    return 0;
+                }
+                return makeMovementFlags(canStartReorder(position) ? ItemTouchHelper.UP | ItemTouchHelper.DOWN : 0, 0);
+            }
+
+            @Override
+            public boolean canDropOver(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder current, @NonNull RecyclerView.ViewHolder target) {
+                int currentPosition = getProxyPosition(current);
+                int targetPosition = getProxyPosition(target);
+                return currentPosition != RecyclerView.NO_POSITION
+                        && targetPosition != RecyclerView.NO_POSITION
+                        && isPinnedProxyPos(currentPosition)
+                        && isPinnedProxyPos(targetPosition);
+            }
+
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
+                int fromPosition = getProxyPosition(viewHolder);
+                int toPosition = getProxyPosition(target);
+                if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION || !movePinnedProxy(fromPosition, toPosition)) {
+                    return false;
+                }
+                orderChanged = true;
+                return true;
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            }
+
+            @Override
+            public void onSelectedChanged(RecyclerView.ViewHolder viewHolder, int actionState) {
+                if (actionState != ItemTouchHelper.ACTION_STATE_IDLE && viewHolder != null) {
+                    listView.cancelClickRunnables(false);
+                    listView.setDraggingChild(viewHolder.itemView);
+                    viewHolder.itemView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(16), Theme.getColor(Theme.key_windowBackgroundWhite)));
+                    viewHolder.itemView.bringToFront();
+                    listView.invalidate();
+                } else if (actionState == ItemTouchHelper.ACTION_STATE_IDLE) {
+                    listView.setDraggingChild(null);
+                    listView.invalidate();
+                }
+                super.onSelectedChanged(viewHolder, actionState);
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(recyclerView, viewHolder);
+                listView.setDraggingChild(null);
+                viewHolder.itemView.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                orderChanged = false;
+                listView.invalidate();
+            }
+        });
+        itemTouchHelper.attachToRecyclerView(listView);
+        listView.setOnItemClickListener((view, position) -> {
+            int actualPosition = getItemPosition(view, position);
+            if (actualPosition == useProxyRow) {
+                if (ProxyController.getInstance().getCurrentProxy() == null) {
+                    if (!proxyList.isEmpty()) {
+                        ProxyController.getInstance().setCurrentProxy(proxyList.get(0));
                         if (!useProxySettings) {
                             SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
-                            SharedConfig.currentProxy.settings.toSharedPreferences(editor);
+                            ProxyController.getInstance().getCurrentProxy().settings.toSharedPreferences(editor);
                             editor.commit();
                         }
                     } else {
@@ -437,12 +598,16 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
                 TextCheckCell textCheckCell = (TextCheckCell) view;
                 textCheckCell.setChecked(useProxySettings);
+                textCheckCell.setBackgroundColorAnimated(
+                    useProxySettings,
+                    Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked)
+                );
 
                 SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
                 editor.putBoolean("proxy_enabled", useProxySettings);
-                editor.commit();
+                editor.apply();
 
-                ConnectionsManager.setProxySettings(useProxySettings, SharedConfig.currentProxy.settings);
+                reapplyCurrentProxySettings();
                 NotificationCenter.getGlobalInstance().removeObserver(ProxyListActivity.this, NotificationCenter.proxySettingsChanged);
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
                 NotificationCenter.getGlobalInstance().addWeakObserver(ProxyListActivity.this, NotificationCenter.proxySettingsChanged);
@@ -454,25 +619,28 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         cell.updateStatus();
                     }
                 }
-            } else if (position == rotationRow) {
+            } else if (actualPosition == rotationRow) {
                 SharedConfig.proxyRotationEnabled = !SharedConfig.proxyRotationEnabled;
                 TextCheckCell textCheckCell = (TextCheckCell) view;
                 textCheckCell.setChecked(SharedConfig.proxyRotationEnabled);
                 SharedConfig.saveConfig();
 
                 updateRows(true);
-            } else if (position >= proxyStartRow && position < proxyEndRow) {
+            } else if (actualPosition == proxyDisableRow) {
+                showProxyDisableDialog();
+            } else if (actualPosition >= proxyStartRow && actualPosition < proxyEndRow) {
                 if (!selectedItems.isEmpty()) {
-                    listAdapter.toggleSelected(position);
+                    listAdapter.toggleSelected(actualPosition);
                     return;
                 }
-                SharedConfig.ProxyInfo info = proxyList.get(position - proxyStartRow);
+                SharedConfig.ProxyInfo info = proxyList.get(actualPosition - proxyStartRow);
+                boolean proxyWasEnabled = useProxySettings;
                 useProxySettings = true;
                 SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
                 info.settings.toSharedPreferences(editor);
                 editor.putBoolean("proxy_enabled", useProxySettings);
-                editor.commit();
-                SharedConfig.currentProxy = info;
+                editor.apply();
+                ProxyController.getInstance().setCurrentProxy(info);
                 for (int a = proxyStartRow; a < proxyEndRow; a++) {
                     RecyclerListView.Holder holder = (RecyclerListView.Holder) listView.findViewHolderForAdapterPosition(a);
                     if (holder != null) {
@@ -486,18 +654,23 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 if (holder != null) {
                     TextCheckCell textCheckCell = (TextCheckCell) holder.itemView;
                     textCheckCell.setChecked(true);
+                    if (!proxyWasEnabled) {
+                        textCheckCell.setBackgroundColorAnimated(true, Theme.getColor(Theme.key_windowBackgroundChecked));
+                    }
                 }
-                ConnectionsManager.setProxySettings(useProxySettings, SharedConfig.currentProxy.settings);
-            } else if (position == proxyAddRow) {
+                reapplyCurrentProxySettings();
+            } else if (actualPosition == proxyAddRow) {
                 presentFragment(new ProxySettingsActivity());
-            } else if (position == deleteAllRow) {
+            } else if (actualPosition == deleteAllRow) {
                 AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
                 builder.setMessage(getString(R.string.DeleteAllProxiesConfirm));
                 builder.setNegativeButton(getString(R.string.Cancel), null);
                 builder.setTitle(getString(R.string.DeleteProxyTitle));
                 builder.setPositiveButton(getString(R.string.Delete), (dialog, which) -> {
+                    ProxyController proxyController = ProxyController.getInstance();
+                    proxyController.clearAll();
                     for (SharedConfig.ProxyInfo info : proxyList) {
-                        SharedConfig.deleteProxy(info);
+                        proxyController.deleteProxy(info);
                     }
                     useProxySettings = false;
                     NotificationCenter.getGlobalInstance().removeObserver(ProxyListActivity.this, NotificationCenter.proxySettingsChanged);
@@ -518,8 +691,24 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             }
         });
         listView.setOnItemLongClickListener((view, position) -> {
-            if (position >= proxyStartRow && position < proxyEndRow) {
-                listAdapter.toggleSelected(position);
+            int actualPosition = getItemPosition(view, position);
+            if (actualPosition >= proxyStartRow && actualPosition < proxyEndRow) {
+                if (selectedItems.isEmpty()) {
+                    listAdapter.toggleSelected(actualPosition);
+                    return true;
+                }
+                if (canStartReorder(actualPosition) && itemTouchHelper != null) {
+                    listAdapter.selectForReorder(actualPosition);
+                    listView.cancelClickRunnables(true);
+                    view.setPressed(false);
+                    view.jumpDrawablesToCurrentState();
+                    RecyclerView.ViewHolder holder = listView.findContainingViewHolder(view);
+                    if (getProxyPosition(holder) == actualPosition) {
+                        itemTouchHelper.startDrag(holder);
+                    }
+                    return true;
+                }
+                listAdapter.toggleSelected(actualPosition);
                 return true;
             }
             return false;
@@ -527,6 +716,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
         SimpleActionBarMenu actionMode = simpleActionBar.createActionMode();
 
+        pinMenuItem = actionMode.addItemWithWidth(MENU_PIN, R.drawable.msg_pin, AndroidUtilities.dp(54));
         shareMenuItem = actionMode.addItemWithWidth(MENU_SHARE, R.drawable.msg_share, AndroidUtilities.dp(54));
         shareMenuItem.setContentDescription(getString(R.string.StickersShare));
         deleteMenuItem = actionMode.addItemWithWidth(MENU_DELETE, R.drawable.msg_delete, AndroidUtilities.dp(54));
@@ -549,10 +739,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         builder.setNegativeButton(getString(R.string.Cancel), null);
                         builder.setTitle(getString(R.string.DeleteProxyTitle));
                         builder.setPositiveButton(getString(R.string.Delete), (dialog, which) -> {
+                            ProxyController proxyController = ProxyController.getInstance();
                             for (SharedConfig.ProxyInfo info : selectedItems) {
-                                SharedConfig.deleteProxy(info);
+                                proxyController.deleteProxy(info);
                             }
-                            if (SharedConfig.currentProxy == null) {
+                            if (proxyController.getCurrentProxy() == null) {
                                 useProxySettings = false;
                             }
                             NotificationCenter.getGlobalInstance().removeObserver(ProxyListActivity.this, NotificationCenter.proxySettingsChanged);
@@ -560,7 +751,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                             NotificationCenter.getGlobalInstance().addWeakObserver(ProxyListActivity.this, NotificationCenter.proxySettingsChanged);
                             updateRows(true);
                             if (listAdapter != null) {
-                                if (SharedConfig.currentProxy == null) {
+                                if (ProxyController.getInstance().getCurrentProxy() == null) {
                                     listAdapter.notifyItemChanged(useProxyRow, ListAdapter.PAYLOAD_CHECKED_CHANGED);
                                 }
                                 listAdapter.clearSelected();
@@ -573,13 +764,16 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                             ThemeBind.textColor(button, Theme.key_text_RedBold);
                         }
                         break;
+                    case MENU_PIN:
+                        toggleSelectedPins();
+                        break;
                     case MENU_SHARE:
                         StringBuilder links = new StringBuilder();
                         for (SharedConfig.ProxyInfo info : selectedItems) {
                             if (links.length() > 0) {
                                 links.append("\n\n");
                             }
-                            links.append(info.settings.getLink());
+                            links.append(ProxyController.getInstance().buildShareLink(info));
                         }
 
                         Intent shareIntent = new Intent(Intent.ACTION_SEND);
@@ -609,10 +803,253 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         return super.onBackPressed(invoked);
     }
 
+    private void showProxyDisableDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        CharSequence[] options = new CharSequence[PROXY_DISABLE_CONDITIONS.length];
+        boolean[] checked = new boolean[PROXY_DISABLE_CONDITIONS.length];
+        for (int a = 0; a < PROXY_DISABLE_CONDITIONS.length; a++) {
+            options[a] = getProxyDisableConditionName(PROXY_DISABLE_CONDITIONS[a]);
+            checked[a] = ExteraConfig.isProxyDisabledOn(PROXY_DISABLE_CONDITIONS[a]);
+        }
+        PopupUtils.showMultiSelectDialog(options, checked, getString(R.string.ProxyDisableOn), getParentActivity(), selected -> {
+            for (int a = 0; a < PROXY_DISABLE_CONDITIONS.length; a++) {
+                ExteraConfig.setProxyDisabledOn(PROXY_DISABLE_CONDITIONS[a], selected[a]);
+            }
+            ApplicationLoader.checkProxyForNetworkState();
+            if (listAdapter != null) {
+                listAdapter.notifyItemChanged(proxyDisableRow);
+            }
+        }, getResourceProvider());
+    }
+
+    private String getProxyDisableConditionName(ProxyDisableCondition condition) {
+        return switch (condition) {
+            case VPN -> getString(R.string.ProxyDisableOnVpn);
+            case MOBILE_DATA -> getString(R.string.ProxyDisableOnMobileData);
+            default -> getString(R.string.ProxyDisableOnWiFi);
+        };
+    }
+
+    private String getProxyDisableValue() {
+        ArrayList<String> active = new ArrayList<>();
+        for (ProxyDisableCondition condition : PROXY_DISABLE_CONDITIONS) {
+            if (ExteraConfig.isProxyDisabledOn(condition)) {
+                active.add(getProxyDisableConditionName(condition));
+            }
+        }
+        if (active.isEmpty()) {
+            return getString(R.string.ProxyDisableNever);
+        }
+        if (active.size() == PROXY_DISABLE_CONDITIONS.length) {
+            return getString(R.string.ProxyDisableAlways);
+        }
+        return TextUtils.join(", ", active);
+    }
+
+    private void reloadSettingsFromPreferences() {
+        final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        useProxySettings = preferences.getBoolean("proxy_enabled", false) && !ProxyController.getInstance().getProxyList().isEmpty();
+    }
+
+    private boolean isProxyPosition(int position) {
+        return position >= proxyStartRow && position < proxyEndRow;
+    }
+
+    private int getProxyPosition(RecyclerView.ViewHolder viewHolder) {
+        if (viewHolder == null) {
+            return RecyclerView.NO_POSITION;
+        }
+        int position = viewHolder.getAdapterPosition();
+        if (position == RecyclerView.NO_POSITION) {
+            position = viewHolder.getLayoutPosition();
+        }
+        if (position == RecyclerView.NO_POSITION && listView != null) {
+            position = listView.getChildAdapterPosition(viewHolder.itemView);
+        }
+        return isProxyPosition(position) ? position : RecyclerView.NO_POSITION;
+    }
+
+    private int getItemPosition(View view, int fallbackPosition) {
+        if (view == null || listView == null) {
+            return fallbackPosition;
+        }
+        RecyclerView.ViewHolder holder = listView.findContainingViewHolder(view);
+        if (holder != null) {
+            int position = holder.getAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) {
+                position = holder.getLayoutPosition();
+            }
+            if (position != RecyclerView.NO_POSITION) {
+                return position;
+            }
+        }
+        int position = listView.getChildAdapterPosition(view);
+        return position != RecyclerView.NO_POSITION ? position : fallbackPosition;
+    }
+
+    private SharedConfig.ProxyInfo getProxyAtPosition(int position) {
+        return isProxyPosition(position) ? proxyList.get(position - proxyStartRow) : null;
+    }
+
+    private boolean isPinnedProxyPos(int position) {
+        return ProxyController.getInstance().isPinned(getProxyAtPosition(position));
+    }
+
+    private boolean canStartReorder(int position) {
+        return simpleActionBar.isActionModeShowed() && ProxyController.getInstance().getPinnedCount() > 1 && isPinnedProxyPos(position);
+    }
+
+    private boolean canShowReorderHandle(SharedConfig.ProxyInfo proxyInfo) {
+        return proxyInfo != null
+                && simpleActionBar != null
+                && simpleActionBar.isActionModeShowed()
+                && !selectedItems.isEmpty()
+                && ProxyController.getInstance().getPinnedCount() > 1
+                && ProxyController.getInstance().isPinned(proxyInfo);
+    }
+
+    private boolean movePinnedProxy(int fromPosition, int toPosition) {
+        if (!isPinnedProxyPos(fromPosition) || !isPinnedProxyPos(toPosition) || fromPosition == toPosition) {
+            return false;
+        }
+        int fromIndex = fromPosition - proxyStartRow;
+        int toIndex = toPosition - proxyStartRow;
+        SharedConfig.ProxyInfo fromProxy = getProxyAtPosition(fromPosition);
+        SharedConfig.ProxyInfo toProxy = getProxyAtPosition(toPosition);
+        if (fromProxy == null || toProxy == null) {
+            return false;
+        }
+        if (!ProxyController.getInstance().movePinnedProxy(fromProxy, toProxy)) {
+            return false;
+        }
+        proxyList.remove(fromIndex);
+        proxyList.add(toIndex, fromProxy);
+        listAdapter.notifyItemMoved(fromPosition, toPosition);
+        listAdapter.notifyItemRangeChanged(Math.min(fromPosition, toPosition), Math.abs(fromPosition - toPosition) + 1, ListAdapter.PAYLOAD_SELECTION_CHANGED);
+        return true;
+    }
+
+    private int getSelectedPinAction() {
+        return ProxyController.getInstance().getSelectedPinAction(selectedItems);
+    }
+
+    private void updatePinAction() {
+        if (pinMenuItem != null) {
+            int pinAction = getSelectedPinAction();
+            if (pinAction == ProxyController.PIN_ACTION_NONE) {
+                pinMenuItem.setVisibility(View.GONE);
+                return;
+            }
+            pinMenuItem.setVisibility(View.VISIBLE);
+            pinMenuItem.setIcon(pinAction == ProxyController.PIN_ACTION_UNPIN ? R.drawable.msg_unpin : R.drawable.msg_pin);
+        }
+    }
+
+    private void toggleSelectedPins() {
+        ProxyController.PinOperationResult result = ProxyController.getInstance().applySelectedPinAction(selectedItems);
+        if (result == ProxyController.PinOperationResult.LIMIT_REACHED) {
+            BulletinFactory.of(this).createErrorBulletin(LocaleController.formatString("ProxyPinLimitReached", R.string.ProxyPinLimitReached, ProxyController.getInstance().getMaxPinnedProxies())).show();
+            return;
+        }
+        if (result == ProxyController.PinOperationResult.CHANGED) {
+            updateRows(true);
+            if (listAdapter != null) {
+                listAdapter.clearSelected();
+            }
+        }
+    }
+
+    private boolean hasCheckingProxies() {
+        for (SharedConfig.ProxyInfo proxyInfo : proxyList) {
+            if (proxyInfo.checking) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isRefreshActionEnabled() {
+        return proxyStartRow != -1 && !hasCheckingProxies();
+    }
+
+    private void updateRefreshActionState(boolean force) {
+        boolean enabled = isRefreshActionEnabled();
+        if (!force && refreshActionEnabled == enabled) {
+            return;
+        }
+        refreshActionEnabled = enabled;
+        HeaderChangeNotify();
+    }
+
+    private void bindRefreshActionView(SimpleTextView actionView) {
+        actionView.setText(hasCheckingProxies() ? LocaleController.getString(R.string.Checking) : LocaleController.getString(R.string.Refresh));
+        int colorKey = refreshActionEnabled ? (Theme.isCurrentThemeDark() ? Theme.key_windowBackgroundWhiteGrayText2 : Theme.key_windowBackgroundWhiteBlackText) : Theme.key_windowBackgroundWhiteGrayText3;
+        float alpha = refreshActionEnabled ? (Theme.isCurrentThemeDark() ? 1.0f : 0.75f) : 0.55f;
+
+        Object currentTag = actionView.getTag();
+        if (!(currentTag instanceof Integer) || ((Integer) currentTag) != colorKey) {
+            actionView.setTag(colorKey);
+            actionView.setTextColor(Theme.getColor(colorKey));
+        }
+        if (actionView.getAlpha() != alpha) {
+            actionView.setAlpha(alpha);
+        }
+        if (actionView.isClickable() != refreshActionEnabled) {
+            actionView.setClickable(refreshActionEnabled);
+        }
+        actionView.setOnClickListener(refreshActionClickListener);
+    }
+
+    private void HeaderChangeNotify() {
+        if (listAdapter != null && connectionsHeaderRow >= 0) {
+            listAdapter.notifyItemChanged(connectionsHeaderRow);
+        }
+    }
+
+    private void refreshProxyStatus() {
+        if (proxyStartRow == -1 || hasCheckingProxies()) {
+            return;
+        }
+        checkedProxies = false;
+        boolean started = false;
+        for (int a = 0, count = proxyList.size(); a < count; a++) {
+            final SharedConfig.ProxyInfo proxyInfo = proxyList.get(a);
+            if (proxyInfo.checking) {
+                continue;
+            }
+            proxyInfo.checking = true;
+            started = true;
+            RequestTimeDelegate done = time -> AndroidUtilities.runOnUIThread(() -> {
+                proxyInfo.availableCheckTime = SystemClock.elapsedRealtime();
+                proxyInfo.checking = false;
+                if (time == -1) {
+                    proxyInfo.available = false;
+                    proxyInfo.ping = 0;
+                } else {
+                    proxyInfo.ping = time;
+                    proxyInfo.available = true;
+                }
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxyCheckDone, proxyInfo);
+            });
+            ConnectionsManager.getInstance(currentAccount).checkProxy(proxyInfo.settings, done);
+        }
+        if (started) {
+            if (listAdapter != null) {
+                listAdapter.notifyItemRangeChanged(proxyStartRow, proxyEndRow - proxyStartRow);
+            }
+            updateRefreshActionState(false);
+        }
+    }
+
     private void updateRows(boolean notify) {
         rowCount = 0;
         useProxyRow = rowCount++;
-        if (useProxySettings && SharedConfig.currentProxy != null && SharedConfig.proxyList.size() > 1 && IS_PROXY_ROTATION_AVAILABLE) {
+        useProxyShadowRow = rowCount++;
+        mainHeaderRow = rowCount++;
+        SharedConfig.ProxyInfo currentProxy = ProxyController.getInstance().getCurrentProxy();
+        if (useProxySettings && currentProxy != null && ProxyController.getInstance().getProxyList().size() > 1 && IS_PROXY_ROTATION_AVAILABLE) {
             rotationRow = rowCount++;
             if (SharedConfig.proxyRotationEnabled) {
                 rotationTimeoutRow = rowCount++;
@@ -626,19 +1063,16 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             rotationTimeoutRow = -1;
             rotationTimeoutInfoRow = -1;
         }
-        if (rotationTimeoutInfoRow == -1) {
-            useProxyShadowRow = rowCount++;
-        } else {
-            useProxyShadowRow = -1;
-        }
+        proxyDisableRow = rowCount++;
+        proxyDisableShadowRow = rowCount++;
         connectionsHeaderRow = rowCount++;
 
         if (notify) {
             proxyList.clear();
-            proxyList.addAll(SharedConfig.proxyList);
+            proxyList.addAll(ProxyController.getInstance().getProxyList());
 
             boolean checking = false;
-            if (!wasCheckedAllList) {
+            if (!checkedProxies) {
                 for (SharedConfig.ProxyInfo info : proxyList) {
                     if (info.checking || info.availableCheckTime == 0) {
                         checking = true;
@@ -646,23 +1080,11 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     }
                 }
                 if (!checking) {
-                    wasCheckedAllList = true;
+                    checkedProxies = true;
                 }
             }
 
-            boolean isChecking = checking;
-            Collections.sort(proxyList, (o1, o2) -> {
-                long bias1 = SharedConfig.currentProxy == o1 ? -200000 : 0;
-                if (!o1.available) {
-                    bias1 += 100000;
-                }
-                long bias2 = SharedConfig.currentProxy == o2 ? -200000 : 0;
-                if (!o2.available) {
-                    bias2 += 100000;
-                }
-                return Long.compare(isChecking && o1 != SharedConfig.currentProxy ? SharedConfig.proxyList.indexOf(o1) * 10000L : o1.ping + bias1,
-                        isChecking && o2 != SharedConfig.currentProxy ? SharedConfig.proxyList.indexOf(o2) * 10000L : o2.ping + bias2);
-            });
+            ProxyController.getInstance().sortProxyList(proxyList, checking, ProxyController.getInstance().getCurrentProxy());
         }
 
         if (!proxyList.isEmpty()) {
@@ -680,32 +1102,36 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         } else {
             deleteAllRow = -1;
         }
-        checkProxyList();
+        refreshActionEnabled = isRefreshActionEnabled();
         if (notify && listAdapter != null) {
             listAdapter.notifyDataSetChanged();
         }
     }
 
-    private void checkProxyList() {
-        for (int a = 0, count = proxyList.size(); a < count; a++) {
-            final SharedConfig.ProxyInfo proxyInfo = proxyList.get(a);
-            if (proxyInfo.checking || SystemClock.elapsedRealtime() - proxyInfo.availableCheckTime < 2 * 60 * 1000) {
-                continue;
-            }
-            proxyInfo.checking = true;
-            ConnectionsManager.getInstance(currentAccount).checkProxy(proxyInfo.settings, time -> AndroidUtilities.runOnUIThread(() -> {
-                proxyInfo.availableCheckTime = SystemClock.elapsedRealtime();
-                proxyInfo.checking = false;
-                if (time == -1) {
-                    proxyInfo.available = false;
-                    proxyInfo.ping = 0;
-                } else {
-                    proxyInfo.ping = time;
-                    proxyInfo.available = true;
-                }
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxyCheckDone, proxyInfo);
-            }));
+    private void reapplyCurrentProxySettings() {
+        SharedConfig.ProxyInfo currentProxy = ProxyController.getInstance().getCurrentProxy();
+        if (currentProxy != null) {
+            ConnectionsManager.setProxySettings(useProxySettings, currentProxy.settings);
         }
+    }
+
+    private void updateVisibleCheckCellColors() {
+        if (listView == null) {
+            return;
+        }
+        listView.forAllChild(view -> {
+            if (!(view instanceof TextCheckCell)) {
+                return;
+            }
+            TextCheckCell cell = (TextCheckCell) view;
+            int position = listView.getChildAdapterPosition(view);
+            if (position == useProxyRow) {
+                cell.setColors(Theme.key_windowBackgroundCheckText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
+                cell.setBackgroundColor(Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
+            } else {
+                cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            }
+        });
     }
 
     @Override
@@ -717,7 +1143,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     public void onResume() {
         super.onResume();
         if (listAdapter != null) {
-            listAdapter.notifyDataSetChanged();
+            reloadSettingsFromPreferences();
+            updateRows(true);
         }
     }
 
@@ -728,20 +1155,23 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 RecyclerView.ViewHolder holder = listView.getChildViewHolder(view);
                 if (holder.itemView instanceof TextDetailProxyCell) {
                     TextDetailProxyCell cell = (TextDetailProxyCell) holder.itemView;
-                    cell.setChecked(cell.currentInfo == SharedConfig.currentProxy);
+                    cell.setChecked(cell.currentInfo == ProxyController.getInstance().getCurrentProxy());
                     cell.updateStatus();
                 }
             });
 
             updateRows(false);
         } else if (id == NotificationCenter.proxySettingsChanged) {
+            reloadSettingsFromPreferences();
+            ProxyController.getInstance().loadProxyList();
             updateRows(true);
         } else if (id == NotificationCenter.didUpdateConnectionState) {
             int state = ConnectionsManager.getInstance(account).getConnectionState();
             if (currentConnectionState != state) {
                 currentConnectionState = state;
-                if (listView != null && SharedConfig.currentProxy != null) {
-                    int idx = proxyList.indexOf(SharedConfig.currentProxy);
+                SharedConfig.ProxyInfo currentProxy = ProxyController.getInstance().getCurrentProxy();
+                if (listView != null && currentProxy != null) {
+                    int idx = proxyList.indexOf(currentProxy);
                     if (idx >= 0) {
                         RecyclerListView.Holder holder = (RecyclerListView.Holder) listView.findViewHolderForAdapterPosition(idx + proxyStartRow);
                         if (holder != null) {
@@ -766,9 +1196,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         cell.updateStatus();
                     }
                 }
-
                 boolean checking = false;
-                if (!wasCheckedAllList) {
+                if (!checkedProxies) {
                     for (SharedConfig.ProxyInfo info : proxyList) {
                         if (info.checking || info.availableCheckTime == 0) {
                             checking = true;
@@ -776,11 +1205,13 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                         }
                     }
                     if (!checking) {
-                        wasCheckedAllList = true;
+                        checkedProxies = true;
                     }
                 }
                 if (!checking) {
                     updateRows(true);
+                } else {
+                    updateRefreshActionState(false);
                 }
             }
         }
@@ -793,7 +1224,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             VIEW_TYPE_TEXT_CHECK = 3,
             VIEW_TYPE_INFO = 4,
             VIEW_TYPE_PROXY_DETAIL = 5,
-            VIEW_TYPE_SLIDE_CHOOSER = 6;
+            VIEW_TYPE_SLIDE_CHOOSER = 6,
+            VIEW_TYPE_PROXY_MAIN_CHECK = 7;
 
         public static final int PAYLOAD_CHECKED_CHANGED = 0;
         public static final int PAYLOAD_SELECTION_CHANGED = 1;
@@ -808,16 +1240,32 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         }
 
         public void toggleSelected(int position) {
-            if (position < proxyStartRow || position >= proxyEndRow) {
+            SharedConfig.ProxyInfo info = getProxyAtPosition(position);
+            if (info == null) {
                 return;
             }
-            SharedConfig.ProxyInfo info = proxyList.get(position - proxyStartRow);
             if (selectedItems.contains(info)) {
                 selectedItems.remove(info);
             } else {
                 selectedItems.add(info);
             }
             notifyItemChanged(position, PAYLOAD_SELECTION_CHANGED);
+            checkActionMode();
+        }
+
+        public void selectForReorder(int position) {
+            SharedConfig.ProxyInfo info = getProxyAtPosition(position);
+            if (info == null) {
+                return;
+            }
+            boolean selectionChanged = selectedItems.size() != 1 || !selectedItems.contains(info);
+            if (selectionChanged) {
+                selectedItems.clear();
+                selectedItems.add(info);
+                notifyItemRangeChanged(proxyStartRow, proxyEndRow - proxyStartRow, PAYLOAD_SELECTION_CHANGED);
+            } else {
+                notifyItemChanged(position, PAYLOAD_SELECTION_CHANGED);
+            }
             checkActionMode();
         }
 
@@ -832,6 +1280,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             boolean actionModeShowed = simpleActionBar.isActionModeShowed();
             if (selectedCount > 0) {
                 simpleActionBar.setActionModeCount(selectedCount, actionModeShowed);
+                updatePinAction();
                 if (!actionModeShowed) {
                     simpleActionBar.showActionMode();
                     notifyItemRangeChanged(proxyStartRow, proxyEndRow - proxyStartRow, PAYLOAD_SELECTION_MODE_CHANGED);
@@ -856,28 +1305,52 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 case VIEW_TYPE_TEXT_SETTING: {
                     TextSettingsCell textCell = (TextSettingsCell) holder.itemView;
                     ThemeBind.textColor(textCell.getTextView(), Theme.key_windowBackgroundWhiteBlackText);
+                    textCell.setBetterLayout(position == proxyDisableRow);
                     if (position == proxyAddRow) {
                         textCell.setText(getString(R.string.AddProxy), deleteAllRow != -1);
                     } else if (position == deleteAllRow) {
                         ThemeBind.textColor(textCell.getTextView(), Theme.key_text_RedRegular);
                         textCell.setText(getString(R.string.DeleteAllProxies), false);
+                    } else if (position == proxyDisableRow) {
+                        textCell.setTextAndValue(getString(R.string.ProxyDisableOn), getProxyDisableValue(), false);
                     }
                     break;
                 }
                 case VIEW_TYPE_HEADER: {
                     HeaderCell headerCell = (HeaderCell) holder.itemView;
+                    SimpleTextView actionView = headerCell.getTextView2();
+                    if (actionView != null) {
+                        actionView.setOnClickListener(null);
+                        actionView.setBackground(null);
+                        actionView.setPadding(0, 0, 0, 0);
+                        actionView.setTranslationY(0);
+                    }
                     if (position == connectionsHeaderRow) {
                         headerCell.setText(getString(R.string.ProxyConnections));
+                        headerCell.setText2(hasCheckingProxies() ? LocaleController.getString(R.string.Checking) : LocaleController.getString(R.string.Refresh));
+                        if (actionView != null) {
+                            actionView.setPadding(AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4), 0);
+                            actionView.setTranslationY(-AndroidUtilities.dpf2(4.0f));
+                            actionView.setBackground(Theme.createSelectorDrawable(Theme.multAlpha(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText3), 0.12f), Theme.RIPPLE_MASK_ROUNDRECT_6DP));
+                            bindRefreshActionView(actionView);
+                        }
+                    } else if (position == mainHeaderRow) {
+                        headerCell.setText(LocaleController.getString(R.string.General));
+                        headerCell.setText2(null);
                     }
                     break;
                 }
                 case VIEW_TYPE_TEXT_CHECK: {
                     TextCheckCell checkCell = (TextCheckCell) holder.itemView;
-                    if (position == useProxyRow) {
-                        checkCell.setTextAndCheck(getString(R.string.UseProxySettings), useProxySettings, rotationRow != -1);
-                    } else if (position == rotationRow) {
-                        checkCell.setTextAndCheck(getString(R.string.UseProxyRotation), SharedConfig.proxyRotationEnabled, true);
+                    if (position == rotationRow) {
+                        checkCell.setTextAndCheck(getString(R.string.UseProxyRotation), SharedConfig.proxyRotationEnabled, SharedConfig.proxyRotationEnabled);
                     }
+                    break;
+                }
+                case VIEW_TYPE_PROXY_MAIN_CHECK: {
+                    TextCheckCell checkCell = (TextCheckCell) holder.itemView;
+                    checkCell.setTextAndCheck(getString(R.string.UseProxySettings), useProxySettings, false);
+                    checkCell.setBackgroundColor(Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
                     break;
                 }
                 case VIEW_TYPE_INFO: {
@@ -891,8 +1364,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     TextDetailProxyCell cell = (TextDetailProxyCell) holder.itemView;
                     SharedConfig.ProxyInfo info = proxyList.get(position - proxyStartRow);
                     cell.setProxy(info);
-                    cell.setChecked(SharedConfig.currentProxy == info);
+                    cell.setChecked(ProxyController.getInstance().getCurrentProxy() == info);
                     cell.setItemSelected(selectedItems.contains(proxyList.get(position - proxyStartRow)), false);
+                    cell.setReorderAvailable(canShowReorderHandle(info), false);
                     cell.setSelectionEnabled(!selectedItems.isEmpty(), false);
                     break;
                 }
@@ -920,16 +1394,23 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, @NonNull List payloads) {
             if (holder.getItemViewType() == VIEW_TYPE_PROXY_DETAIL && !payloads.isEmpty()) {
                 TextDetailProxyCell cell = (TextDetailProxyCell) holder.itemView;
+                SharedConfig.ProxyInfo info = proxyList.get(position - proxyStartRow);
                 if (payloads.contains(PAYLOAD_SELECTION_CHANGED)) {
-                    cell.setItemSelected(selectedItems.contains(proxyList.get(position - proxyStartRow)), true);
+                    cell.setItemSelected(selectedItems.contains(info), true);
+                    cell.setReorderAvailable(canShowReorderHandle(info), true);
                 }
                 if (payloads.contains(PAYLOAD_SELECTION_MODE_CHANGED)) {
+                    cell.setReorderAvailable(canShowReorderHandle(info), true);
                     cell.setSelectionEnabled(!selectedItems.isEmpty(), true);
                 }
-            } else if (holder.getItemViewType() == VIEW_TYPE_TEXT_CHECK && payloads.contains(PAYLOAD_CHECKED_CHANGED)) {
+            } else if ((holder.getItemViewType() == VIEW_TYPE_TEXT_CHECK || holder.getItemViewType() == VIEW_TYPE_PROXY_MAIN_CHECK) && payloads.contains(PAYLOAD_CHECKED_CHANGED)) {
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                 if (position == useProxyRow) {
                     checkCell.setChecked(useProxySettings);
+                    checkCell.setBackgroundColorAnimated(
+                        useProxySettings,
+                        Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked)
+                    );
                 } else if (position == rotationRow) {
                     checkCell.setChecked(SharedConfig.proxyRotationEnabled);
                 }
@@ -941,11 +1422,12 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public void onViewAttachedToWindow(RecyclerView.ViewHolder holder) {
             int viewType = holder.getItemViewType();
-            if (viewType == VIEW_TYPE_TEXT_CHECK) {
+            if (viewType == VIEW_TYPE_TEXT_CHECK || viewType == VIEW_TYPE_PROXY_MAIN_CHECK) {
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                 int position = holder.getAdapterPosition();
                 if (position == useProxyRow) {
                     checkCell.setChecked(useProxySettings);
+                    checkCell.setBackgroundColor(Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
                 } else if (position == rotationRow) {
                     checkCell.setChecked(SharedConfig.proxyRotationEnabled);
                 }
@@ -955,7 +1437,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == useProxyRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
+            return position == useProxyRow || position == proxyDisableRow || position == rotationRow || position == proxyAddRow || position == deleteAllRow || position >= proxyStartRow && position < proxyEndRow;
         }
 
         @Override
@@ -970,12 +1452,20 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite);
                     break;
                 case VIEW_TYPE_HEADER:
-                    view = new HeaderCell(mContext);
+                    view = new HeaderCell(mContext, Theme.key_windowBackgroundWhiteBlueHeader, 21, 6, true);
                     ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite);
                     break;
                 case VIEW_TYPE_TEXT_CHECK:
                     view = new TextCheckCell(mContext);
                     ThemeBind.backgroundColor(view, Theme.key_windowBackgroundWhite);
+                    break;
+                case VIEW_TYPE_PROXY_MAIN_CHECK:
+                    TextCheckCell mainProxyCell = new TextCheckCell(mContext);
+                    mainProxyCell.setDrawCheckRipple(true);
+                    mainProxyCell.setColors(Theme.key_windowBackgroundCheckText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
+                    mainProxyCell.setTypeface(AndroidUtilities.bold());
+                    mainProxyCell.setHeight(56);
+                    view = mainProxyCell;
                     break;
                 case VIEW_TYPE_INFO:
                     view = new TextInfoPrivacyCell(mContext);
@@ -1005,6 +1495,12 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 return -3;
             } else if (position == useProxyRow) {
                 return -4;
+            } else if (position == mainHeaderRow) {
+                return -16;
+            } else if (position == proxyDisableRow) {
+                return -12;
+            } else if (position == proxyDisableShadowRow) {
+                return -17;
             } else if (position == connectionsHeaderRow) {
                 return -6;
             } else if (position == deleteAllRow) {
@@ -1024,13 +1520,15 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
         @Override
         public int getItemViewType(int position) {
-            if (position == useProxyShadowRow || position == proxyShadowRow) {
+            if (position == useProxyShadowRow || position == proxyDisableShadowRow || position == proxyShadowRow) {
                 return VIEW_TYPE_SHADOW;
-            } else if (position == proxyAddRow || position == deleteAllRow) {
+            } else if (position == proxyAddRow || position == deleteAllRow || position == proxyDisableRow) {
                 return VIEW_TYPE_TEXT_SETTING;
-            } else if (position == useProxyRow || position == rotationRow) {
+            } else if (position == useProxyRow) {
+                return VIEW_TYPE_PROXY_MAIN_CHECK;
+            } else if (position == rotationRow) {
                 return VIEW_TYPE_TEXT_CHECK;
-            } else if (position == connectionsHeaderRow) {
+            } else if (position == connectionsHeaderRow || position == mainHeaderRow) {
                 return VIEW_TYPE_HEADER;
             } else if (position == rotationTimeoutRow) {
                 return VIEW_TYPE_SLIDE_CHOOSER;
@@ -1055,6 +1553,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
 
     @Override
     public ArrayList<ThemeDescription> getThemeDescriptions() {
+        final ThemeDescription.ThemeDescriptionDelegate checkCellDelegate = this::updateVisibleCheckCellColors;
         ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
 
 
@@ -1067,11 +1566,24 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_TEXTCOLOR | ThemeDescription.FLAG_CHECKTAG | ThemeDescription.FLAG_IMAGECOLOR, new Class[]{TextDetailProxyCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_windowBackgroundWhiteGrayText2));
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_TEXTCOLOR | ThemeDescription.FLAG_CHECKTAG | ThemeDescription.FLAG_IMAGECOLOR, new Class[]{TextDetailProxyCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_windowBackgroundWhiteGreenText));
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_TEXTCOLOR | ThemeDescription.FLAG_CHECKTAG | ThemeDescription.FLAG_IMAGECOLOR, new Class[]{TextDetailProxyCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_text_RedRegular));
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_IMAGECOLOR, new Class[]{TextDetailProxyCell.class}, new String[]{"reorderImageView"}, null, null, null, Theme.key_windowBackgroundWhiteGrayText2));
 
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_TEXTCOLOR | ThemeDescription.FLAG_CHECKTAG, new Class[]{HeaderCell.class}, new String[]{"textView2"}, null, null, null, Theme.key_windowBackgroundWhiteBlackText));
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_TEXTCOLOR | ThemeDescription.FLAG_CHECKTAG, new Class[]{HeaderCell.class}, new String[]{"textView2"}, null, null, null, Theme.key_windowBackgroundWhiteGrayText3));
 
         themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextCheckCell.class}, new String[]{"checkBox"}, null, null, null, Theme.key_switchTrack));
         themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextCheckCell.class}, new String[]{"checkBox"}, null, null, null, Theme.key_switchTrackChecked));
 
+
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_windowBackgroundWhite));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_windowBackgroundWhiteBlackText));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_windowBackgroundChecked));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_windowBackgroundUnchecked));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_windowBackgroundCheckText));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_switchTrackBlue));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_switchTrackBlueChecked));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_switchTrackBlueThumb));
+        themeDescriptions.add(new ThemeDescription(null, 0, null, null, null, null, checkCellDelegate, Theme.key_switchTrackBlueThumbChecked));
 
         return themeDescriptions;
     }

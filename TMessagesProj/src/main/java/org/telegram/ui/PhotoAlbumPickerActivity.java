@@ -18,7 +18,6 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.text.InputFilter;
 import android.text.TextPaint;
 import android.util.TypedValue;
@@ -41,10 +40,12 @@ import android.widget.TextView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.ui.UIUtil;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.GalleryAlbums;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -64,16 +65,13 @@ import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.ThemeDescription;
 import org.telegram.ui.Cells.PhotoPickerAlbumsCell;
 import org.telegram.ui.Components.AlertsCreator;
-import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.EditTextBoldCursor;
 import org.telegram.ui.Components.EditTextEmoji;
+import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
-
-import org.telegram.utils.gallery.GallerySnapshot;
-import org.telegram.utils.gallery.GalleryStore;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -91,9 +89,6 @@ public class PhotoAlbumPickerActivity extends BaseFragment implements Notificati
     private ArrayList<Object> selectedPhotosOrder = new ArrayList<>();
 
     private ArrayList<MediaController.AlbumEntry> albumsSorted = null;
-    /** This picker's albums and photo entries; the gallery itself is in GalleryStore. */
-    private final GalleryAlbums galleryAlbums = new GalleryAlbums();
-    private final GalleryStore.Listener galleryListener = GalleryStore.weakListener(this, PhotoAlbumPickerActivity::onGalleryUpdate);
 
     private boolean loading = false;
 
@@ -145,12 +140,14 @@ public class PhotoAlbumPickerActivity extends BaseFragment implements Notificati
 
     @Override
     public boolean onFragmentCreate() {
-        final GalleryStore store = GalleryStore.getInstance();
-        store.addListener(galleryListener);
-        galleryAlbums.update(store.snapshot(), entry -> selectedPhotos.containsValue(entry));
-        albumsSorted = galleryAlbums.isLoaded() ? pickAlbums() : null;
+        if (selectPhotoType == SELECT_TYPE_AVATAR || selectPhotoType == SELECT_TYPE_WALLPAPER || selectPhotoType == SELECT_TYPE_QR || !allowSearchImages) {
+            albumsSorted = MediaController.allPhotoAlbums;
+        } else {
+            albumsSorted = MediaController.allMediaAlbums;
+        }
         loading = albumsSorted == null;
-        store.load(classGuid);
+        MediaController.loadGalleryPhotosAlbums(classGuid);
+        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.albumsDidLoad);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.closeChats);
         return super.onFragmentCreate();
     }
@@ -160,7 +157,7 @@ public class PhotoAlbumPickerActivity extends BaseFragment implements Notificati
         if (commentTextView != null) {
             commentTextView.onDestroy();
         }
-        GalleryStore.getInstance().removeListener(galleryListener);
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.albumsDidLoad);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.closeChats);
         super.onFragmentDestroy();
     }
@@ -404,29 +401,24 @@ public class PhotoAlbumPickerActivity extends BaseFragment implements Notificati
         sizeNotifierFrameLayout.addView(writeButtonContainer, LayoutHelper.createFrame(60, 60, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 12, 10));
 
         writeButton = new ImageView(context);
-        writeButtonDrawable = Theme.createSimpleSelectorCircleDrawable(AndroidUtilities.dp(56), Theme.getColor(Theme.key_dialogFloatingButton), Theme.getColor(Build.VERSION.SDK_INT >= 21 ? Theme.key_dialogFloatingButtonPressed : Theme.key_dialogFloatingButton));
-        if (Build.VERSION.SDK_INT < 21) {
-            Drawable shadowDrawable = context.getResources().getDrawable(R.drawable.floating_shadow_profile).mutate();
-            shadowDrawable.setColorFilter(new PorterDuffColorFilter(0xff000000, PorterDuff.Mode.MULTIPLY));
-            CombinedDrawable combinedDrawable = new CombinedDrawable(shadowDrawable, writeButtonDrawable, 0, 0);
-            combinedDrawable.setIconSize(AndroidUtilities.dp(56), AndroidUtilities.dp(56));
-            writeButtonDrawable = combinedDrawable;
-        }
+        writeButtonDrawable = UIUtil.createFabBackground(56, getThemedColor(Theme.key_chat_editMediaButton), getThemedColor(Theme.key_dialogFloatingButtonPressed));
         writeButton.setBackgroundDrawable(writeButtonDrawable);
         writeButton.setImageResource(R.drawable.attach_send);
         writeButton.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         ThemeBind.colorFilter(writeButton, Theme.key_dialogFloatingIcon, PorterDuff.Mode.MULTIPLY);
         writeButton.setScaleType(ImageView.ScaleType.CENTER);
-        if (Build.VERSION.SDK_INT >= 21) {
-            writeButton.setOutlineProvider(new ViewOutlineProvider() {
-                @SuppressLint("NewApi")
-                @Override
-                public void getOutline(View view, Outline outline) {
+        writeButton.setOutlineProvider(new ViewOutlineProvider() {
+            @SuppressLint("NewApi")
+            @Override
+            public void getOutline(View view, Outline outline) {
+                if (ExteraConfig.getSquareFab()) {
+                    outline.setRoundRect(0, 0, AndroidUtilities.dp(56), AndroidUtilities.dp(56), AndroidUtilities.dp(16));
+                } else {
                     outline.setOval(0, 0, AndroidUtilities.dp(56), AndroidUtilities.dp(56));
                 }
-            });
-        }
-        writeButtonContainer.addView(writeButton, LayoutHelper.createFrame(Build.VERSION.SDK_INT >= 21 ? 56 : 60, Build.VERSION.SDK_INT >= 21 ? 56 : 60, Gravity.LEFT | Gravity.TOP, Build.VERSION.SDK_INT >= 21 ? 2 : 0, 0, 0, 0));
+            }
+        });
+        writeButtonContainer.addView(writeButton, LayoutHelper.createFrame(56, 56, Gravity.LEFT | Gravity.TOP, 2, 0, 0, 0));
         writeButton.setOnClickListener(v -> {
             if (chatActivity != null && chatActivity.isInScheduleMode()) {
                 AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), chatActivity.getDialogId(), (notify, scheduleDate, scheduleRepeatPeriod) -> {
@@ -437,6 +429,15 @@ public class PhotoAlbumPickerActivity extends BaseFragment implements Notificati
                 sendSelectedPhotos(selectedPhotos, selectedPhotosOrder, true, 0);
                 finishFragment();
             }
+        });
+        writeButton.setOnTouchListener((view, event) -> {
+            if (sendPopupWindow != null && sendPopupWindow.isShowing() && sendPopupLayout != null) {
+                if (view.getParent() != null) {
+                    view.getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                ItemOptions.dispatchCapturedTouchEvent(sendPopupLayout, event);
+            }
+            return false;
         });
         writeButton.setOnLongClickListener(view -> {
             if (chatActivity == null || maxSelectedPhotos == 1) {
@@ -600,34 +601,28 @@ public class PhotoAlbumPickerActivity extends BaseFragment implements Notificati
     @SuppressWarnings("unchecked")
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.closeChats) {
+        if (id == NotificationCenter.albumsDidLoad) {
+            int guid = (Integer) args[0];
+            if (classGuid == guid) {
+                if (selectPhotoType == SELECT_TYPE_AVATAR || selectPhotoType == SELECT_TYPE_WALLPAPER || selectPhotoType == SELECT_TYPE_QR || !allowSearchImages) {
+                    albumsSorted = (ArrayList<MediaController.AlbumEntry>) args[2];
+                } else {
+                    albumsSorted = (ArrayList<MediaController.AlbumEntry>) args[1];
+                }
+                if (progressView != null) {
+                    progressView.setVisibility(View.GONE);
+                }
+                if (listView != null && listView.getEmptyView() == null) {
+                    listView.setEmptyView(emptyView);
+                }
+                if (listAdapter != null) {
+                    listAdapter.notifyDataSetChanged();
+                }
+                loading = false;
+            }
+        } else if (id == NotificationCenter.closeChats) {
             removeSelfFromStack(true);
         }
-    }
-
-    private ArrayList<MediaController.AlbumEntry> pickAlbums() {
-        if (selectPhotoType == SELECT_TYPE_AVATAR || selectPhotoType == SELECT_TYPE_WALLPAPER || selectPhotoType == SELECT_TYPE_QR || !allowSearchImages) {
-            return galleryAlbums.photoAlbums;
-        }
-        return galleryAlbums.mediaAlbums;
-    }
-
-    /** Every gallery update, not only the answer to this picker's own load: the albums follow MediaStore changes. */
-    private static void onGalleryUpdate(PhotoAlbumPickerActivity picker, GallerySnapshot current, int[] guids) {
-        if (!picker.galleryAlbums.update(current, entry -> picker.selectedPhotos.containsValue(entry)) && picker.albumsSorted != null) {
-            return;
-        }
-        picker.albumsSorted = picker.pickAlbums();
-        if (picker.progressView != null) {
-            picker.progressView.setVisibility(View.GONE);
-        }
-        if (picker.listView != null && picker.listView.getEmptyView() == null) {
-            picker.listView.setEmptyView(picker.emptyView);
-        }
-        if (picker.listAdapter != null) {
-            picker.listAdapter.notifyDataSetChanged();
-        }
-        picker.loading = false;
     }
 
     @Override

@@ -22,6 +22,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.TelegramMediaSession;
+import org.telegram.messenger.UserConfig;
 
 import java.util.ArrayList;
 
@@ -42,15 +43,19 @@ public class MusicSongsScreen extends Screen
 
     @Override
     public void onResume(@NonNull LifecycleOwner owner) {
-        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.messagePlayingDidStart);
-        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
-        NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.activeAccountChanged);
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.messagePlayingDidStart);
+            NotificationCenter.getInstance(a).addObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
+        }
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.activeAccountChanged);
     }
 
     @Override
     public void onPause(@NonNull LifecycleOwner owner) {
-        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.messagePlayingDidStart);
-        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
+        for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+            NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingDidStart);
+            NotificationCenter.getInstance(a).removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
+        }
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.activeAccountChanged);
     }
 
@@ -70,7 +75,15 @@ public class MusicSongsScreen extends Screen
         String headerTitle = title.isEmpty() ? " " : title;
 
         ArrayList<MessageObject> songs = session.getMusicMessages(dialogId);
-        if (songs == null || songs.isEmpty()) {
+        if (songs == null) {
+            session.loadMusicForDialog(dialogId, this::invalidate);
+            return new ListTemplate.Builder()
+                    .setTitle(headerTitle)
+                    .setHeaderAction(Action.BACK)
+                    .setLoading(true)
+                    .build();
+        }
+        if (songs.isEmpty()) {
             return new MessageTemplate.Builder(LocaleController.getString(R.string.NoCarMusic))
                     .setTitle(headerTitle)
                     .setHeaderAction(Action.BACK)

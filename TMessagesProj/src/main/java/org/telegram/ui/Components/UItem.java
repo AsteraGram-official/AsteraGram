@@ -1,11 +1,15 @@
 package org.telegram.ui.Components;
 
-
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.LongSparseArray;
 import android.view.View;
+
+import com.asteragram.messenger.plugins.models.SettingItem;
+import com.asteragram.messenger.preferences.BasePreferencesActivity;
+import com.asteragram.messenger.preferences.utils.SettingsRegistry;
+import com.asteragram.messenger.preferences.components.CustomPreferenceCell;
 
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.Utilities;
@@ -62,6 +66,17 @@ public class UItem extends AdapterWithDiffUtils.Item {
 
     public Object object;
     public Object object2;
+
+    // exteraGram
+    public SettingItem settingItem;
+    public boolean drawLine = true;
+    public int checkBoxIconResId;
+    public boolean multiline;
+    public boolean exteraExpandableSwitch;
+    public View.OnClickListener switchClickCallback;
+    public boolean occupyStatusBar;
+    public Integer iconColor;
+    public boolean prioritizeTitleOverValue;
 
     public boolean withUsername = true;
 
@@ -282,6 +297,17 @@ public class UItem extends AdapterWithDiffUtils.Item {
         return i;
     }
 
+    public static UItem asButtonWithSubtext(int id, int iconResId, CharSequence text, CharSequence subtext, int pad, int height) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_TEXT, false);
+        i.id = id;
+        i.iconResId = iconResId;
+        i.text = text;
+        i.subtext = subtext;
+        i.pad = pad;
+        i.intValue = height;
+        return i;
+    }
+
     public static UItem asStickerButton(int id, CharSequence text, TLRPC.Document sticker) {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_TEXT, false);
         i.id = id;
@@ -317,6 +343,23 @@ public class UItem extends AdapterWithDiffUtils.Item {
         return i;
     }
 
+    public static UItem asCheck(int id, CharSequence text, int iconResId) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CHECK, false);
+        i.id = id;
+        i.text = text;
+        i.iconResId = iconResId;
+        return i;
+    }
+
+    public static UItem asCheck(int id, CharSequence text, CharSequence value, boolean multiline) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_CHECK, false);
+        i.id = id;
+        i.text = text;
+        i.textValue = value;
+        i.multiline = multiline;
+        return i;
+    }
+
     public static UItem asRadio(int id, CharSequence text) {
         UItem i = new UItem(UniversalAdapter.VIEW_TYPE_RADIO, false);
         i.id = id;
@@ -346,6 +389,19 @@ public class UItem extends AdapterWithDiffUtils.Item {
         i.text = text;
         i.subtext = subtext;
         return i;
+    }
+
+    public static UItem asButtonCheck(int id, CharSequence text, CharSequence subtext, int iconResId) {
+        UItem i = new UItem(UniversalAdapter.VIEW_TYPE_ICON_TEXT_CHECK, false);
+        i.id = id;
+        i.text = text;
+        i.subtext = subtext;
+        i.iconResId = iconResId;
+        return i;
+    }
+
+    public static UItem asShadow() {
+        return new UItem(UniversalAdapter.VIEW_TYPE_SHADOW, false);
     }
 
     public static UItem asShadow(CharSequence text) {
@@ -410,6 +466,16 @@ public class UItem extends AdapterWithDiffUtils.Item {
 
     public static UItem asSlideView(String[] choices, int chosen, Utilities.Callback<Integer> whenChose) {
         UItem item = new UItem(UniversalAdapter.VIEW_TYPE_SLIDE, false);
+        item.texts = choices;
+        item.intValue = chosen;
+        item.intCallback = whenChose;
+        item.longValue = -1;
+        return item;
+    }
+
+    public static UItem asSlideView(int id, String[] choices, int chosen, Utilities.Callback<Integer> whenChose) {
+        UItem item = new UItem(UniversalAdapter.VIEW_TYPE_SLIDE, false);
+        item.id = id;
         item.texts = choices;
         item.intValue = chosen;
         item.intCallback = whenChose;
@@ -561,6 +627,16 @@ public class UItem extends AdapterWithDiffUtils.Item {
         return item;
     }
 
+    public static UItem asExteraExpandableSwitch(int id, CharSequence text, CharSequence subText, View.OnClickListener switchClickCallback) {
+        UItem item = new UItem(UniversalAdapter.VIEW_TYPE_EXPANDABLE_SWITCH, false);
+        item.id = id;
+        item.text = text;
+        item.animatedText = subText;
+        item.exteraExpandableSwitch = true;
+        item.switchClickCallback = switchClickCallback;
+        return item;
+    }
+
     public static UItem asGraySection(CharSequence text) {
         UItem item = new UItem(UniversalAdapter.VIEW_TYPE_GRAY_SECTION, false);
         item.text = text;
@@ -637,7 +713,6 @@ public class UItem extends AdapterWithDiffUtils.Item {
         item.subtext = value;
         return item;
     }
-
 
     public UItem withUsername(boolean value) {
         withUsername = value;
@@ -722,6 +797,69 @@ public class UItem extends AdapterWithDiffUtils.Item {
         return this;
     }
 
+    public UItem setTransparent(boolean transparent) {
+        this.transparent = transparent;
+        return this;
+    }
+
+    public UItem setCheckBoxIcon(int iconResId) {
+        checkBoxIconResId = iconResId;
+        return this;
+    }
+
+    public UItem showDivider(boolean show) {
+        hideDivider = !show;
+        return this;
+    }
+
+    public UItem setSearchable(BasePreferencesActivity activity) {
+        if (SettingsRegistry.isValidForSearch(this))
+            SettingsRegistry.getInstance().addSearchEntry(activity, this);
+        return this;
+    }
+
+    public UItem setLinkAlias(String key, BasePreferencesActivity activity) {
+        if (SettingsRegistry.isValidForLinkAliases(this))
+            SettingsRegistry.getInstance().addLinkAliasForOption(key, activity, this);
+        return this;
+    }
+
+    public UItem setValue(CharSequence value) {
+        textValue = value;
+        return this;
+    }
+
+    public UItem setMultiline(boolean multiline) {
+        this.multiline = multiline;
+        return this;
+    }
+
+    public UItem setText(CharSequence value) {
+        text = value;
+        return this;
+    }
+
+    public UItem setAnimatedText(CharSequence value) {
+        animatedText = value;
+        return this;
+    }
+
+    public UItem setIcon(int iconResId) {
+        this.iconResId = iconResId;
+        return this;
+    }
+
+    public UItem setColorfulIcon(int iconResId, int color) {
+        setIcon(iconResId);
+        this.iconColor = color;
+        return this;
+    }
+
+    public UItem prioritizeTitleOverValue(boolean value) {
+        prioritizeTitleOverValue = value;
+        return this;
+    }
+
     public UItem onBind(Utilities.Callback<View> bind) {
         this.bind = bind;
         return this;
@@ -743,11 +881,15 @@ public class UItem extends AdapterWithDiffUtils.Item {
         if (viewType != item.viewType)
             return false;
         if (viewType == UniversalAdapter.VIEW_TYPE_USER_GROUP_CHECKBOX ||
-                viewType == UniversalAdapter.VIEW_TYPE_ROUND_CHECKBOX) {
+                viewType == UniversalAdapter.VIEW_TYPE_ROUND_CHECKBOX ||
+                viewType == UniversalAdapter.VIEW_TYPE_CHECK) {
             return id == item.id;
         }
         if (viewType == UniversalAdapter.VIEW_TYPE_SPACE) {
             return id == item.id;
+        }
+        if (item.view instanceof CustomPreferenceCell otherCell) {
+            return otherCell.isSameCell(view);
         }
         if (viewType == UniversalAdapter.VIEW_TYPE_GRAY_SECTION) {
             return TextUtils.equals(text, item.text);

@@ -106,9 +106,9 @@ public class ImageWithWavesView extends FrameLayout {
         if (animatorSet != null) {
             animatorSet.cancel();
         }
+        setAlpha(1f);
         animatorSet = new AnimatorSet();
         animatorSet.playTogether(
-                ObjectAnimator.ofFloat(this, View.ALPHA, this.getAlpha(), 1f),
                 ObjectAnimator.ofFloat(this, View.TRANSLATION_Y, this.getTranslationY(), -(float) AndroidUtilities.dp(24)),
                 ObjectAnimator.ofFloat(this, View.SCALE_X, this.getScaleX(), 0.9f, 1f),
                 ObjectAnimator.ofFloat(this, View.SCALE_Y, this.getScaleY(), 0.9f, 1f)

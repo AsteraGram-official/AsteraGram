@@ -15,7 +15,10 @@ import android.graphics.drawable.Animatable;
 import android.graphics.drawable.Drawable;
 import android.util.Property;
 import android.view.View;
+import android.view.ViewParent;
 import android.widget.ImageView;
+
+import androidx.core.graphics.ColorUtils;
 
 /** Old-theme screenshot shown during the day/night switch, cut by a circle whose edge is a soft radial gradient. */
 public class ThemeRevealView extends ImageView {
@@ -129,8 +132,8 @@ public class ThemeRevealView extends ImageView {
     }
 
     /**
-     * Paints the icon's drawable area out of a reveal screenshot: each pixel row of it is filled with the row's background just
-     * left of the icon (the switch icons lie on plain backgrounds: list rows, action bars).
+     * Paints the icon's drawable area out of a reveal screenshot: the area is drawn again without the icon, or, when that
+     * fails, blended from the pixels around it.
      * @param snapshotOf the view the bitmap is a snapshot of, or null for a copy of the whole window
      */
     public static void eraseFromSnapshot(Bitmap bitmap, View snapshotOf, ImageView icon) {
@@ -147,15 +150,81 @@ public class ThemeRevealView extends ImageView {
             snapshotOf.getLocationInWindow(location);
             rect.offset(-location[0], -location[1]);
         }
-        final int left = Math.max(1, (int) Math.floor(rect.left) - 1), right = Math.min(bitmap.getWidth(), (int) Math.ceil(rect.right) + 1);
-        final int top = Math.max(0, (int) Math.floor(rect.top) - 1), bottom = Math.min(bitmap.getHeight(), (int) Math.ceil(rect.bottom) + 1);
+        final int left = Math.max(1, (int) Math.floor(rect.left) - 1), right = Math.min(bitmap.getWidth() - 1, (int) Math.ceil(rect.right) + 1);
+        final int top = Math.max(1, (int) Math.floor(rect.top) - 1), bottom = Math.min(bitmap.getHeight() - 1, (int) Math.ceil(rect.bottom) + 1);
         if (left >= right || top >= bottom) {
             return;
         }
-        final int[] row = new int[right - left];
-        for (int y = top; y < bottom; ++y) {
-            java.util.Arrays.fill(row, bitmap.getPixel(left - 1, y));
-            bitmap.setPixels(row, 0, row.length, left, y, row.length, 1);
+        final int w = right - left, h = bottom - top;
+        if (redrawWithoutIcon(bitmap, snapshotOf != null ? snapshotOf : icon.getRootView(), icon, left, top, w, h)) {
+            return;
         }
+        final int[] leftEdge = new int[h], rightEdge = new int[h], topEdge = new int[w], bottomEdge = new int[w];
+        bitmap.getPixels(leftEdge, 0, 1, left - 1, top, 1, h);
+        bitmap.getPixels(rightEdge, 0, 1, right, top, 1, h);
+        bitmap.getPixels(topEdge, 0, w, left, top - 1, w, 1);
+        bitmap.getPixels(bottomEdge, 0, w, left, bottom, w, 1);
+        final int[] row = new int[w];
+        for (int y = 0; y < h; ++y) {
+            final float fy = (y + 1f) / (h + 1f);
+            for (int x = 0; x < w; ++x) {
+                final float fx = (x + 1f) / (w + 1f);
+                final int horizontal = ColorUtils.blendARGB(leftEdge[y], rightEdge[y], fx);
+                final int vertical = ColorUtils.blendARGB(topEdge[x], bottomEdge[x], fy);
+                row[x] = ColorUtils.blendARGB(horizontal, vertical, 0.5f);
+            }
+            bitmap.setPixels(row, 0, w, left, top + y, w, 1);
+        }
+    }
+
+    private static boolean redrawWithoutIcon(Bitmap bitmap, View snapshotOf, ImageView icon, int left, int top, int w, int h) {
+        final int[] location = new int[2];
+        int originX = left, originY = top;
+        if (snapshotOf != null) {
+            snapshotOf.getLocationInWindow(location);
+            originX += location[0];
+            originY += location[1];
+        }
+        final View last = snapshotOf != null ? snapshotOf : icon.getRootView();
+        final int imageAlpha = icon.getImageAlpha();
+        Bitmap patch = null;
+        try {
+            patch = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            final int[] pixels = new int[w * h];
+            icon.setImageAlpha(0);
+            for (ViewParent parent = icon.getParent(); parent instanceof View; parent = parent.getParent()) {
+                final View view = (View) parent;
+                view.getLocationInWindow(location);
+                patch.eraseColor(0);
+                final Canvas canvas = new Canvas(patch);
+                canvas.translate(location[0] - originX, location[1] - originY);
+                view.draw(canvas);
+                patch.getPixels(pixels, 0, w, 0, 0, w, h);
+                if (isOpaque(pixels)) {
+                    bitmap.setPixels(pixels, 0, w, left, top, w, h);
+                    return true;
+                }
+                if (view == last) {
+                    break;
+                }
+            }
+            return false;
+        } catch (Throwable e) {
+            return false;
+        } finally {
+            icon.setImageAlpha(imageAlpha);
+            if (patch != null) {
+                patch.recycle();
+            }
+        }
+    }
+
+    private static boolean isOpaque(int[] pixels) {
+        for (int pixel : pixels) {
+            if ((pixel >>> 24) != 0xFF) {
+                return false;
+            }
+        }
+        return true;
     }
 }

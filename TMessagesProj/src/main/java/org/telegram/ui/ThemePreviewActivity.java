@@ -102,9 +102,6 @@ import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
-import org.telegram.utils.wallpaper.WallpaperFiles;
-import org.telegram.utils.wallpaper.WallpaperMaskLoader;
-import org.telegram.utils.wallpaper.WallpaperMaskStore;
 import org.telegram.messenger.VideoEditedInfo;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
@@ -139,7 +136,7 @@ import org.telegram.ui.Components.FragmentFloatingButton;
 import org.telegram.ui.Components.GestureDetector2;
 import org.telegram.ui.Components.HintView;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
+import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
 import org.telegram.ui.Components.Premium.PremiumFeatureBottomSheet;
 import org.telegram.ui.Components.RLottieDrawable;
@@ -155,7 +152,6 @@ import org.telegram.ui.Stories.recorder.PreviewView;
 import org.telegram.ui.Stories.recorder.SliderView;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.lang.ref.WeakReference;
@@ -847,6 +843,10 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 } else if (id == 4) {
                     if (removeBackgroundOverride) {
                         Theme.resetCustomWallpaper(false);
+                    }
+                    File path = accent.getPathToWallpaper();
+                    if (path != null) {
+                        path.delete();
                     }
                     accent.patternSlug = selectedPattern != null ? selectedPattern.slug : "";
                     accent.patternIntensity = currentIntensity;
@@ -2350,7 +2350,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                     MessagesController.getInstance(applyingTheme.account).saveTheme(applyingTheme, null, false, false);
                     SharedPreferences.Editor editor = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE).edit();
                     editor.putString("lastDayTheme", applyingTheme.getKey());
-                    editor.commit();
+                    editor.apply();
                 }
                 BaseFragment lastFragment = getParentLayout().getFragmentStack().get(Math.max(0, getParentLayout().getFragmentStack().size() - 2));
                 finishFragment();
@@ -2442,9 +2442,9 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
 
     private int getCustomWallpaperLevelMin() {
         if (ChatObject.isChannelAndNotMegaGroup(-dialogId, currentAccount)) {
-            return getMessagesController().config.channelCustomWallpaperLevelMin.get();
+            return getMessagesController().channelCustomWallpaperLevelMin;
         }
-        return getMessagesController().config.groupCustomWallpaperLevelMin.get();
+        return getMessagesController().groupCustomWallpaperLevelMin;
     }
 
     private void applyWallpaperBackground(boolean forBoth) {
@@ -2488,11 +2488,13 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
         Theme.ThemeInfo theme = Theme.getActiveTheme();
         String originalFileName = theme.generateWallpaperName(null, isBlurred);
         String fileName = isBlurred ? theme.generateWallpaperName(null, false) : originalFileName;
-        File toFile = WallpaperFiles.userPicture(originalFileName);
+        File toFile = new File(ApplicationLoader.getFilesDirFixed(), originalFileName);
         if (currentWallpaper instanceof TLRPC.TL_wallPaper) {
             if (originalBitmap != null) {
                 try {
-                    WallpaperFiles.saveBitmap(originalBitmap, Bitmap.CompressFormat.JPEG, 87, toFile);
+                    FileOutputStream stream = new FileOutputStream(toFile);
+                    originalBitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                    stream.close();
                     done = true;
                 } catch (Exception e) {
                     done = false;
@@ -2503,7 +2505,9 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 if (imageReceiver.hasNotThumb() || imageReceiver.hasStaticThumb()) {
                     Bitmap bitmap = imageReceiver.getBitmap();
                     try {
-                        WallpaperFiles.saveBitmap(bitmap, Bitmap.CompressFormat.JPEG, 87, toFile);
+                        FileOutputStream stream = new FileOutputStream(toFile);
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                        stream.close();
                         done = true;
                     } catch (Exception e) {
                         done = false;
@@ -2518,23 +2522,49 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 TLRPC.TL_wallPaper wallPaper = (TLRPC.TL_wallPaper) currentWallpaper;
                 File f = FileLoader.getInstance(currentAccount).getPathToAttach(wallPaper.document, true);
                 try {
-                    done = WallpaperFiles.copy(f, toFile);
+                    done = AndroidUtilities.copyFile(f, toFile);
                 } catch (Exception e) {
                     done = false;
                     FileLog.e(e);
                 }
             }
         } else if (currentWallpaper instanceof WallpapersListActivity.ColorWallpaper) {
-            // a pattern wallpaper is composed from the mask of its pattern when it is loaded, nothing is written here
-            if (selectedPattern != null && selectedPattern.document != null) {
+            if (selectedPattern != null) {
                 try {
-                    final File patternFile = FileLoader.getInstance(currentAccount).getPathToAttach(selectedPattern.document, true);
-                    WallpaperMaskStore.loadOrCreate(WallpaperMaskStore.Key.of(WallpaperMaskLoader.getPatternName(selectedPattern)), () -> patternFile.exists() ? new FileInputStream(patternFile) : null);
+                    WallpapersListActivity.ColorWallpaper wallPaper = (WallpapersListActivity.ColorWallpaper) currentWallpaper;
+                    Bitmap bitmap = backgroundImage.getImageReceiver().getBitmap();
+                    @SuppressLint("DrawAllocation")
+                    Bitmap dst = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+                    Canvas canvas = new Canvas(dst);
+                    if (backgroundGradientColor2 != 0) {
+
+                    } else if (backgroundGradientColor1 != 0) {
+                        GradientDrawable gradientDrawable = new GradientDrawable(BackgroundGradientDrawable.getGradientOrientation(backgroundRotation), new int[]{backgroundColor, backgroundGradientColor1});
+                        gradientDrawable.setBounds(0, 0, dst.getWidth(), dst.getHeight());
+                        gradientDrawable.draw(canvas);
+                    } else {
+                        canvas.drawColor(backgroundColor);
+                    }
+                    Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+                    paint.setColorFilter(new PorterDuffColorFilter(patternColor, blendMode));
+                    paint.setAlpha((int) (255 * Math.abs(currentIntensity)));
+                    canvas.drawBitmap(bitmap, 0, 0, paint);
+
+                    FileOutputStream stream = new FileOutputStream(toFile);
+                    if (backgroundGradientColor2 != 0) {
+                        dst.compress(Bitmap.CompressFormat.PNG, 100, stream);
+                    } else {
+                        dst.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                    }
+                    stream.close();
+                    done = true;
                 } catch (Throwable e) {
                     FileLog.e(e);
+                    done = false;
                 }
+            } else {
+                done = true;
             }
-            done = true;
         } else if (currentWallpaper instanceof WallpapersListActivity.FileWallpaper) {
             WallpapersListActivity.FileWallpaper wallpaper = (WallpapersListActivity.FileWallpaper) currentWallpaper;
             if (wallpaper.resId != 0 || Theme.THEME_BACKGROUND_SLUG.equals(wallpaper.slug)) {
@@ -2550,7 +2580,10 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                         canvas.drawBitmap(currentWallpaperBitmap, 0, 0, null);
 
                         wallpaper.path = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), Utilities.random.nextInt() + ".jpg");
-                        WallpaperFiles.saveBitmap(bitmap, Bitmap.CompressFormat.JPEG, 87, wallpaper.path);
+                        FileOutputStream stream = new FileOutputStream(wallpaper.path);
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+
+                        stream.close();
                         bitmap.recycle();
 
                         fromFile = wallpaper.path;
@@ -2560,7 +2593,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                     if (sameFile = fromFile.equals(toFile)) {
                         done = true;
                     } else {
-                        done = WallpaperFiles.copy(fromFile, toFile);
+                        done = AndroidUtilities.copyFile(fromFile, toFile);
                     }
                 } catch (Exception e) {
                     done = false;
@@ -2577,7 +2610,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 f = ImageLoader.getHttpFilePath(wallpaper.imageUrl, "jpg");
             }
             try {
-                done = WallpaperFiles.copy(f, toFile);
+                done = AndroidUtilities.copyFile(f, toFile);
             } catch (Exception e) {
                 done = false;
                 FileLog.e(e);
@@ -2587,8 +2620,10 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
         }
         if (isBlurred) {
             try {
-                File blurredFile = WallpaperFiles.userPicture(fileName);
-                WallpaperFiles.saveBitmap(blurredBitmap, Bitmap.CompressFormat.JPEG, 87, blurredFile);
+                File blurredFile = new File(ApplicationLoader.getFilesDirFixed(), fileName);
+                FileOutputStream stream = new FileOutputStream(blurredFile);
+                blurredBitmap.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                stream.close();
                 done = true;
             } catch (Throwable e) {
                 FileLog.e(e);
@@ -3016,9 +3051,6 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
 
         backgroundImage = backgroundImages[0];
         backgroundImage.setBackground(backgroundImages[1].getBackground());
-        // the view that comes forward was not set up when the colors were chosen: it needs the same pattern color and blending
-        backgroundImage.getImageReceiver().setColorFilter(new PorterDuffColorFilter(patternColor, blendMode));
-        updatePlayAnimationView(false);
         updateIntensity();
         backgroundImages[1].setVisibility(View.VISIBLE);
         backgroundImages[1].setAlpha(1f);
@@ -3054,14 +3086,35 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
         updateButtonState(false, true);
     }
 
-    // The accent's wallpaper is composed from its pattern mask when it is loaded: make the mask ready before the accent is applied.
     private void saveAccentWallpaper() {
-        if (accent == null || TextUtils.isEmpty(accent.patternSlug) || selectedPattern == null || selectedPattern.document == null) {
+        if (accent == null || TextUtils.isEmpty(accent.patternSlug)) {
             return;
         }
         try {
-            final File patternFile = FileLoader.getInstance(currentAccount).getPathToAttach(selectedPattern.document, true);
-            WallpaperMaskStore.loadOrCreate(WallpaperMaskStore.Key.of(accent.patternSlug), () -> patternFile.exists() ? new FileInputStream(patternFile) : null);
+            File toFile = accent.getPathToWallpaper();
+
+            Drawable background = backgroundImage.getBackground();
+            Bitmap bitmap = backgroundImage.getImageReceiver().getBitmap();
+            if (background instanceof MotionBackgroundDrawable) {
+                FileOutputStream stream = new FileOutputStream(toFile);
+                bitmap.compress(Bitmap.CompressFormat.PNG, 87, stream);
+                stream.close();
+            } else {
+                Bitmap dst = Bitmap.createBitmap(bitmap.getWidth(), bitmap.getHeight(), Bitmap.Config.ARGB_8888);
+                Canvas canvas = new Canvas(dst);
+                background.setBounds(0, 0, bitmap.getWidth(), bitmap.getHeight());
+                background.draw(canvas);
+
+                Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+                paint.setColorFilter(new PorterDuffColorFilter(patternColor, blendMode));
+                paint.setAlpha((int) (255 * currentIntensity));
+                canvas.drawBitmap(bitmap, 0, 0, paint);
+
+                FileOutputStream stream = new FileOutputStream(toFile);
+                dst.compress(Bitmap.CompressFormat.JPEG, 87, stream);
+                stream.close();
+            }
+
         } catch (Throwable e) {
             FileLog.e(e);
         }
@@ -3946,7 +3999,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
             if (colorType != 3) {
                 return;
             }
-            preferences.edit().putBoolean("bganimationhint", true).commit();
+            preferences.edit().putBoolean("bganimationhint", true).apply();
             animationHint.showForView(messagesCheckBoxView[0], true);
         }, 500);
     }
@@ -4377,7 +4430,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
             }
             motionBackgroundDrawable.setColors(backgroundColor, backgroundGradientColor1, backgroundGradientColor2, backgroundGradientColor3);
             backgroundImage.setBackground(motionBackgroundDrawable);
-            patternColor = MotionBackgroundDrawable.getPreviewPatternColor(backgroundColor, backgroundGradientColor1, backgroundGradientColor2, backgroundGradientColor3);
+            patternColor = motionBackgroundDrawable.getPatternColor();
             checkColor = 0x2D000000;
         } else if (backgroundGradientColor1 != 0) {
             GradientDrawable gradientDrawable = new GradientDrawable(BackgroundGradientDrawable.getGradientOrientation(backgroundRotation), new int[]{backgroundColor, backgroundGradientColor1});
@@ -4465,7 +4518,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                     if (Build.VERSION.SDK_INT >= 29) {
                         patternColor = 0x57000000;
                     } else {
-                        patternColor = MotionBackgroundDrawable.getPreviewPatternColor(wallPaper.color, wallPaper.gradientColor1, wallPaper.gradientColor2, wallPaper.gradientColor3);
+                        patternColor = MotionBackgroundDrawable.getPatternColor(wallPaper.color, wallPaper.gradientColor1, wallPaper.gradientColor2, wallPaper.gradientColor3);
                     }
                     backgroundImage.setImageBitmap(SvgHelper.getBitmap(R.raw.default_pattern, w, h, patternColor));
                 }
@@ -4589,7 +4642,7 @@ public class ThemePreviewActivity extends BaseFragment implements DownloadContro
                 patternColor = checkColor = AndroidUtilities.getPatternColor(backgroundColor);
             } else {
                 if (color2 != 0) {
-                    patternColor = MotionBackgroundDrawable.getPreviewPatternColor(backgroundColor, color1, color2, color3);
+                    patternColor = MotionBackgroundDrawable.getPatternColor(backgroundColor, color1, color2, color3);
                     checkColor = 0x2D000000;
                 } else {
                     patternColor = checkColor = AndroidUtilities.getPatternColor(AndroidUtilities.getAverageColor(backgroundColor, color1));

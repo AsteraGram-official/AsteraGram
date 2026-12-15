@@ -18,6 +18,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.icu.text.RelativeDateTimeFormatter;
 import android.os.Build;
 import android.os.SystemClock;
@@ -50,8 +51,11 @@ import org.xmlpull.v1.XmlPullParser;
 
 import java.io.BufferedWriter;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.io.FileWriter;
+import java.io.InputStream;
 import java.io.OutputStreamWriter;
 import java.nio.charset.StandardCharsets;
 import java.text.NumberFormat;
@@ -63,9 +67,13 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.TimeZone;
+
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.text.LocaleUtils;
 
 public class LocaleController {
 
@@ -86,12 +94,8 @@ public class LocaleController {
             synchronized (this) {
                 if (formatterDay == null) {
                     final Locale locale = currentLocale == null ? Locale.getDefault() : currentLocale;
-                    String lang = locale.getLanguage();
-                    if (lang == null) {
-                        lang = "en";
-                    }
-                    lang = lang.toLowerCase();
-                    formatterDay = createFormatter(lang.toLowerCase().equals("ar") || lang.toLowerCase().equals("ko") ? locale : Locale.US, is24HourFormat ? getStringInternal("formatterDay24H", R.string.formatterDay24H) : getStringInternal("formatterDay12H", R.string.formatterDay12H), is24HourFormat ? "HH:mm" : "h:mm a");
+                    String lang = locale.getLanguage().toLowerCase();
+                    formatterDay = createFormatter(lang.equalsIgnoreCase("ar") || lang.equalsIgnoreCase("ko") ? locale : Locale.US, is24HourFormat ? (ExteraConfig.getFormatTimeWithSeconds() ? getStringInternal("formatterDayWithSeconds24H", R.string.formatterDayWithSeconds24H) : getStringInternal("formatterDay24H", R.string.formatterDay24H)) : (ExteraConfig.getFormatTimeWithSeconds() ? getStringInternal("formatterDayWithSeconds12H", R.string.formatterDayWithSeconds12H) : getStringInternal("formatterDay12H", R.string.formatterDay12H)), is24HourFormat ? (ExteraConfig.getFormatTimeWithSeconds() ? "HH:mm:ss" : "HH:mm") : (ExteraConfig.getFormatTimeWithSeconds() ? "h:mm:ss a" : "h:mm a"));
                 }
             }
         }
@@ -104,12 +108,8 @@ public class LocaleController {
             synchronized (this) {
                 if (formatterDayWithSeconds == null) {
                     final Locale locale = currentLocale == null ? Locale.getDefault() : currentLocale;
-                    String lang = locale.getLanguage();
-                    if (lang == null) {
-                        lang = "en";
-                    }
-                    lang = lang.toLowerCase();
-                    formatterDayWithSeconds = createFormatter(lang.toLowerCase().equals("ar") || lang.toLowerCase().equals("ko") ? locale : Locale.US, is24HourFormat ? getStringInternal("formatterDayWithSeconds24H", R.string.formatterDayWithSeconds24H) : getStringInternal("formatterDayWithSeconds12H", R.string.formatterDayWithSeconds12H), is24HourFormat ? "HH:mm:ss" : "h:mm:ss a");
+                    String lang = locale.getLanguage().toLowerCase();
+                    formatterDayWithSeconds = createFormatter(lang.equalsIgnoreCase("ar") || lang.equalsIgnoreCase("ko") ? locale : Locale.US, is24HourFormat ? getStringInternal("formatterDayWithSeconds24H", R.string.formatterDayWithSeconds24H) : getStringInternal("formatterDayWithSeconds12H", R.string.formatterDayWithSeconds12H), is24HourFormat ? "HH:mm:ss" : "h:mm:ss a");
                 }
             }
         }
@@ -687,6 +687,19 @@ public class LocaleController {
         languages.add(localeInfo);
         languagesDict.put(localeInfo.shortName, localeInfo);
 
+        localeInfo = new LocaleInfo();
+        localeInfo.name = "日本語";
+        localeInfo.nameEnglish = "Japanese";
+        localeInfo.shortName = "ja_raw";
+        localeInfo.baseLangCode = null;
+        localeInfo.isRtl = false;
+        localeInfo.pathToFile = "unofficial";
+        localeInfo.pluralLangCode = "ja";
+        localeInfo.builtIn = true;
+        languages.add(localeInfo);
+        languagesDict.put(localeInfo.getKey(), localeInfo);
+        languagesDict.put("ja", localeInfo);
+
         loadOtherLanguages();
         if (remoteLanguages.isEmpty()) {
             AndroidUtilities.runOnUIThread(() -> loadRemoteLanguages(UserConfig.selectedAccount));
@@ -919,7 +932,7 @@ public class LocaleController {
 
     public void checkForcePatchLangpack(int currentAccount, Runnable ifDone) {
         String lng = LocaleController.getCurrentLanguageName();
-        boolean shouldPatch = MessagesController.getInstance(currentAccount).config.checkResetLangpack.get() > 0 && !MessagesController.getGlobalMainSettings().getBoolean("langpack_patched" + lng, false) && !patching;
+        boolean shouldPatch = MessagesController.getInstance(currentAccount).checkResetLangpack > 0 && !MessagesController.getGlobalMainSettings().getBoolean("langpack_patched" + lng, false) && !patching;
         if (shouldPatch) {
             patching = true;
             reloadCurrentRemoteLocale(currentAccount, null, true, () -> AndroidUtilities.runOnUIThread(() -> {
@@ -1138,7 +1151,7 @@ public class LocaleController {
             }
         }
         editor.putString("unofficial", stringBuilder.toString());
-        editor.commit();
+        editor.apply();
     }
 
     public boolean deleteLanguage(LocaleInfo localeInfo, int currentAccount) {
@@ -1217,59 +1230,14 @@ public class LocaleController {
     // on a parse error returns the strings read so far, or null with nullOnError, so a partial file
     // is never merged or saved over a good one; setReloadFlag is false off the UI thread
     private HashMap<String, String> getLocaleFileStrings(File file, boolean preserveEscapes, boolean nullOnError, boolean setReloadFlag) {
-        FileInputStream stream = null;
         HashMap<String, String> stringMap = null;
         try {
             if (!file.exists()) {
                 return new HashMap<>();
             }
             stringMap = new HashMap<>(10_000);
-            XmlPullParser parser = Xml.newPullParser();
-            //AndroidUtilities.copyFile(file, new File(ApplicationLoader.applicationContext.getExternalFilesDir(null), "locale10.xml"));
-            stream = new FileInputStream(file);
-            parser.setInput(stream, "UTF-8");
-            int eventType = parser.getEventType();
-            String name = null;
-            String value = null;
-            String attrName = null;
-            while (eventType != XmlPullParser.END_DOCUMENT) {
-                if (eventType == XmlPullParser.START_TAG) {
-                    name = parser.getName();
-                    int c = parser.getAttributeCount();
-                    if (c > 0) {
-                        attrName = parser.getAttributeValue(0);
-                    }
-                } else if (eventType == XmlPullParser.TEXT) {
-                    if (attrName != null) {
-                        value = parser.getText();
-                        if (value != null) {
-                            value = value.trim();
-                            if (preserveEscapes) {
-                                value = escapeXmlText(value, false);
-                            } else {
-                                value = value.replace("\\n", "\n");
-                                value = value.replace("\\", "");
-                                String old = value;
-                                value = value.replace("&lt;", "<");
-                                if (setReloadFlag && !reloadLastFile && !value.equals(old)) {
-                                    reloadLastFile = true;
-                                    FileLog.d("getLocaleFileStrings: value != old, reloadLastFile = true;");
-                                }
-                            }
-                        }
-                    }
-                } else if (eventType == XmlPullParser.END_TAG) {
-                    value = null;
-                    attrName = null;
-                    name = null;
-                }
-                if (name != null && name.equals("string") && value != null && attrName != null && value.length() != 0 && attrName.length() != 0) {
-                    stringMap.put(attrName, value);
-                    name = null;
-                    value = null;
-                    attrName = null;
-                }
-                eventType = parser.next();
+            try (FileInputStream stream = new FileInputStream(file)) {
+                parseLocaleStrings(stream, preserveEscapes, setReloadFlag, stringMap);
             }
             return stringMap;
         } catch (Exception e) {
@@ -1287,14 +1255,6 @@ public class LocaleController {
             if (nullOnError) {
                 return null;
             }
-        } finally {
-            try {
-                if (stream != null) {
-                    stream.close();
-                }
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
         }
         return stringMap != null ? stringMap : new HashMap<>();
     }
@@ -1309,6 +1269,207 @@ public class LocaleController {
         }
     }
 
+    private HashMap<String, String> getLocaleAssetStrings(String assetPath) {
+        try (InputStream stream = ApplicationLoader.applicationContext.getAssets().open(assetPath)) {
+            final HashMap<String, String> stringMap = new HashMap<>();
+            parseLocaleStrings(stream, false, false, stringMap);
+            return stringMap;
+        } catch (FileNotFoundException e) {
+            return new HashMap<>();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return new HashMap<>();
+    }
+
+    private void parseLocaleStrings(InputStream stream, boolean preserveEscapes, boolean setReloadFlag, HashMap<String, String> stringMap) throws Exception {
+        XmlPullParser parser = Xml.newPullParser();
+        parser.setInput(stream, "UTF-8");
+        int eventType = parser.getEventType();
+        String name = null;
+        String value = null;
+        String attrName = null;
+        while (eventType != XmlPullParser.END_DOCUMENT) {
+            if (eventType == XmlPullParser.START_TAG) {
+                name = parser.getName();
+                int c = parser.getAttributeCount();
+                if (c > 0) {
+                    attrName = parser.getAttributeValue(0);
+                }
+            } else if (eventType == XmlPullParser.TEXT) {
+                if (attrName != null) {
+                    value = parser.getText();
+                    if (value != null) {
+                        value = value.trim();
+                        if (preserveEscapes) {
+                            value = escapeXmlText(value, false);
+                        } else {
+                            value = value.replace("\\n", "\n");
+                            value = value.replace("\\", "");
+                            String old = value;
+                            value = value.replace("&lt;", "<");
+                            if (setReloadFlag && !reloadLastFile && !value.equals(old)) {
+                                reloadLastFile = true;
+                                FileLog.d("getLocaleFileStrings: value != old, reloadLastFile = true;");
+                            }
+                        }
+                    }
+                }
+            } else if (eventType == XmlPullParser.END_TAG) {
+                value = null;
+                attrName = null;
+                name = null;
+            }
+            if (name != null && name.equals("string") && value != null && attrName != null && value.length() != 0 && attrName.length() != 0) {
+                stringMap.put(attrName, value);
+                name = null;
+                value = null;
+                attrName = null;
+            }
+            eventType = parser.next();
+        }
+    }
+
+    private void mergeAsteraGramLocaleValues(HashMap<String, String> values, LocaleInfo localeInfo) {
+        // Only AsteraGram strings are restricted to the Crowdin language list.
+        // Telegram language packs still use their full qualifier and fallback chain.
+        final Locale fallbackLocale = currentLocale != null ? currentLocale : systemDefaultLocale;
+        final String localeCode = localeInfo != null ? localeInfo.shortName
+                : fallbackLocale == null ? null : fallbackLocale.toLanguageTag();
+        final String qualifier = getAsteraGramTranslationQualifier(localeCode);
+        values.putAll(getLocaleAssetStrings("asteragram_locales/values/asteragram.xml"));
+        if (qualifier != null) {
+            values.putAll(getLocaleAssetStrings("asteragram_locales/values-" + qualifier + "/asteragram.xml"));
+        }
+    }
+
+    private static String getAsteraGramTranslationQualifier(String localeCode) {
+        if (localeCode == null || localeCode.isEmpty()) {
+            return null;
+        }
+        final String[] parts = localeCode.replace('-', '_').toLowerCase(Locale.US).split("_");
+        if (parts.length == 0) {
+            return null;
+        }
+        switch (parts[0]) {
+            case "ru":
+            case "uk":
+            case "ar":
+            case "es":
+            case "tr":
+                return parts[0];
+            case "id":
+            case "in":
+                return "in";
+            case "pt":
+                return parts.length == 1 || "br".equals(parts[1]) ? "pt-rBR" : null;
+            default:
+                return null;
+        }
+    }
+
+    private static final HashMap<String, String> LEGACY_LANGUAGE_ALIASES = new HashMap<>();
+    static {
+        LEGACY_LANGUAGE_ALIASES.put("in", "id");
+        LEGACY_LANGUAGE_ALIASES.put("id", "in");
+        LEGACY_LANGUAGE_ALIASES.put("iw", "he");
+        LEGACY_LANGUAGE_ALIASES.put("he", "iw");
+        LEGACY_LANGUAGE_ALIASES.put("ji", "yi");
+        LEGACY_LANGUAGE_ALIASES.put("yi", "ji");
+    }
+
+    private String getLocalizationAssetByResourceQualifier(LocaleInfo localeInfo) {
+        for (String qualifier : getLocaleResourceQualifiers(localeInfo)) {
+            final String normalized = qualifier.replace("-r", "_").replace('-', '_').toLowerCase(Locale.US);
+            final int separator = normalized.indexOf('_');
+            final String language = separator == -1 ? normalized : normalized.substring(0, separator);
+            final String alias = LEGACY_LANGUAGE_ALIASES.get(language);
+
+            final String assetPath = openableLocalizationAsset(normalized);
+            if (assetPath != null) {
+                return assetPath;
+            }
+            if (alias != null) {
+                final String aliased = openableLocalizationAsset(alias + (separator == -1 ? "" : normalized.substring(separator)));
+                if (aliased != null) {
+                    return aliased;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String openableLocalizationAsset(String name) {
+        final String assetPath = "localization_" + name + ".bin";
+        try (InputStream ignored = ApplicationLoader.applicationContext.getAssets().open(assetPath)) {
+            return assetPath;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private LinkedHashSet<String> getLocaleResourceQualifiers(LocaleInfo localeInfo) {
+        final LinkedHashSet<String> specific = new LinkedHashSet<>();
+        final LinkedHashSet<String> generic = new LinkedHashSet<>();
+        final LinkedHashSet<String> paths = getAsteraGramLocaleAssetPaths(localeInfo);
+        for (String path : paths) {
+            final String qualifier = path.substring("asteragram_locales/values".length(), path.length() - "/asteragram.xml".length());
+            if (qualifier.isEmpty()) {
+                continue;
+            }
+            (qualifier.contains("-r") ? specific : generic).add(qualifier.substring(1));
+        }
+        specific.addAll(generic);
+        return specific;
+    }
+
+    private LinkedHashSet<String> getAsteraGramLocaleAssetPaths(LocaleInfo localeInfo) {
+        LinkedHashSet<String> assetPaths = new LinkedHashSet<>();
+        assetPaths.add("asteragram_locales/values/asteragram.xml");
+        if (localeInfo != null) {
+            addAsteraGramLocaleAssetPaths(assetPaths, localeInfo.pluralLangCode);
+            addAsteraGramLocaleAssetPaths(assetPaths, localeInfo.baseLangCode);
+            addAsteraGramLocaleAssetPaths(assetPaths, localeInfo.shortName);
+        } else {
+            if (currentLocale != null) {
+                addAsteraGramLocaleAssetPaths(assetPaths, currentLocale);
+            }
+            if (systemDefaultLocale != null) {
+                addAsteraGramLocaleAssetPaths(assetPaths, systemDefaultLocale);
+            }
+        }
+        return assetPaths;
+    }
+
+    private void addAsteraGramLocaleAssetPaths(LinkedHashSet<String> assetPaths, Locale locale) {
+        if (locale == null) {
+            return;
+        }
+        addAsteraGramLocaleAssetPaths(assetPaths, locale.getLanguage());
+        if (!TextUtils.isEmpty(locale.getCountry())) {
+            addAsteraGramLocaleAssetPaths(assetPaths, locale.getLanguage() + "_" + locale.getCountry());
+        }
+    }
+
+    private void addAsteraGramLocaleAssetPaths(LinkedHashSet<String> assetPaths, String localeCode) {
+        if (TextUtils.isEmpty(localeCode)) {
+            return;
+        }
+        String[] args = localeCode.replace('-', '_').split("_");
+        if (args.length == 0 || TextUtils.isEmpty(args[0])) {
+            return;
+        }
+        var language = LocaleUtils.normalizeResourceLanguage(args[0]);
+        if (TextUtils.isEmpty(language)) {
+            return;
+        }
+        assetPaths.add("asteragram_locales/values-" + language + "/asteragram.xml");
+        if (args.length > 1 && !TextUtils.isEmpty(args[1])) {
+            var region = LocaleUtils.normalizeResourceRegion(language, args[1]);
+            assetPaths.add("asteragram_locales/values-" + language + "-r" + region + "/asteragram.xml");
+        }
+    }
+
     public int applyLanguage(LocaleInfo localeInfo, boolean override, boolean init, final int currentAccount) {
         return applyLanguage(localeInfo, override, init, false, false, currentAccount, null);
     }
@@ -1317,6 +1478,7 @@ public class LocaleController {
         if (localeInfo == null) {
             return 0;
         }
+
         int requestId = 0;
         boolean hasBase = localeInfo.hasBaseLang();
         File pathToFile = localeInfo.getPathToFile();
@@ -1372,7 +1534,7 @@ public class LocaleController {
                 SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                 SharedPreferences.Editor editor = preferences.edit();
                 editor.putString("language", localeInfo.getKey());
-                editor.commit();
+                editor.apply();
             }
             if (pathToFile == null) {
                 localizationExternal = Localization.EMPTY;
@@ -1389,6 +1551,12 @@ public class LocaleController {
                     .build();
                 localizationExternalSize = calculateTranslatedCount(localeValues);
             }
+            final HashMap<String, String> exteraValues = new HashMap<>();
+            mergeAsteraGramLocaleValues(exteraValues, localeInfo);
+            localizationExternal = new Localization.Builder()
+                .addLocalization(localizationExternal)
+                .addLocalization(exteraValues)
+                .build();
             currentLocale = newLocale;
             currentLocaleInfo = localeInfo;
             // checkLocalizationInternal();
@@ -1470,11 +1638,21 @@ public class LocaleController {
     }
 
     private String getStringInternal(String key, String fallback, int res) {
-        final String value = getStringV2(key, res, fallback);
+        if (isAppNameResource(key, res)) {
+            return LocaleUtils.getAppName();
+        }
+        String value = getStringV2(key, res, fallback);
         if (value == null) {
             return "LOC_ERR:" + key;
         }
         return value;
+    }
+
+    private static boolean isAppNameResource(String key, int res) {
+        if (res == R.string.AppName || res == R.string.AppNameBeta || res == R.string.exteraAppName) {
+            return true;
+        }
+        return key != null && key.contains("AppName");
     }
 
     public static String getServerString(String key) {
@@ -1798,7 +1976,12 @@ public class LocaleController {
         double doubleAmount;
         boolean discount = amount < 0;
         amount = Math.abs(amount);
-        Currency currency = Currency.getInstance(type);
+        Currency currency = null;
+        try {
+            currency = Currency.getInstance(type);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
         switch (type) {
             case StarsController.currency:
                 customFormat = " %.0f";
@@ -2074,6 +2257,7 @@ public class LocaleController {
         if (changingConfiguration) {
             return;
         }
+
         is24HourFormat = DateFormat.is24HourFormat(ApplicationLoader.applicationContext);
         systemDefaultLocale = newConfig.locale;
         if (languageOverride != null) {
@@ -2114,16 +2298,30 @@ public class LocaleController {
 
     public static String formatDateChat(long date, boolean checkYear) {
         try {
-            Calendar calendar = Calendar.getInstance();
-            calendar.setTimeInMillis(System.currentTimeMillis());
-            int currentYear = calendar.get(Calendar.YEAR);
-            date *= 1000;
+            long dateInMillis = date * 1000L;
 
-            calendar.setTimeInMillis(date);
-            if (checkYear && currentYear == calendar.get(Calendar.YEAR) || !checkYear && Math.abs(System.currentTimeMillis() - date) < 31536000000L) {
-                return getInstance().getChatDate().format(date);
+            Calendar messageCalendar = Calendar.getInstance();
+            messageCalendar.setTimeInMillis(dateInMillis);
+
+            Calendar todayCalendar = Calendar.getInstance();
+
+            if (todayCalendar.get(Calendar.YEAR) == messageCalendar.get(Calendar.YEAR) &&
+                    todayCalendar.get(Calendar.DAY_OF_YEAR) == messageCalendar.get(Calendar.DAY_OF_YEAR)) {
+                return getString(R.string.SearchTipToday);
             }
-            return getInstance().getChatFullDate().format(date);
+
+            todayCalendar.add(Calendar.DAY_OF_YEAR, -1);
+            if (todayCalendar.get(Calendar.YEAR) == messageCalendar.get(Calendar.YEAR) &&
+                    todayCalendar.get(Calendar.DAY_OF_YEAR) == messageCalendar.get(Calendar.DAY_OF_YEAR)) {
+                return getString(R.string.SearchTipYesterday);
+            }
+
+            int currentYear = Calendar.getInstance().get(Calendar.YEAR);
+            if ((checkYear && currentYear == messageCalendar.get(Calendar.YEAR)) ||
+                    (!checkYear && Math.abs(System.currentTimeMillis() - dateInMillis) < 31536000000L)) {
+                return getInstance().getChatDate().format(dateInMillis);
+            }
+            return getInstance().getChatFullDate().format(dateInMillis);
         } catch (Exception e) {
             FileLog.e(e);
         }
@@ -2313,6 +2511,14 @@ public class LocaleController {
     }
 
     public static String formatPmEditedDate(long date) {
+        return formatPmCompactDate(date, true);
+    }
+
+    public static String formatPmFwdDate(long date) {
+        return formatPmCompactDate(date, false);
+    }
+
+    private static String formatPmCompactDate(long date, boolean edited) {
         try {
             date *= 1000;
             Calendar rightNow = Calendar.getInstance();
@@ -2321,15 +2527,30 @@ public class LocaleController {
             rightNow.setTimeInMillis(date);
             int dateDay = rightNow.get(Calendar.DAY_OF_YEAR);
             int dateYear = rightNow.get(Calendar.YEAR);
+            Date dateObject = new Date(date);
 
             if (dateDay == day && year == dateYear) {
-                return LocaleController.formatString(R.string.PmEditedTodayAt, getInstance().getFormatterDay().format(new Date(date)));
+                return LocaleController.formatString(
+                        edited ? R.string.PmEditedTodayAt : R.string.PmFwdOriginalTodayAt,
+                        getInstance().getFormatterDay().format(dateObject)
+                );
             } else if (dateDay + 1 == day && year == dateYear) {
-                return LocaleController.formatString(R.string.PmEditedYesterdayAt, getInstance().getFormatterDay().format(new Date(date)));
+                return LocaleController.formatString(
+                        edited ? R.string.PmEditedYesterdayAt : R.string.PmFwdOriginalYesterdayAt,
+                        getInstance().getFormatterDay().format(dateObject)
+                );
             } else if (Math.abs(System.currentTimeMillis() - date) < 31536000000L) {
-                return LocaleController.formatString(R.string.PmEditedDateTimeAt, getInstance().getFormatterDayMonth().format(new Date(date)), getInstance().getFormatterDay().format(new Date(date)));
+                return LocaleController.formatString(
+                        edited ? R.string.PmEditedDateTimeAt : R.string.PmFwdOriginalDateTimeAt,
+                        formatPmCompactDayMonth(rightNow),
+                        getInstance().getFormatterDay().format(dateObject)
+                );
             } else {
-                return LocaleController.formatString(R.string.PmEditedDateTimeAt, getInstance().getFormatterYear().format(new Date(date)), getInstance().getFormatterDay().format(new Date(date)));
+                return LocaleController.formatString(
+                        edited ? R.string.PmEditedDateTimeAt : R.string.PmFwdOriginalDateTimeAt,
+                        formatPmCompactYear(rightNow),
+                        getInstance().getFormatterDay().format(dateObject)
+                );
             }
         } catch (Exception e) {
             FileLog.e(e);
@@ -2337,29 +2558,66 @@ public class LocaleController {
         return "LOC_ERR";
     }
 
-    public static String formatPmFwdDate(long date) {
-        try {
-            date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
-            int day = rightNow.get(Calendar.DAY_OF_YEAR);
-            int year = rightNow.get(Calendar.YEAR);
-            rightNow.setTimeInMillis(date);
-            int dateDay = rightNow.get(Calendar.DAY_OF_YEAR);
-            int dateYear = rightNow.get(Calendar.YEAR);
+    private static String formatPmCompactDayMonth(Calendar calendar) {
+        return formatPmCompactDatePart(calendar, false);
+    }
 
-            if (dateDay == day && year == dateYear) {
-                return LocaleController.formatString(R.string.PmFwdOriginalTodayAt, getInstance().getFormatterDay().format(new Date(date)));
-            } else if (dateDay + 1 == day && year == dateYear) {
-                return LocaleController.formatString(R.string.PmFwdOriginalYesterdayAt, getInstance().getFormatterDay().format(new Date(date)));
-            } else if (Math.abs(System.currentTimeMillis() - date) < 31536000000L) {
-                return LocaleController.formatString(R.string.PmFwdOriginalDateTimeAt, getInstance().getFormatterDayMonth().format(new Date(date)), getInstance().getFormatterDay().format(new Date(date)));
+    private static String formatPmCompactYear(Calendar calendar) {
+        return formatPmCompactDatePart(calendar, true);
+    }
+
+    private static String formatPmCompactDatePart(Calendar calendar, boolean includeYear) {
+        Locale locale = getInstance().currentLocale == null ? Locale.getDefault() : getInstance().currentLocale;
+        String skeleton = includeYear ? "yMd" : "Md";
+        String bestPattern = DateFormat.getBestDateTimePattern(locale, skeleton);
+        StringBuilder result = new StringBuilder();
+        StringBuilder token = new StringBuilder();
+
+        for (int i = 0; i < bestPattern.length(); i++) {
+            char ch = bestPattern.charAt(i);
+            if (ch == 'd' || ch == 'M' || ch == 'y') {
+                if (token.length() == 0 || token.charAt(0) == ch) {
+                    token.append(ch);
+                } else {
+                    appendPmCompactToken(result, token.charAt(0), calendar, locale);
+                    token.setLength(0);
+                    token.append(ch);
+                }
             } else {
-                return LocaleController.formatString(R.string.PmFwdOriginalDateTimeAt, getInstance().getFormatterYear().format(new Date(date)), getInstance().getFormatterDay().format(new Date(date)));
+                if (token.length() > 0) {
+                    appendPmCompactToken(result, token.charAt(0), calendar, locale);
+                    token.setLength(0);
+                }
+                if (result.length() > 0 && !Character.isWhitespace(ch)) {
+                    result.append('.');
+                } else if (result.length() == 0 && ch == '.') {
+                    result.append(ch);
+                }
             }
-        } catch (Exception e) {
-            FileLog.e(e);
         }
-        return "LOC_ERR";
+
+        if (token.length() > 0) {
+            appendPmCompactToken(result, token.charAt(0), calendar, locale);
+        }
+
+        return result.toString();
+    }
+
+    private static void appendPmCompactToken(StringBuilder result, char token, Calendar calendar, Locale locale) {
+        if (result.length() > 0) {
+            char last = result.charAt(result.length() - 1);
+            if (last != '.') {
+                result.append('.');
+            }
+        }
+
+        if (token == 'd') {
+            result.append(String.format(locale, "%02d", calendar.get(Calendar.DAY_OF_MONTH)));
+        } else if (token == 'M') {
+            result.append(String.format(locale, "%02d", calendar.get(Calendar.MONTH) + 1));
+        } else if (token == 'y') {
+            result.append(String.format(locale, "%02d", calendar.get(Calendar.YEAR) % 100));
+        }
     }
 
     public static String formatPollEndTime(int seconds, boolean resultsHidden) {
@@ -2632,7 +2890,22 @@ public class LocaleController {
     }
 
     public static String formatDateOnline(long date, boolean[] madeShorter) {
+        return formatDateOnline(date, madeShorter, null);
+    }
+
+    public static String formatDateOnline(long date, boolean[] madeShorter, boolean[] relative) {
         try {
+            if (relative != null && ExteraConfig.getRelativeLastSeen()) {
+                long diffSeconds = (System.currentTimeMillis() / 1000) - date;
+                if (diffSeconds < 0) {
+                    diffSeconds = 0;
+                }
+                if (diffSeconds < 86400) {
+                    String relativeTime = formatRelativeDate(diffSeconds);
+                    return LocaleController.formatString(R.string.LastSeenDateFormatted, relativeTime);
+                }
+            }
+
             date *= 1000;
             Calendar rightNow = Calendar.getInstance();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
@@ -2890,6 +3163,13 @@ public class LocaleController {
     }
 
     public static String formatShortNumber(int number, int[] rounded) {
+        if (ExteraConfig.getDisableNumberRounding()) {
+            StringBuilder stringBuilder = new StringBuilder(String.format(Locale.US, "%d", number));
+            for (int n = stringBuilder.length() - 3; n > 0; n -= 3) {
+                stringBuilder.insert(n, ',');
+            }
+            return stringBuilder.toString();
+        }
         StringBuilder K = new StringBuilder();
         int lastDec = 0;
         int KCount = 0;
@@ -2920,7 +3200,7 @@ public class LocaleController {
     }
 
     public static String formatUserStatus(int currentAccount, TLRPC.User user) {
-        return formatUserStatus(currentAccount, user, null);
+        return formatUserStatus(currentAccount, user, null, null, new boolean[1]);
     }
 
     public static String formatJoined(long date) {
@@ -2933,6 +3213,22 @@ public class LocaleController {
                 format = LocaleController.formatString(R.string.formatDateAtTime, getInstance().getFormatterYear().format(new Date(date)), getInstance().getFormatterDay().format(new Date(date)));
             }
             return formatString(R.string.ChannelOtherSubscriberJoined, format);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return "LOC_ERR";
+    }
+
+    public static String formatGroupMemberJoined(long date) {
+        try {
+            date *= 1000;
+            String format;
+            if (Math.abs(System.currentTimeMillis() - date) < 31536000000L) {
+                format = LocaleController.formatString(R.string.formatDateAtTime, getInstance().getFormatterDayMonth().format(new Date(date)), getInstance().getFormatterDay().format(new Date(date)));
+            } else {
+                format = LocaleController.formatString(R.string.formatDateAtTime, getInstance().getFormatterYear().format(new Date(date)), getInstance().getFormatterDay().format(new Date(date)));
+            }
+            return formatString(R.string.GroupMemberJoined, format);
         } catch (Exception e) {
             FileLog.e(e);
         }
@@ -2955,6 +3251,10 @@ public class LocaleController {
     }
 
     public static String formatUserStatus(int currentAccount, TLRPC.User user, boolean[] isOnline, boolean[] madeShorter) {
+        return formatUserStatus(currentAccount, user, isOnline, madeShorter, null);
+    }
+
+    public static String formatUserStatus(int currentAccount, TLRPC.User user, boolean[] isOnline, boolean[] madeShorter, boolean[] relative) {
         if (user != null && user.status != null && user.status.expires == 0) {
             if (user.status instanceof TLRPC.TL_userStatusRecently) {
                 user.status.expires = user.status.by_me ? -1000 : -100;
@@ -2991,7 +3291,7 @@ public class LocaleController {
                 } else if (user.status.expires == -102 || user.status.expires == -1002) {
                     return getString("WithinAMonth", R.string.WithinAMonth);
                 } else {
-                    return formatDateOnline(user.status.expires, madeShorter);
+                    return formatDateOnline(user.status.expires, madeShorter, relative);
                 }
             }
         }
@@ -3147,6 +3447,9 @@ public class LocaleController {
         getLangpackQueue().postRunnable(() -> {
             final int[] savedVersion = new int[1];
             final HashMap<String, String> valuesToSet = writeLocaleFile(finalFile, otherFile, type == 1, difference, localVersion, savedVersion);
+            if (valuesToSet != null) {
+                mergeAsteraGramLocaleValues(valuesToSet, localeInfo);
+            }
             AndroidUtilities.runOnUIThread(() -> {
                 if (valuesToSet == null) {
                     final int result = savedVersion[0];
@@ -3184,7 +3487,7 @@ public class LocaleController {
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         SharedPreferences.Editor editor = preferences.edit();
                         editor.putString("language", localeInfo.getKey());
-                        editor.commit();
+                        editor.apply();
 
                         localizationExternal = new Localization.Builder()
                             .addLocalization(valuesToSet)
@@ -4506,7 +4809,7 @@ public class LocaleController {
 
     // patch to force reinstalling of langpack in case some strings are missing after 9.0
     private boolean shouldReinstallLangpack(String lng) {
-        int mustBeCount = MessagesController.getInstance(UserConfig.selectedAccount).config.checkResetLangpack.get();
+        int mustBeCount = MessagesController.getInstance(UserConfig.selectedAccount).checkResetLangpack;
         if (mustBeCount <= 0) {
             return false;
         }
@@ -4779,8 +5082,44 @@ public class LocaleController {
         return localizationInternal.getByResName(key);
     }
 
+    // Only rebrand the affected UI templates. Do not rewrite links, account handles or messages.
+    private static final java.util.regex.Pattern LEGACY_DISPLAY_BRAND = java.util.regex.Pattern.compile(
+            "(?i)(?<![a-z0-9_@/.:])exteragram(?![a-z0-9_@/:]|\\.[a-z0-9])");
+    private static final java.util.Set<String> ASTERAGRAM_DISPLAY_TEMPLATES = java.util.Set.of(
+            "AppUpdate", "BoostyInfo", "Developer", "DeveloperCompact", "Links",
+            "LocalPremiumEmojiHint", "OfficialChannel", "PageBlockedDescription", "PauseOnMinimizeInfo",
+            "PluginCatalogGitUnsupported", "PluginsNotSupported", "Preferences", "ResetPreferences",
+            "ResetPreferencesInfo", "SupportDevelopment", "Supporter", "SupporterOtherTitle",
+            "SupporterPerkBadgeInfo", "WeatherLocationPermissionNo");
+
     @Nullable
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
+        String value = getUnbrandedStringV2(key, stringRes, fallback);
+        if (value == null) {
+            return null;
+        }
+        if (stringRes == R.string.AppUpdate || "AppUpdate".equals(key)) {
+            value = value.replace("Telegram", LocaleUtils.getAppName());
+        }
+        var matcher = LEGACY_DISPLAY_BRAND.matcher(value);
+        if (!matcher.find()) {
+            return value;
+        }
+        String resName = key;
+        if ((resName == null || !ASTERAGRAM_DISPLAY_TEMPLATES.contains(resName)) && stringRes != 0) {
+            try {
+                resName = ApplicationLoader.applicationContext.getResources().getResourceEntryName(stringRes);
+            } catch (Exception ignore) {
+                // A missing resource must not change the resolved text.
+            }
+        }
+        return resName != null && ASTERAGRAM_DISPLAY_TEMPLATES.contains(resName)
+                ? matcher.replaceAll(java.util.regex.Matcher.quoteReplacement(LocaleUtils.getAppName()))
+                : value;
+    }
+
+    @Nullable
+    private String getUnbrandedStringV2(String key, @StringRes int stringRes, String fallback) {
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
@@ -4802,7 +5141,21 @@ public class LocaleController {
             return value;
         }
 
-        return localizationInternal.getByResName(fallback);
+        value = localizationInternal.getByResName(fallback);
+        if (value != null) {
+            return value;
+        }
+
+        // Local UI resources are not always included in Telegram's generated language tables.
+        // Fall back to the app resources only after both sources and their fallback keys miss.
+        if (stringRes != 0 && context != null) {
+            try {
+                return context.getString(stringRes);
+            } catch (Resources.NotFoundException ignored) {
+                // Invalid resource IDs and key-only lookups keep the existing missing-string behavior.
+            }
+        }
+        return null;
     }
 
 
@@ -4831,7 +5184,10 @@ public class LocaleController {
                             .build();
                     }
 
-                    final String assetPath = LocalizationUtils.getLocalizationAsset(currentLocale);
+                    String assetPath = LocalizationUtils.getLocalizationAsset(currentLocale);
+                    if (assetPath == null) {
+                        assetPath = getLocalizationAssetByResourceQualifier(currentLocaleInfo);
+                    }
                     if (assetPath == null || TextUtils.equals(assetPath, LocalizationUtils.DEFAULT_LOCALIZATION)) {
                         localizationInternal = localizationInternalDefault;
                     } else {

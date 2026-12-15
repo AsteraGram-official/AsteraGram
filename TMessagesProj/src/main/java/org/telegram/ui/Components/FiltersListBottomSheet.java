@@ -7,7 +7,6 @@ import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
-import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -38,6 +37,7 @@ import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.DialogsActivity;
+import org.telegram.ui.ProfileActivity;
 
 import java.util.ArrayList;
 
@@ -86,9 +86,9 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
     }
 
     private final ArrayList<Long> selectedDialogs;
-    private final DialogsActivity fragment;
+    private final BaseFragment  fragment;
 
-    public FiltersListBottomSheet(DialogsActivity baseFragment, ArrayList<Long> selectedDialogs) {
+    public FiltersListBottomSheet(BaseFragment baseFragment, ArrayList<Long> selectedDialogs) {
         super(baseFragment.getParentActivity(), false);
         fixNavigationBar();
         this.selectedDialogs = selectedDialogs;
@@ -162,17 +162,14 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
             @Override
             protected void onDraw(Canvas canvas) {
                 int top = scrollOffsetY - backgroundPaddingTop - AndroidUtilities.dp(8);
-                int height = getMeasuredHeight() + AndroidUtilities.dp(36) + backgroundPaddingTop;
                 int statusBarHeight = 0;
                 float radProgress = 1.0f;
                 top += AndroidUtilities.statusBarHeight;
-                height -= AndroidUtilities.statusBarHeight;
 
                 if (fullHeight) {
                     if (top + backgroundPaddingTop < AndroidUtilities.statusBarHeight * 2) {
                         int diff = Math.min(AndroidUtilities.statusBarHeight, AndroidUtilities.statusBarHeight * 2 - top - backgroundPaddingTop);
                         top -= diff;
-                        height += diff;
                         radProgress = 1.0f - Math.min(1.0f, (diff * 2) / (float) AndroidUtilities.statusBarHeight);
                     }
                     if (top + backgroundPaddingTop < AndroidUtilities.statusBarHeight) {
@@ -352,6 +349,22 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
         delegate = filtersListBottomSheetDelegate;
     }
 
+    public static boolean hasCustomDialogFilters(BaseFragment fragment) {
+        ArrayList<MessagesController.DialogFilter> filters = fragment.getMessagesController().getDialogFilters();
+        for (int a = 0, N = filters.size(); a < N; a++) {
+            if (!filters.get(a).isDefault()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static ArrayList<MessagesController.DialogFilter> getCanAddDialogFilters(BaseFragment fragment, Long dialogId) {
+        ArrayList<Long> arrays = new ArrayList<>(1);
+        arrays.add(dialogId);
+        return getCanAddDialogFilters(fragment, arrays);
+    }
+
     public static ArrayList<MessagesController.DialogFilter> getCanAddDialogFilters(BaseFragment fragment, ArrayList<Long> selectedDialogs) {
         ArrayList<MessagesController.DialogFilter> result = new ArrayList<>();
         ArrayList<MessagesController.DialogFilter> filters = fragment.getMessagesController().dialogFilters;
@@ -469,14 +482,15 @@ public class FiltersListBottomSheet extends BottomSheet implements NotificationC
                 }
                 cell.setChecked(isChecked);
             } else {
+                cell.setChecked(false);
                 cell.getImageView().setColorFilter(null);
-                Drawable drawable1 = context.getResources().getDrawable(R.drawable.poll_add_circle);
-                Drawable drawable2 = context.getResources().getDrawable(R.drawable.poll_add_plus);
-                ThemeBind.drawableColorFilter(cell.getImageView(), drawable1, Theme.key_switchTrackChecked, PorterDuff.Mode.MULTIPLY);
-                ThemeBind.drawableColorFilter(cell.getImageView(), drawable2, Theme.key_checkboxCheck, PorterDuff.Mode.MULTIPLY);
+                Drawable drawable1 = context.getResources().getDrawable(R.drawable.poll_add_circle).mutate();
+                Drawable drawable2 = context.getResources().getDrawable(R.drawable.poll_add_plus).mutate();
                 CombinedDrawable combinedDrawable = new CombinedDrawable(drawable1, drawable2);
                 ThemeBind.textColor(cell.getTextView(), Theme.key_windowBackgroundWhiteBlueText4);
                 cell.setTextAndIcon(LocaleController.getString(R.string.CreateNewFilter), combinedDrawable);
+                ThemeBind.drawableColorFilter(cell.getImageView(), drawable1, Theme.key_switchTrackChecked, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+                ThemeBind.drawableColorFilter(cell.getImageView(), drawable2, Theme.key_checkboxCheck, resourcesProvider, PorterDuff.Mode.MULTIPLY);
             }
         }
     }

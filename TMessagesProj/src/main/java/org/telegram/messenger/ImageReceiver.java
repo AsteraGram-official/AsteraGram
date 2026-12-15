@@ -352,7 +352,7 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     private float pressedProgress;
     private int animateFromIsPressed;
     private String uniqKeyPrefix;
-    private ArrayList<Runnable> loadingOperations = new ArrayList<>();
+    private final ArrayList<Runnable> loadingOperations = new ArrayList<>();
     private boolean attachedToWindow;
     private boolean videoThumbIsSame;
     private boolean allowLoadingOnAttachedOnly = false;
@@ -2423,6 +2423,10 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
         sideClip = value;
     }
 
+    public float getSideClip() {
+        return sideClip;
+    }
+
     public float getCenterX() {
         return imageX + imageW / 2.0f;
     }
@@ -3220,7 +3224,9 @@ public class ImageReceiver implements NotificationCenter.NotificationCenterDeleg
     }
 
     public void addLoadingImageRunnable(Runnable loadOperationRunnable) {
-        loadingOperations.add(loadOperationRunnable);
+        synchronized (loadingOperations) {
+            loadingOperations.add(loadOperationRunnable);
+        }
     }
 
     public ArrayList<Runnable> getLoadingOperations() {

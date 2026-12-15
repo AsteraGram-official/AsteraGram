@@ -8,11 +8,14 @@ import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.transition.ChangeBounds;
 import android.transition.Transition;
@@ -32,15 +35,22 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Adapters.FiltersView;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+
+import com.asteragram.messenger.pillstack.core.PillRegistry;
+import com.asteragram.messenger.pillstack.ui.PillStackView;
+import com.asteragram.messenger.pillstack.ui.pills.BasePill;
+import com.asteragram.messenger.pillstack.core.PillStackConfig;
 
 import java.util.ArrayList;
 
@@ -50,7 +60,7 @@ import me.vkryl.android.animator.FactorAnimator;
 import java.util.HashSet;
 
 @SuppressLint("ViewConstructor")
-public class FragmentSearchField extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
+public class FragmentSearchField extends FrameLayout implements FactorAnimator.Target, Theme.Colorable, NotificationCenter.NotificationCenterDelegate {
     private static final int ANIMATOR_ID_CLOSE_BUTTON_VISIBLE = 0;
     private static final int ANIMATOR_ID_SEARCH_ICON_VISIBLE = 1;
     private static final int ANIMATOR_ID_SEARCH_FILTERS_WIDTH = 2;
@@ -64,9 +74,35 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private final ImageView searchIcon;
     private final ImageView closeIcon;
     private final LinearLayout additionalIconsLayout;
+    private PillStackView pillStackView;
+    @Nullable
+    private View pillHost;
+    @Nullable
+    private CharSequence pillMeasuredHint;
     private boolean closeButtonForcedVisible;
+    private boolean showPillStack;
     public final EditTextBoldCursor editText;
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pillStackLayoutChanged);
+        updatePillStack(false);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pillStackLayoutChanged);
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.pillStackLayoutChanged) {
+            updatePillStack(true);
+        }
+    }
 
     public FragmentSearchField(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
@@ -78,6 +114,12 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 setPivotX(getPaddingLeft());
                 setPivotY(getMeasuredHeight() / 2.0f);
+            }
+
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                checkPillHint();
             }
 
             @Override
@@ -96,6 +138,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             }
         };
         editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        editText.setTypeface(AndroidUtilities.regular());
         editText.setCursorWidth(1.5f);
         editText.setInputType(editText.getInputType() | InputType.TYPE_TEXT_VARIATION_FILTER);
         editText.setSingleLine(true);
@@ -184,6 +227,9 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     }
 
     private Drawable bg;
+    private final Path contentClipPath = new Path();
+    private final RectF contentClipRect = new RectF();
+    private final float contentClipRadius = dp(20);
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
@@ -204,6 +250,16 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
                     getWidth() - getPaddingRight() + dp(4),
                     (getHeight() - getPaddingBottom()) + dp(4));
             blurredBackgroundDrawable.draw(canvas);
+        } else {
+            contentClipRect.set(
+                    getPaddingLeft(),
+                    getPaddingTop(),
+                    getWidth() - getPaddingRight(),
+                    getHeight() - getPaddingBottom()
+            );
+            contentClipPath.reset();
+            contentClipPath.addRoundRect(contentClipRect, contentClipRadius, contentClipRadius, Path.Direction.CW);
+            canvas.clipPath(contentClipPath);
         }
         super.dispatchDraw(canvas);
         canvas.restore();
@@ -238,7 +294,33 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        CharSequence hint = editText.getHint();
+        pillMeasuredHint = hint;
+        int hintWidth = TextUtils.isEmpty(hint) ? 0 : (int) Math.ceil(editText.getPaint().measureText(hint.toString()));
+        int reserved = Math.max((int) animatorSearchFiltersWidth.getFactor() + dp(6), dp(48)) + hintWidth + dp(8);
+        measurePillChild(pillStackView, reserved);
+        measurePillChild(pillHost, reserved);
         checkUi_editTextPaddings();
+    }
+
+    private void measurePillChild(@Nullable View child, int reserved) {
+        if (child == null || child.getVisibility() == GONE || child.getParent() != this) {
+            return;
+        }
+        MarginLayoutParams lp = (MarginLayoutParams) child.getLayoutParams();
+        int available = Math.max(0, getMeasuredWidth() - getPaddingLeft() - getPaddingRight() - lp.leftMargin - lp.rightMargin - reserved);
+        child.measure(MeasureSpec.makeMeasureSpec(available, MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(child.getMeasuredHeight(), MeasureSpec.EXACTLY));
+    }
+
+    private void checkPillHint() {
+        if ((pillStackView != null && pillStackView.getVisibility() != GONE || pillHost != null && pillHost.getVisibility() != GONE) && !TextUtils.equals(pillMeasuredHint, editText.getHint())) {
+            requestLayout();
+        }
+    }
+
+    public void setPillHost(@Nullable View pillHost) {
+        this.pillHost = pillHost;
+        requestLayout();
     }
 
     private void checkUi_editTextPaddings() {
@@ -305,6 +387,10 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             }
         }
 
+        if (pillStackView != null) {
+            pillStackView.updateColors();
+        }
+
         invalidate();
     }
     @Override
@@ -334,20 +420,95 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         checkCloseButtonVisible();
     }
 
-    private long closeButtonHideDuration = -1;
+    public void showPillStack() {
+        // The main search field no longer shows the mod's shortcut pills.
+    }
 
-    /** A quicker fade for the clear button when it hides (e.g. as search closes); showing keeps the usual timing. */
-    public void setCloseButtonHideDuration(long duration) {
-        closeButtonHideDuration = duration;
+    private void updatePillStack(boolean animate) {
+        if (showPillStack && !PillStackConfig.getActivePills().isEmpty()) {
+            boolean justCreated = false;
+            if (pillStackView == null) {
+                pillStackView = new PillStackView(getContext());
+                justCreated = true;
+                addView(pillStackView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT), 6, 0, 6, 0));
+            }
+
+            final PillStackView view = pillStackView;
+
+            if (justCreated) {
+                if (animate) {
+                    view.setAlpha(0f);
+                    view.setScaleX(0.6f);
+                    view.setScaleY(0.6f);
+                    view.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                            .setDuration(250)
+                            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                            .withEndAction(() -> {
+                                if (pillStackView == view) {
+                                    view.setVisibilityFactor(1.0f - animatorCloseIconVisible.getFloatValue());
+                                }
+                            })
+                            .start();
+                } else {
+                    view.setVisibilityFactor(1.0f - animatorCloseIconVisible.getFloatValue());
+                }
+            }
+
+            view.clearPills();
+            int indexToSelect = 0;
+            for (int i = 0; i < PillStackConfig.getActivePills().size(); i++) {
+                Integer pillId = PillStackConfig.getActivePills().get(i);
+                BasePill pill = getPill(pillId);
+                if (pill != null) {
+                    view.addPill(pill);
+                    if (pillId == PillStackConfig.getLastActivePillId()) {
+                        indexToSelect = view.getPillsCount() - 1;
+                    }
+                }
+            }
+
+            if (view.getPillsCount() == 0) {
+                if (pillStackView == view) {
+                    pillStackView = null;
+                }
+                if (animate && view.getVisibility() == VISIBLE && view.getAlpha() > 0) {
+                    view.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f)
+                            .setDuration(250)
+                            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                            .withEndAction(() -> removeView(view))
+                            .start();
+                } else {
+                    removeView(view);
+                }
+            } else {
+                view.setCurrentIndex(indexToSelect);
+            }
+        } else if (pillStackView != null) {
+            final PillStackView view = pillStackView;
+            pillStackView = null;
+            if (animate && view.getVisibility() == VISIBLE && view.getAlpha() > 0) {
+                view.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f)
+                        .setDuration(250)
+                        .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
+                        .withEndAction(() -> removeView(view))
+                        .start();
+            } else {
+                removeView(view);
+            }
+        }
+    }
+
+    @Nullable
+    private BasePill getPill(Integer pillId) {
+        PillRegistry.PillInfo info = PillRegistry.getPillInfo(pillId);
+        if (info != null && info.creator() != null) {
+            return info.creator().create(getContext(), resourcesProvider);
+        }
+        return null;
     }
 
     private void checkCloseButtonVisible() {
-        final boolean visible = closeButtonForcedVisible || editText.length() > 0;
-        if (closeButtonHideDuration > 0 && visible != animatorCloseIconVisible.getValue()) {
-            animatorCloseIconVisible.setDuration(visible ? 380 : closeButtonHideDuration);
-            animatorCloseIconVisible.setInterpolator(visible ? CubicBezierInterpolator.EASE_OUT_QUINT : CubicBezierInterpolator.EASE_OUT);
-        }
-        animatorCloseIconVisible.setValue(visible, true);
+        animatorCloseIconVisible.setValue(closeButtonForcedVisible || editText.length() > 0, true);
     }
 
     @Override
@@ -355,6 +516,9 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         if (id == ANIMATOR_ID_CLOSE_BUTTON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(closeIcon, factor);
             closeIcon.setRotation((1 - factor) * 90);
+            if (pillStackView != null) {
+                pillStackView.setVisibilityFactor(1.0f - factor);
+            }
         } else if (id == ANIMATOR_ID_SEARCH_ICON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(searchIcon, factor);
         } else if (id == ANIMATOR_ID_SEARCH_FILTERS_WIDTH) {

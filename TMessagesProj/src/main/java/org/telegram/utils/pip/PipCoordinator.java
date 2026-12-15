@@ -79,9 +79,8 @@ public final class PipCoordinator {
     void dismissOtherFloating(PipSession except) {
         for (int i = sessions.size() - 1; i >= 0; i--) {
             final PipSession session = sessions.get(i);
-            // only the host's own windows: content with its own floating window (calls) stays;
-            // a round video window and a video window may be shown together
-            if (session != except && session.isFloating() && session.content.getFloatingShape() == except.content.getFloatingShape()) {
+            // only the host's own windows: content with its own floating window (calls) stays
+            if (session != except && session.isFloating()) {
                 session.dismiss();
             }
         }
@@ -96,6 +95,10 @@ public final class PipCoordinator {
 
     boolean enterSystemPip(PipSession session) {
         return systemHost.enterNow(session);
+    }
+
+    public static boolean canEnterSystemPip() {
+        return PipEnvironment.canUseSystemPip(ApplicationLoader.applicationContext);
     }
 
     void invalidateSystem() {
@@ -203,7 +206,7 @@ public final class PipCoordinator {
         // in-app windows are not visible outside the app: pause, keep the window
         for (int i = 0; i < sessions.size(); i++) {
             final PipSession session = sessions.get(i);
-            if (session.state == PipSession.STATE_FLOATING && session.floating != null && !session.floating.isOverlay() && session.content.pausesWhenAppHidden()) {
+            if (session.state == PipSession.STATE_FLOATING && session.floating != null && !session.floating.isOverlay()) {
                 session.content.pause();
                 session.invalidate();
             }
@@ -249,11 +252,6 @@ public final class PipCoordinator {
                 session.floating.onConfigurationChanged();
             }
         }
-    }
-
-    /** The root view of a floating window: it is not a dialog over the app and not part of its content. */
-    public static boolean isFloatingWindow(@Nullable android.view.View view) {
-        return FloatingHost.isWindowRoot(view);
     }
 
     static void log(String message) {

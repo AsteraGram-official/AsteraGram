@@ -11,9 +11,10 @@ package org.telegram.messenger;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.SharedPreferences;
-import android.util.Log;
 import android.util.SparseArray;
 import android.util.SparseIntArray;
+
+import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.NativeByteBuffer;
@@ -43,6 +44,7 @@ public class FileUploadOperation {
     private static final int minUploadChunkSizeBig = 512;
     private static final int minUploadChunkSlowNetworkSize = 32;
     private static final int initialRequestsCount = 8;
+    private static final int initialRequestsBoostCount = 14;
     private static final int initialRequestsSlowNetworkCount = 1;
     private static final int maxUploadingKBytes = 1024 * 8;
     private static final int maxUploadingSlowNetworkKBytes = 32;
@@ -126,7 +128,7 @@ public class FileUploadOperation {
             if (BuildVars.LOGS_ENABLED) {
                 FileLog.d("start upload on slow network = " + slowNetwork);
             }
-            for (int a = 0, count = (slowNetwork ? initialRequestsSlowNetworkCount : initialRequestsCount); a < count; a++) {
+            for (int a = 0, count = (slowNetwork ? initialRequestsSlowNetworkCount : ExteraConfig.getUploadSpeedBoost() ? initialRequestsBoostCount : initialRequestsCount); a < count && (a == 0 || a < maxRequestsCount); a++) {
                 startUploadRequest();
             }
             startUploadRequests();
@@ -177,7 +179,7 @@ public class FileUploadOperation {
                 cachedResults.clear();
 
                 operationGuid++;
-                for (int a = 0, count = (slowNetwork ? initialRequestsSlowNetworkCount : initialRequestsCount); a < count; a++) {
+                for (int a = 0, count = (slowNetwork ? initialRequestsSlowNetworkCount : ExteraConfig.getUploadSpeedBoost() ? initialRequestsBoostCount : initialRequestsCount); a < count && (a == 0 || a < maxRequestsCount); a++) {
                     startUploadRequest();
                 }
             }
@@ -210,7 +212,7 @@ public class FileUploadOperation {
                 remove(fileKey + "_id").
                 remove(fileKey + "_iv").
                 remove(fileKey + "_key").
-                remove(fileKey + "_ivc").commit();
+                remove(fileKey + "_ivc").apply();
         try {
             if (stream != null) {
                 stream.close();
@@ -265,7 +267,7 @@ public class FileUploadOperation {
             editor.putString(fileKey + "_ivc", Utilities.bytesToHex(ivChange));
             editor.putString(fileKey + "_key", Utilities.bytesToHex(key));
         }
-        editor.commit();
+        editor.apply();
     }
 
     private void calcTotalPartsCount() {
@@ -324,11 +326,11 @@ public class FileUploadOperation {
                     isBigFile = true;
                 }
 
-                long maxUploadParts = MessagesController.getInstance(currentAccount).config.uploadMaxFileParts.get();
+                long maxUploadParts = MessagesController.getInstance(currentAccount).uploadMaxFileParts;
                 if (AccountInstance.getInstance(currentAccount).getUserConfig().isPremium() && totalFileSize > FileLoader.DEFAULT_MAX_FILE_SIZE) {
-                    maxUploadParts = MessagesController.getInstance(currentAccount).config.uploadMaxFilePartsPremium.get();
+                    maxUploadParts = MessagesController.getInstance(currentAccount).uploadMaxFilePartsPremium;
                 }
-                uploadChunkSize = (int) Math.max(slowNetwork ? minUploadChunkSlowNetworkSize : isBigFile ? minUploadChunkSizeBig : minUploadChunkSize, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
+                uploadChunkSize = (int) Math.max(slowNetwork ? minUploadChunkSlowNetworkSize : (isBigFile || ExteraConfig.getUploadSpeedBoost()) ? minUploadChunkSizeBig : minUploadChunkSize, (totalFileSize + 1024L * maxUploadParts - 1) / (1024L * maxUploadParts));
                 if (1024 % uploadChunkSize != 0) {
                     int chunkSize = 64;
                     while (uploadChunkSize > chunkSize) {
@@ -683,7 +685,7 @@ public class FileUploadOperation {
                                 if (isEncrypted) {
                                     editor.putString(fileKey + "_ivc", Utilities.bytesToHex(ivToSave));
                                 }
-                                editor.commit();
+                                editor.apply();
                             }
                         } else {
                             UploadCachedResult result = new UploadCachedResult();

@@ -17,6 +17,7 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatMessageCell.InstantViewButton;
 import org.telegram.ui.Components.ButtonBounce;
 import org.telegram.ui.Components.ReplyMessageLine;
+import org.telegram.ui.Components.spoilers.SpoilerEffect;
 
 import java.util.ArrayList;
 
@@ -228,13 +229,13 @@ class ChatMessageContact {
         if (cell.titleLayout != null) {
             canvas.save();
             canvas.translate(cell.photoImage.getImageX() + cell.photoImage.getImageWidth() + dp(9), dp(27) + cell.namesOffset);
-            cell.titleLayout.draw(canvas);
+            SpoilerEffect.layoutDrawMaybe(cell.titleLayout, canvas);
             canvas.restore();
         }
         if (cell.docTitleLayout != null) {
             canvas.save();
             canvas.translate(cell.photoImage.getImageX() + cell.photoImage.getImageWidth() + dp(9), dp(50) + cell.namesOffset);
-            cell.docTitleLayout.draw(canvas);
+            SpoilerEffect.layoutDrawMaybe(cell.docTitleLayout, canvas);
             canvas.restore();
         }
         if (buttons != null && buttons.size() > 0) {

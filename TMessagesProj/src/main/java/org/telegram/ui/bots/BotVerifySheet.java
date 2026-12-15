@@ -20,6 +20,8 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.Emoji;
@@ -174,10 +176,10 @@ public class BotVerifySheet {
 //        linearLayout.addView(topView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 0));
 
         FrameLayout chipLayout = new FrameLayout(context);
-        ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(dp(28), dp(28), Theme.getColor(Theme.key_groupcreate_spanBackground)), ThemeBind.of(Theme.key_groupcreate_spanBackground));
+        ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_groupcreate_spanBackground)), ThemeBind.of(Theme.key_groupcreate_spanBackground));
 
         BackupImageView chipAvatar = new BackupImageView(context);
-        chipAvatar.setRoundRadius(dp(28));
+        chipAvatar.setRoundRadius(ExteraConfig.getAvatarCorners(28));
         AvatarDrawable avatarDrawable = new AvatarDrawable();
         avatarDrawable.setInfo(dialog);
         chipAvatar.setForUserOrChat(dialog, avatarDrawable);
@@ -222,7 +224,7 @@ public class BotVerifySheet {
         textView.setText(Emoji.replaceEmoji(AndroidUtilities.replaceTags(formatString(R.string.BotVerifyText, dialogTitle)), textView.getPaint().getFontMetricsInt(), false));
         linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24, 0, 24, 22));
 
-        final int maxLength = MessagesController.getInstance(currentAccount).config.botVerificationDescriptionLengthLimit.get();
+        final int maxLength = MessagesController.getInstance(currentAccount).botVerificationDescriptionLengthLimit;
         final EditTextBoldCursor editText = new EditTextBoldCursor(context);
         final OutlineTextContainerView editTextContainer = new OutlineTextContainerView(context);
         editTextContainer.setForceForceUseCenter(true);
@@ -364,10 +366,10 @@ public class BotVerifySheet {
         FrameLayout layoutView = new FrameLayout(context);
 
         FrameLayout chipLayout = new FrameLayout(context);
-        ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(dp(28), dp(28), Theme.getColor(Theme.key_groupcreate_spanBackground)), ThemeBind.of(Theme.key_groupcreate_spanBackground));
+        ThemeBind.fillBackground(chipLayout, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), ExteraConfig.getAvatarCorners(28), Theme.getColor(Theme.key_groupcreate_spanBackground)), ThemeBind.of(Theme.key_groupcreate_spanBackground));
 
         BackupImageView chipAvatar = new BackupImageView(context);
-        chipAvatar.setRoundRadius(dp(28));
+        chipAvatar.setRoundRadius(ExteraConfig.getAvatarCorners(28));
         AvatarDrawable avatarDrawable = new AvatarDrawable();
         avatarDrawable.setInfo(dialog);
         chipAvatar.setForUserOrChat(dialog, avatarDrawable);

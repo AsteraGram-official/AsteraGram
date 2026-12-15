@@ -16,6 +16,17 @@ import kotlin.text.iterator
 @CacheableTask
 abstract class GenerateLocalizationUtilsJavaTask : DefaultTask() {
 
+    companion object {
+        private val LEGACY_LANGUAGE_CODES = mapOf(
+            "in" to "id",
+            "iw" to "he",
+            "ji" to "yi"
+        )
+
+        private val CURRENT_LANGUAGE_CODES =
+            LEGACY_LANGUAGE_CODES.entries.associate { (legacy, current) -> current to legacy }
+    }
+
     @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
     abstract val localizationFiles: ConfigurableFileCollection
@@ -89,6 +100,12 @@ abstract class GenerateLocalizationUtilsJavaTask : DefaultTask() {
 
                 for (tag in languageTags) {
                     if (!tag.contains('-')) {
+                        CURRENT_LANGUAGE_CODES[tag]?.let { legacy ->
+                            java.append("            case \"")
+                            java.append(escapeJavaString(legacy))
+                            java.appendLine("\":")
+                        }
+
                         java.append("            case \"")
                         java.append(escapeJavaString(tag))
                         java.append("\": return \"")
@@ -148,10 +165,16 @@ abstract class GenerateLocalizationUtilsJavaTask : DefaultTask() {
             val language = qualifier.substring(0, regionIndex)
             val region = qualifier.substring(regionIndex + 2)
 
-            return "$language-$region"
+            return "${normalizeLanguage(language)}-$region"
         }
 
-        return if (qualifier == "in") "id" else qualifier
+        return normalizeLanguage(qualifier)
+    }
+
+    private fun normalizeLanguage(
+        language: String
+    ): String {
+        return LEGACY_LANGUAGE_CODES[language] ?: language
     }
 
     private fun escapeJavaString(

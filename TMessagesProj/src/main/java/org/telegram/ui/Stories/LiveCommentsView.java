@@ -687,9 +687,11 @@ public class LiveCommentsView extends FrameLayout implements NotificationCenter.
             this.clear();
             changed = true;
         }
-        if (this.inputCall != null) {
-            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.liveStoryMessageUpdate);
-        }
+        // fix official memory leak
+
+//        if (this.inputCall != null) {
+//            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.liveStoryMessageUpdate);
+//        }
         this.dialogId = dialogId;
         this.inputCall = inputCall;
         if (this.inputCall != null) {
@@ -732,9 +734,11 @@ public class LiveCommentsView extends FrameLayout implements NotificationCenter.
             updateTopMessages(false);
         }
     }
-
+    // fix official memory leak
     @Override
     protected void onAttachedToWindow() {
+        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.liveStoryMessageUpdate);
+
         setAllowTouches(true);
         super.onAttachedToWindow();
         if (inputCall != null) {
@@ -745,6 +749,8 @@ public class LiveCommentsView extends FrameLayout implements NotificationCenter.
 
     @Override
     protected void onDetachedFromWindow() {
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.liveStoryMessageUpdate);
+
         super.onDetachedFromWindow();
         if (inputCall != null) {
             AndroidUtilities.cancelRunOnUIThread(pollStarsRunnable);

@@ -23,6 +23,8 @@ import android.widget.RemoteViewsService;
 
 import androidx.collection.LongSparseArray;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.AvatarDrawable;
@@ -164,6 +166,7 @@ class ChatsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
                     avatarDrawable = new AvatarDrawable();
                     avatarDrawable.setInfo(accountInstance.getCurrentAccount(), chat);
                 }
+                avatarDrawable.setRoundRadius(ExteraConfig.getAvatarCorners(size, true, chat != null && chat.forum));
                 avatarDrawable.setBounds(0, 0, size, size);
                 avatarDrawable.draw(canvas);
             } else {
@@ -175,9 +178,10 @@ class ChatsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
                 float scale = size / (float) bitmap.getWidth();
                 canvas.save();
                 canvas.scale(scale, scale);
+                float cornerRadius = ExteraConfig.getAvatarCorners(bitmap.getWidth(), true, chat != null && chat.forum);
                 roundPaint.setShader(shader);
                 bitmapRect.set(0, 0, bitmap.getWidth(), bitmap.getHeight());
-                canvas.drawRoundRect(bitmapRect, bitmap.getWidth(), bitmap.getHeight(), roundPaint);
+                canvas.drawRoundRect(bitmapRect, cornerRadius, cornerRadius, roundPaint);
                 canvas.restore();
             }
             canvas.setBitmap(null);
@@ -243,23 +247,11 @@ class ChatsRemoteViewsFactory implements RemoteViewsService.RemoteViewsFactory {
                         String innerMessage;
                         if (message.messageOwner.media instanceof TLRPC.TL_messageMediaPoll) {
                             TLRPC.TL_messageMediaPoll mediaPoll = (TLRPC.TL_messageMediaPoll) message.messageOwner.media;
-                            if (Build.VERSION.SDK_INT >= 18) {
-                                innerMessage = String.format("\uD83D\uDCCA \u2068%s\u2069", mediaPoll.poll.question.text);
-                            } else {
-                                innerMessage = String.format("\uD83D\uDCCA %s", mediaPoll.poll.question.text);
-                            }
+                            innerMessage = String.format("\uD83D\uDCCA \u2068%s\u2069", mediaPoll.poll.question.text);
                         } else if (message.messageOwner.media instanceof TLRPC.TL_messageMediaGame) {
-                            if (Build.VERSION.SDK_INT >= 18) {
-                                innerMessage = String.format("\uD83C\uDFAE \u2068%s\u2069", message.messageOwner.media.game.title);
-                            } else {
-                                innerMessage = String.format("\uD83C\uDFAE %s", message.messageOwner.media.game.title);
-                            }
+                            innerMessage = String.format("\uD83C\uDFAE \u2068%s\u2069", message.messageOwner.media.game.title);
                         } else if (message.type == MessageObject.TYPE_MUSIC) {
-                            if (Build.VERSION.SDK_INT >= 18) {
-                                innerMessage = String.format("\uD83C\uDFA7 \u2068%s - %s\u2069", message.getMusicAuthor(), message.getMusicTitle());
-                            } else {
-                                innerMessage = String.format("\uD83C\uDFA7 %s - %s", message.getMusicAuthor(), message.getMusicTitle());
-                            }
+                            innerMessage = String.format("\uD83C\uDFA7 \u2068%s - %s\u2069", message.getMusicAuthor(), message.getMusicTitle());
                         } else {
                             innerMessage = message.messageText.toString();
                         }

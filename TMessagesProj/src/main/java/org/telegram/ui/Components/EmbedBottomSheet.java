@@ -21,6 +21,7 @@ import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -28,6 +29,8 @@ import android.graphics.SurfaceTexture;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -285,7 +288,7 @@ public class EmbedBottomSheet extends BottomSheet {
 
         @Override
         public boolean isOverlayAllowed() {
-            return pipView != webView || !(isYouTube && "inapp".equals(MessagesController.getInstance(currentAccount).config.youtubePipType.get()));
+            return pipView != webView || !(isYouTube && "inapp".equals(MessagesController.getInstance(currentAccount).youtubePipType));
         }
 
         @Override
@@ -526,6 +529,11 @@ public class EmbedBottomSheet extends BottomSheet {
                     customViewCallback.onCustomViewHidden();
                 }
                 customView = null;
+            }
+
+            @Override
+            public Bitmap getDefaultVideoPoster() {
+                return Bitmap.createBitmap(50, 50, Bitmap.Config.ARGB_8888);
             }
         });
 
@@ -1134,7 +1142,7 @@ public class EmbedBottomSheet extends BottomSheet {
             if (videoView.getTextureImageView() != null) {
                 videoView.getTextureImageView().setVisibility(View.INVISIBLE);
             }
-            if (currentYoutubeId != null && "disabled".equals(MessagesController.getInstance(currentAccount).config.youtubePipType.get())) {
+            if (currentYoutubeId != null && "disabled".equals(MessagesController.getInstance(currentAccount).youtubePipType)) {
                 pipButton.setVisibility(View.GONE);
             }
         }
@@ -1150,6 +1158,18 @@ public class EmbedBottomSheet extends BottomSheet {
 
     private void runJsCode(String code) {
         webView.evaluateJavascript(code, null);
+    }
+
+    public boolean checkInlinePermissions() {
+        if (parentActivity == null) {
+            return false;
+        }
+        if (Build.VERSION.SDK_INT < 23 || Settings.canDrawOverlays(parentActivity)) {
+            return true;
+        } else {
+            AlertsCreator.createDrawOverlayPermissionDialog(parentActivity, null);
+        }
+        return false;
     }
 
     @Override

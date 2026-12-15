@@ -48,18 +48,6 @@ public class VideoEncodingService extends Service implements NotificationCenter.
         }
     }
 
-    public static void onConversionFinished(MediaController.VideoConvertMessage message) {
-        if (instance == null || instance.currentMessage != message) {
-            return;
-        }
-        MediaController.VideoConvertMessage messageInController = MediaController.getInstance().getCurrentForegroundConverMessage();
-        if (messageInController != null) {
-            instance.setCurrentMessage(messageInController);
-        } else {
-            instance.stopSelf();
-        }
-    }
-
     public static void stop() {
         if (instance != null) {
             instance.stopSelf();

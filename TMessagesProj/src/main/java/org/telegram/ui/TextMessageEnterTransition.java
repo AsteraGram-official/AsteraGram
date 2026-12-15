@@ -85,9 +85,6 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
     float toXOffsetRtl;
 
     boolean crossfade;
-    // [AI-ALWAYS] an Always-rewritten send: the field-wrapped and bubble-wrapped copies of the text never show together
-    // (old copy out by 14 % of the flight, bubble copy in over 8..24 %, both faint in the short overlap) - no doubled text
-    boolean aiHandoff;
     boolean changeColor;
 
     StaticLayout layout;
@@ -158,7 +155,6 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
         CharSequence text = messageView.getMessageObject().messageText;
 
         crossfade = false;
-        aiHandoff = chatActivityEnterView.isAiSendRecent(); // [AI-ALWAYS]
         int linesOffset = 0;
         int layoutH = chatActivityEnterView.getEditField().getLayout().getHeight();
         TextPaint textPaint = Theme.chat_msgTextPaint;
@@ -256,13 +252,16 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
         int normalLinesCount = 0;
         int rtlLinesCount = 0;
 
-        if (Math.abs(ColorUtils.calculateLuminance(getThemedColor(Theme.key_chat_messageTextOut)) - ColorUtils.calculateLuminance(getThemedColor(Theme.key_chat_messagePanelText))) > 0.2f) {
+        final int targetTextColor = getThemedColor(currentMessageObject.isOutOwner() ? Theme.key_chat_messageTextOut : Theme.key_chat_messageTextIn);
+        final int panelTextColor = getThemedColor(Theme.key_chat_messagePanelText);
+
+        if (Math.abs(ColorUtils.calculateLuminance(targetTextColor) - ColorUtils.calculateLuminance(panelTextColor)) > 0.2f) {
             crossfade = true;
             changeColor = true;
         }
 
-        fromColor = getThemedColor(Theme.key_chat_messagePanelText);
-        toColor = getThemedColor(Theme.key_chat_messageTextOut);
+        fromColor = panelTextColor;
+        toColor = targetTextColor;
 
         if (messageTextLayout.getLineCount() == layout.getLineCount()) {
             n = messageTextLayout.getLineCount();
@@ -361,9 +360,8 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             drawableFromTop -= dp(46);
         }
 
-        // the input goes back to its one-line height once the text has left: 44 dp, or taller with a row under the field
         listViewTargetBottomPadding = listView.getPaddingBottom()
-            - (chatActivity.getInputIslandHeightTarget() - chatActivityEnterView.getRestingFieldHeight());
+            - (chatActivity.getInputIslandHeightTarget() - dp(48));
 
         gradientMatrix = new Matrix();
         gradientPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -475,12 +473,6 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
 
         float progress = ChatListItemAnimator.DEFAULT_INTERPOLATOR.getInterpolation(this.progress);
         float alphaProgress = this.progress > 0.4f ? 1f : this.progress / 0.4f;
-        float outA = 1f - alphaProgress, inA = alphaProgress; // [AI-ALWAYS]
-        if (aiHandoff) {
-            outA = 1f - Math.min(1f, this.progress / .14f);
-            final float k = Math.max(0f, Math.min(1f, (this.progress - .08f) / .16f));
-            inA = k * k * (3f - 2f * k);
-        }
 
         float p2 = CubicBezierInterpolator.EASE_OUT_QUINT.getInterpolation(this.progress);
         float progressX = CubicBezierInterpolator.EASE_OUT.getInterpolation(p2);
@@ -633,7 +625,7 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             Theme.chat_replyNamePaint.setColor(ColorUtils.blendARGB(replayFromColor, replyOwnerMessageColor, progress));
 
             if (messageView.needReplyImage) {
-                fromReplayX -= dp(44);
+                fromReplayX -= dp(48);
             }
             float replyX = lerp(fromReplayX, toReplayX, progressX);
             float replyY = lerp(fromReplayY + dp(12) * progress, toReplayY, progress);
@@ -786,22 +778,22 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
 
         if (drawBitmaps) {
             if (crossfade) {
-                bitmapPaint.setAlpha((int) (255 * outA));
+                bitmapPaint.setAlpha((int) (255 * (1f - alphaProgress)));
             }
             canvas.drawBitmap(textLayoutBitmap, 0, 0, bitmapPaint);
         } else {
             if (crossfade && changeColor) {
                 int oldColor = layout.getPaint().getColor();
                 layout.getPaint().setColor(ColorUtils.blendARGB(fromColor, toColor, alphaProgress));
-                canvas.saveLayerAlpha(0,0,layout.getWidth(),layout.getHeight(),(int) (255 * outA),Canvas.ALL_SAVE_FLAG);
+                canvas.saveLayerAlpha(0,0,layout.getWidth(),layout.getHeight(),(int) (255 * (1f - alphaProgress)),Canvas.ALL_SAVE_FLAG);
                 layout.draw(canvas);
-                AnimatedEmojiSpan.drawAnimatedEmojis(canvas, layout, animatedEmojiStack, 0, null, 0, 0, 0, outA);
+                AnimatedEmojiSpan.drawAnimatedEmojis(canvas, layout, animatedEmojiStack, 0, null, 0, 0, 0, 1f - alphaProgress);
                 layout.getPaint().setColor(oldColor);
                 canvas.restore();
             } else if (crossfade) {
-                canvas.saveLayerAlpha(0,0,layout.getWidth(),layout.getHeight(),(int) (255 * outA),Canvas.ALL_SAVE_FLAG);
+                canvas.saveLayerAlpha(0,0,layout.getWidth(),layout.getHeight(),(int) (255 * (1f - alphaProgress)),Canvas.ALL_SAVE_FLAG);
                 layout.draw(canvas);
-                AnimatedEmojiSpan.drawAnimatedEmojis(canvas, layout, animatedEmojiStack, 0, null, 0, 0, 0, outA);
+                AnimatedEmojiSpan.drawAnimatedEmojis(canvas, layout, animatedEmojiStack, 0, null, 0, 0, 0, 1f - alphaProgress);
                 canvas.restore();
             } else {
                 layout.draw(canvas);
@@ -816,19 +808,19 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             canvas.scale(scale, scale * scale2, 0, 0);
             if (drawBitmaps) {
                 if (crossfade) {
-                    bitmapPaint.setAlpha((int) (255 * outA));
+                    bitmapPaint.setAlpha((int) (255 * (1f - alphaProgress)));
                 }
                 canvas.drawBitmap(textLayoutBitmapRtl, 0, 0, bitmapPaint);
             } else {
                 if (crossfade && changeColor) {
                     int oldColor = rtlLayout.getPaint().getColor();
                     int oldAlpha = Color.alpha(oldColor);
-                    rtlLayout.getPaint().setColor(ColorUtils.setAlphaComponent(ColorUtils.blendARGB(fromColor, toColor, alphaProgress), (int) (oldAlpha * outA)));
+                    rtlLayout.getPaint().setColor(ColorUtils.setAlphaComponent(ColorUtils.blendARGB(fromColor, toColor, alphaProgress), (int) (oldAlpha * (1f - alphaProgress))));
                     rtlLayout.draw(canvas);
                     rtlLayout.getPaint().setColor(oldColor);
                 } else if (crossfade) {
                     int oldAlpha = rtlLayout.getPaint().getAlpha();
-                    rtlLayout.getPaint().setAlpha((int) (oldAlpha * outA));
+                    rtlLayout.getPaint().setAlpha((int) (oldAlpha * (1f - alphaProgress)));
                     rtlLayout.draw(canvas);
                     rtlLayout.getPaint().setAlpha(oldAlpha);
                 } else {
@@ -845,13 +837,13 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             canvas.translate(0, -crossfadeTextOffset);
 
             if (crossfadeTextBitmap != null) {
-                bitmapPaint.setAlpha((int) (255 * inA));
+                bitmapPaint.setAlpha((int) (255 * alphaProgress));
                 canvas.drawBitmap(crossfadeTextBitmap, 0, 0, bitmapPaint);
             } else {
                 int oldColor = Theme.chat_msgTextPaint.getColor();
                 Theme.chat_msgTextPaint.setColor(toColor);
-                messageView.drawMessageText(canvas, messageView.getMessageObject().textLayoutBlocks, true, inA, true);
-                messageView.drawAnimatedEmojis(canvas, inA);
+                messageView.drawMessageText(canvas, messageView.getMessageObject().textLayoutBlocks, true, alphaProgress, true);
+                messageView.drawAnimatedEmojis(canvas, alphaProgress);
                 if (Theme.chat_msgTextPaint.getColor() != oldColor) {
                     Theme.chat_msgTextPaint.setColor(oldColor);
                 }

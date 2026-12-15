@@ -90,7 +90,17 @@ public class HashtagActivity extends BaseFragment implements NotificationCenter.
         getMessagesController().getStoriesController().attachedSearchLists.remove(storiesList);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.storiesListUpdated);
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.hashtagSearchUpdated);
+        destroyEmbeddedViews();
         super.onFragmentDestroy();
+    }
+
+    private void destroyEmbeddedViews() {
+        if (chatContainer != null) {
+            chatContainer.onDestroy();
+        }
+        if (sharedMediaLayout != null) {
+            sharedMediaLayout.onDestroy();
+        }
     }
 
     @Override
@@ -139,6 +149,7 @@ public class HashtagActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public View createView(Context context) {
+        destroyEmbeddedViews();
         simpleActionBar.setBackButtonImage(R.drawable.ic_ab_back);
         simpleActionBar.setTitle(query);
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {

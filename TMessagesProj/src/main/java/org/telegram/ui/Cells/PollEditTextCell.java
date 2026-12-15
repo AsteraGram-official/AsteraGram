@@ -107,7 +107,7 @@ public class PollEditTextCell extends FrameLayout implements SuggestEmojiView.An
             }
 
             @Override
-            public InputConnection onCreateInputConnection(EditorInfo outAttrs) {
+            public InputConnection onCreateInputConnection(@NonNull EditorInfo outAttrs) {
                 InputConnection conn = super.onCreateInputConnection(outAttrs);
                 if (showNextButton) {
                     outAttrs.imeOptions &= ~EditorInfo.IME_FLAG_NO_ENTER_ACTION;

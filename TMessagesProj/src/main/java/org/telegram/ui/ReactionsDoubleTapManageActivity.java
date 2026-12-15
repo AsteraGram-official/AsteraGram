@@ -103,6 +103,7 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
         ((DefaultItemAnimator)listView.getItemAnimator()).setSupportsChangeAnimations(false);
         listView.setLayoutManager(new LinearLayoutManager(context));
         listView.setAdapter(listAdapter = new RecyclerListView.SelectionAdapter() {
+
             @Override
             public boolean isEnabled(RecyclerView.ViewHolder holder) {
                 return holder.getItemViewType() == 3 || holder.getItemViewType() == 2;
@@ -215,6 +216,7 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
             TextView textView = new TextView(context);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
             ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText, ReactionsDoubleTapManageActivity.this.getResourceProvider());
+            textView.setTypeface(AndroidUtilities.regular());
             textView.setText(LocaleController.getString(R.string.DoubleTapSetting));
             addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL | Gravity.FILL_HORIZONTAL, 20, 0, 48, 0));
 
@@ -291,7 +293,7 @@ public class ReactionsDoubleTapManageActivity extends BaseFragment implements No
                 AndroidUtilities.rectTmp2.set(cell.imageDrawable.getBounds());
                 yoff = -(cell.getHeight() - AndroidUtilities.rectTmp2.centerY()) - AndroidUtilities.dp(16);
                 int popupWidth = (int) Math.min(AndroidUtilities.dp(340 - 16), AndroidUtilities.displaySize.x * .95f);
-                xoff = AndroidUtilities.rectTmp2.centerX() - (AndroidUtilities.displaySize.x - AndroidUtilities.dp(12) - popupWidth);
+                xoff = AndroidUtilities.rectTmp2.centerX() - (cell.getRight() - AndroidUtilities.dp(12) - popupWidth);
             }
         }
         SelectAnimatedEmojiDialog popupLayout = new SelectAnimatedEmojiDialog(this, getContext(), false, xoff, SelectAnimatedEmojiDialog.TYPE_SET_DEFAULT_REACTION, null) {

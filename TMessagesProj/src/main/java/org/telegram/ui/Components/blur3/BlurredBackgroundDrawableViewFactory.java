@@ -76,6 +76,11 @@ public class BlurredBackgroundDrawableViewFactory {
     private @Nullable ReferenceList<View> linkedViews;
     private @Nullable ViewPositionWatcher viewPositionWatcher;
     private @Nullable ViewGroup parent;
+    private boolean trackReattach;
+
+    public void setTrackReattach(boolean trackReattach) {
+        this.trackReattach = trackReattach;
+    }
     private @Nullable GlassEngine engine;
 
     public void setLinkedViewsRef(@Nullable ReferenceList<View> linkedViews) {
@@ -175,14 +180,15 @@ public class BlurredBackgroundDrawableViewFactory {
         }
 
         if (viewPositionWatcher != null && parent != null && view != null) {
-            final WeakReference<View> viewInstance = new WeakReference<>(view);
+            final var drawableRef = new WeakReference<>(drawable);
             viewPositionWatcher.subscribe(view, parent, (v, pos) -> {
-                drawable.setSourceOffset(pos.left, pos.top);
-                final View viewR = viewInstance.get();
-                if (viewR != null) {
-                    viewR.invalidate();
+                var trackedDrawable = drawableRef.get();
+                if (trackedDrawable == null) {
+                    return;
                 }
-            }, multiwindow);
+                trackedDrawable.setSourceOffset(pos.left, pos.top);
+                v.invalidate();
+            }, multiwindow, trackReattach);
         }
 
         if (linkedDrawables != null) {

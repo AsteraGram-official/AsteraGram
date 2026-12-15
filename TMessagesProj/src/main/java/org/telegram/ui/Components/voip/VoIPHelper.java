@@ -75,6 +75,10 @@ public class VoIPHelper {
 	private static final int VOIP_SUPPORT_ID = 4244000;
 
 	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance) {
+		startCall(user, videoCall, canVideoCall, activity, userFull, accountInstance, false);
+	}
+
+	public static void startCall(TLRPC.User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLRPC.UserFull userFull, AccountInstance accountInstance, boolean confirmed) {
 		if (accountInstance == null ? MessagesController.getInstance(UserConfig.selectedAccount).isFrozen() : accountInstance.getMessagesController().isFrozen()) {
 			AccountFrozenAlert.show(accountInstance == null ? UserConfig.selectedAccount : accountInstance.getCurrentAccount());
 			return;
@@ -83,6 +87,15 @@ public class VoIPHelper {
 			AlertsCreator.showCallsForbidden(activity, accountInstance.getCurrentAccount(), user.id, null);
 			return;
 		}
+
+		if (!confirmed) {
+			final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
+			if (lastFragment != null) {
+				AlertsCreator.createCallDialogAlert(lastFragment, lastFragment.getMessagesController().getUser(user.id), videoCall);
+			}
+			return;
+		}
+
 		if (ConnectionsManager.getInstance(UserConfig.selectedAccount).getConnectionState() != ConnectionsManager.ConnectionStateConnected) {
 			boolean isAirplaneMode = Settings.System.getInt(activity.getContentResolver(), Settings.System.AIRPLANE_MODE_ON, 0) != 0;
 			AlertDialog.Builder bldr = new AlertDialog.Builder(activity)
@@ -405,8 +418,8 @@ public class VoIPHelper {
 		}
 		intent.putExtra("is_outgoing", true);
 		intent.putExtra("start_incall_activity", true);
-		intent.putExtra("video_call", Build.VERSION.SDK_INT >= 18 && videoCall);
-		intent.putExtra("can_video_call", Build.VERSION.SDK_INT >= 18 && canVideoCall);
+		intent.putExtra("video_call", videoCall);
+		intent.putExtra("can_video_call", canVideoCall);
 		intent.putExtra("account", UserConfig.selectedAccount);
 		try {
 			activity.startService(intent);
@@ -729,7 +742,7 @@ public class VoIPHelper {
 			boolean force = preferences.getBoolean("dbg_force_tcp_in_calls", false);
 			SharedPreferences.Editor editor = preferences.edit();
 			editor.putBoolean("dbg_force_tcp_in_calls", !force);
-			editor.commit();
+			editor.apply();
 			tcpCell.setChecked(!force);
 		});
 		ll.addView(tcpCell);
@@ -741,7 +754,7 @@ public class VoIPHelper {
 				boolean force = preferences.getBoolean("dbg_dump_call_stats", false);
 				SharedPreferences.Editor editor = preferences.edit();
 				editor.putBoolean("dbg_dump_call_stats", !force);
-				editor.commit();
+				editor.apply();
 				dumpCell.setChecked(!force);
 			});
 			ll.addView(dumpCell);
@@ -754,7 +767,7 @@ public class VoIPHelper {
 				boolean force = preferences.getBoolean("dbg_force_connection_service", false);
 				SharedPreferences.Editor editor = preferences.edit();
 				editor.putBoolean("dbg_force_connection_service", !force);
-				editor.commit();
+				editor.apply();
 				connectionServiceCell.setChecked(!force);
 			});
 			ll.addView(connectionServiceCell);

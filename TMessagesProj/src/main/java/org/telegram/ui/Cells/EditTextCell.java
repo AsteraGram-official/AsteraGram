@@ -98,6 +98,12 @@ public class EditTextCell extends FrameLayout implements Theme.Colorable {
         updateLimitText();
     }
 
+    public void setMaxLength(int maxLength) {
+        this.maxLength = maxLength;
+        updateLimitText();
+        editText.invalidate();
+    }
+
     private void updateLimitText() {
         if (editText == null) return;
         limitCount = maxLength - getText().length();
@@ -150,7 +156,7 @@ public class EditTextCell extends FrameLayout implements Theme.Colorable {
             protected void onTextChanged(CharSequence text, int start, int lengthBefore, int lengthAfter) {
                 super.onTextChanged(text, start, lengthBefore, lengthAfter);
 
-                if (limit != null && maxLength > 0) {
+                if (limit != null && EditTextCell.this.maxLength > 0) {
                     limit.cancelAnimation();
                     updateLimitText();
                 }
@@ -231,9 +237,9 @@ public class EditTextCell extends FrameLayout implements Theme.Colorable {
             @Override
             public void afterTextChanged(Editable editable) {
                 if (!ignoreEditText) {
-                    if (maxLength > 0 && editable != null && editable.length() > maxLength) {
+                    if (EditTextCell.this.maxLength > 0 && editable != null && editable.length() > EditTextCell.this.maxLength) {
                         ignoreEditText = true;
-                        editText.setText(editable.subSequence(0, maxLength));
+                        editText.setText(editable.subSequence(0, EditTextCell.this.maxLength));
                         editText.setSelection(editText.length());
                         ignoreEditText = false;
                     }
@@ -330,6 +336,16 @@ public class EditTextCell extends FrameLayout implements Theme.Colorable {
                     getMeasuredHeight() - 1,
                     Theme.dividerPaint
             );
+        }
+    }
+
+    public void setMultiline(boolean multiline) {
+        if (multiline) {
+            editText.setMaxLines(5);
+            editText.setSingleLine(false);
+        } else {
+            editText.setMaxLines(1);
+            editText.setSingleLine(true);
         }
     }
 }

@@ -52,6 +52,7 @@ import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.ChatSearchTabs;
+import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.CheckBox2;
 import org.telegram.ui.Components.CheckBoxSquare;
 import org.telegram.ui.Components.LayoutHelper;
@@ -63,6 +64,13 @@ import org.telegram.ui.NotificationsSettingsActivity;
 import org.telegram.ui.Stories.StoriesListPlaceProvider;
 import org.telegram.ui.Stories.StoriesUtilities;
 import java.util.HashSet;
+
+import com.asteragram.messenger.AvatarCornerType;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.folders.FolderRoles;
+import com.asteragram.messenger.badges.BadgesController;
+
+import java.util.ArrayList;
 
 public class UserCell extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
 
@@ -76,8 +84,10 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
     private TextView adminTextView;
     private TextView addButton;
     private Drawable premiumDrawable;
+    private final ImageView mutualContactView;
     private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable botVerification;
     private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiStatus;
+    private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiStatus2;
     private ImageView closeView;
     protected Theme.ResourcesProvider resourcesProvider;
 
@@ -92,6 +102,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
     private int currentDrawable;
 
     private boolean selfAsSavedMessages;
+    private boolean mutual;
 
     private String query;
     private String lastName;
@@ -182,7 +193,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 return super.onTouchEvent(event);
             }
         };
-        avatarImageView.setRoundRadius(dp(24));
+        setAvatarRadius(ExteraConfig.getAvatarCorners(46));
         addView(avatarImageView, LayoutHelper.createFrame(46, 46, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 7 + padding, 6, LocaleController.isRTL ? 7 + padding : 0, 0));
         setClipChildren(false);
 
@@ -195,6 +206,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
 
         botVerification = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, dp(20));
         emojiStatus = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, dp(20));
+        emojiStatus2 = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, dp(20));
 
         statusTextView = new SimpleTextView(context);
         statusTextView.setTextSize(15);
@@ -233,6 +245,15 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             adminTextView.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             addView(adminTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, LocaleController.isRTL ? 23 : 0, 10, LocaleController.isRTL ? 0 : 23, 0));
         }
+
+        mutualContactView = new ImageView(context);
+        mutualContactView.setImageResource(R.drawable.msg_switch);
+        mutualContactView.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_player_actionBarSelector)));
+        mutualContactView.setScaleType(ImageView.ScaleType.CENTER);
+        mutualContactView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.MULTIPLY));
+        mutualContactView.setVisibility(GONE);
+        mutualContactView.setOnClickListener(v -> NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.showBulletin, Bulletin.TYPE_ERROR, LocaleController.getString(R.string.MutualContactInfo)));
+        addView(mutualContactView, LayoutHelper.createFrame(40, 40, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL, LocaleController.isRTL ? 10 : 0, 0, LocaleController.isRTL ? 0 : 10, 0));
 
         setFocusable(true);
     }
@@ -480,13 +501,18 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
 
     private boolean callCellStyle;
 
+    private void setAvatarRadius(int radius) {
+        storyParams.avatarRadius = radius;
+        avatarImageView.setRoundRadius(radius);
+    }
+
     public void setCallCellStyle(int padding) {
         callCellStyle = true;
         nameTextView.setTextSize(15);
         nameTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 30 : (66 + padding), 10, LocaleController.isRTL ? (66 + padding) : 30, 0));
         statusTextView.setTextSize(13);
         statusTextView.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 20, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 30 : (66 + padding), 32, LocaleController.isRTL ? (66 + padding) : 30, 0));
-        avatarImageView.setRoundRadius(dp(22));
+        avatarImageView.setRoundRadius(ExteraConfig.getAvatarCorners(44));
         avatarImageView.setLayoutParams(LayoutHelper.createFrame(44, 44, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 8 + padding, 6, LocaleController.isRTL ? 8 + padding : 0, 0));
         if (checkBox != null) {
             checkBox.setLayoutParams(LayoutHelper.createFrame(24, 24, (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, LocaleController.isRTL ? 0 : 37 + padding, 32, LocaleController.isRTL ? 37 + padding : 0, 0));
@@ -612,6 +638,12 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 case "existing_chats":
                     avatarDrawable.setAvatarType(AvatarDrawable.AVATAR_TYPE_EXISTING_CHATS);
                     break;
+                case FolderRoles.TYPE_OWNER:
+                    avatarDrawable.setAvatarType(AvatarDrawable.AVATAR_TYPE_FILTER_OWNER);
+                    break;
+                case FolderRoles.TYPE_ADMIN:
+                    avatarDrawable.setAvatarType(AvatarDrawable.AVATAR_TYPE_FILTER_ADMIN);
+                    break;
             }
             avatarImageView.setImage(null, "50_50", avatarDrawable);
             currentStatus = "";
@@ -686,32 +718,59 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             botVerification.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
             nameTextView.setLeftDrawable(botVerification);
         }
-        if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
-            if (DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) != 0) {
-                emojiStatus.set(DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status), false);
-                emojiStatus.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
-                nameTextView.setRightDrawable(emojiStatus);
-            } else {
+
+        ArrayList<Drawable> rightIcons = new ArrayList<>();
+        var badge = BadgesController.INSTANCE.getBadge(currentUser);
+
+        if (badge != null) {
+            emojiStatus2.set(badge.getDocumentId(), false);
+            emojiStatus2.setParticles(true, false);
+            emojiStatus2.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+            rightIcons.add(emojiStatus2);
+        }
+
+        Drawable rightDrawable1 = null;
+        Drawable rightDrawable2 = null;
+
+        if (currentUser != null && DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status) != 0) {
+            emojiStatus.set(DialogObject.getEmojiStatusDocumentId(currentUser.emoji_status), false);
+            emojiStatus.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+            rightDrawable1 = emojiStatus;
+
+            if (!rightIcons.isEmpty()) {
+                rightDrawable2 = rightIcons.get(0);
+            }
+        } else {
+            if (currentUser != null && MessagesController.getInstance(currentAccount).isPremiumUser(currentUser) && !MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
                 if (premiumDrawable == null) {
                     premiumDrawable = getContext().getResources().getDrawable(R.drawable.msg_premium_liststar).mutate();
-                    premiumDrawable = new AnimatedEmojiDrawable.WrapSizeDrawable(premiumDrawable, dp(14), dp(14)) {
+                    premiumDrawable = new AnimatedEmojiDrawable.WrapSizeDrawable(premiumDrawable, AndroidUtilities.dp(14), AndroidUtilities.dp(14)) {
                         @Override
                         public void draw(@NonNull Canvas canvas) {
                             canvas.save();
-                            canvas.translate(0, dp(1));
+                            canvas.translate(0, AndroidUtilities.dp(1));
                             super.draw(canvas);
                             canvas.restore();
                         }
                     };
                     ThemeBind.drawableColorFilter(this, premiumDrawable, Theme.key_chats_verifiedBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
                 }
-                nameTextView.setRightDrawable(premiumDrawable);
+                if (badge == null) {
+                    rightIcons.add(premiumDrawable);
+                }
             }
-            nameTextView.setRightDrawableTopPadding(-dp(0.5f));
-        } else {
-            nameTextView.setRightDrawable(null);
-            nameTextView.setRightDrawableTopPadding(0);
+            if (!rightIcons.isEmpty()) {
+                rightDrawable1 = rightIcons.get(0);
+            }
+            if (rightIcons.size() > 1) {
+                rightDrawable2 = rightIcons.get(1);
+            }
         }
+
+        nameTextView.setRightDrawable(rightDrawable1);
+        nameTextView.setRightDrawable2(rightDrawable2);
+        nameTextView.setRightDrawableTopPadding(-dp(0.5f));
+
         if (currentStatus != null) {
             statusTextView.setTextColor(statusColor);
             CharSequence status = currentStatus;
@@ -752,10 +811,16 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
             avatarImageView.setImageDrawable(avatarDrawable);
         }
 
-        avatarImageView.setRoundRadius(isCommunity ? dp(46 * 20 / 72f) :
-                (currentChat != null && currentChat.forum ? dp(14) : dp(24)));
+        setAvatarRadius(isCommunity
+                ? ExteraConfig.getAvatarCorners(callCellStyle ? 44 : 46, false, AvatarCornerType.COMMUNITY)
+                : ExteraConfig.getAvatarCorners(callCellStyle ? 44 : 46, false, currentChat != null && currentChat.forum));
 
         ThemeBind.textColor(nameTextView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
+
+        mutualContactView.setVisibility(mutual ? VISIBLE : GONE);
+        if (mutual) {
+            nameTextView.setPadding(LocaleController.isRTL ? AndroidUtilities.dp(33) : 0, 0, !LocaleController.isRTL ? AndroidUtilities.dp(33) : 0, 0);
+        }
     }
 
     @Override
@@ -805,6 +870,10 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         selfAsSavedMessages = value;
     }
 
+    public void setMutual(boolean value) {
+        mutual = value;
+    }
+
     @Override
     public boolean hasOverlappingRendering() {
         return false;
@@ -813,7 +882,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
     @Override
     protected void onDraw(Canvas canvas) {
         if (needDivider) {
-            canvas.drawLine(LocaleController.isRTL ? 0 : dp(68), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dp(68) : 0), getMeasuredHeight() - 1, Theme.dividerPaint);
+            canvas.drawLine(LocaleController.isRTL ? 0 : dp(68), getMeasuredHeight() - 1, getMeasuredWidth() - (LocaleController.isRTL ? dp(68) : 0), getMeasuredHeight() - 1, Theme.getThemePaint(Theme.key_paint_divider, resourcesProvider));
         }
     }
 
@@ -867,6 +936,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         super.onAttachedToWindow();
         NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
         emojiStatus.attach();
+        emojiStatus2.attach();
         botVerification.attach();
     }
 
@@ -875,6 +945,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         super.onDetachedFromWindow();
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
         emojiStatus.detach();
+        emojiStatus2.detach();
         botVerification.detach();
         storyParams.onDetachFromWindow();
     }

@@ -19,12 +19,13 @@ import androidx.core.graphics.ColorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 
-public class SwipeGestureSettingsView extends FrameLayout implements Theme.Colorable {
+public class SwipeGestureSettingsView extends FrameLayout implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
 
     private int pickerTextColor;
 
@@ -43,6 +44,7 @@ public class SwipeGestureSettingsView extends FrameLayout implements Theme.Color
     RectF rect = new RectF();
 
     private NumberPicker picker;
+    private final int currentAccount;
 
     String[] strings = new String[6];
     int[] backgroundKeys = new int[6];
@@ -54,7 +56,6 @@ public class SwipeGestureSettingsView extends FrameLayout implements Theme.Color
     int currentIconIndex;
     RLottieImageView[] iconViews = new RLottieImageView[2];
 
-    boolean hasTabs;
     float progressToSwipeFolders;
     float colorProgress = 1f;
     int fromColor;
@@ -63,13 +64,14 @@ public class SwipeGestureSettingsView extends FrameLayout implements Theme.Color
 
     public SwipeGestureSettingsView(Context context, int currentAccount) {
         super(context);
+        this.currentAccount = currentAccount;
 
         strings[SWIPE_GESTURE_PIN] = LocaleController.getString(R.string.SwipeSettingsPin);
         strings[SWIPE_GESTURE_READ] = LocaleController.getString(R.string.SwipeSettingsRead);
         strings[SWIPE_GESTURE_ARCHIVE] = LocaleController.getString(R.string.SwipeSettingsArchive);
         strings[SWIPE_GESTURE_MUTE] = LocaleController.getString(R.string.SwipeSettingsMute);
         strings[SWIPE_GESTURE_DELETE] = LocaleController.getString(R.string.SwipeSettingsDelete);
-        strings[SWIPE_GESTURE_FOLDERS] = LocaleController.getString(R.string.SwipeSettingsFolders);
+        updateFoldersState();
 
         backgroundKeys[SWIPE_GESTURE_PIN] = Theme.key_chats_archiveBackground;
         backgroundKeys[SWIPE_GESTURE_READ] = Theme.key_chats_archiveBackground;
@@ -109,9 +111,8 @@ public class SwipeGestureSettingsView extends FrameLayout implements Theme.Color
         pickerTextColor = Theme.getColor(Theme.key_dialogTextBlack);
         picker.setMinValue(0);
         picker.setDrawDividers(false);
-        hasTabs = !MessagesController.getInstance(currentAccount).dialogFilters.isEmpty();
-        picker.setMaxValue(hasTabs ? strings.length - 1 : strings.length - 2);
-        picker.setAllItemsCount(hasTabs ? strings.length : strings.length - 1);
+        picker.setMaxValue(strings.length - 1);
+        picker.setAllItemsCount(strings.length);
         picker.setWrapSelectorWheel(true);
         picker.setFormatter(value -> strings[value]);
         picker.setOnValueChangedListener((picker, oldVal, newVal) -> {
@@ -147,6 +148,41 @@ public class SwipeGestureSettingsView extends FrameLayout implements Theme.Color
         progressToSwipeFolders = picker.getValue() == SWIPE_GESTURE_FOLDERS ? 1f : 0;
         currentIconValue = picker.getValue();
 
+    }
+
+    private void updateFoldersState() {
+        boolean hasFolders = MessagesController.getInstance(currentAccount).getDialogFilters().size() > 1;
+        strings[SWIPE_GESTURE_FOLDERS] = LocaleController.getString(hasFolders ? R.string.SwipeSettingsFolders : R.string.Disable);
+        if (picker != null) {
+            int previousValue = picker.getValue();
+            picker.setFormatter(null);
+            picker.setFormatter(value -> strings[value]);
+            picker.setValue(SharedConfig.getChatSwipeAction(currentAccount));
+            if (previousValue != picker.getValue()) {
+                swapIcons();
+            }
+            picker.invalidate();
+        }
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.dialogFiltersUpdated);
+        updateFoldersState();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogFiltersUpdated);
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.dialogFiltersUpdated && account == currentAccount) {
+            updateFoldersState();
+        }
     }
 
     int currentIconValue;
@@ -360,9 +396,7 @@ public class SwipeGestureSettingsView extends FrameLayout implements Theme.Color
         super.onInitializeAccessibilityNodeInfo(info);
         info.setEnabled(true);
         info.setContentDescription(strings[picker.getValue()]);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
-        }
+        info.addAction(new AccessibilityNodeInfo.AccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK, null));
     }
 
     @Override

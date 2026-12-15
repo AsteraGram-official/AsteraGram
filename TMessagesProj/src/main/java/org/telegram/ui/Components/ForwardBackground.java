@@ -72,18 +72,20 @@ public class ForwardBackground {
                 r.set(w1, hm - d, w1 + d, hm);
                 path.arcTo(r, 180, -90);
 
-                r.set(w2 - (b - hm), hm, w2, b);
+                final float cap = Math.min(b - hm, 2 * dp(R));
+                r.set(w2 - cap, hm, w2, hm + cap);
                 path.arcTo(r, 270, 90);
 
-                r.set(w2 - (b - hm), hm, w2, b);
+                r.set(w2 - cap, b - cap, w2, b);
                 path.arcTo(r, 0, 90);
             } else {
                 hm = t + 0.55f * (b - t);
-                r.set(w - (hm - t), t, w, hm);
+                final float cap = Math.min(hm - t, 2 * dp(R));
+                r.set(w - cap, t, w, t + cap);
                 path.arcTo(r, 270, 90);
 
                 D = 2 * dp(R);
-                r.set(w1 - (hm - t), t, w1, hm);
+                r.set(w1 - cap, hm - cap, w1, hm);
                 path.arcTo(r, 0, 90);
 
                 r.set(w2, hm, w2 + d, hm + d);

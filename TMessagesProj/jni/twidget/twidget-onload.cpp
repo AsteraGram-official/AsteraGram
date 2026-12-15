@@ -1,6 +1,6 @@
 // libtwidget.so: the widget engine on its own. The isolated engine process (WidgetEngineService) loads nothing else;
 // the client never loads it, but for the private builds' in-process engine of the debug runners (its filters and
-// gesture arbiter are the client's: twidget-client.cpp over jni/twidget/client in libtgrust.a).
+// gesture arbiter are in the client library, twidget-client.cpp).
 #include "twidget-bridge.h"
 
 extern "C" JNIEXPORT jint JNI_OnLoad(JavaVM *vm, void *) {

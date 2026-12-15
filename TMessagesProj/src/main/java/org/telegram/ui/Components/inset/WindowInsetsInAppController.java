@@ -14,4 +14,8 @@ public interface WindowInsetsInAppController {
 
     void requestInAppKeyboardHeight(int inAppKeyboardHeight);
     void resetInAppKeyboardHeight(boolean waitKeyboardOpen);
+
+    default void setInAppKeyboardBackProgress(float progress) {
+
+    }
 }

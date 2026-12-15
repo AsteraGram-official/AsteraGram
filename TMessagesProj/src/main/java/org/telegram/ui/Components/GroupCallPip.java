@@ -27,6 +27,8 @@ import android.widget.ImageView;
 
 import androidx.core.graphics.ColorUtils;
 
+import com.asteragram.messenger.utils.ui.predictiveback.PredictiveBackNavigationHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
@@ -328,7 +330,7 @@ public class GroupCallPip implements NotificationCenter.NotificationCenterDelega
             private void onTap() {
                 if (VoIPService.getSharedInstance() != null) {
                     showAlert(!showAlert);
-                    //performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);x
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                 }
             }
         };
@@ -469,8 +471,12 @@ public class GroupCallPip implements NotificationCenter.NotificationCenterDelega
     }
 
     public static boolean onBackPressed() {
+        return onBackPressed(true);
+    }
+
+    public static boolean onBackPressed(boolean invoked) {
         if (instance != null && instance.showAlert) {
-            instance.showAlert(false);
+            if (invoked) instance.showAlert(false);
             return true;
         }
         return false;
@@ -479,6 +485,7 @@ public class GroupCallPip implements NotificationCenter.NotificationCenterDelega
     private void showAlert(boolean b) {
         if (b != showAlert) {
             showAlert = b;
+            if (Build.VERSION.SDK_INT >= 33) PredictiveBackNavigationHelper.invalidate();
             alertContainer.animate().setListener(null).cancel();
             if (showAlert) {
 

@@ -440,8 +440,11 @@ public class AnimatedEmojiDrawable extends Drawable {
     }
 
     public static TLRPC.InputStickerSet findStickerSet(int account, long documentId) {
-        TLRPC.Document document = findDocument(account, documentId);
-        return document == null ? null : MessageObject.getInputStickerSet(document);
+        EmojiDocumentFetcher fetcher = getDocumentFetcher(account);
+        if (fetcher == null || fetcher.emojiDocumentsCache == null) {
+            return null;
+        }
+        return fetcher.findStickerSet(documentId);
     }
 
     private boolean attached;
@@ -1194,17 +1197,20 @@ public class AnimatedEmojiDrawable extends Drawable {
         private boolean hasParticles;
         private StarsReactionsSheet.Particles particles;
         public void setParticles(boolean show, boolean animated) {
+            setParticles(show, animated, 8);
+        }
+        public void setParticles(boolean show, boolean animated, int particlesCount) {
             if (hasParticles == show) return;
             if (animated) {
                 if (particles == null) {
-                    particles = new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL, 8);
+                    particles = new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL, particlesCount);
                 }
                 hasParticles = show;
                 invalidate();
             } else {
                 hasParticles = show;
                 if (show && particles == null) {
-                    particles = new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL, 8);
+                    particles = new StarsReactionsSheet.Particles(StarsReactionsSheet.Particles.TYPE_RADIAL, particlesCount);
                 } else if (!show && particles != null) {
                     particles = null;
                 }
@@ -1244,7 +1250,7 @@ public class AnimatedEmojiDrawable extends Drawable {
             bounds.set(getBounds());
             bounds.offset(offsetX, offsetY);
             final float particlesAlpha = this.particlesAlpha.set(hasParticles);
-            if (particlesAlpha > 0) {
+            if (particlesAlpha > 0 && particles != null) {
                 particles.setBounds(bounds);
                 particles.process();
                 particles.draw(canvas, Theme.multAlpha(lastColor == null ? 0xFFFFFFFF : lastColor, particlesAlpha));
@@ -1323,6 +1329,11 @@ public class AnimatedEmojiDrawable extends Drawable {
 
         public Drawable getDrawable() {
             return drawables[0];
+        }
+
+        @Override
+        public ColorFilter getColorFilter() {
+            return colorFilter;
         }
 
         public boolean set(long documentId, boolean animated) {

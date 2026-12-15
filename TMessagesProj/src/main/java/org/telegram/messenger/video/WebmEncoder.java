@@ -26,6 +26,8 @@ import android.view.inputmethod.EditorInfo;
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 
+import com.asteragram.messenger.utils.ui.PaintTextUiHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Emoji;
@@ -341,6 +343,8 @@ public class WebmEncoder {
             } else if (entity.subType == 3) {
                 editText.setFrameColor(0);
                 editText.setTextColor(entity.color);
+            } else if (entity.subType == PaintTextUiHelper.TYPE_OUTLINED) {
+                PaintTextUiHelper.applyOutlined(editText, entity.color);
             }
 
             editText.measure(View.MeasureSpec.makeMeasureSpec(entity.viewWidth, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(entity.viewHeight, View.MeasureSpec.EXACTLY));

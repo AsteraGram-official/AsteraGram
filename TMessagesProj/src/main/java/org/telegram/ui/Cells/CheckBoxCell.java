@@ -30,6 +30,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.Emoji;
@@ -117,9 +119,7 @@ public class CheckBoxCell extends FrameLayout {
             animatedTextView.getDrawable().setHacks(true, true, false);
             animatedTextView.setTag(getThemedColor(type == TYPE_CHECK_BOX_DEFAULT || type == TYPE_CHECK_BOX_URL ? Theme.key_dialogTextBlack : Theme.key_windowBackgroundWhiteBlackText));
             animatedTextView.setTextSize(dp(16));
-            if (type == TYPE_CHECK_BOX_USER) {
-                animatedTextView.setTypeface(AndroidUtilities.bold());
-            }
+            animatedTextView.setTypeface(type == TYPE_CHECK_BOX_USER ? AndroidUtilities.bold() : AndroidUtilities.regular());
             if (type == TYPE_CHECK_BOX_UNKNOWN) {
                 animatedTextView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 addView(animatedTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 29, 0, 0, 0));
@@ -159,9 +159,7 @@ public class CheckBoxCell extends FrameLayout {
             linksTextView.setMaxLines(1);
             linksTextView.setSingleLine(true);
             linksTextView.setEllipsize(TextUtils.TruncateAt.END);
-            if (type == TYPE_CHECK_BOX_USER) {
-                linksTextView.setTypeface(AndroidUtilities.bold());
-            }
+            linksTextView.setTypeface(type == TYPE_CHECK_BOX_USER ? AndroidUtilities.bold() : AndroidUtilities.regular());
             if (type == TYPE_CHECK_BOX_UNKNOWN) {
                 linksTextView.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
                 addView(linksTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.CENTER_VERTICAL, 29, 0, 0, 0));
@@ -184,6 +182,7 @@ public class CheckBoxCell extends FrameLayout {
         valueTextView = new TextView(context);
         valueTextView.setTag(type == TYPE_CHECK_BOX_DEFAULT || type == TYPE_CHECK_BOX_URL ? Theme.key_dialogTextBlue : Theme.key_windowBackgroundWhiteValueText);
         valueTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+        valueTextView.setTypeface(AndroidUtilities.regular());
         valueTextView.setLines(1);
         valueTextView.setMaxLines(1);
         valueTextView.setSingleLine(true);
@@ -221,7 +220,7 @@ public class CheckBoxCell extends FrameLayout {
         } else if (type == TYPE_CHECK_BOX_USER) {
             avatarDrawable = new AvatarDrawable();
             avatarImageView = new BackupImageView(context);
-            avatarImageView.setRoundRadius(dp(17));
+            avatarImageView.setRoundRadius(ExteraConfig.getAvatarCorners(34));
             addView(avatarImageView, LayoutHelper.createFrameRelatively(34, 34, Gravity.START | Gravity.CENTER_VERTICAL, 56, 0, 0, 0));
         }
 
@@ -296,6 +295,9 @@ public class CheckBoxCell extends FrameLayout {
                 addView(collapsedArrow, LayoutHelper.createFrame(16, 16, Gravity.CENTER_VERTICAL));
             }
 
+            if (collapsedArrow.getVisibility() == GONE) {
+                collapsedArrow.setVisibility(VISIBLE);
+            }
             updateCollapseArrowTranslation();
             collapsedArrow.animate().cancel();
             collapsedArrow.animate().rotation(collapsed ? 0 : 180).setDuration(340).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
@@ -411,12 +413,41 @@ public class CheckBoxCell extends FrameLayout {
         } else {
             checkBoxSquare.setChecked(checked, animated);
         }
-        valueTextView.setText(value);
+        if (!TextUtils.isEmpty(value)) {
+            valueTextView.setText(value);
+            valueTextView.setVisibility(VISIBLE);
+        } else {
+            valueTextView.setText("");
+            valueTextView.setVisibility(GONE);
+        }
         needDivider = divider;
         setWillNotDraw(!divider);
     }
 
+    public void setText(CharSequence text, String value, boolean animated) {
+        if (textAnimated) {
+            text = Emoji.replaceEmoji(text, animatedTextView.getPaint().getFontMetricsInt(), false);
+            animatedTextView.setText(text, animated);
+        } else {
+            linksTextView.setText(text);
+        }
+        if (!TextUtils.isEmpty(value)) {
+            valueTextView.setText(value);
+            valueTextView.setVisibility(VISIBLE);
+        } else {
+            valueTextView.setText("");
+            valueTextView.setVisibility(GONE);
+        }
+    }
+
     public void setUserOrChat(TLObject userOrChat) {
+        setUserOrChat(userOrChat, true);
+    }
+
+    public void setUserOrChat(TLObject userOrChat, boolean animated) {
+        if (avatarImageView.getVisibility() == GONE) {
+            avatarImageView.setVisibility(VISIBLE);
+        }
         avatarDrawable.setInfo(userOrChat);
         avatarImageView.setForUserOrChat(userOrChat, avatarDrawable);
         CharSequence name;
@@ -430,7 +461,7 @@ public class CheckBoxCell extends FrameLayout {
         }
         if (textAnimated) {
             name = Emoji.replaceEmoji(name, animatedTextView.getPaint().getFontMetricsInt(), false);
-            animatedTextView.setText(name);
+            animatedTextView.setText(name, animated);
         } else {
             linksTextView.setText(name);
         }
@@ -455,6 +486,7 @@ public class CheckBoxCell extends FrameLayout {
 
     public void setNeedDivider(boolean needDivider) {
         this.needDivider = needDivider;
+        setWillNotDraw(!needDivider);
     }
 
     public void setMultiline(boolean value) {
@@ -591,6 +623,9 @@ public class CheckBoxCell extends FrameLayout {
 
     public void setCollapseButton(boolean collapsed, CharSequence text, View.OnClickListener onClick) {
         if (collapseButton != null) {
+            if (collapseButton.getVisibility() == GONE) {
+                collapseButton.setVisibility(VISIBLE);
+            }
             collapseButton.set(collapsed, text);
             if (onClick != null) {
                 collapseButton.setOnClickListener(onClick);
@@ -657,5 +692,27 @@ public class CheckBoxCell extends FrameLayout {
             collapsedArrow.animate().cancel();
             collapsedArrow.animate().rotation(collapsed ? 0 : 180).setDuration(340).setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT).start();
         }
+    }
+
+    public void reset() {
+        if (textAnimated)
+            animatedTextView.setText("");
+        else
+            linksTextView.setText("");
+
+        if (avatarImageView != null) {
+            avatarImageView.setVisibility(GONE);
+            avatarImageView.setImage(null, null, null);
+        }
+        if (collapseButton != null) {
+            collapseButton.setVisibility(GONE);
+            collapseButton.setOnClickListener(null);
+        }
+        if (collapsedArrow != null) {
+            collapsedArrow.setVisibility(GONE);
+        }
+
+        setPad(0);
+        setMultiline(false);
     }
 }

@@ -14,6 +14,7 @@ import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -118,6 +119,7 @@ public class SessionCell extends FrameLayout {
 
         onlineTextView = new TextView(context);
         onlineTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, type == 0 ? 12 : 13);
+        onlineTextView.setTypeface(AndroidUtilities.regular());
         onlineTextView.setGravity((LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP);
 
         if (LocaleController.isRTL) {
@@ -141,6 +143,7 @@ public class SessionCell extends FrameLayout {
         detailTextView = new TextView(context);
         ThemeBind.textColor(detailTextView, Theme.key_windowBackgroundWhiteBlackText);
         detailTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, type == 0 ? 13 : 14);
+        detailTextView.setTypeface(AndroidUtilities.regular());
         detailTextView.setLines(1);
         detailTextView.setMaxLines(1);
         detailTextView.setSingleLine(true);
@@ -151,6 +154,7 @@ public class SessionCell extends FrameLayout {
         detailExTextView = new TextView(context);
         ThemeBind.textColor(detailExTextView, Theme.key_windowBackgroundWhiteGrayText3);
         detailExTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, type == 0 ? 13 : 14);
+        detailExTextView.setTypeface(AndroidUtilities.regular());
         detailExTextView.setLines(1);
         detailExTextView.setMaxLines(1);
         detailExTextView.setSingleLine(true);
@@ -404,14 +408,19 @@ public class SessionCell extends FrameLayout {
             colorKey = Theme.key_avatar_backgroundPink;
             colorKey2 = Theme.key_avatar_background2Pink;
         }
-        Drawable iconDrawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, iconId).mutate();
-        iconDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_avatar_text), PorterDuff.Mode.SRC_IN));
-        Drawable bgDrawable = new CircleGradientDrawable(dp(sz), colorKey == -1 ? 0xFF000000 : Theme.getColor(colorKey), colorKey2 == -1 ? 0xFF000000 : Theme.getColor(colorKey2));
-        CombinedDrawable drawable = new CombinedDrawable(bgDrawable, iconDrawable);
-        if (platform != null && platform.contains("fragment")) {
-            drawable.setIconSize((int) (iconDrawable.getIntrinsicWidth() / 44.0f * sz), (int) (iconDrawable.getIntrinsicHeight() / 44.0f * sz));
+        boolean isExtera = session.app_name.toLowerCase().contains("exteragram");
+        Drawable iconDrawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, isExtera ? R.drawable.ic_foreground : iconId).mutate();
+        if (!isExtera) {
+            iconDrawable.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_avatar_text), PorterDuff.Mode.SRC_IN));
         }
-        return drawable;
+        Drawable bgDrawable = new CircleGradientDrawable(dp(sz), isExtera ? ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background) : colorKey == -1 ? 0xFF000000 : Theme.getColor(colorKey), isExtera ? ContextCompat.getColor(ApplicationLoader.applicationContext, R.color.ic_background) : colorKey2 == -1 ? 0xFF000000 : Theme.getColor(colorKey2));
+        CombinedDrawable combinedDrawable = new CombinedDrawable(bgDrawable, iconDrawable);
+        if (platform.contains("fragment")) {
+            combinedDrawable.setIconSize((int) (iconDrawable.getIntrinsicWidth() / 44.0f * sz), (int) (iconDrawable.getIntrinsicHeight() / 44.0f * sz));
+        } else {
+            combinedDrawable.setIconSize(dp(42), dp(42));
+        }
+        return combinedDrawable;
     }
 
     public static class CircleGradientDrawable extends Drawable {

@@ -164,6 +164,10 @@ public class PremiumPreviewGiftLinkBottomSheet extends PremiumPreviewBottomSheet
     @Override
     public void dismissInternal() {
         super.dismissInternal();
+
+        // fix official memory leak
+        Bulletin.removeDelegate(container);
+
         instance = null;
     }
 }

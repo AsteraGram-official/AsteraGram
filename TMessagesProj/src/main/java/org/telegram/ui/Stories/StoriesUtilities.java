@@ -10,7 +10,6 @@ import static org.telegram.ui.Stories.StoriesController.STATE_LIVE;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PathMeasure;
@@ -31,6 +30,8 @@ import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -120,6 +121,12 @@ public class StoriesUtilities {
     };
 
     public static void drawAvatarWithStory(long dialogId, Canvas canvas, ImageReceiver avatarImage, boolean hasStories, AvatarStoryParams params) {
+        if (ExteraConfig.getHideStories()) {
+            applyAvatarRadius(avatarImage, params, 0);
+            avatarImage.setImageCoords(params.originalAvatarRect);
+            avatarImage.draw(canvas);
+            return;
+        }
         StoriesController storiesController = MessagesController.getInstance(UserConfig.selectedAccount).getStoriesController();
         boolean animated = params.animate;
         if (params.dialogId != dialogId) {
@@ -192,6 +199,7 @@ public class StoriesUtilities {
         }
         params.showProgress = showProgress;
         if (params.currentState == STATE_EMPTY && params.progressToSate == 1f) {
+            applyAvatarRadius(avatarImage, params, 0);
             avatarImage.setImageCoords(params.originalAvatarRect);
             canvas.save();
             canvas.scale(scale, scale, params.originalAvatarRect.centerX(), params.originalAvatarRect.centerY());
@@ -217,6 +225,7 @@ public class StoriesUtilities {
                 getInset(params.currentState, params.animateFromUnreadState),
                 params.progressToSate
         );
+        applyAvatarRadius(avatarImage, params, insetTo);
         if (insetTo == 0) {
             avatarImage.setImageCoords(params.originalAvatarRect);
         } else {
@@ -598,10 +607,12 @@ public class StoriesUtilities {
         params.updateProgressParams();
         view.invalidate();
 
-        if (params.inc) {
-            canvas.drawArc(rectTmp, params.globalAngle, 360 * params.sweepAngle, false, paint);
-        } else {
-            canvas.drawArc(rectTmp, params.globalAngle + 360, -360 * (params.sweepAngle), false, paint);
+        if (ANIMATION_SEGMENT_COUNT != 1) {
+            if (params.inc) {
+                canvas.drawArc(rectTmp, params.globalAngle, 360 * params.sweepAngle, false, paint);
+            } else {
+                canvas.drawArc(rectTmp, params.globalAngle + 360, -360 * (params.sweepAngle), false, paint);
+            }
         }
 
         for (int i = 0; i < ANIMATION_SEGMENT_COUNT; i++) {
@@ -661,13 +672,14 @@ public class StoriesUtilities {
         }
     }
 
-    private static final RectF forumRect = new RectF();
-
     private static void drawCircleInternal(Canvas canvas, View view, AvatarStoryParams params, Paint paint, boolean isForum) {
-        if (isForum) {
-            forumRect.set(rectTmp);
-            forumRect.inset(dp(0.5f), dp(0.5f));
-            canvas.drawRoundRect(forumRect, dp(18), dp(18), paint);
+        if (isForum || ExteraConfig.getAvatarCorners() < 28) {
+            float r = getRingCornerRadius(rectTmp, params, isForum);
+            if (params.progressToArc == 0) {
+                canvas.drawRoundRect(rectTmp, r, r, paint);
+            } else {
+                drawRoundRectSegmentExcluding(canvas, rectTmp, r, 0, 360, -params.progressToArc / 2f, params.progressToArc / 2f, paint);
+            }
             return;
         }
         if (params.progressToArc == 0) {
@@ -677,56 +689,173 @@ public class StoriesUtilities {
         }
     }
 
-    private static final Path forumRoundRectPath = new Path();
-    private static final Matrix forumRoundRectMatrix = new Matrix();
-    private static final PathMeasure forumRoundRectPathMeasure = new PathMeasure();
-    private static final Path forumSegmentPath = new Path();
+    private static float getRingCornerRadius(RectF ringRect, AvatarStoryParams params, boolean isForum) {
+        float avatarSize = params.originalAvatarRect.width();
+        if (avatarSize <= 0) {
+            return ExteraConfig.getAvatarCorners(ringRect.width(), true, isForum);
+        }
+        float avatarRadius = params.avatarRadius >= 0 ? params.avatarRadius : ExteraConfig.getAvatarCorners(avatarSize, true, isForum);
+        return Math.max(0, avatarRadius + (ringRect.width() - avatarSize) / 2f);
+    }
 
-    private static void drawSegment(Canvas canvas, RectF rectTmp, Paint paint, float startAngle, float endAngle, AvatarStoryParams params, boolean isForum) {
-        if (isForum) {
-            float r = rectTmp.height() * 0.32f;
-            float rotateAngle = (((int)(startAngle)) / 90) * 90 + 90;
-            float pathAngleStart = -199 + rotateAngle;
-            float percentFrom = (startAngle - pathAngleStart) / 360;
-            float percentTo = (endAngle - pathAngleStart) / 360;
-            forumRoundRectPath.rewind();
-            forumRoundRectPath.addRoundRect(rectTmp, r, r, Path.Direction.CW);
-
-            forumRoundRectMatrix.reset();
-            forumRoundRectMatrix.postRotate(rotateAngle, rectTmp.centerX(), rectTmp.centerY());
-            forumRoundRectPath.transform(forumRoundRectMatrix);
-
-            forumRoundRectPathMeasure.setPath(forumRoundRectPath, false);
-            float length = forumRoundRectPathMeasure.getLength();
-
-            forumSegmentPath.reset();
-            forumRoundRectPathMeasure.getSegment(length * percentFrom, length * percentTo, forumSegmentPath, true);
-            forumSegmentPath.rLineTo(0, 0);
-            canvas.drawPath(forumSegmentPath, paint);
+    private static void applyAvatarRadius(ImageReceiver avatarImage, AvatarStoryParams params, float inset) {
+        if (params.avatarRadius < 0) {
             return;
         }
+        int radius = Math.max(0, Math.round(params.avatarRadius - inset));
+        int[] currentRadius = avatarImage.getRoundRadius();
+        if (currentRadius[0] != radius || currentRadius[3] != radius) {
+            avatarImage.setRoundRadius(radius);
+        }
+    }
+
+    private static final Path forumRoundRectPath = new Path();
+    private static final PathMeasure forumRoundRectPathMeasure = new PathMeasure();
+    private static final Path forumSegmentPath = new Path();
+    private static final Path forumWrappedSegmentPath = new Path();
+
+    public static void drawRoundRectSegment(Canvas canvas, RectF rect, float radius, float startAngle, float endAngle, Paint paint) {
+        float span = (endAngle - startAngle) / 360f;
+        if (span <= 0) {
+            return;
+        }
+        float r = Math.min(radius, Math.min(rect.width(), rect.height()) / 2f);
+        if (span >= 1f) {
+            canvas.drawRoundRect(rect, r, r, paint);
+            return;
+        }
+        float pathStartAngle = (float) Math.toDegrees(Math.atan2(rect.height() / 2f - r, -rect.width() / 2f));
+        float from = (startAngle - pathStartAngle) / 360f;
+        from = (float) (from - Math.floor(from));
+        float to = from + span;
+
+        forumRoundRectPath.rewind();
+        forumRoundRectPath.addRoundRect(rect, r, r, Path.Direction.CW);
+        forumRoundRectPathMeasure.setPath(forumRoundRectPath, false);
+        float length = forumRoundRectPathMeasure.getLength();
+
+        forumSegmentPath.reset();
+        forumRoundRectPathMeasure.getSegment(length * from, length * Math.min(to, 1f), forumSegmentPath, true);
+        if (to > 1f) {
+            forumWrappedSegmentPath.rewind();
+            forumRoundRectPathMeasure.getSegment(0, length * (to - 1f), forumWrappedSegmentPath, true);
+            forumSegmentPath.addPath(forumWrappedSegmentPath);
+        }
+        canvas.drawPath(forumSegmentPath, paint);
+    }
+
+    private static float ringCornerAngle(double dirX, double dirY, float cx, float cy, float r) {
+        double b = dirX * cx + dirY * cy;
+        double q = (double) cx * cx + (double) cy * cy - (double) r * r;
+        double t = b + Math.sqrt(Math.max(0, b * b - q));
+        double px = t * dirX - cx;
+        double py = t * dirY - cy;
+        if (px == 0 && py == 0) {
+            return 0;
+        }
+        return (float) Math.atan2(py, px);
+    }
+
+    private static float ringLengthToAngle(float w, float h, float r, float angle) {
+        if (angle <= 0) {
+            return 0;
+        }
+        float straightX = w - r;
+        float straightY = h - r;
+        float quarter = (float) Math.PI * r / 2f;
+        if (angle >= 180) {
+            return 2 * straightY + 2 * straightX + 2 * quarter;
+        }
+        double a = Math.toRadians(angle);
+        double c = Math.cos(a);
+        double s = Math.sin(a);
+        if (c > 0 && w * s <= straightY * c) {
+            return (float) (w * s / c);
+        }
+        if (h * c > straightX * s) {
+            return straightY + r * ringCornerAngle(c, s, straightX, straightY, r);
+        }
+        if (h * c >= -straightX * s) {
+            return (float) (straightY + quarter + straightX - h * c / s);
+        }
+        if (c < 0 && w * s <= -straightY * c) {
+            return (float) (2 * straightY + 2 * straightX + 2 * quarter + w * s / c);
+        }
+        return straightY + quarter + 2 * straightX + r * (ringCornerAngle(c, s, -straightX, straightY, r) - (float) Math.PI / 2f);
+    }
+
+    private static void drawRoundRectSegmentExcluding(Canvas canvas, RectF rect, float radius, float startAngle, float endAngle, float excludeStartAngle, float excludeAndAngle, Paint paint) {
+        float w = rect.width() / 2f;
+        float h = rect.height() / 2f;
+        float r = Math.min(radius, Math.min(w, h));
+        float excludedHalf = (excludeAndAngle - excludeStartAngle) / 2f;
+        float perimeter = 4 * (w - r) + 4 * (h - r) + 2f * (float) Math.PI * r;
+        float half = excludedHalf <= 0 || perimeter <= 0 ? 0 : Math.min(180, 360f * ringLengthToAngle(w, h, r, excludedHalf) / perimeter);
+        if (half <= 0) {
+            drawRoundRectSegment(canvas, rect, radius, startAngle, endAngle, paint);
+            return;
+        }
+        float mid = (float) Math.toDegrees(Math.atan2(h - r, -w)) + 360f * ((h - r) / perimeter + 0.5f);
+        if (Math.cos(Math.toRadians((excludeStartAngle + excludeAndAngle) / 2f)) < 0) {
+            mid += 180;
+        }
+        while (mid < startAngle - 180) {
+            mid += 360;
+        }
+        while (mid > endAngle + 180) {
+            mid -= 360;
+        }
+        float from = mid - half;
+        float to = mid + half;
+        if (endAngle - startAngle >= 360) {
+            drawRoundRectSegment(canvas, rect, radius, to, from + 360, paint);
+        } else if (to <= startAngle || from >= endAngle) {
+            drawRoundRectSegment(canvas, rect, radius, startAngle, endAngle, paint);
+        } else {
+            if (from > startAngle) {
+                drawRoundRectSegment(canvas, rect, radius, startAngle, from, paint);
+            }
+            if (to < endAngle) {
+                drawRoundRectSegment(canvas, rect, radius, to, endAngle, paint);
+            }
+        }
+    }
+
+    private static void drawSegment(Canvas canvas, RectF rectTmp, Paint paint, float startAngle, float endAngle, AvatarStoryParams params, boolean isForum) {
+        float excludeStartAngle = 0;
+        float excludeAndAngle = 0;
         if (params.useArcProgress) {
             if (!params.isFirst && !params.isLast) {
                 if (startAngle < 90) {
-                    drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, -params.progressToArc / 2, params.progressToArc / 2);
+                    excludeStartAngle = -params.progressToArc / 2;
+                    excludeAndAngle = params.progressToArc / 2;
                 } else {
-                    drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, -params.progressToArc / 2 + 180, params.progressToArc / 2 + 180);
+                    excludeStartAngle = -params.progressToArc / 2 + 180;
+                    excludeAndAngle = params.progressToArc / 2 + 180;
                 }
             } else if (params.isLast) {
-                drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, -params.progressToArc / 2 + 180, params.progressToArc / 2 + 180);
+                excludeStartAngle = -params.progressToArc / 2 + 180;
+                excludeAndAngle = params.progressToArc / 2 + 180;
             } else if (params.isFirst) {
-                drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, -params.progressToArc / 2, params.progressToArc / 2);
-            } else {
-                canvas.drawArc(rectTmp, startAngle, endAngle - startAngle, false, paint);
+                excludeStartAngle = -params.progressToArc / 2;
+                excludeAndAngle = params.progressToArc / 2;
             }
         } else {
             if (params.isLast) {
-                drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, -params.progressToArc / 2 + 180, params.progressToArc / 2 + 180);
+                excludeStartAngle = -params.progressToArc / 2 + 180;
+                excludeAndAngle = params.progressToArc / 2 + 180;
             } else if (startAngle < 90) {
-                drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, params.rightTopAngleToExclude, params.rightBottomAngleToExclude);
+                excludeStartAngle = params.rightTopAngleToExclude;
+                excludeAndAngle = params.rightBottomAngleToExclude;
             } else {
-                drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle,  -params.leftTopAngleToExclude, params.leftBottomAngleToExclude);
+                excludeStartAngle = -params.leftTopAngleToExclude;
+                excludeAndAngle = params.leftBottomAngleToExclude;
             }
+        }
+        if (isForum || ExteraConfig.getAvatarCorners() < 28) {
+            drawRoundRectSegmentExcluding(canvas, rectTmp, getRingCornerRadius(rectTmp, params, isForum), startAngle, endAngle, excludeStartAngle, excludeAndAngle, paint);
+        } else {
+            drawArcExcludeArc(canvas, rectTmp, paint, startAngle, endAngle, excludeStartAngle, excludeAndAngle);
         }
     }
 
@@ -1204,6 +1333,7 @@ public class StoriesUtilities {
 
     public static class AvatarStoryParams {
         public boolean drawSegments = true;
+        public float avatarRadius = -1;
         public boolean animate = true;
         public int storyId;
         public TL_stories.StoryItem storyItem;

@@ -7,9 +7,11 @@ import static org.telegram.ui.Wallet.WalletImportFragment.formatAddressTwoLines;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -24,6 +26,7 @@ import android.widget.TextView;
 import androidx.core.graphics.ColorUtils;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Random;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -41,12 +44,12 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.LinkSpanDrawable;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 
-public class WalletRecipientView extends FrameLayout {
+public class WalletRecipientView extends FrameLayout implements Theme.Colorable {
     private final Theme.ResourcesProvider resourcesProvider;
     private final FrameLayout content;
     private final AvatarDrawable addressInfoAvatarDrawable = new AvatarDrawable();
     private final BackupImageView addressInfoImage;
-    private android.graphics.drawable.Drawable gramCircleDrawable;
+    private CombinedDrawable gramAvatarDrawable;
     private final TextView addressInfoName;
     private final AddressView addressInfoAddress;
     private final ImageView addressInfoIcon;
@@ -190,6 +193,39 @@ public class WalletRecipientView extends FrameLayout {
         return Theme.getColor(key, resourcesProvider);
     }
 
+    @Override
+    public void updateColors() {
+        if (gramAvatarDrawable != null) {
+            updateGramAvatarColors(gramAvatarDrawable, resourcesProvider);
+            addressInfoImage.invalidate();
+        }
+    }
+
+    @Override
+    public void addColorKeys(HashSet<Integer> colors) {
+        colors.add(Theme.key_featuredStickers_addButton);
+        colors.add(Theme.key_featuredStickers_buttonText);
+    }
+
+    static CombinedDrawable createGramAvatar(Context context, int size, Theme.ResourcesProvider resourcesProvider) {
+        final Drawable gramIcon = context.getResources().getDrawable(R.drawable.menu_gram_24).mutate();
+        final CombinedDrawable avatar = new CombinedDrawable(Theme.createCircleDrawable(dp(size), 0xFFFFFFFF), gramIcon);
+        updateGramAvatarColors(avatar, resourcesProvider);
+        return avatar;
+    }
+
+    static void updateGramAvatarColors(CombinedDrawable avatar, Theme.ResourcesProvider resourcesProvider) {
+        final int background = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        int iconColor = Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider);
+        final int opaqueBackground = ColorUtils.setAlphaComponent(background, 0xFF);
+        if (ColorUtils.calculateContrast(ColorUtils.setAlphaComponent(iconColor, 0xFF), opaqueBackground) < 1.8f) {
+            final boolean light = ColorUtils.calculateContrast(Color.BLACK, opaqueBackground) > ColorUtils.calculateContrast(Color.WHITE, opaqueBackground);
+            iconColor = ColorUtils.blendARGB(opaqueBackground, light ? Color.BLACK : Color.WHITE, .75f);
+        }
+        Theme.setDrawableColor(avatar.getBackground(), background);
+        avatar.getIcon().setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.SRC_IN));
+    }
+
     public void setRecipient(TLRPC.User user, String address) {
         final boolean recipientChanged = (recipientUser == null ? 0 : recipientUser.id) != (user == null ? 0 : user.id);
         this.recipientUser = user;
@@ -211,14 +247,10 @@ public class WalletRecipientView extends FrameLayout {
         } else if (!TextUtils.isEmpty(address)) {
             setClickable(false);
             setVisibility(View.VISIBLE);
-            if (gramCircleDrawable == null) {
-                gramCircleDrawable = Theme.createCircleDrawable(dp(34), 0xFFFFFFFF);
-                ThemeBind.drawableColorFilter(addressInfoImage, gramCircleDrawable, Theme.key_featuredStickers_addButton, resourcesProvider, PorterDuff.Mode.SRC_IN);
+            if (gramAvatarDrawable == null) {
+                gramAvatarDrawable = createGramAvatar(getContext(), 34, resourcesProvider);
             }
-            addressInfoImage.setImageDrawable(new CombinedDrawable(
-                gramCircleDrawable,
-                getContext().getResources().getDrawable(R.drawable.menu_gram_24).mutate()
-            ));
+            addressInfoImage.setImageDrawable(gramAvatarDrawable);
             addressInfoName.setText(getString(R.string.WalletGramWalletAddress));
             addressInfoAddress.setAddress(address, recipientChanged);
             addressInfoIcon.setVisibility(View.GONE);

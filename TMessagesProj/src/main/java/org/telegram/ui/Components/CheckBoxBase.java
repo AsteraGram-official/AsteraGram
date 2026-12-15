@@ -118,7 +118,7 @@ public class CheckBoxBase {
         checkPaint.setStrokeCap(Paint.Cap.ROUND);
         checkPaint.setStyle(Paint.Style.STROKE);
         checkPaint.setStrokeJoin(Paint.Join.ROUND);
-        checkPaint.setStrokeWidth(dp(1.9f));
+        checkPaint.setStrokeWidth(dp(2f));
 
         backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         backgroundPaint.setStyle(Paint.Style.STROKE);
@@ -494,10 +494,10 @@ public class CheckBoxBase {
                     sweepAngle = (int) (-360 * progress);
                 } else if (backgroundType == 1) {
                     startAngle = -90;
-                    sweepAngle = (int) (-270 * progress);
+                    sweepAngle = (int) (-360 * progress);
                 } else {
                     startAngle = 90;
-                    sweepAngle = (int) (270 * progress);
+                    sweepAngle = (int) (360 * progress);
                     if (LocaleController.isRTL) {
                         sweepAngle = -sweepAngle;
                     }

@@ -610,6 +610,11 @@ public class CountrySelectActivity extends BaseFragment {
     }
 
     @Override
+    public int getNavigationBarColor() {
+        return getThemedColor(Theme.key_windowBackgroundWhite);
+    }
+
+    @Override
     public void onThemeColorsChanged() {
         try {
             super.onThemeColorsChanged();

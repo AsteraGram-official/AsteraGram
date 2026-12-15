@@ -15,6 +15,8 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.ImageReceiver;
@@ -127,7 +129,7 @@ public class AvatarsListDrawable extends Drawable {
 
         private AvatarItem(View parent) {
             imageReceiver = new ImageReceiver(parent);
-            imageReceiver.setRoundRadius(avatarSize / 2);
+            imageReceiver.setRoundRadius(ExteraConfig.getAvatarCorners(avatarSize, true));
             avatarDrawable = new AvatarDrawable();
             avatarDrawable.setTextSize(dp(22));
         }
@@ -198,6 +200,8 @@ public class AvatarsListDrawable extends Drawable {
         draw(canvas, null);
     }
 
+    private final RectF clearRect = new RectF();
+
     public void draw(@NonNull Canvas canvas, @Nullable Paint paint) {
         final Rect bounds = getBounds();
         if (bounds.isEmpty() || alpha == 0) {
@@ -226,7 +230,9 @@ public class AvatarsListDrawable extends Drawable {
             //if (paint != null) {
                 final float r = (w / 2 + avatarStroke);
              //   paint.setAlpha((int)(alpha * visibility));
-                canvas.drawCircle(cx, cy, r, Theme.PAINT_CLEAR);
+                final float cornerRadius = ExteraConfig.getAvatarCorners(w, true) + avatarStroke;
+                clearRect.set(cx - r, cy - r, cx + r, cy + r);
+                canvas.drawRoundRect(clearRect, cornerRadius, cornerRadius, Theme.PAINT_CLEAR);
             //}
 
             entry.item.imageReceiver.setImageCoords(startX + x, startY, w, w);

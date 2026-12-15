@@ -16,16 +16,20 @@ import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
 
 import androidx.core.graphics.ColorUtils;
+
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.folders.FolderUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -102,6 +106,8 @@ public class AvatarDrawable extends Drawable {
     public static final int AVATAR_TYPE_PREMIUM = 25;
     public static final int AVATAR_TYPE_STARS = 26;
     public static final int AVATAR_TYPE_SUGGESTION = 27;
+    public static final int AVATAR_TYPE_FILTER_OWNER = 1001;
+    public static final int AVATAR_TYPE_FILTER_ADMIN = 1002;
 
     /**
      * Matches {@link org.telegram.ui.Components.AvatarConstructorFragment#defaultColors}
@@ -129,7 +135,7 @@ public class AvatarDrawable extends Drawable {
         super();
         this.resourcesProvider = resourcesProvider;
         namePaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        namePaint.setTypeface(AndroidUtilities.bold());
+        namePaint.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_NUNITO_EXTRABOLD));
         namePaint.setTextSize(dp(18));
     }
 
@@ -307,6 +313,10 @@ public class AvatarDrawable extends Drawable {
             hasGradient = true;
             color = getThemedColor(Theme.keys_avatar_background[getColorIndex(5)]);
             color2 = getThemedColor(Theme.keys_avatar_background2[getColorIndex(5)]);
+        } else if (avatarType == AVATAR_TYPE_FILTER_OWNER || avatarType == AVATAR_TYPE_FILTER_ADMIN) {
+            hasGradient = true;
+            color = getThemedColor(Theme.keys_avatar_background[getColorIndex(avatarType == AVATAR_TYPE_FILTER_OWNER ? 2 : 4)]);
+            color2 = getThemedColor(Theme.keys_avatar_background2[getColorIndex(avatarType == AVATAR_TYPE_FILTER_OWNER ? 2 : 4)]);
         } else if (avatarType == AVATAR_TYPE_COUNTRY) {
             hasGradient = true;
             color = getThemedColor(Theme.keys_avatar_background[getColorIndex(5)]);
@@ -566,18 +576,14 @@ public class AvatarDrawable extends Drawable {
                 if ((index = lastNameLastWord.lastIndexOf(' ')) >= 0) {
                     lastNameLastWord = lastNameLastWord.substring(index + 1);
                 }
-                if (Build.VERSION.SDK_INT > 17) {
-                    result.append("\u200C");
-                }
+                result.append("\u200C");
                 result.append(takeFirstCharacter(lastNameLastWord));
             } else if (firstName != null && firstName.length() > 0) {
                 for (int a = firstName.length() - 1; a >= 0; a--) {
                     if (firstName.charAt(a) == ' ') {
                         if (a != firstName.length() - 1 && firstName.charAt(a + 1) != ' ') {
                             int index = result.length();
-                            if (Build.VERSION.SDK_INT > 17) {
-                                result.append("\u200C");
-                            }
+                            result.append("\u200C");
                             result.append(takeFirstCharacter(firstName.substring(index)));
                             break;
                         }
@@ -642,13 +648,15 @@ public class AvatarDrawable extends Drawable {
         canvas.save();
         canvas.translate(bounds.left, bounds.top);
 
-        if (drawAvatarBackground) {
+        if (drawAvatarBackground && (avatarType != AVATAR_TYPE_ARCHIVED || archivedAvatarProgress < 1f)) {
             if (rotate45Background) {
                 canvas.save();
                 canvas.rotate(-45, size / 2.0f, size / 2.0f);
             }
-            if (roundRadius > 0) {
-                AndroidUtilities.rectTmp.set(0, 0, size, size);
+            AndroidUtilities.rectTmp.set(0, 0, size, size);
+            if (roundRadius == 0) {
+                canvas.drawRect(AndroidUtilities.rectTmp, backgroundPaint);
+            } else if (roundRadius > 0) {
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, roundRadius, roundRadius, backgroundPaint);
             } else {
                 canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f, backgroundPaint);
@@ -661,7 +669,8 @@ public class AvatarDrawable extends Drawable {
         if (avatarType == AVATAR_TYPE_ARCHIVED) {
             if (archivedAvatarProgress != 0) {
                 backgroundPaint.setColor(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_avatar_backgroundArchived), alpha));
-                canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f * archivedAvatarProgress, backgroundPaint);
+                final float r = roundRadius >= 0 ? roundRadius : ExteraConfig.getAvatarCorners(size, true, false);
+                canvas.drawRoundRect(0, 0, size * archivedAvatarProgress, size * archivedAvatarProgress, r, r, backgroundPaint);
                 if (Theme.dialogs_archiveAvatarDrawableRecolored) {
                     Theme.dialogs_archiveAvatarDrawable.beginApplyLayerColors();
                     Theme.dialogs_archiveAvatarDrawable.setLayerColor("Arrow1", Theme.getNonAnimatedColor(Theme.key_avatar_backgroundArchived));
@@ -737,6 +746,8 @@ public class AvatarDrawable extends Drawable {
                 drawable = Theme.avatarDrawables[23];
             } else if (avatarType == AVATAR_TYPE_SUGGESTION) {
                 drawable = Theme.avatarDrawables[24];
+            } else if (avatarType == AVATAR_TYPE_FILTER_OWNER || avatarType == AVATAR_TYPE_FILTER_ADMIN) {
+                drawable = FolderUiHelper.getAvatarIcon(avatarType == AVATAR_TYPE_FILTER_OWNER);
             } else {
                 drawable = Theme.avatarDrawables[9];
             }
@@ -747,8 +758,10 @@ public class AvatarDrawable extends Drawable {
                 final int y = (size - h) / 2 + iconTy;
                 drawable.setBounds(x, y, x + w, y + h);
                 if (alpha != 255) {
+                    drawable.setColorFilter(new PorterDuffColorFilter(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_avatar_text), alpha), PorterDuff.Mode.SRC_IN));
                     drawable.setAlpha(alpha);
                     drawable.draw(canvas);
+                    drawable.setColorFilter(new PorterDuffColorFilter(ColorUtils.setAlphaComponent(getThemedColor(Theme.key_avatar_text), 255), PorterDuff.Mode.SRC_IN));
                     drawable.setAlpha(255);
                 } else {
                     drawable.draw(canvas);
@@ -794,7 +807,7 @@ public class AvatarDrawable extends Drawable {
             if (textLayout != null) {
                 float scale = size / (float) dp(50);
                 canvas.scale(scale, scale, size / 2f, size / 2f) ;
-                canvas.translate((size - textWidth) / 2 - textLeft, (size - textHeight) / 2);
+                canvas.translate((size - textWidth) / 2 - textLeft, (size - textHeight) / 2 + AndroidUtilities.dpf2(0.5f));
 
                 textLayout.draw(canvas);
             }

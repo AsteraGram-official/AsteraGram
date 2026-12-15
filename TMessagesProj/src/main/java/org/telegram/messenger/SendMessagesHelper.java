@@ -51,6 +51,11 @@ import androidx.annotation.UiThread;
 import androidx.collection.LongSparseArray;
 import androidx.core.view.inputmethod.InputContentInfoCompat;
 
+import com.asteragram.messenger.plugins.PluginsController;
+import com.asteragram.messenger.plugins.hooks.PluginsHooks;
+import com.asteragram.messenger.utils.text.LocaleUtils;
+import com.asteragram.messenger.utils.media.MediaUtils;
+
 import org.json.JSONObject;
 import org.telegram.messenger.audioinfo.AudioInfo;
 import org.telegram.messenger.support.SparseLongArray;
@@ -199,7 +204,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             replyTo.quote_text = replyQuote.getText();
             if (!TextUtils.isEmpty(replyTo.quote_text)) {
                 replyTo.flags |= 4;
-                replyTo.quote_entities = replyQuote.getEntities();
+                replyTo.quote_entities = replyQuote.getFilteredEntities();
                 if (replyTo.quote_entities != null && !replyTo.quote_entities.isEmpty()) {
                     replyTo.quote_entities = new ArrayList<>(replyTo.quote_entities);
                     replyTo.flags |= 8;
@@ -2454,7 +2459,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                 newMsg.fwd_from.flags |= 8;
                             }
                         }
-                        newMsg.date = msgObj.messageOwner.date;
+                        newMsg.fwd_from.date = msgObj.messageOwner.date;
                         newMsg.flags = TLRPC.MESSAGE_FLAG_FWD;
                     }
                     if (peer == myId && newMsg.fwd_from != null) {
@@ -3063,6 +3068,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             params = new HashMap<>();
         }
 
+        LocaleUtils.replaceCustomEmojis(currentAccount, messageObject.getDialogId(), messageObject.editingMessageEntities);
+
         TLRPC.Message newMsg = messageObject.messageOwner;
         messageObject.cancelEditing = false;
 
@@ -3250,7 +3257,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     messageObject.caption = null;
                     if (type == 1) {
                         if (messageObject.editingMessageEntities != null) {
-                            newMsg.entities = messageObject.editingMessageEntities;
+                            newMsg.entities = new ArrayList<>(messageObject.editingMessageEntities);
                             newMsg.flags |= 128;
                         } else if (!TextUtils.equals(oldMessge, newMsg.message)) {
                             newMsg.flags &=~ 128;
@@ -3260,7 +3267,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         }
                     } else {
                         if (messageObject.editingMessageEntities != null) {
-                            newMsg.entities = messageObject.editingMessageEntities;
+                            newMsg.entities = new ArrayList<>(messageObject.editingMessageEntities);
                             newMsg.flags |= 128;
                         } else {
                             CharSequence[] message = new CharSequence[]{messageObject.editingMessage};
@@ -3593,6 +3600,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             return 0;
         }
 
+        LocaleUtils.replaceCustomEmojis(currentAccount, messageObject.getDialogId(), entities);
+
         final TLRPC.TL_messages_editMessage req;
         if (messageObject.isEphemeral()) {
             final TL_ephemeral.TL_editMessage request2 = new TL_ephemeral.TL_editMessage();
@@ -3604,7 +3613,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             req = new TLRPC.TL_messages_editMessage();
             req.id = messageObject.getId();
         }
-
         req.peer = getMessagesController().getInputPeer(messageObject.getDialogId());
         if (message != null) {
             req.message = message;
@@ -3909,6 +3917,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     }
 
     public int sendVote(final MessageObject messageObject, final ArrayList<TLRPC.PollAnswer> answers, final Runnable finishRunnable) {
+        return sendVote(messageObject, answers, finishRunnable, true);
+    }
+
+    public int sendVote(final MessageObject messageObject, final ArrayList<TLRPC.PollAnswer> answers, final Runnable finishRunnable, boolean processUpdates) {
         if (messageObject == null) {
             return 0;
         }
@@ -3935,7 +3947,8 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         return getConnectionsManager().sendRequest(req, (response, error) -> {
             if (error == null) {
                 voteSendTime.put(messageObject.getPollId(), 0L);
-                getMessagesController().processUpdates((TLRPC.Updates) response, false);
+                if (processUpdates)
+                    getMessagesController().processUpdates((TLRPC.Updates) response, false);
                 voteSendTime.put(messageObject.getPollId(), SystemClock.elapsedRealtime());
             }
             AndroidUtilities.runOnUIThread(() -> {
@@ -4438,7 +4451,18 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         });
     }
 
+    private final PluginsHooks hooks = PluginsController.getInstance();
+
     public void sendMessage(SendMessageParams sendMessageParams) {
+        SendMessageParams modifiedParams = hooks.executeSendMessageHook(currentAccount, sendMessageParams);
+        if (modifiedParams != null) {
+            sendMessageParams = modifiedParams;
+        } else {
+            return;
+        }
+
+        LocaleUtils.replaceCustomEmojis(currentAccount, sendMessageParams.peer, sendMessageParams.entities);
+
         final SendMessageChatArguments sendMessageChatArguments = sendMessageParams.sendMessageChatArguments != null ?
                 sendMessageParams.sendMessageChatArguments : SendMessageChatArguments.EMPTY;
         String message = sendMessageParams.message;
@@ -4469,7 +4493,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         int ttl = sendMessageParams.ttl;
         Object parentObject = sendMessageParams.parentObject;
         MessageObject.SendAnimationData sendAnimationData = sendMessageParams.sendAnimationData;
-        boolean updateStickersOrder = sendMessageParams.updateStickersOrder;
+        boolean updateStickersOrder = sendMessageParams.updateStickersOrder || MessageObject.getInputStickerSet(document) != null;
         boolean hasMediaSpoilers = sendMessageParams.hasMediaSpoilers;
         TL_stories.StoryItem replyToStoryItem = sendMessageParams.replyToStoryItem;
         TL_stories.StoryItem sendingStory = sendMessageParams.sendingStory;
@@ -4528,9 +4552,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
 
         final long payStars = ephemeralReceiverBotId != 0 ? 0 : _payStars;
         if (payStars != sendMessageParams.payStars && !isGroup && ephemeralReceiverBotId == 0) {
+            SendMessageParams finalSendMessageParams = sendMessageParams;
             AlertsCreator.ensurePaidMessageConfirmation(currentAccount, peer, 1, newPayStars -> {
-                sendMessageParams.payStars = newPayStars;
-                sendMessage(sendMessageParams);
+                finalSendMessageParams.payStars = newPayStars;
+                sendMessage(finalSendMessageParams);
             });
             return;
         }
@@ -4778,7 +4803,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     newMsg.media.flags |= 3;
                     newMsg.media.spoiler = hasMediaSpoilers;
                     if (entities != null) {
-                        newMsg.entities = entities;
+                        newMsg.entities = new ArrayList<>(entities);
                     }
                     if (ttl != 0) {
                         newMsg.ttl = newMsg.media.ttl_seconds = ttl;
@@ -4973,7 +4998,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     type = MEDIA_TYPE_STORY;
                 }
                 if (entities != null && !entities.isEmpty()) {
-                    newMsg.entities = entities;
+                    newMsg.entities = new ArrayList<>(entities);
                     newMsg.flags |= TLRPC.MESSAGE_FLAG_HAS_ENTITIES;
                 }
                 if (caption != null) {
@@ -5091,9 +5116,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 }
                 newMsg.reply_to.flags |= 16;
                 newMsg.reply_to.reply_to_msg_id = replyToMsg.getId();
-                // bot forums need top_msg_id even for messages sent straight into the topic, or the server drops them into "All"
-                final boolean botForumTopic = replyToTopMsg != null && replyToTopMsg == replyToMsg && replyToTopMsg.isTopicMainMessage && BotForumHelper.isBotForum(currentAccount, peer);
-                if (replyToTopMsg != null && (replyToTopMsg != replyToMsg || ephemeralReceiverBotId != 0 || botForumTopic) && replyToTopMsg.getId() != 1) {
+                if (replyToTopMsg != null && (replyToTopMsg != replyToMsg || ephemeralReceiverBotId != 0) && replyToTopMsg.getId() != 1) {
                     newMsg.reply_to.reply_to_top_id = replyToTopMsg.getId();
                     newMsg.reply_to.flags |= 2;
                     if (replyToTopMsg.isTopicMainMessage) {
@@ -5119,7 +5142,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         newMsg.reply_to.flags |= 1024;
                         newMsg.reply_to.quote_offset = replyQuote.getQuoteOffset();
                         newMsg.reply_to.quote_rich = replyQuote.isRich ? RichQuote.copyList(replyQuote.rich) : null;
-                        newMsg.reply_to.quote_entities = replyQuote.getEntities();
+                        newMsg.reply_to.quote_entities = replyQuote.getFilteredEntities();
                         if (newMsg.reply_to.quote_entities != null && !newMsg.reply_to.quote_entities.isEmpty()) {
                             newMsg.reply_to.quote_entities = new ArrayList<>(newMsg.reply_to.quote_entities);
                             newMsg.reply_to.flags |= 128;
@@ -5248,9 +5271,10 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             newMsg.reply_to.quote_offset = replyQuote.getQuoteOffset();
                             newMsg.reply_to.quote_rich = replyQuote.isRich ? RichQuote.copyList(replyQuote.rich) : null;
                         }
-                        if (replyQuote.getEntities() != null) {
+                        var quoteEntities = replyQuote.getFilteredEntities();
+                        if (quoteEntities != null) {
                             newMsg.reply_to.flags |= 128;
-                            newMsg.reply_to.quote_entities = replyQuote.getEntities();
+                            newMsg.reply_to.quote_entities = quoteEntities;
                         }
                     }
                 }
@@ -5325,6 +5349,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 reply = null;
             }
             newMsgObj = new MessageObject(currentAccount, newMsg, reply, true, true);
+            if (reply != null && reply.messageOwner != null) {
+                newMsg.replyMessage = reply.messageOwner;
+            }
             newMsgObj.sendAnimationData = sendAnimationData;
             newMsgObj.wasJustSent = true;
             newMsgObj.sentHighQuality = sendMessageParams.sendingHighQuality;
@@ -8218,6 +8245,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                 lastFragment.getContext(),
                                 lastFragment.getResourceProvider(),
                                 AmountUtils.Amount.fromNano(media.ton_amount, AmountUtils.Currency.TON),
+                                false,
                                 () -> performSendMessageRequest(req, msgObj, originalPath, parentMessage, check, delayedMessage, parentObject, params, scheduled)
                             ).show();
                             final ArrayList<MessageObject> arrayList = new ArrayList<>();
@@ -8342,6 +8370,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             if (!newMsgObj.entities.isEmpty()) {
                                 newMsgObj.flags |= TLRPC.MESSAGE_FLAG_HAS_ENTITIES;
                             }
+                            msgObj.updateMessageText();
+                            msgObj.generateCaption();
+                            msgObj.resetLayout();
                             currentSchedule = false;
                             if (!currentSchedule) {
                                 Integer value = getMessagesController().dialogs_read_outbox_max.get(newMsgObj.dialog_id);
@@ -8483,6 +8514,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     msgObj.messageOwner.flags |= 1073741824;
                                 }
                                 updateMediaPaths(msgObj, message, message.id, originalPath, false, params);
+                                msgObj.updateMessageText();
+                                msgObj.generateCaption();
+                                msgObj.resetLayout();
                                 existFlags = msgObj.getMediaExistanceFlags();
                                 newMsgObj.id = message.id;
                             } else {
@@ -9061,7 +9095,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 if (MessageObject.isNewGifDocument(sentMedia.document)) {
                     boolean save;
                     if (MessageObject.isDocumentHasAttachedStickers(sentMedia.document)) {
-                        save = getMessagesController().config.saveGifsWithStickers.get();
+                        save = getMessagesController().saveGifsWithStickers;
                     } else {
                         save = true;
                     }
@@ -9573,6 +9607,27 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             }
         }
 
+        String mimeType = myMime.getMimeTypeFromExtension(ext);
+        if (forceDocument && mimeType != null && mimeType.startsWith("image/")) {
+            String tempCachePath = null;
+            try {
+                File tempFile = MediaController.createFileInCache("cleaned_" + name, ext);
+                tempCachePath = tempFile.getAbsolutePath();
+                boolean metadataRemoved = MediaUtils.removeGeolocation(path, tempCachePath);
+                if (metadataRemoved) {
+                    path = tempCachePath;
+                }
+            } catch (Exception e) {
+                if (tempCachePath != null) {
+                    try {
+                        new File(tempCachePath).delete();
+                    } catch (Exception ex) {
+                        FileLog.e(ex);
+                    }
+                }
+            }
+        }
+
         final boolean forceDisableCheckSentMedia = pollSendParams != null;
         TLRPC.TL_document document = null;
         String parentObject = null;
@@ -9625,7 +9680,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         document.mime_type = "audio/flac";
                         break;
                     default:
-                        String mimeType = myMime.getMimeTypeFromExtension(extL);
                         if (mimeType != null) {
                             document.mime_type = mimeType;
                         } else {
@@ -10309,9 +10363,6 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                         }
                     }
                 } else if (result.content != null) {
-                    if (!ImageLoader.isHttpUrl(result.content.url)) {
-                        return;
-                    }
                     String ext = ImageLoader.getHttpUrlExtension(result.content.url, null);
                     if (TextUtils.isEmpty(ext)) {
                         ext = FileLoader.getExtensionByMimeType(result.content.mime_type);
@@ -10803,7 +10854,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     bitmap = ImageLoader.loadBitmap(path, uri, 800, 800, true);
                 }
                 if (!bigExists) {
-                    TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(bigSize, bitmap, Bitmap.CompressFormat.JPEG, true, AndroidUtilities.getPhotoSize(), AndroidUtilities.getPhotoSize(), 80, false, 101, 101,false);
+                    TLRPC.PhotoSize size = ImageLoader.scaleAndSaveImage(bigSize, bitmap, Bitmap.CompressFormat.JPEG, true, AndroidUtilities.getPhotoSize(), AndroidUtilities.getPhotoSize(), 80, false, 101, 101, false);
                     if (size != bigSize) {
                         photo.sizes.add(0, size);
                     }
@@ -11665,6 +11716,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     parentObject = worker.parentObject;
                                 }
                             } else {
+                                if (info.originalPhotoEntry != null && info.highQuality) {
+                                    info.originalPhotoEntry.rebuildPhoto(true);
+                                    if (info.originalPhotoEntry.imagePath != null) {
+                                        info.path = info.originalPhotoEntry.imagePath;
+                                    }
+                                }
                                 if (!isEncrypted && info.ttl == 0 && !forceDisableCheckSentMedia) {
                                     final int sentFileType = info.highQuality ? (!isEncrypted ? MessagesStorage.SENT_FILE_TYPE_PHOTO_HIGH_QUALITY : MessagesStorage.SENT_FILE_TYPE_PHOTO_HIGH_QUALITY_ENCRYPTED) : !isEncrypted ? MessagesStorage.SENT_FILE_TYPE_PHOTO : MessagesStorage.SENT_FILE_TYPE_PHOTO_ENCRYPTED;
                                     Object[] sentData = accountInstance.getMessagesStorage().getSentFile(originalPath, sentFileType);
@@ -11682,7 +11739,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     ensureMediaThumbExists(accountInstance, isEncrypted, photo, info.path, info.uri, 0);
                                 }
                                 if (photo == null) {
-                                    photo = accountInstance.getSendMessagesHelper().generatePhotoSizes(info.path, info.uri);
+                                    photo = accountInstance.getSendMessagesHelper().generatePhotoSizes(null, info.path, info.uri, info.highQuality);
                                     if (isEncrypted && info.canDeleteAfter) {
                                         new File(info.path).delete();
                                     }
@@ -12048,7 +12105,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         int compressionsCount;
 
         float maxSize = Math.max(videoEditedInfo.originalWidth, videoEditedInfo.originalHeight);
-        if (maxSize > 1280) {
+        if (maxSize > 3840) {
+            compressionsCount = 7;
+        } else if (maxSize > 2560) {
+            compressionsCount = 6;
+        } else if (maxSize > 1920) {
+            compressionsCount = 5;
+        } else if (maxSize > 1280) {
             compressionsCount = 4;
         } else if (maxSize > 854) {
             compressionsCount = 3;
@@ -12069,16 +12132,23 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 needCompress = true;
                 switch (selectedCompression) {
                     case 1:
-                        maxSize = 432.0f;
+                        maxSize = 480.0f;
                         break;
                     case 2:
-                        maxSize = 640.0f;
+                        maxSize = 854.0f;
                         break;
                     case 3:
-                        maxSize = 848.0f;
-                        break;
-                    default:
                         maxSize = 1280.0f;
+                        break;
+                    case 4:
+                    default:
+                        maxSize = 1920.0f;
+                        break;
+                    case 5:
+                        maxSize = 2560.0f;
+                        break;
+                    case 6:
+                        maxSize = 3840.0f;
                         break;
                 }
                 float scale = videoEditedInfo.originalWidth > videoEditedInfo.originalHeight ? maxSize / videoEditedInfo.originalWidth : maxSize / videoEditedInfo.originalHeight;

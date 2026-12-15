@@ -143,7 +143,7 @@ public class ThemeDescription {
         drawablesToUpdate = drawables;
         viewToInvalidate = view;
         changeFlags = flags;
-        listClasses = classes;
+        listClasses = RecyclerListView.filterThemeDescription(flags, classes);
         delegate = themeDescriptionDelegate;
         if (viewToInvalidate instanceof EditTextEmoji) {
             viewToInvalidate = ((EditTextEmoji) viewToInvalidate).getEditText();
@@ -289,7 +289,7 @@ public class ThemeDescription {
                             }
                         }
                         if (drawable != null) {
-                            if (drawable instanceof StateListDrawable || Build.VERSION.SDK_INT >= 21 && drawable instanceof RippleDrawable) {
+                            if (drawable instanceof StateListDrawable || drawable instanceof RippleDrawable) {
                                 Theme.setSelectorDrawableColor(drawable, color, (changeFlags & FLAG_DRAWABLESELECTEDSTATE) != 0);
                             } else if (drawable instanceof ShapeDrawable) {
                                 ((ShapeDrawable) drawable).getPaint().setColor(color);
@@ -398,7 +398,7 @@ public class ThemeDescription {
                 if (viewToInvalidate instanceof ImageView) {
                     if ((changeFlags & FLAG_USEBACKGROUNDDRAWABLE) != 0) {
                         Drawable drawable = ((ImageView) viewToInvalidate).getDrawable();
-                        if (drawable instanceof StateListDrawable || Build.VERSION.SDK_INT >= 21 && drawable instanceof RippleDrawable) {
+                        if (drawable instanceof StateListDrawable || drawable instanceof RippleDrawable) {
                             Theme.setSelectorDrawableColor(drawable, color, (changeFlags & FLAG_DRAWABLESELECTEDSTATE) != 0);
                         }
                     } else {
@@ -766,7 +766,7 @@ public class ThemeDescription {
             if (part != null) {
                 part.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.MULTIPLY));
             }
-        } else if (object instanceof StateListDrawable || Build.VERSION.SDK_INT >= 21 && object instanceof RippleDrawable) {
+        } else if (object instanceof StateListDrawable || object instanceof RippleDrawable) {
             Theme.setSelectorDrawableColor((Drawable) object, color, (changeFlags & FLAG_DRAWABLESELECTEDSTATE) != 0);
         } else if (object instanceof GradientDrawable) {
             ((GradientDrawable) object).setColor(color);

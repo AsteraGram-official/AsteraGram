@@ -115,6 +115,7 @@ public class ButtonSpan extends ReplacementSpan {
             final int line = layout.getLineForVertical(y);
             final Spanned spanned = (Spanned) getText();
             final ButtonSpan[] spans = spanned.getSpans(layout.getLineStart(line), layout.getLineEnd(line), ButtonSpan.class);
+            x += getScrollX();
             for (int i = 0; i < spans.length; ++i) {
                 final ButtonSpan span = spans[i];
                 layout.getSelectionPath(spanned.getSpanStart(span), spanned.getSpanEnd(span), buttonPath);

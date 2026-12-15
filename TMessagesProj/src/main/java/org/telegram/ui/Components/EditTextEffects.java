@@ -16,7 +16,8 @@ import android.text.Spannable;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.MotionEvent;
-import android.widget.EditText;
+
+import com.asteragram.messenger.components.ReceiveContentEditText;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
@@ -29,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
 
-public class EditTextEffects extends EditText {
+public class EditTextEffects extends ReceiveContentEditText {
     private final static int SPOILER_TIMEOUT = 10000;
 
     private List<SpoilerEffect> spoilers = new ArrayList<>();
@@ -292,10 +293,7 @@ public class EditTextEffects extends EditText {
                 !Build.MANUFACTURER.toLowerCase().contains("honor") &&
                 !Build.MANUFACTURER.toLowerCase().contains("huawei") &&
                 !Build.MANUFACTURER.toLowerCase().contains("alps") &&
-                !Build.MANUFACTURER.toLowerCase().contains("vivo") &&
-                !Build.MANUFACTURER.toLowerCase().contains("oppo") &&
-                !Build.MANUFACTURER.toLowerCase().contains("oneplus") &&
-                !Build.MANUFACTURER.toLowerCase().contains("realme")
+                !Build.MANUFACTURER.toLowerCase().contains("vivo")
             ) && (
                 Build.MODEL == null ||
                 !Build.MODEL.toLowerCase().contains("mediapad")
@@ -341,7 +339,8 @@ public class EditTextEffects extends EditText {
         if (drawAnimatedEmojiDrawables && animatedEmojiDrawables != null) {
             canvas.save();
             canvas.translate(getPaddingLeft(), 0);
-            AnimatedEmojiSpan.drawAnimatedEmojis(canvas, getLayout(), animatedEmojiDrawables, 0, spoilers, computeVerticalScrollOffset() - AndroidUtilities.dp(6), computeVerticalScrollOffset() + computeVerticalScrollExtent(), 0, 1f, animatedEmojiColorFilter);
+            int scrollOffset = getDrawScrollY();
+            AnimatedEmojiSpan.drawAnimatedEmojis(canvas, getLayout(), animatedEmojiDrawables, 0, spoilers, scrollOffset - AndroidUtilities.dp(6), scrollOffset + computeVerticalScrollExtent(), 0, 1f, animatedEmojiColorFilter);
             canvas.restore();
         }
         canvas.restore();
@@ -367,7 +366,7 @@ public class EditTextEffects extends EditText {
                 canvas.restore();
             }
 
-            rect.set(0, (int) (getScrollY() - super.getExtendedPaddingTop() - offsetY), getWidth(), (int) (getMeasuredHeight() + getScrollY() + super.getExtendedPaddingBottom() - offsetY));
+            rect.set(0, (int) (getDrawScrollY() - super.getExtendedPaddingTop() - offsetY), getWidth(), (int) (getMeasuredHeight() + getDrawScrollY() + super.getExtendedPaddingBottom() - offsetY));
             canvas.save();
             canvas.clipRect(rect);
             canvas.translate(spoilerPaddingLeft, 0);
@@ -392,6 +391,10 @@ public class EditTextEffects extends EditText {
             lastLayout = getLayout();
             lastTextLength = newTextLength;
         }
+    }
+
+    protected int getDrawScrollY() {
+        return computeVerticalScrollOffset();
     }
 
     protected int emojiCacheType() {

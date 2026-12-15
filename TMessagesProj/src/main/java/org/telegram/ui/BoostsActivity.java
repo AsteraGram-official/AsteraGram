@@ -321,7 +321,7 @@ public class BoostsActivity extends GradientHeaderActivity implements Notificati
                     boostsTabs.setTag(Objects.hash(totalBoosts, totalGifts));
                     boostsTabs.removeTabs();
                     boostsTabs.addTextTab(TAB_BOOSTS, LocaleController.formatPluralString("BoostingBoostsCount", totalBoosts));
-                    if (MessagesController.getInstance(currentAccount).config.giveawayGiftsPurchaseAvailable.get() && totalGifts > 0 && totalGifts != totalBoosts) {
+                    if (MessagesController.getInstance(currentAccount).giveawayGiftsPurchaseAvailable && totalGifts > 0 && totalGifts != totalBoosts) {
                         boostsTabs.addTextTab(TAB_GIFTS, LocaleController.formatPluralString("BoostingGiftsCount", totalGifts));
                     }
                     boostsTabs.setInitialTabId(selectedTab);
@@ -403,7 +403,7 @@ public class BoostsActivity extends GradientHeaderActivity implements Notificati
 
             items.add(new ItemInternal(HEADER_VIEW_TYPE, LocaleController.getString(R.string.LinkForBoosting)));
             items.add(new ItemInternal(LINK_VIEW_TYPE, boostsStatus.boost_url));
-            if (MessagesController.getInstance(currentAccount).config.giveawayGiftsPurchaseAvailable.get() && ChatObject.hasAdminRights(currentChat)) {
+            if (MessagesController.getInstance(currentAccount).giveawayGiftsPurchaseAvailable && ChatObject.hasAdminRights(currentChat)) {
                 items.add(new ItemInternal(DIVIDER_TEXT_VIEW_TYPE, LocaleController.getString(isChannel() ? R.string.BoostingShareThisLink : R.string.BoostingShareThisLinkGroup)));
                 items.add(new ItemInternal(SHOW_BOOST_BY_GIFTS, true));
                 items.add(new ItemInternal(DIVIDER_TEXT_VIEW_TYPE, LocaleController.getString(isChannel() ? R.string.BoostingGetMoreBoosts2 : R.string.BoostingGetMoreBoostsGroup)));
@@ -748,7 +748,7 @@ public class BoostsActivity extends GradientHeaderActivity implements Notificati
                 LinearLayout linearLayout = new LinearLayout(getContext());
                 linearLayout.setOrientation(LinearLayout.HORIZONTAL);
                 linearLayout.addView(buttonView1, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 6, 0, 6, 0));
-                if (MessagesController.getInstance(currentAccount).config.giveawayGiftsPurchaseAvailable.get() && ChatObject.hasAdminRights(currentChat)) {
+                if (MessagesController.getInstance(currentAccount).giveawayGiftsPurchaseAvailable && ChatObject.hasAdminRights(currentChat)) {
                     linearLayout.addView(buttonView2, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 6, 0, 6, 0));
                 }
                 linearLayout.addView(buttonView3, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 6, 0, 6, 0));
@@ -769,6 +769,7 @@ public class BoostsActivity extends GradientHeaderActivity implements Notificati
             super(context);
             setWillNotDraw(false);
             imageView = new ImageView(context);
+            imageView.setColorFilter(Color.WHITE);
             textView = new TextView(context);
             textView.setTextColor(Color.WHITE);
             textView.setTypeface(AndroidUtilities.bold());
@@ -798,6 +799,7 @@ public class BoostsActivity extends GradientHeaderActivity implements Notificati
     @Override
     public View createView(Context context) {
         View rootView = super.createView(context);
+        listView.setSegmentedSectionsEnabled(false);
         resetHeader(false);
         DefaultItemAnimator defaultItemAnimator = new DefaultItemAnimator();
         defaultItemAnimator.setSupportsChangeAnimations(false);

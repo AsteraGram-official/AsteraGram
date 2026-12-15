@@ -17,9 +17,7 @@ public class TextHelper {
         final TextView textView = new TextView(context);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textSizeDp);
         ThemeBind.textColor(textView, colorKey, resourcesProvider);
-        if (bold) {
-            textView.setTypeface(AndroidUtilities.bold());
-        }
+        textView.setTypeface(bold ? AndroidUtilities.bold() : AndroidUtilities.regular());
         return textView;
     }
 

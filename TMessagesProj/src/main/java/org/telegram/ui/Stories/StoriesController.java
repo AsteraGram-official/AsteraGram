@@ -12,6 +12,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.collection.LongSparseArray;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
 import org.telegram.SQLite.SQLitePreparedStatement;
@@ -248,7 +250,7 @@ public class StoriesController {
     }
 
     public boolean hasStories(long dialogId) {
-        if (dialogId == 0) {
+        if (dialogId == 0 || ExteraConfig.getHideStories()) {
             return false;
         }
         if (hasUploadingStories(dialogId)) {
@@ -281,10 +283,21 @@ public class StoriesController {
     }
 
     public boolean hasStories() {
+        if (ExteraConfig.getHideStories()) {
+            return false;
+        }
         return (dialogListStories != null && dialogListStories.size() > 0) || hasSelfStories();
     }
 
     public void loadStories() {
+        if (ExteraConfig.getHideStories()) {
+            dialogListStories.clear();
+            hiddenListStories.clear();
+            allStoriesMap.clear();
+            loadingDialogsStories.clear();
+            NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.storiesUpdated);
+            return;
+        }
         if (firstLoad) {
             loadingFromDatabase = true;
             storiesStorage.getAllStories(allStories -> {
@@ -306,6 +319,10 @@ public class StoriesController {
     }
 
     public void loadHiddenStories() {
+        if (ExteraConfig.getHideStories()) {
+            hiddenListStories.clear();
+            return;
+        }
         if (hasMoreHidden) {
             loadFromServer(true);
         }
@@ -1033,7 +1050,7 @@ public class StoriesController {
     }
 
     private boolean isContactOrService(TLRPC.User user) {
-        return user != null && (user.contact || user.id == MessagesController.getInstance(currentAccount).config.storiesChangelogUserId.get());
+        return user != null && (user.contact || user.id == MessagesController.getInstance(currentAccount).storiesChangelogUserId);
     }
 
     private void applyToList(TL_stories.PeerStories currentUserStory) {
@@ -1794,7 +1811,7 @@ public class StoriesController {
     }
 
     public boolean hasHiddenStories() {
-        return !hiddenListStories.isEmpty();
+        return !hiddenListStories.isEmpty() && !ExteraConfig.getHideStories();
     }
 
     public void checkExpiredStories() {
@@ -2295,7 +2312,7 @@ public class StoriesController {
             }
             TLObject req;
 
-            final int captionLimit = UserConfig.getInstance(currentAccount).isPremium() ? MessagesController.getInstance(currentAccount).config.storyCaptionLengthLimitPremium.get() : MessagesController.getInstance(currentAccount).config.storyCaptionLengthLimitDefault.get();
+            final int captionLimit = UserConfig.getInstance(currentAccount).isPremium() ? MessagesController.getInstance(currentAccount).storyCaptionLengthLimitPremium : MessagesController.getInstance(currentAccount).storyCaptionLengthLimitDefault;
             if (edit) {
                 if (entry.botId != 0) {
                     TL_bots.editPreviewMedia editPreviewMedia = new TL_bots.editPreviewMedia();
@@ -2603,7 +2620,7 @@ public class StoriesController {
         return getStoryAlbumsList(dialogId, true);
     }
 
-    private StoriesCollections getStoryAlbumsList(long dialogId, boolean create) {
+    public StoriesCollections getStoryAlbumsList(long dialogId, boolean create) {
         StoriesCollections list = storiesCollections.get(dialogId);
         if (list == null && create) {
             storiesCollections.put(dialogId, list = new StoriesCollections(currentAccount, dialogId));
@@ -3450,7 +3467,7 @@ public class StoriesController {
             this.dialogId = dialogId;
             this.type = type;
             this.albumId = albumId;
-            this.destroyRunnable = () -> destroy.run(this);
+            this.destroyRunnable = destroy != null ? () -> destroy.run(this) : null;
 
             /*if (BuildConfig.DEBUG_PRIVATE_VERSION && type != TYPE_ALBUMS && albumId > 0 || type == TYPE_ALBUMS && albumId <= 0) {
                 throw new IllegalArgumentException();
@@ -4160,7 +4177,7 @@ public class StoriesController {
                     newPinnedOrder.remove((Object) id);
             }
 
-            final int limit = MessagesController.getInstance(currentAccount).config.storiesPinnedToTopCountMax.get();
+            final int limit = MessagesController.getInstance(currentAccount).storiesPinnedToTopCountMax;
             boolean hitLimit = newPinnedOrder.size() > limit;
             if (hitLimit) {
                 return true;
@@ -4214,7 +4231,7 @@ public class StoriesController {
 
             ArrayList<Integer> newPinnedOrder = new ArrayList<>(ids);
 
-            final int limit = MessagesController.getInstance(currentAccount).config.storiesPinnedToTopCountMax.get();
+            final int limit = MessagesController.getInstance(currentAccount).storiesPinnedToTopCountMax;
             boolean hitLimit = newPinnedOrder.size() > limit;
             if (hitLimit) {
                 newPinnedOrder.subList(limit, newPinnedOrder.size()).clear();
@@ -4323,6 +4340,9 @@ public class StoriesController {
     }
 
     public boolean hasOnlySelfStories() {
+        if (ExteraConfig.getHideStories()) {
+            return false;
+        }
         return hasSelfStories() && (getDialogListStories().isEmpty() || (getDialogListStories().size() == 1 && DialogObject.getPeerDialogId(getDialogListStories().get(0).peer) == UserConfig.getInstance(currentAccount).clientUserId));
     }
 
@@ -4521,8 +4541,8 @@ public class StoriesController {
 
     public StoryLimit checkStoryLimit() {
         final int countLimit = UserConfig.getInstance(currentAccount).isPremium() ?
-            MessagesController.getInstance(currentAccount).config.storyExpiringLimitPremium.get() :
-            MessagesController.getInstance(currentAccount).config.storyExpiringLimitDefault.get();
+            MessagesController.getInstance(currentAccount).storyExpiringLimitPremium :
+            MessagesController.getInstance(currentAccount).storyExpiringLimitDefault;
 
         if (getMyStoriesCount() >= countLimit) {
             return new StoryLimit(StoryLimit.LIMIT_COUNT, 0, 0);

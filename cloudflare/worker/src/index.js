@@ -148,7 +148,7 @@ export default {
 
       const url = new URL(request.url);
       if (!url.pathname.startsWith(API_PREFIX + "/") && url.pathname !== API_PREFIX) {
-
+  
       // Assign/revoke badges for Telegram bots. Bots are represented as USER profiles,
       // but do not need to exist in the users registration table.
       const botBadgeMatch = path.match(/^\/admin\/bots\/(\d+)\/badges\/([a-z0-9_]+)$/);

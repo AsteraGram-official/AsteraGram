@@ -32,6 +32,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.asteragram.messenger.utils.network.RemoteUtils;
+
 import org.aspectj.lang.annotation.AdviceName;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -267,6 +269,16 @@ public static VideoAds make(
     private void show() {
         if (ads.isEmpty()) return;
         final TLRPC.TL_sponsoredMessage ad = ads.get(0);
+
+        if (RemoteUtils.getBooleanConfigValue(RemoteUtils.HIDE_ADS, false)) {
+            logSponsoredShown(ad);
+            ads.remove(0);
+            first = false;
+            lastTime = System.currentTimeMillis();
+            schedule();
+            return;
+        }
+
         final long showTime = System.currentTimeMillis() - currentBulletinPassedTime;
         bulletinShowTime = showTime;
 
@@ -451,7 +463,7 @@ public static VideoAds make(
                     textView.setOnClickListener(e -> {
                         o.dismiss();
                         logSponsoredClicked(ad);
-                        Browser.openUrl(context, Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(currentAccount).config.sponsoredLinksInappAllow.get(), false);
+                        Browser.openUrl(context, Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(currentAccount).sponsoredLinksInappAllow, false);
                     });
                     textView.setOnLongClickListener(e -> {
                         AndroidUtilities.addToClipboard(ad.url);
@@ -564,7 +576,7 @@ public static VideoAds make(
         });
         bulletin.setOnClickListener(v -> {
             logSponsoredClicked(ad);
-            Browser.openUrl(v.getContext(), Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(UserConfig.selectedAccount).config.sponsoredLinksInappAllow.get(), false);
+            Browser.openUrl(v.getContext(), Uri.parse(ad.url), true, false, false, null, null, false, MessagesController.getInstance(UserConfig.selectedAccount).sponsoredLinksInappAllow, false);
         });
         bulletin.show();
         logSponsoredShown(ad);

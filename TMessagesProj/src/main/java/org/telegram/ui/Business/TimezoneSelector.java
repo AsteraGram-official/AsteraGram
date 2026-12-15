@@ -185,7 +185,7 @@ public class TimezoneSelector extends BaseFragment implements NotificationCenter
         }
         adapter.whiteSectionEnd();
         if (empty) {
-            items.add(UItem.asCustomShadow(emptyView));
+            items.add(UItem.asCustomShadow(emptyView).setTransparent(true));
         } else {
             items.add(UItem.asShadow(null));
         }
@@ -201,6 +201,7 @@ public class TimezoneSelector extends BaseFragment implements NotificationCenter
                 }
             }
             ((TextCheckCell) view).setChecked(useSystem);
+            ((TextCheckCell) view).setBackgroundColorAnimated(useSystem, Theme.getColor(useSystem ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
             listView.adapter.update(true);
         } else {
             if (!view.isEnabled()) return;

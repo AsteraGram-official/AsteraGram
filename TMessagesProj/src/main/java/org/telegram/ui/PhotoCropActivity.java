@@ -305,14 +305,8 @@ public class PhotoCropActivity extends BaseFragment {
                 return Bitmap.createBitmap(imageToCrop, x, y, sizeX, sizeY, null, false);
             } catch (Throwable e) {
                 FileLog.e(e);
-                System.gc();
-                try {
-                    return Bitmap.createBitmap(imageToCrop, x, y, sizeX, sizeY, null, false);
-                } catch (Throwable e2) {
-                    FileLog.e(e2);
-                }
+                return null;
             }
-            return null;
         }
 
         @Override

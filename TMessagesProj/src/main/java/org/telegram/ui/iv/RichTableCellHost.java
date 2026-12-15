@@ -1,5 +1,6 @@
 package org.telegram.ui.iv;
 
+import org.telegram.messenger.AndroidUtilities;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
@@ -114,6 +115,6 @@ public class RichTableCellHost extends FrameLayout {
         else if (cell.align_center) textGravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         editText.setGravity(textGravity);
         // Highlighting applies a real bold span so the user can remove bold from any range.
-        editText.setTypeface(null);
+        editText.setTypeface(AndroidUtilities.regular());
     }
 }

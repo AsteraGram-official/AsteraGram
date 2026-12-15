@@ -188,7 +188,7 @@ public class DispatchQueue2 extends Thread {
         try {
             readyLatch.await();
         } catch (Exception e) {
-            FileLog.e(e, false);
+            FileLog.e(e);
         }
         return handler;
     }

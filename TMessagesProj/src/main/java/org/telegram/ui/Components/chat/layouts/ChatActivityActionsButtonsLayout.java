@@ -11,6 +11,7 @@ import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -39,6 +40,7 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
 
     private final ButtonHolder replyButton = new ButtonHolder();
     private final ButtonHolder forwardButton = new ButtonHolder();
+    private final ButtonHolder selectButton = new ButtonHolder();
 
     public ChatActivityActionsButtonsLayout(@NonNull Context context,
                                             Theme.ResourcesProvider resourcesProvider,
@@ -47,25 +49,41 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         super(context);
         this.resourcesProvider = resourcesProvider;
 
-        replyButton.button = ChatActivityBlurredRoundButton.create(
-            context, blurredBackgroundDrawableViewFactory, colorProvider, resourcesProvider
-        );
-        replyButton.button.setOnClickListener(v -> {});
+        replyButton.button = ChatActivityBlurredRoundButton.create(context, blurredBackgroundDrawableViewFactory,
+                colorProvider, resourcesProvider);
+        replyButton.button.setOnClickListener(v -> {
+        });
         ScaleStateListAnimator.apply(replyButton.button, .065f, 2f);
 
-        forwardButton.button = ChatActivityBlurredRoundButton.create(
-            context, blurredBackgroundDrawableViewFactory, colorProvider, resourcesProvider
-        );
-        forwardButton.button.setOnClickListener(v -> {});
+        forwardButton.button = ChatActivityBlurredRoundButton.create(context, blurredBackgroundDrawableViewFactory,
+                colorProvider, resourcesProvider);
+        forwardButton.button.setOnClickListener(v -> {
+        });
         ScaleStateListAnimator.apply(forwardButton.button, .065f, 2f);
+
+        selectButton.button = ChatActivityBlurredRoundButton.create(context, blurredBackgroundDrawableViewFactory,
+                colorProvider, resourcesProvider);
+        selectButton.button.setOnClickListener(v -> {
+        });
+        ScaleStateListAnimator.apply(selectButton.button, .065f, 2f);
+        selectButton.button.setVisibility(INVISIBLE);
+        selectButton.button.setAlpha(0f);
 
         addTextView(replyButton, LocaleController.getString(R.string.Reply), R.drawable.input_reply, false);
         addTextView(forwardButton, LocaleController.getString(R.string.Forward), R.drawable.input_forward, true);
+        addTextView(selectButton, LocaleController.getString(R.string.Select), R.drawable.select_between, false);
 
         setOrientation(HORIZONTAL);
         setClipChildren(false);
 
-        addView(replyButton.button, LayoutHelper.createLinear(0, 56, 1f, 1, 0, -1, 0));
+        FrameLayout leftButtonContainer = new FrameLayout(context);
+        leftButtonContainer.setClipChildren(false);
+
+        leftButtonContainer.addView(replyButton.button, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        leftButtonContainer.addView(selectButton.button, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        addView(leftButtonContainer, LayoutHelper.createLinear(0, 56, 1f, 1, 0, -1, 0));
+
         addView(forwardButton.button, LayoutHelper.createLinear(0, 56, 1f, -1, 0, 1, 0));
     }
 
@@ -77,33 +95,42 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
         forwardButton.button.setOnClickListener(listener);
     }
 
+    public void setForwardButtonOnLongClickListener(View.OnLongClickListener listener) {
+        forwardButton.button.setOnLongClickListener(listener);
+    }
+
+    public void setSelectButtonOnClickListener(View.OnClickListener listener) {
+        selectButton.button.setOnClickListener(listener);
+    }
+
     public View getForwardButton() {
         return forwardButton.button;
     }
 
     private void addTextView(ButtonHolder button, String text, @DrawableRes int iconRes, boolean iconLeft) {
-        TextView forwardButton = new TextView(getContext());
-        forwardButton.setText(text);
-        forwardButton.setGravity(Gravity.CENTER_VERTICAL);
-        forwardButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        forwardButton.setPadding(AndroidUtilities.dp(21), 0, AndroidUtilities.dp(21), 0);
-        forwardButton.setCompoundDrawablePadding(AndroidUtilities.dp(6));
-        ThemeBind.textColor(forwardButton, Theme.key_glass_defaultText, resourcesProvider);
-        forwardButton.setTypeface(AndroidUtilities.bold());
+        TextView textView = new TextView(getContext());
+        textView.setText(text);
+        textView.setGravity(Gravity.CENTER_VERTICAL);
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        textView.setPadding(AndroidUtilities.dp(21), 0, AndroidUtilities.dp(21), 0);
+        textView.setCompoundDrawablePadding(AndroidUtilities.dp(6));
+        ThemeBind.textColor(textView, Theme.key_glass_defaultText, resourcesProvider);
+        textView.setTypeface(AndroidUtilities.bold());
         Drawable image = getContext().getResources().getDrawable(iconRes).mutate();
         ThemeBind.drawableColorFilter(this, image, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-        forwardButton.setCompoundDrawablesWithIntrinsicBounds(iconLeft ? image : null, null, iconLeft ? null : image, null);
+        textView.setCompoundDrawablesWithIntrinsicBounds(iconLeft ? image : null, null, iconLeft ? null : image, null);
 
-        button.textView = forwardButton;
-        button.button.addView(forwardButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
-        /*if (getDialogId() == UserObject.VERIFY) {
-            forwardButton.setVisibility(View.GONE);
-        }*/
+        button.textView = textView;
+        button.button.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
     }
 
 
     public void showReplyButton(boolean visible, boolean animated) {
         replyButton.visibilityAnimator.setValue(visible, animated);
+    }
+
+    public void showSelectButton(boolean visible, boolean animated) {
+        selectButton.visibilityAnimator.setValue(visible, animated);
     }
 
     public void setReplyButtonEnabled(boolean enabled, boolean animated) {
@@ -121,13 +148,10 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
     }
 
 
-
-
-
-
     public void updateColors() {
         replyButton.button.updateColors();
         forwardButton.button.updateColors();
+        selectButton.button.updateColors();
     }
 
     @Override
@@ -137,6 +161,7 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
     }
 
     private float totalVisibilityFactor;
+
     public void setTotalVisibilityFactor(float factor) {
         if (totalVisibilityFactor != factor) {
             totalVisibilityFactor = factor;
@@ -147,20 +172,26 @@ public class ChatActivityActionsButtonsLayout extends LinearLayout {
     private void checkButtonsPositionsAndVisibility() {
         checkHolderPositionsAndVisibility(forwardButton);
         checkHolderPositionsAndVisibility(replyButton);
+        checkHolderPositionsAndVisibility(selectButton);
     }
 
     private void checkHolderPositionsAndVisibility(ButtonHolder holder) {
         final float visibility = totalVisibilityFactor * holder.visibilityAnimator.getFloatValue();
         final float offsetY = -dp(54) * (1f - visibility);
-        float offsetX = getMeasuredWidth() / 2f * (1f - AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(visibility));
-        if (holder == replyButton) {
+        float offsetX = (getMeasuredWidth() / 2f) * (1f - AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(visibility));
+        if (holder == replyButton || holder == selectButton) {
             offsetX *= -1;
         }
 
         holder.button.setTranslationX(offsetX);
         holder.button.setTranslationY(offsetY);
         holder.button.setAlpha(visibility);
-        holder.button.setVisibility(visibility > 0 ? VISIBLE : INVISIBLE);
+
+        if (visibility <= 0.05f) {
+            holder.button.setVisibility(INVISIBLE);
+        } else {
+            holder.button.setVisibility(VISIBLE);
+        }
     }
 
     private class ButtonHolder implements FactorAnimator.Target {

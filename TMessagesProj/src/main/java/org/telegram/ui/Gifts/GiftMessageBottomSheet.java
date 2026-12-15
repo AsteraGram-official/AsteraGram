@@ -44,7 +44,7 @@ import org.telegram.ui.Components.ChatActivityEnterView;
 import org.telegram.ui.Components.CheckBox2;
 import org.telegram.ui.Components.HintsController;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
+import org.telegram.ui.Components.MotionBackgroundDrawable;
 import org.telegram.ui.Components.ScaleStateListAnimator;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
@@ -100,7 +100,7 @@ public class GiftMessageBottomSheet extends BottomSheet {
 
         this.gift = gift;
         this.toDialogId = toDialogId;
-        this.captionLimit = MessagesController.getInstance(currentAccount).config.stargiftsMessageLengthMax.get();
+        this.captionLimit = MessagesController.getInstance(currentAccount).stargiftsMessageLengthMax;
 
         navbarContentSourceWallpaper = new GlassSourceWrapped();
         navbarContentDrawableFactory = new BlurredBackgroundDrawableViewFactory(navbarContentSourceWallpaper);
@@ -143,6 +143,9 @@ public class GiftMessageBottomSheet extends BottomSheet {
             @Override
             public void onUpdateBackgroundDrawable(Drawable drawable) {
                 super.onUpdateBackgroundDrawable(drawable);
+                if (drawable instanceof MotionBackgroundDrawable) {
+                    ((MotionBackgroundDrawable) drawable).setFastRenderAllowed();
+                }
 
                 final GlassSource source = wallpaperBitmapProvider.updateSourceFromBackgroundViewDrawable(drawable);
                 navbarContentSourceWallpaper.setSource(source);
@@ -192,6 +195,7 @@ public class GiftMessageBottomSheet extends BottomSheet {
         commentView.shouldDrawBackground = false;
         containerView.setClipChildren(false);
         containerView.setClipToPadding(false);
+        commentView.allowBlur = false;
         commentView.forceSmoothKeyboard(true);
         commentView.setAllowStickersAndGifs(true, false, false);
         commentView.setForceShowSendButton(true, false);
@@ -394,7 +398,7 @@ public class GiftMessageBottomSheet extends BottomSheet {
         writeButton.setCircleSize(dp(38), dp(38));
         writeButton.setCirclePadding(dp(6), dp(8));
         writeButton.newCounterPos = true;
-        containerView.addView(writeButton, LayoutHelper.createFrame(110, 50, Gravity.RIGHT | Gravity.BOTTOM));
+        containerView.addView(writeButton, LayoutHelper.createFrame(110, 50, Gravity.RIGHT | Gravity.BOTTOM, 0, 0, 0, 2));
         writeButton.setScrimViewBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
         writeButton.setOnClickListener(v -> {
             if (captionLimit - codepointCount < 0) {

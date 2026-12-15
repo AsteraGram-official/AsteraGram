@@ -2,6 +2,7 @@ package org.telegram.ui.web;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
+import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.animation.Animator;
@@ -20,10 +21,12 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.text.Editable;
+import android.text.InputType;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.KeyEvent;
@@ -38,6 +41,10 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
+
+import com.asteragram.messenger.adblock.WebAdBlocker;
+import com.asteragram.messenger.adblock.ui.AdBlockMenuItem;
+import com.google.android.material.progressindicator.BaseProgressIndicator;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
@@ -191,7 +198,61 @@ public class WebActionBar extends FrameLayout {
         forwardButton.setBackground(forwardButtonSelector = Theme.createSelectorDrawable(Theme.ACTION_BAR_WHITE_SELECTOR_COLOR));
         rightmenu.addView(forwardButton, LayoutHelper.createLinear(54, 56));
 
-        menuButton = new ImageView(context);
+        menuButton = new ImageView(context) {
+            private Runnable openByLongPress;
+            private boolean openedByGesture;
+
+            @Override
+            public boolean onTouchEvent(MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        openedByGesture = false;
+                        cancelOpenByLongPress();
+                        openByLongPress = () -> {
+                            openByLongPress = null;
+                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                            openByGesture();
+                        };
+                        postDelayed(openByLongPress, ViewConfiguration.getLongPressTimeout());
+                        break;
+                    case MotionEvent.ACTION_MOVE:
+                        if (!openedByGesture && event.getY() > getHeight()) {
+                            openByGesture();
+                            return true;
+                        }
+                        final int slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                        if (event.getX() < -slop || event.getY() < -slop || event.getX() > getWidth() + slop) {
+                            cancelOpenByLongPress();
+                        }
+                        break;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        cancelOpenByLongPress();
+                        break;
+                }
+                return super.onTouchEvent(event);
+            }
+
+            private void cancelOpenByLongPress() {
+                if (openByLongPress != null) {
+                    removeCallbacks(openByLongPress);
+                    openByLongPress = null;
+                }
+            }
+
+            private void openByGesture() {
+                cancelOpenByLongPress();
+                openedByGesture = true;
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                performClick();
+                final long now = SystemClock.uptimeMillis();
+                final MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+                super.onTouchEvent(cancel);
+                cancel.recycle();
+            }
+        };
         menuButton.setScaleType(ImageView.ScaleType.CENTER);
         menuButton.setImageResource(R.drawable.ic_ab_other);
         menuButton.setColorFilter(new PorterDuffColorFilter(0, PorterDuff.Mode.SRC_IN));
@@ -200,17 +261,17 @@ public class WebActionBar extends FrameLayout {
             Utilities.CallbackReturn<Integer, Runnable> click = id -> () -> menuListener.run(id);
             ItemOptions o = ItemOptions.makeOptions((ViewGroup) getParent(), menuButton);
             o.setDimAlpha(0);
-            o.setColors(menuTextColor, menuIconColor);
+            final boolean monet = Theme.isCurrentThemeMonet();
+            final boolean dark = !monet && Theme.isCurrentThemeDark();
+            final int bg = monet ? Theme.getColor(Theme.key_actionBarDefaultSubmenuBackground, resourcesProvider) : (dark ? 0xFF1F1F1F : 0xFFFFFFFF);
+            final int text = monet ? Theme.getColor(Theme.key_actionBarDefaultSubmenuItem, resourcesProvider) : (dark ? 0xFFFFFFFF : 0xFF000000);
+            final int icon = monet ? Theme.getColor(Theme.key_actionBarDefaultSubmenuItemIcon, resourcesProvider) : Theme.multAlpha(text, .6f);
+            o.setColors(text, icon);
             o.translate(0, -dp(52));
             o.setMinWidth(200);
-            o.setSelectorColor(Theme.blendOver(menuBackgroundColor, Theme.multAlpha(menuTextColor, .1f)));
-            if (AndroidUtilities.computePerceivedBrightness(menuBackgroundColor) > .721f) {
-                o.setBackgroundColor(0xFFFFFFFF);
-                o.setGapBackgroundColor(0xFFF0F0F0);
-            } else {
-                o.setBackgroundColor(0xFF1F1F1F);
-                o.setGapBackgroundColor(0xFF121212);
-            }
+            o.setSelectorColor(monet ? Theme.getColor(Theme.key_listSelector, resourcesProvider) : Theme.blendOver(bg, Theme.multAlpha(text, .1f)));
+            o.setBackgroundColor(bg);
+            o.setGapBackgroundColor(monet ? Theme.getColor(Theme.key_actionBarDefaultSubmenuSeparator, resourcesProvider) : (dark ? 0xFF121212 : 0xFFF0F0F0));
             if (menuType == ArticleViewer.PageLayout.TYPE_ARTICLE) {
                 o.add(R.drawable.msg_openin, getString(R.string.OpenInExternalApp), click.run(open_item));
                 o.add(R.drawable.msg_search, getString(R.string.Search), click.run(search_item));
@@ -218,6 +279,7 @@ public class WebActionBar extends FrameLayout {
                 o.add(R.drawable.msg_settings_old, getString(R.string.Settings), click.run(settings_item));
             } else if (menuType == ArticleViewer.PageLayout.TYPE_WEB) {
                 if (!isTonsite) {
+                    AdBlockMenuItem.addTo(o, getAdBlocker());
                     o.add(R.drawable.msg_openin, getString(R.string.OpenInExternalApp), click.run(open_item));
                     o.addGap();
                 }
@@ -319,11 +381,11 @@ public class WebActionBar extends FrameLayout {
         addressEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15.66f);
         addressEditText.setSingleLine(true);
         searchEngineIndex = SharedConfig.searchEngineType;
-        addressEditText.setHint(LocaleController.formatString(R.string.AddressPlaceholder, SearchEngine.getCurrent().name));
+        addressEditText.setHint(formatString(R.string.AddressPlaceholder, SearchEngine.getCurrent().name));
         addressEditText.setBackgroundResource(0);
         addressEditText.setCursorWidth(1.5f);
         addressEditText.setGravity(Gravity.FILL_VERTICAL);
-        addressEditText.setInputType(addressEditText.getInputType() | EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        addressEditText.setInputType(addressEditText.getInputType() | EditorInfo.TYPE_TEXT_FLAG_NO_SUGGESTIONS | InputType.TYPE_TEXT_VARIATION_URI);
         addressEditText.setImeOptions(EditorInfo.IME_FLAG_NO_FULLSCREEN | EditorInfo.IME_ACTION_GO);
         addressEditText.setTextIsSelectable(false);
         addressEditText.setOnEditorActionListener((v, actionId, event) -> {
@@ -349,8 +411,12 @@ public class WebActionBar extends FrameLayout {
         addView(clearButton, LayoutHelper.createFrame(54, 56, Gravity.BOTTOM | Gravity.RIGHT));
 
         lineProgressView = new LineProgressView(context);
+        lineProgressView.setHideAfterMaxProgress(true);
+        lineProgressView.setShowAnimationBehavior(BaseProgressIndicator.SHOW_OUTWARD);
+        lineProgressView.setHideAnimationBehavior(BaseProgressIndicator.HIDE_INWARD);
         lineProgressView.setPivotX(0.0f);
         lineProgressView.setPivotY(ArticleViewer.BOTTOM_ACTION_BAR ? 0 : dp(2));
+        lineProgressView.setVisibility(INVISIBLE);
         addView(lineProgressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 2, (ArticleViewer.BOTTOM_ACTION_BAR ? Gravity.TOP : Gravity.BOTTOM) | Gravity.FILL_HORIZONTAL));
 
         setWillNotDraw(false);
@@ -363,6 +429,10 @@ public class WebActionBar extends FrameLayout {
     }
 
     protected WebInstantView.Loader getInstantViewLoader() {
+        return null;
+    }
+
+    protected WebAdBlocker getAdBlocker() {
         return null;
     }
 
@@ -481,7 +551,7 @@ public class WebActionBar extends FrameLayout {
         backgroundPaint[i].setColor(backgroundColor);
         final float dark = AndroidUtilities.computePerceivedBrightness(backgroundColor) <= .721f ? 1f : 0f;
         final int iconColor = ColorUtils.blendARGB(Color.BLACK, Color.WHITE, dark);
-        progressBackgroundPaint[i].setColor(Theme.blendOver(backgroundColor, Theme.multAlpha(iconColor, lerp(.07f, .2f, dark))));
+        progressBackgroundPaint[i].setColor(Theme.blendOver(backgroundColor, Theme.multAlpha(iconColor, lerp(.05f, .1f, dark))));
         shadowPaint[i].setColor(Theme.blendOver(backgroundColor, Theme.multAlpha(iconColor, lerp(.14f, .24f, dark))));
         titles[i].title.setTextColor(iconColor);
         titles[i].subtitleColor = Theme.blendOver(backgroundColor, Theme.multAlpha(iconColor, .6f));
@@ -925,7 +995,7 @@ public class WebActionBar extends FrameLayout {
         if (show) {
             if (searchEngineIndex != SharedConfig.searchEngineType) {
                 searchEngineIndex = SharedConfig.searchEngineType;
-                addressEditText.setHint(LocaleController.formatString(R.string.AddressPlaceholder, SearchEngine.getCurrent().name));
+                addressEditText.setHint(formatString(R.string.AddressPlaceholder, SearchEngine.getCurrent().name));
             }
         }
         if (animated) {

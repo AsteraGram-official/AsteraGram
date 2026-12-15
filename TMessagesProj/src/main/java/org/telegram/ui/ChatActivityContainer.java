@@ -76,7 +76,7 @@ public class ChatActivityContainer extends FrameLayout {
         fragmentView = chatActivity.fragmentView;
         chatActivity.setParentLayout(parentLayout);
         if (fragmentView == null) {
-            fragmentView = chatActivity.createView(getContext());
+            fragmentView = chatActivity.performCreateView(getContext());
         } else {
             ViewGroup parent = (ViewGroup) fragmentView.getParent();
             if (parent != null) {
@@ -96,6 +96,9 @@ public class ChatActivityContainer extends FrameLayout {
 
     private boolean isActive = true;
     public void onPause() {
+        if (!isActive) {
+            return;
+        }
         isActive = false;
         if (fragmentView != null) {
             chatActivity.onPause();
@@ -103,9 +106,19 @@ public class ChatActivityContainer extends FrameLayout {
     }
 
     public void onResume() {
+        if (isActive) {
+            return;
+        }
         isActive = true;
         if (fragmentView != null) {
             chatActivity.onResume();
+        }
+    }
+
+    public void onDestroy() {
+        if (fragmentView != null) {
+            fragmentView = null;
+            chatActivity.onFragmentDestroy();
         }
     }
 

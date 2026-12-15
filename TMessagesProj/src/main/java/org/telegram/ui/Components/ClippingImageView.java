@@ -301,6 +301,14 @@ public class ClippingImageView extends View {
             bitmapShader = new BitmapShader(bmp.bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
             roundPaint.setShader(bitmapShader);
         }
+
+        // fix official memory leak
+        if (bitmap == null) {
+            bitmapShader = null;
+            if (roundPaint != null) {
+                roundPaint.setShader(null);
+            }
+        }
         invalidate();
     }
 

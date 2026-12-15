@@ -264,7 +264,7 @@ public class PhotoFilterBlurControl extends FrameLayout {
                         case BlurViewActiveControlCenter: {
                             float translationX = locationX - pointerStartX;
                             float translationY = locationY - pointerStartY;
-                            RectOld actualArea = new RectOld((getWidth() - actualAreaSize.width) / 2, (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0) + (getHeight() - actualAreaSize.height) / 2, actualAreaSize.width, actualAreaSize.height);
+                            RectOld actualArea = new RectOld((getWidth() - actualAreaSize.width) / 2, (!inBubbleMode ? AndroidUtilities.statusBarHeight : 0) + (getHeight() - actualAreaSize.height) / 2, actualAreaSize.width, actualAreaSize.height);
                             float x = Math.max(actualArea.x, Math.min(actualArea.x + actualArea.width, startCenterPoint.x + translationX));
                             float y = Math.max(actualArea.y, Math.min(actualArea.y + actualArea.height, startCenterPoint.y + translationY));
                             PointF newPoint = new PointF(x, y);
@@ -354,7 +354,7 @@ public class PhotoFilterBlurControl extends FrameLayout {
                         case BlurViewActiveControlCenter: {
                             float translationX = locationX - pointerStartX;
                             float translationY = locationY - pointerStartY;
-                            RectOld actualArea = new RectOld((getWidth() - actualAreaSize.width) / 2, (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0) + (getHeight() - actualAreaSize.height) / 2, actualAreaSize.width, actualAreaSize.height);
+                            RectOld actualArea = new RectOld((getWidth() - actualAreaSize.width) / 2, (!inBubbleMode ? AndroidUtilities.statusBarHeight : 0) + (getHeight() - actualAreaSize.height) / 2, actualAreaSize.width, actualAreaSize.height);
                             float x = Math.max(actualArea.x, Math.min(actualArea.x + actualArea.width, startCenterPoint.x + translationX));
                             float y = Math.max(actualArea.y, Math.min(actualArea.y + actualArea.height, startCenterPoint.y + translationY));
                             PointF newPoint = new PointF(x, y);
@@ -511,7 +511,7 @@ public class PhotoFilterBlurControl extends FrameLayout {
 
     private PointF getActualCenterPoint() {
         float x = (getWidth() - actualAreaSize.width) / 2 + centerPoint.x * actualAreaSize.width;
-        float y = (Build.VERSION.SDK_INT >= 21 && !inBubbleMode ? AndroidUtilities.statusBarHeight : 0) + (getHeight() - actualAreaSize.height) / 2 - (actualAreaSize.width - actualAreaSize.height) / 2 + centerPoint.y * actualAreaSize.width;
+        float y = (!inBubbleMode ? AndroidUtilities.statusBarHeight : 0) + (getHeight() - actualAreaSize.height) / 2 - (actualAreaSize.width - actualAreaSize.height) / 2 + centerPoint.y * actualAreaSize.width;
         return new PointF(x, y);
     }
 

@@ -72,7 +72,11 @@ public class ActionBarMenu extends LinearLayout {
     }
 
     public ActionBarMenuItem addItem(int id, Drawable drawable) {
-        return addItem(id, 0, null, isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor, drawable, dp(48), null);
+        return addItem(id, drawable, null);
+    }
+
+    public ActionBarMenuItem addItem(int id, Drawable drawable, Theme.ResourcesProvider resourcesProvider) {
+        return addItem(id, 0, null, isActionMode ? parentActionBar.itemsActionModeBackgroundColor : parentActionBar.itemsBackgroundColor, drawable, dp(48), null, resourcesProvider);
     }
 
     public ActionBarMenuItem addItem(int id, int icon) {
@@ -590,6 +594,45 @@ public class ActionBarMenu extends LinearLayout {
             }
         }
         return (int) w;
+    }
+
+    private int getMeasuredWidthWithMargins(View view) {
+        int width = view.getMeasuredWidth();
+        ViewGroup.LayoutParams layoutParams = view.getLayoutParams();
+        if (layoutParams instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams marginLayoutParams = (ViewGroup.MarginLayoutParams) layoutParams;
+            width += marginLayoutParams.leftMargin + marginLayoutParams.rightMargin;
+        }
+        return width;
+    }
+
+    public int getVisibleItemsCount() {
+        int countVisible = 0;
+        for (int i = 0, count = getChildCount(); i < count; i++) {
+            View view = getChildAt(i);
+            if (view instanceof ActionBarMenuItem && ((ActionBarMenuItem) view).isVisibleForCenterTitle()) {
+                countVisible++;
+            }
+        }
+        return countVisible;
+    }
+
+    public int getVisibleItemsMeasuredWidthForCenterTitle() {
+        int width = 0;
+        for (int i = 0, count = getChildCount(); i < count; i++) {
+            View view = getChildAt(i);
+            if (view.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            if (view instanceof ActionBarMenuItem) {
+                if (((ActionBarMenuItem) view).isVisibleForCenterTitle()) {
+                    width += getMeasuredWidthWithMargins(view);
+                }
+            } else {
+                width += getMeasuredWidthWithMargins(view);
+            }
+        }
+        return width;
     }
 
     public boolean searchFieldVisible() {

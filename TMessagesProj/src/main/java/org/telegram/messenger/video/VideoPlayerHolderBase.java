@@ -263,8 +263,16 @@ public class VideoPlayerHolderBase {
                     }
                 }, surface != null ? 0 : surfaceView == null ? 16 : 32);
             }
+
+            @Override
+            public void onAudioTrackChanged(int audioTrackState) {
+                VideoPlayerHolderBase.this.onAudioTrackChanged(audioTrackState);
+            }
         });
         videoPlayer.setIsStory();
+    }
+
+    protected void onAudioTrackChanged(int audioTrackState) {
     }
 
     protected void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {

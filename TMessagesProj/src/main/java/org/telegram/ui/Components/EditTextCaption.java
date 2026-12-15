@@ -14,6 +14,7 @@ import static org.telegram.messenger.LocaleController.getString;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ClipData;
+import android.content.ClipDescription;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -30,6 +31,7 @@ import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.text.style.CharacterStyle;
+import android.text.style.URLSpan;
 import android.util.TypedValue;
 import android.view.ActionMode;
 import android.view.Gravity;
@@ -39,10 +41,16 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnectionWrapper;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.view.inputmethod.EditorInfoCompat;
+
+import com.asteragram.messenger.inline.InlineMathController;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.utils.code.highlight.CodeHighlighting;
@@ -61,6 +69,9 @@ import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.LaunchActivity;
 
+import java.io.InputStream;
+import java.util.Collections;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 public class EditTextCaption extends EditTextBoldCursor implements FloatingToolbar.StyleDelegate {
@@ -174,6 +185,121 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         TextStyleSpan.TextStyleRun run = new TextStyleSpan.TextStyleRun();
         run.flags |= TextStyleSpan.FLAG_STYLE_MONO;
         applyTextStyleToSelection(new TextStyleSpan(run));
+    }
+
+    public void makeSelectedCode() {
+        final int start;
+        final int end;
+        if (selectionStart >= 0 && selectionEnd >= 0) {
+            start = selectionStart;
+            end = selectionEnd;
+            selectionStart = selectionEnd = -1;
+        } else {
+            start = getSelectionStart();
+            end = getSelectionEnd();
+        }
+        if (start >= end) {
+            return;
+        }
+
+        final EditTextBoldCursor editText = createCodeLanguageEditText();
+        fillSelectedCodeLanguage(editText, start, end);
+
+        AlertDialog.Builder builder = null;
+        if (adaptiveCreateLinkDialog) {
+            builder = new AlertDialogDecor.Builder(getContext(), resourcesProvider);
+        } else {
+            builder = new AlertDialog.Builder(getContext(), resourcesProvider);
+        }
+        builder.setTitle(LocaleController.getString(R.string.CreateCode));
+        var container = new FrameLayout(getContext());
+        container.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.CENTER_HORIZONTAL, 24, 0, 24, 0));
+        builder.setView(container);
+        builder.setWidth(dp(292));
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), (dialogInterface, i) -> applyCodeBlock(start, end, editText.getText().toString()));
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+
+        var dialog = builder.create();
+        dialog.setOnShowListener(d -> {
+            editText.requestFocus();
+            AndroidUtilities.showKeyboard(editText);
+        });
+
+        if (adaptiveCreateLinkDialog) {
+            creationLinkDialog = dialog;
+            dialog.setOnDismissListener(d -> {
+                creationLinkDialog = null;
+                requestFocus();
+            });
+            dialog.showDelayed(250);
+        } else {
+            dialog.show();
+        }
+
+        editText.setSelection(0, editText.getText().length());
+    }
+
+
+    private EditTextBoldCursor createCodeLanguageEditText() {
+        EditTextBoldCursor editText = new EditTextBoldCursor(getContext()) {
+            @Override
+            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(AndroidUtilities.dp(64), MeasureSpec.EXACTLY));
+            }
+        };
+        editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+        editText.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+        editText.setCursorColor(getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated));
+        editText.setHintText(LocaleController.getString(R.string.Language));
+        editText.setHeaderHintColor(getThemedColor(Theme.key_windowBackgroundWhiteBlueHeader));
+        editText.setSingleLine(true);
+        editText.setFocusable(true);
+        editText.setTransformHintToHeader(true);
+        editText.setLineColors(getThemedColor(Theme.key_windowBackgroundWhiteInputField), getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated), getThemedColor(Theme.key_text_RedRegular));
+        editText.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        editText.setBackground(null);
+        editText.requestFocus();
+        editText.setPadding(0, 0, 0, 0);
+        return editText;
+    }
+
+    private void fillSelectedCodeLanguage(EditTextBoldCursor editText, int start, int end) {
+        CodeHighlighting.Span[] codeSpans = getText().getSpans(start, end, CodeHighlighting.Span.class);
+        if (codeSpans == null) {
+            return;
+        }
+        for (CodeHighlighting.Span codeSpan : codeSpans) {
+            if (codeSpan != null && !TextUtils.isEmpty(codeSpan.lng)) {
+                editText.setText(codeSpan.lng);
+                return;
+            }
+        }
+    }
+
+    private void applyCodeBlock(int start, int end, String language) {
+        Editable editable = getText();
+        try {
+            CharacterStyle[] spans = editable.getSpans(start, end, CharacterStyle.class);
+            if (spans != null) {
+                for (CharacterStyle oldSpan : spans) {
+                    int spanStart = editable.getSpanStart(oldSpan);
+                    int spanEnd = editable.getSpanEnd(oldSpan);
+                    editable.removeSpan(oldSpan);
+                    if (spanStart < start) {
+                        editable.setSpan(oldSpan, spanStart, start, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                    if (spanEnd > end) {
+                        editable.setSpan(oldSpan, end, spanEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                }
+            }
+            editable.setSpan(new CodeHighlighting.Span(true, 0, null, CodeHighlighting.normalizeLanguage(language), editable.subSequence(start, end).toString()), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        if (delegate != null) {
+            delegate.onSpansChanged();
+        }
     }
 
     public void makeSelectedStrike() {
@@ -328,11 +454,27 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
             start = getSelectionStart();
             end = getSelectionEnd();
         }
+        String existingUrl = null;
+        if (start >= 0 && end > start) {
+            final Editable text = getText();
+            final URLSpan[] urlSpans = text.getSpans(start, end, URLSpan.class);
+            for (URLSpan span : urlSpans) {
+                if (text.getSpanStart(span) <= start && text.getSpanEnd(span) >= end) {
+                    existingUrl = span.getURL();
+                    break;
+                }
+            }
+            if (existingUrl == null && urlSpans.length == 1) {
+                existingUrl = urlSpans[0].getURL();
+            }
+        }
+        final boolean hasExistingUrl = !TextUtils.isEmpty(existingUrl);
+
         showInputDialog(
             LocaleController.getString(R.string.CreateLink),
             LocaleController.getString(R.string.URL),
-            "http://",
-            true,
+            hasExistingUrl ? existingUrl : "https://",
+            !hasExistingUrl,
             url -> {
                 Editable editable = getText();
                 CharacterStyle[] spans = editable.getSpans(start, end, CharacterStyle.class);
@@ -463,7 +605,7 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         });
 
         ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        if (showPaste && TextUtils.equals(def, "http://") && clipboardManager != null && clipboardManager.hasPrimaryClip()) {
+        if (showPaste && (TextUtils.equals(def, "https://") || TextUtils.equals(def, "http://")) && clipboardManager != null && clipboardManager.hasPrimaryClip()) {
             CharSequence text = null;
             try {
                 text = clipboardManager.getPrimaryClip().getItemAt(0).coerceToText(getContext());
@@ -794,8 +936,15 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         } else if (itemId == R.id.menu_italic) {
             makeSelectedItalic();
             return true;
+        } else if (itemId == R.id.menu_bold_italic) {
+            makeSelectedBold();
+            makeSelectedItalic();
+            return true;
         } else if (itemId == R.id.menu_mono) {
             makeSelectedMono();
+            return true;
+        } else if (itemId == R.id.menu_code) {
+            makeSelectedCode();
             return true;
         } else if (itemId == R.id.menu_link) {
             makeSelectedUrl();
@@ -832,6 +981,9 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         return super.startActionMode(overrideCallback(callback));
     }
 
+    private int lastLayoutWidth;
+    private CharSequence lastLayoutText;
+
     @SuppressLint("DrawAllocation")
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
@@ -847,22 +999,27 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
             FileLog.e(e);
         }
 
+        int availableWidth = getMeasuredWidth() - getPaddingLeft() - getPaddingRight();
+        CharSequence text = getText();
+
         captionLayout = null;
+        lastLayoutText = caption;
+        lastLayoutWidth = availableWidth;
 
         if (caption != null && caption.length() > 0) {
-            CharSequence text = getText();
             if (text.length() > 1 && text.charAt(0) == '@') {
                 int index = TextUtils.indexOf(text, ' ');
                 if (index != -1) {
                     TextPaint paint = getPaint();
+                    paint.setTypeface(AndroidUtilities.regular());
                     CharSequence str = text.subSequence(0, index + 1);
                     int size = (int) Math.ceil(paint.measureText(text, 0, index + 1));
-                    int width = getMeasuredWidth() - getPaddingLeft() - getPaddingRight();
+                    int layoutWidth = Math.max(0, availableWidth - size);
                     userNameLength = str.length();
-                    CharSequence captionFinal = TextUtils.ellipsize(caption, paint, width - size, TextUtils.TruncateAt.END);
+                    CharSequence captionFinal = TextUtils.ellipsize(caption, paint, layoutWidth, TextUtils.TruncateAt.END);
                     xOffset = size;
                     try {
-                        captionLayout = new StaticLayout(captionFinal, getPaint(), width - size, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
+                        captionLayout = new StaticLayout(captionFinal, paint, layoutWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                         if (captionLayout.getLineCount() > 0) {
                             xOffset += -captionLayout.getLineLeft(0);
                         }
@@ -879,7 +1036,10 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         final Layout layout = getLayout();
         if (layout == null || layout.getLineCount() <= 0) return false;
         if (layout.getLineCount() > 1) return true;
-        return layout.getLineRight(0) + rightMargin >= getWidth() - getPaddingLeft() - getPaddingRight();
+        final int limit = getWidth() - getPaddingLeft() - getPaddingRight() - rightMargin;
+        final InlineMathController inlineMath = getInlineMath();
+        if (inlineMath != null && inlineMath.extendsPast(limit)) return true;
+        return layout.getLineRight(0) >= limit;
     }
 
     public String getCaption() {
@@ -949,7 +1109,9 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
             infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_spoiler, LocaleController.getString(R.string.Spoiler)));
             infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_bold, LocaleController.getString(R.string.Bold)));
             infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_italic, LocaleController.getString(R.string.Italic)));
+            infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_bold_italic, LocaleController.getString(R.string.BoldItalic)));
             infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_mono, LocaleController.getString(R.string.Mono)));
+            infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_code, LocaleController.getString(R.string.CodeBlock)));
             infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_strike, LocaleController.getString(R.string.Strike)));
             infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_underline, LocaleController.getString(R.string.Underline)));
             infoCompat.addAction(new AccessibilityNodeInfoCompat.AccessibilityActionCompat(R.id.menu_link, LocaleController.getString(R.string.CreateLink)));
@@ -972,35 +1134,8 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         if (id == android.R.id.paste) {
             ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             ClipData clipData = clipboard.getPrimaryClip();
-            if (clipData != null && clipData.getItemCount() == 1 && clipData.getDescription().hasMimeType("text/html")) {
-                try {
-                    String html = clipData.getItemAt(0).getHtmlText();
-                    SpannableStringBuilder pasted = new SpannableStringBuilder(CopyUtilities.fromHTML(html));
-                    Emoji.replaceEmoji(pasted, getPaint().getFontMetricsInt(), false, null);
-                    AnimatedEmojiSpan[] spans = pasted.getSpans(0, pasted.length(), AnimatedEmojiSpan.class);
-                    if (spans != null) {
-                        for (int k = 0; k < spans.length; ++k) {
-                            spans[k].applyFontMetrics(getPaint().getFontMetricsInt(), AnimatedEmojiDrawable.getCacheTypeForEnterView());
-                        }
-                    }
-                    int start = Math.max(0, getSelectionStart());
-                    int end = Math.min(getText().length(), getSelectionEnd());
-                    QuoteSpan.QuoteStyleSpan[] quotesInSelection = getText().getSpans(start, end, QuoteSpan.QuoteStyleSpan.class);
-                    if (quotesInSelection != null && quotesInSelection.length > 0) {
-                        QuoteSpan.QuoteStyleSpan[] quotesToDelete = pasted.getSpans(0, pasted.length(), QuoteSpan.QuoteStyleSpan.class);
-                        for (int i = 0; i < quotesToDelete.length; ++i) {
-                            pasted.removeSpan(quotesToDelete[i]);
-                            pasted.removeSpan(quotesToDelete[i].span);
-                        }
-                    } else {
-                        QuoteSpan.normalizeQuotes(pasted);
-                    }
-                    setText(getText().replace(start, end, pasted));
-                    setSelection(start + pasted.length(), start + pasted.length());
-                    return true;
-                } catch (Exception e) {
-                    FileLog.e(e);
-                }
+            if (handleRichPaste(clipData)) {
+                return true;
             }
         } else if (id == android.R.id.copy) {
             int start = Math.max(0, getSelectionStart());
@@ -1028,10 +1163,132 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
                     stringBuilder.append(getText().subSequence(end, getText().length()));
                 }
                 setText(stringBuilder);
-                setSelection(start, start);
+                setSelection(start);
                 return true;
             } catch (Exception e) {}
         }
         return super.onTextContextMenuItem(id);
+    }
+
+    @Override
+    public InputConnection onCreateInputConnection(@NonNull EditorInfo outAttrs) {
+        InputConnection ic = super.onCreateInputConnection(outAttrs);
+        if (ic == null) {
+            return null;
+        }
+
+        String[] currentMimeTypes = EditorInfoCompat.getContentMimeTypes(outAttrs);
+        LinkedHashSet<String> mimeTypes = new LinkedHashSet<>();
+        Collections.addAll(mimeTypes, currentMimeTypes);
+        mimeTypes.add("text/html");
+        mimeTypes.add("text/plain");
+        EditorInfoCompat.setContentMimeTypes(outAttrs, mimeTypes.toArray(new String[0]));
+
+        return new InputConnectionWrapper(ic, true) {
+            @Override
+            public boolean commitText(CharSequence text, int newCursorPosition) {
+                if (text != null && text.length() > 1) {
+                    try {
+                        ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                        if (clipboard != null && clipboard.hasPrimaryClip() &&
+                                clipboard.getPrimaryClipDescription().hasMimeType("text/html")) {
+
+                            ClipData primaryClip = clipboard.getPrimaryClip();
+                            if (primaryClip != null && primaryClip.getItemCount() > 0) {
+                                CharSequence clipText = primaryClip.getItemAt(0).coerceToText(getContext());
+                                if (clipText != null && TextUtils.equals(text, clipText)) {
+                                    if (handleRichPaste(primaryClip)) {
+                                        return true;
+                                    }
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
+                }
+                return super.commitText(text, newCursorPosition);
+            }
+        };
+    }
+
+    private boolean handleRichPaste(ClipData clipData) {
+        if (clipData == null || clipData.getItemCount() == 0) return false;
+
+        ClipDescription description = clipData.getDescription();
+
+        if (description.hasMimeType("image/*") ||
+                description.hasMimeType("video/*") ||
+                description.hasMimeType("audio/*")) {
+            return false;
+        }
+
+        boolean isHtml = clipData.getDescription().hasMimeType("text/html");
+        boolean hasUri = clipData.getItemAt(0).getUri() != null;
+
+        if (isHtml || hasUri) {
+            try {
+                ClipData.Item item = clipData.getItemAt(0);
+                String html = item.getHtmlText();
+
+                if (html == null && item.getUri() != null) {
+                    html = readHtmlFromUri(item.getUri());
+                }
+
+                if (html == null) return false;
+
+                SpannableStringBuilder pasted = new SpannableStringBuilder(CopyUtilities.fromHTML(html));
+                Emoji.replaceEmoji(pasted, getPaint().getFontMetricsInt(), false, null);
+                AnimatedEmojiSpan[] spans = pasted.getSpans(0, pasted.length(), AnimatedEmojiSpan.class);
+                if (spans != null) {
+                    for (AnimatedEmojiSpan span : spans) {
+                        span.applyFontMetrics(getPaint().getFontMetricsInt(), AnimatedEmojiDrawable.getCacheTypeForEnterView());
+                    }
+                }
+                int start = Math.max(0, getSelectionStart());
+                int end = Math.min(getText().length(), getSelectionEnd());
+                QuoteSpan.QuoteStyleSpan[] quotesInSelection = getText().getSpans(start, end, QuoteSpan.QuoteStyleSpan.class);
+                if (quotesInSelection != null && quotesInSelection.length > 0) {
+                    QuoteSpan.QuoteStyleSpan[] quotesToDelete = pasted.getSpans(0, pasted.length(), QuoteSpan.QuoteStyleSpan.class);
+                    for (QuoteSpan.QuoteStyleSpan quoteStyleSpan : quotesToDelete) {
+                        pasted.removeSpan(quoteStyleSpan);
+                        pasted.removeSpan(quoteStyleSpan.span);
+                    }
+                } else {
+                    QuoteSpan.normalizeQuotes(pasted);
+                }
+                setText(getText().replace(start, end, pasted));
+                setSelection(start + pasted.length(), start + pasted.length());
+                return true;
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
+        return false;
+    }
+
+    private String readHtmlFromUri(android.net.Uri uri) {
+        try (InputStream stream = getContext().getContentResolver().openInputStream(uri)) {
+            if (stream == null) return null;
+
+            StringBuilder sb = new StringBuilder();
+            byte[] buffer = new byte[4096];
+            int bytesRead;
+            int totalRead = 0;
+
+            final int MAX_BYTES = 1024 * 32;
+
+            while ((bytesRead = stream.read(buffer)) != -1) {
+                sb.append(new String(buffer, 0, bytesRead));
+                totalRead += bytesRead;
+                if (totalRead >= MAX_BYTES) {
+                    break;
+                }
+            }
+            return sb.toString();
+        } catch (Exception e) {
+            FileLog.e(e);
+            return null;
+        }
     }
 }

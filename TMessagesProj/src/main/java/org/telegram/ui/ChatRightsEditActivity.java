@@ -18,16 +18,16 @@ import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Vibrator;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -654,7 +654,7 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
         listView.setSectionsDrawBackground(true);
 
         listView.setOnItemClickListener((view, position) -> {
-            if (!canEdit && (!currentChat.creator || currentType != TYPE_ADMIN || position != anonymousRow)) {
+            if (!canEdit && (!currentChat.creator || currentType != TYPE_ADMIN || position != anonymousRow) && position != 0) {
                 return;
             }
             if (position == sendMediaRow) {
@@ -844,17 +844,15 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
                                     dialog.setButton(DialogInterface.BUTTON_NEGATIVE, LocaleController.getString(R.string.Cancel), (dialog1, which) -> {
 
                                     });
-                                    if (Build.VERSION.SDK_INT >= 21) {
-                                        dialog.setOnShowListener(dialog12 -> {
-                                            int count = datePicker.getChildCount();
-                                            for (int b = 0; b < count; b++) {
-                                                View child = datePicker.getChildAt(b);
-                                                ViewGroup.LayoutParams layoutParams = child.getLayoutParams();
-                                                layoutParams.width = LayoutHelper.MATCH_PARENT;
-                                                child.setLayoutParams(layoutParams);
-                                            }
-                                        });
-                                    }
+                                    dialog.setOnShowListener(dialog12 -> {
+                                        int count = datePicker.getChildCount();
+                                        for (int b = 0; b < count; b++) {
+                                            View child = datePicker.getChildAt(b);
+                                            ViewGroup.LayoutParams layoutParams = child.getLayoutParams();
+                                            layoutParams.width = LayoutHelper.MATCH_PARENT;
+                                            child.setLayoutParams(layoutParams);
+                                        }
+                                    });
                                     showDialog(dialog);
                                 } catch (Exception e) {
                                     FileLog.e(e);
@@ -1555,13 +1553,10 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
             }
         }
 
-        if (rankRow != -1 && currentRank != null && currentRank.codePointCount(0, currentRank.length()) > MAX_RANK_LENGTH) {
-            listView.smoothScrollToPosition(rankRow);
-            Vibrator v = (Vibrator) getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-            if (v != null) {
-                v.vibrate(200);
-            }
-            RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(rankRow);
+        if (rankRow != -1 && currentRank != null &&currentRank.codePointCount(0, currentRank.length()) > MAX_RANK_LENGTH) {
+                listView.smoothScrollToPosition(rankRow);
+                RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(rankRow);
+                holder.itemView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
             if (holder != null) {
                 AndroidUtilities.shakeView(holder.itemView);
             }
@@ -1843,7 +1838,7 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int type = holder.getItemViewType();
-            if (currentChat.creator && (currentType == TYPE_ADMIN || currentType == TYPE_ADD_BOT && asAdmin) && type == VIEW_TYPE_SWITCH_CELL && holder.getAdapterPosition() == anonymousRow) {
+            if (type == VIEW_TYPE_USER_CELL || currentChat.creator && (currentType == TYPE_ADMIN || currentType == TYPE_ADD_BOT && asAdmin) && type == VIEW_TYPE_SWITCH_CELL && holder.getAdapterPosition() == anonymousRow) {
                 return true;
             }
             if (!canEdit) {
@@ -1942,7 +1937,7 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
                     addBotButton = new FrameLayout(mContext);
                     addBotButtonText = new AnimatedTextView(mContext, true, false, false);
                     addBotButtonText.setTypeface(AndroidUtilities.bold());
-                    addBotButtonText.setTextColor(0xffffffff);
+                    addBotButtonText.setTextColor(Theme.getColor(Theme.key_featuredStickers_buttonText));
                     addBotButtonText.setTextSize(AndroidUtilities.dp(14));
                     addBotButtonText.setGravity(Gravity.CENTER);
                     addBotButtonText.setText(LocaleController.getString(R.string.AddBotButton) + " " + (asAdmin ? LocaleController.getString(R.string.AddBotButtonAsAdmin) : LocaleController.getString(R.string.AddBotButtonAsMember)));
@@ -2534,7 +2529,7 @@ public class ChatRightsEditActivity extends BaseFragment implements Notification
                 } else {
                     boolean childValue = false, childEnabled = false;
                     if (childPosition == manageRow) {
-                        childValue = asAdmin;
+                        childValue = true;
                         childEnabled = myAdminRights.add_admins || (currentChat != null && currentChat.creator);
                     } else if (childPosition == changeInfoRow) {
                         childValue = adminRights.change_info;

@@ -179,7 +179,7 @@ public class AdminLogFilterAlert2 extends BottomSheetWithRecyclerListView {
                 (isMegagroup && (currentFilter.kick || currentFilter.ban || currentFilter.unkick || currentFilter.unban) ? 1 : 0) +
                 (currentFilter.invite || currentFilter.join ? 1 : 0) +
                 (currentFilter.leave ? 1 : 0) +
-                (currentFilter.edit_rank ? 1 : 0) +
+                (isMegagroup && currentFilter.edit_rank ? 1 : 0) +
                 "/" + (isMegagroup ? 5 : 3)
             );
             case 1: return (

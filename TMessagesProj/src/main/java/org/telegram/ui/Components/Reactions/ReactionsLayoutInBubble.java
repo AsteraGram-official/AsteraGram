@@ -26,8 +26,11 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 import org.telegram.ui.recyclerview.ChatListItemAnimator;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.ImageLocation;
@@ -192,7 +195,7 @@ public class ReactionsLayoutInBubble {
                 boolean includeEmptyDislikeButton = forceLikeDislikeReactions;
 
                 final TLRPC.ChatFull chatInfo = MessagesController.getInstance(currentAccount).getChatFull(-messageObject.getDialogId());
-                if (!isSmall && !messageObject.messageOwner.reactions.results.isEmpty() && chatInfo != null && chatInfo.paid_reactions_available) {
+                if (!isSmall && !messageObject.messageOwner.reactions.results.isEmpty() && chatInfo != null && chatInfo.paid_reactions_available && false) {
                     boolean hasPaidReaction = false;
                     for (int i = 0; i < messageObject.messageOwner.reactions.results.size(); i++) {
                         TLRPC.ReactionCount reactionCount = messageObject.messageOwner.reactions.results.get(i);
@@ -332,7 +335,13 @@ public class ReactionsLayoutInBubble {
         for (int i = 0; i < oldButtons.size(); i++) {
             oldButtons.get(i).detach();
         }
-        isEmpty = reactionButtons.isEmpty();
+        long chatId = messageObject != null ? messageObject.getChatId() : 0;
+        boolean isChannel = chatId != 0 && ChatObject.isChannelAndNotMegaGroup(chatId, currentAccount);
+        boolean hideReactions = ExteraConfig.getHideReactionsInChannels() && isChannel ||
+                ExteraConfig.getHideReactionsInGroups() && chatId != 0 && !isChannel ||
+                ExteraConfig.getHideReactionsInPrivateChats() && messageObject != null &&
+                        messageObject.messageOwner.peer_id instanceof TLRPC.TL_peerUser;
+        isEmpty = hideReactions && !tags || reactionButtons.isEmpty();
     }
 
     private final ArrayList<Integer> reactionLineWidths = new ArrayList<>();
@@ -1121,7 +1130,7 @@ public class ReactionsLayoutInBubble {
                 canvas.save();
                 canvas.scale(bounceScale, bounceScale, x + w / 2f, y + height / 2f);
             }
-            float rad = height / 2f;
+            float rad = ExteraConfig.getAvatarCorners(height, true);
             if (getDrawServiceShaderBackground() > 0 && !drawBgOnlyIfChosen) {
                 Paint paint1 = Theme.getThemePaint(Theme.key_paint_chatActionBackground, resourcesProvider);
                 Paint paint2 = Theme.getThemePaint(Theme.key_paint_chatActionBackgroundDarken, resourcesProvider);
@@ -1312,6 +1321,10 @@ public class ReactionsLayoutInBubble {
                 imageReceiver.draw(canvas);
                 lastImageDrawn = false;
             }
+        }
+
+        public AvatarsDrawable getAvatarsDrawable() {
+            return avatarsDrawable;
         }
 
         public void setUsers(ArrayList<TLObject> users) {

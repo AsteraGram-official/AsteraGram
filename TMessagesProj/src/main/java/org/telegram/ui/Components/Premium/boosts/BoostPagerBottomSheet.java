@@ -31,6 +31,7 @@ import org.telegram.ui.Stories.DarkThemeResourceProvider;
 import java.util.List;
 
 public class BoostPagerBottomSheet extends BottomSheet {
+    private BoostViaGiftsBottomSheet leftSheet; // extera
 
     private static BoostPagerBottomSheet instance;
     private final ViewPagerFixed viewPager;
@@ -63,6 +64,7 @@ public class BoostPagerBottomSheet extends BottomSheet {
 
     public BoostPagerBottomSheet(Context context, boolean needFocus, BoostViaGiftsBottomSheet leftSheet, SelectorBottomSheet rightSheet, Theme.ResourcesProvider resourcesProvider, boolean forceDark) {
         super(context, needFocus, resourcesProvider);
+        this.leftSheet = leftSheet; // extera
         this.rightSheet = rightSheet;
         setApplyBottomPadding(false);
         setApplyTopPadding(false);
@@ -248,7 +250,14 @@ public class BoostPagerBottomSheet extends BottomSheet {
     @Override
     public void dismissInternal() {
         super.dismissInternal();
+
+        // fix official memory leaks
+        Bulletin.removeDelegate(container);
+        if (leftSheet != null) {
+            leftSheet.dismiss();
+        }
         instance = null;
+        leftSheet = null;
     }
 
     @Override

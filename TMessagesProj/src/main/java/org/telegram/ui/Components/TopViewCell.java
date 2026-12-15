@@ -3,6 +3,7 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -47,6 +48,7 @@ public class TopViewCell extends LinearLayout implements Theme.Colorable {
         textView = new LinkSpanDrawable.LinksTextView(context);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         textView.setGravity(Gravity.CENTER);
+        textView.setTypeface(AndroidUtilities.regular());
         textView.setTextAlignment(TEXT_ALIGNMENT_CENTER);
         addView(textView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 48, 0, 48, 17));
 
@@ -94,11 +96,15 @@ public class TopViewCell extends LinearLayout implements Theme.Colorable {
     }
 
     public void setText(CharSequence text) {
-        titleView.setVisibility(View.GONE);
-        textView.setText(text);
-        textView.setMaxWidth(HintView2.cutInFancyHalf(text, textView.getPaint()));
-        textView.requestLayout();
-
+        if (TextUtils.isEmpty(text)) {
+            textView.setVisibility(GONE);
+        } else {
+            titleView.setVisibility(View.GONE);
+            textView.setVisibility(VISIBLE);
+            textView.setText(text);
+            textView.setMaxWidth(HintView2.cutInFancyHalf(text, textView.getPaint()));
+            textView.requestLayout();
+        }
         updateColors();
     }
 

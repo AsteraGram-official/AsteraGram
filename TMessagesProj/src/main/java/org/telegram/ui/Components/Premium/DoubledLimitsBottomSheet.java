@@ -277,48 +277,48 @@ public class DoubledLimitsBottomSheet extends BottomSheetWithRecyclerListView im
             MessagesController messagesController = MessagesController.getInstance(currentAccount);
             limits.add(new Limit(
                     LocaleController.getString(R.string.GroupsAndChannelsLimitTitle),
-                    LocaleController.formatString(R.string.GroupsAndChannelsLimitSubtitle, messagesController.config.channelsLimitPremium.get()),
-                    messagesController.config.channelsLimitDefault.get(), messagesController.config.channelsLimitPremium.get()
+                    LocaleController.formatString(R.string.GroupsAndChannelsLimitSubtitle, messagesController.channelsLimitPremium),
+                    messagesController.channelsLimitDefault, messagesController.channelsLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.PinChatsLimitTitle),
-                    LocaleController.formatString(R.string.PinChatsLimitSubtitle, messagesController.config.dialogFiltersPinnedLimitPremium.get()),
-                    messagesController.config.dialogFiltersPinnedLimitDefault.get(), messagesController.config.dialogFiltersPinnedLimitPremium.get()
+                    LocaleController.formatString(R.string.PinChatsLimitSubtitle, messagesController.dialogFiltersPinnedLimitPremium),
+                    messagesController.dialogFiltersPinnedLimitDefault, messagesController.dialogFiltersPinnedLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.PublicLinksLimitTitle),
-                    LocaleController.formatString(R.string.PublicLinksLimitSubtitle, messagesController.config.publicLinksLimitPremium.get()),
-                    messagesController.config.publicLinksLimitDefault.get(), messagesController.config.publicLinksLimitPremium.get()
+                    LocaleController.formatString(R.string.PublicLinksLimitSubtitle, messagesController.publicLinksLimitPremium),
+                    messagesController.publicLinksLimitDefault, messagesController.publicLinksLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.SavedGifsLimitTitle),
-                    LocaleController.formatString(R.string.SavedGifsLimitSubtitle, messagesController.config.savedGifsLimitPremium.get()),
-                    messagesController.config.savedGifsLimitDefault.get(), messagesController.config.savedGifsLimitPremium.get()
+                    LocaleController.formatString(R.string.SavedGifsLimitSubtitle, messagesController.savedGifsLimitPremium),
+                    messagesController.savedGifsLimitDefault, messagesController.savedGifsLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.FavoriteStickersLimitTitle),
-                    LocaleController.formatString(R.string.FavoriteStickersLimitSubtitle, messagesController.config.stickersFavedLimitPremium.get()),
-                    messagesController.config.stickersFavedLimitDefault.get(), messagesController.config.stickersFavedLimitPremium.get()
+                    LocaleController.formatString(R.string.FavoriteStickersLimitSubtitle, messagesController.stickersFavedLimitPremium),
+                    messagesController.stickersFavedLimitDefault, messagesController.stickersFavedLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.BioLimitTitle),
-                    LocaleController.formatString(R.string.BioLimitSubtitle, messagesController.config.stickersFavedLimitPremium.get()),
-                    messagesController.config.aboutLengthLimitDefault.get(), messagesController.config.aboutLengthLimitPremium.get()
+                    LocaleController.formatString(R.string.BioLimitSubtitle, messagesController.stickersFavedLimitPremium),
+                    messagesController.aboutLengthLimitDefault, messagesController.aboutLengthLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.CaptionsLimitTitle),
-                    LocaleController.formatString(R.string.CaptionsLimitSubtitle, messagesController.config.stickersFavedLimitPremium.get()),
-                    messagesController.config.captionLengthLimitDefault.get(), messagesController.config.captionLengthLimitPremium.get()
+                    LocaleController.formatString(R.string.CaptionsLimitSubtitle, messagesController.stickersFavedLimitPremium),
+                    messagesController.captionLengthLimitDefault, messagesController.captionLengthLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.FoldersLimitTitle),
-                    LocaleController.formatString(R.string.FoldersLimitSubtitle, messagesController.config.dialogFiltersLimitPremium.get()),
-                    messagesController.config.dialogFiltersLimitDefault.get(), messagesController.config.dialogFiltersLimitPremium.get()
+                    LocaleController.formatString(R.string.FoldersLimitSubtitle, messagesController.dialogFiltersLimitPremium),
+                    messagesController.dialogFiltersLimitDefault, messagesController.dialogFiltersLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.ChatPerFolderLimitTitle),
-                    LocaleController.formatString(R.string.ChatPerFolderLimitSubtitle, messagesController.config.dialogFiltersChatsLimitPremium.get()),
-                    messagesController.config.dialogFiltersChatsLimitDefault.get(), messagesController.config.dialogFiltersChatsLimitPremium.get()
+                    LocaleController.formatString(R.string.ChatPerFolderLimitSubtitle, messagesController.dialogFiltersChatsLimitPremium),
+                    messagesController.dialogFiltersChatsLimitDefault, messagesController.dialogFiltersChatsLimitPremium
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.ConnectedAccountsLimitTitle),
@@ -327,8 +327,8 @@ public class DoubledLimitsBottomSheet extends BottomSheetWithRecyclerListView im
             ));
             limits.add(new Limit(
                     LocaleController.getString(R.string.SimilarChannelsLimitTitle),
-                    LocaleController.formatString(R.string.SimilarChannelsLimitSubtitle, messagesController.config.recommendedChannelsLimitPremium.get()),
-                    messagesController.config.recommendedChannelsLimitDefault.get(), messagesController.config.recommendedChannelsLimitPremium.get()
+                    LocaleController.formatString(R.string.SimilarChannelsLimitSubtitle, messagesController.recommendedChannelsLimitPremium),
+                    messagesController.recommendedChannelsLimitDefault, messagesController.recommendedChannelsLimitPremium
             ));
 
             rowCount = 0;

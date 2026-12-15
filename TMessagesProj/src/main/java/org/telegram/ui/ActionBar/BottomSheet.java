@@ -15,6 +15,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.animation.ValueAnimator;
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -50,6 +51,9 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.window.BackEvent;
+import android.window.OnBackAnimationCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -62,7 +66,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
-import org.telegram.messenger.BuildConfig;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
@@ -82,6 +86,11 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.utils.glass.GlassEngine;
+
+import com.asteragram.messenger.security.SensitiveRequestConfirmation;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.system.VibratorUtils;
+import com.asteragram.messenger.utils.ui.predictiveback.PredictiveBackAnimationHelper;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -354,6 +363,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         private int startedTrackingPointerId = -1;
         private boolean maybeStartTracking = false;
         private boolean startedTracking = false;
+        private boolean trackingTouchOutside = false;
+        private boolean touchOutsideMoved = false;
         private AnimatorSet currentAnimation = null;
         private NestedScrollingParentHelper nestedScrollingParentHelper;
         private Rect rect = new Rect();
@@ -588,17 +599,39 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                     allowedSwipeToBack = false;
                 }
             } else {
+                if (trackingTouchOutside) {
+                    final int action = ev == null ? MotionEvent.ACTION_CANCEL : ev.getActionMasked();
+                    if (action == MotionEvent.ACTION_MOVE) {
+                        if (!touchOutsideMoved && Math.hypot(ev.getX() - startedTrackingX, ev.getY() - startedTrackingY) > touchSlop) {
+                            touchOutsideMoved = true;
+                        }
+                    } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+                        touchOutsideMoved = true;
+                    } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        final boolean dismiss = action == MotionEvent.ACTION_UP && !touchOutsideMoved;
+                        trackingTouchOutside = false;
+                        touchOutsideMoved = false;
+                        startedTrackingPointerId = -1;
+                        if (dismiss) {
+                            onDismissWithTouchOutside();
+                        }
+                    }
+                    return true;
+                }
                 if (canDismissWithTouchOutside() && ev != null && (ev.getAction() == MotionEvent.ACTION_DOWN || ev.getAction() == MotionEvent.ACTION_MOVE) && (!startedTracking && !maybeStartTracking && ev.getPointerCount() == 1)) {
                     startedTrackingX = (int) ev.getX();
                     startedTrackingY = (int) ev.getY();
                     if (isTouchOutside(startedTrackingX, startedTrackingY)) {
-                        onDismissWithTouchOutside();
+                        trackingTouchOutside = true;
+                        touchOutsideMoved = ev.getAction() == MotionEvent.ACTION_MOVE;
+                        startedTrackingPointerId = ev.getPointerId(0);
                         return true;
                     }
                     onScrollUpBegin(y);
                     startedTrackingPointerId = ev.getPointerId(0);
                     maybeStartTracking = true;
                     cancelCurrentAnimation();
+                    y = containerView.getTranslationY();
                     if (velocityTracker != null) {
                         velocityTracker.clear();
                     }
@@ -646,8 +679,95 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             return (!intercept && maybeStartTracking) || startedTracking || !(canDismissWithSwipe() || canSwipeToBack(ev));
         }
 
+        public void resetTouch() {
+            startedTracking = false;
+            maybeStartTracking = false;
+            trackingTouchOutside = false;
+            touchOutsideMoved = false;
+            startedTrackingPointerId = -1;
+            if (velocityTracker != null) {
+                velocityTracker.recycle();
+                velocityTracker = null;
+            }
+        }
+
+        private MotionEvent heldEdgeDown;
+        private boolean heldEdgeDownMoved;
+        private final int[] edgeLocation = new int[2];
+
+        private boolean isInSystemGestureEdge(MotionEvent ev) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+                return false;
+            }
+            final WindowInsets insets = getRootWindowInsets();
+            if (insets == null) {
+                return false;
+            }
+            final Insets gestureInsets = insets.getSystemGestureInsets();
+            if (gestureInsets.left == 0 && gestureInsets.right == 0) {
+                return false;
+            }
+            getLocationInWindow(edgeLocation);
+            final float x = edgeLocation[0] + ev.getX();
+            return x < gestureInsets.left || x > getRootView().getWidth() - gestureInsets.right;
+        }
+
+        private void dropHeldEdgeDown() {
+            if (heldEdgeDown != null) {
+                heldEdgeDown.recycle();
+                heldEdgeDown = null;
+            }
+            heldEdgeDownMoved = false;
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            final int action = ev.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                dropHeldEdgeDown();
+                if (!dismissed && isInSystemGestureEdge(ev)) {
+                    heldEdgeDown = MotionEvent.obtain(ev);
+                    return true;
+                }
+            } else if (heldEdgeDown != null) {
+                if (action == MotionEvent.ACTION_CANCEL) {
+                    dropHeldEdgeDown();
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_MOVE) {
+                    final float dx = ev.getX() - heldEdgeDown.getX();
+                    final float dy = ev.getY() - heldEdgeDown.getY();
+                    if (!heldEdgeDownMoved && Math.hypot(dx, dy) > touchSlop) {
+                        heldEdgeDownMoved = true;
+                        if (Math.abs(dy) > Math.abs(dx)) {
+                            return flushHeldEdgeDown(ev);
+                        }
+                    }
+                    return true;
+                }
+                if (action == MotionEvent.ACTION_UP && heldEdgeDownMoved) {
+                    dropHeldEdgeDown();
+                    return true;
+                }
+                return flushHeldEdgeDown(ev);
+            }
+            return super.dispatchTouchEvent(ev);
+        }
+
+        private boolean flushHeldEdgeDown(MotionEvent ev) {
+            final MotionEvent down = heldEdgeDown;
+            heldEdgeDown = null;
+            heldEdgeDownMoved = false;
+            super.dispatchTouchEvent(down);
+            down.recycle();
+            return super.dispatchTouchEvent(ev);
+        }
+
         @Override
         public boolean onTouchEvent(MotionEvent ev) {
+            if (predictiveBackAnimationInProgress) {
+                return true;
+            }
             return processTouchEvent(ev, false);
         }
 
@@ -674,7 +794,13 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             if (oldKeyboardHeight != keyboardHeight) {
                 keyboardChanged = true;
             }
+
+            boolean oldKeyboardVisible = keyboardVisible;
             keyboardVisible = keyboardHeight > dp(20);
+
+            if (oldKeyboardVisible != keyboardVisible && Build.VERSION.SDK_INT >= 34) {
+                updateBackCallbackState();
+            }
             if (lastInsets != null) {
                 bottomInset = lastInsets.getSystemWindowInsetBottom();
                 leftInset = lastInsets.getSystemWindowInsetLeft();
@@ -859,6 +985,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         @Override
         public boolean onInterceptTouchEvent(MotionEvent event) {
+            if (predictiveBackAnimationInProgress) {
+                return true;
+            }
             if (canDismissWithSwipe() || canSwipeToBack(event)) {
                 return processTouchEvent(event, true);
             }
@@ -1128,15 +1257,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
      * the rows dismissing it pour it back into the button. Without the button laid out, as a popup.
      */
     public void showSimpleMenu(View button, ItemOptions options) {
-        showSimpleMenu(button, options, false);
-    }
-
-    /**
-     * As {@link #showSimpleMenu(View, ItemOptions)}; with {@code down} the menu always grows down out of the button
-     * and rises over it only as far as it has to, staying on the screen.
-     */
-    public void showSimpleMenu(View button, ItemOptions options, boolean down) {
-        if (!(options.getLayout() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) || !button.isAttachedToWindow() || button.getWidth() <= 0 || !container.isAttachedToWindow()) { // not isLaidOut(): reset when the sheet's screen comes back
+        if (!(options.getLayout() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout) || !button.isLaidOut() || !container.isAttachedToWindow()) {
             options.show();
             return;
         }
@@ -1148,10 +1269,23 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             simpleButtonMenuHost = new SimpleButtonMenuHost(overlay, simpleMenuGlass, resourcesProvider);
         }
         simpleButtonMenuHost.setButton(button);
-        simpleButtonMenuHost.setMenuDown(down);
         // without a popup window ItemOptions#dismiss only runs this
         options.setOnDismiss(() -> overlay.close(true));
         overlay.open(simpleButtonMenuHost, (ActionBarPopupWindow.ActionBarPopupWindowLayout) options.getLayout());
+    }
+
+    public void setupSimpleSubMenu(ActionBarMenuItem item) {
+        final SimpleButtonMenuHost[] host = new SimpleButtonMenuHost[1];
+        item.setSubMenuOverlay(() -> {
+            if (container == null || !container.isAttachedToWindow()) {
+                return null;
+            }
+            if (host[0] == null) {
+                host[0] = new SimpleButtonMenuHost(getSimpleMenuOverlay(), getSimpleMenuGlass(), resourcesProvider);
+                host[0].setButton(item);
+            }
+            return host[0];
+        }, this::getSimpleMenuOverlay);
     }
 
     /** Whether a glass menu of this sheet is on screen (opening, open or closing). */
@@ -1338,8 +1472,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     public BottomSheet(Context context, boolean needFocus, EdgeToEdge edgeToEdge, Theme.ResourcesProvider resourcesProvider) {
         super(context, R.style.TransparentDialog);
-        this.resourcesProvider = resourcesProvider = Theme.getWindowsProvider(resourcesProvider);
-        if (BuildConfig.DEBUG_PRIVATE_VERSION) {
+        this.resourcesProvider = resourcesProvider;
+        if (BuildVars.DEBUG_PRIVATE_VERSION) {
             LeakDetector.getInstance().add(this);
         }
 
@@ -1394,6 +1528,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             @Override
             protected void onAttachedToWindow() {
                 super.onAttachedToWindow();
+                if (Build.VERSION.SDK_INT >= 34) {
+                    registerBackCallback();
+                }
                 Bulletin.addDelegate(this, new Bulletin.Delegate() {
                     @Override
                     public int getTopOffset(int tag) {
@@ -1405,6 +1542,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             @Override
             protected void onDetachedFromWindow() {
                 super.onDetachedFromWindow();
+                if (Build.VERSION.SDK_INT >= 34) {
+                    unregisterBackCallback();
+                }
                 Bulletin.removeDelegate(this);
             }
         };
@@ -1459,7 +1599,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     public void fixNavigationBar() {
-        fixNavigationBarKey(Theme.key_windowBackgroundGray);
+        fixNavigationBarKey(Theme.key_dialogBackground);
     }
 
     public void fixNavigationBar(int bgColor) {
@@ -1468,6 +1608,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         scrollNavBar = true;
         navBarColorKey = -1;
         fixedNavBarColorKey = -1;
+        behindKeyboardColorKey = -1;
+        behindKeyboardColor = bgColor;
         setOverlayNavBarColor(navBarColor = bgColor);
     }
 
@@ -1477,6 +1619,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     public void fixNavigationBarKey(int key) {
         fixNavigationBar(getThemedColor(key));
         fixedNavBarColorKey = key;
+        behindKeyboardColorKey = key;
     }
 
     /** re-reads the background / navigation bar colors that came from theme keys */
@@ -1544,7 +1687,8 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         if (useLightStatusBar && Build.VERSION.SDK_INT >= 23) {
             int color = Theme.getColor(Theme.key_actionBarDefault, null, true);
-            if (color == 0xffffffff) {
+            final float brightness = AndroidUtilities.computePerceivedBrightness(color);
+            if (brightness >= 0.721f) {
                 int flags = container.getSystemUiVisibility();
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
                 container.setSystemUiVisibility(flags);
@@ -1699,8 +1843,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         useLightStatusBar = value;
         if (Build.VERSION.SDK_INT >= 23) {
             int color = Theme.getColor(Theme.key_actionBarDefault, null, true);
+            final float brightness = AndroidUtilities.computePerceivedBrightness(color);
             int flags = container.getSystemUiVisibility();
-            if (useLightStatusBar && color == 0xffffffff) {
+            if (useLightStatusBar && brightness >= 0.721f) {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             } else {
                 flags &=~ View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
@@ -1774,6 +1919,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
             onCreateInternal();
         } else {
             super.show();
+            SensitiveRequestConfirmation.onDialogShown(this);
         }
         setShowing(true);
         if (focusable) {
@@ -2375,7 +2521,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
                 super.dismiss();
             } catch (Exception e) {
                 //ignore: not attached to window manager
-                FileLog.e(e, false);
+                FileLog.e(e);
             }
         }
     }
@@ -2485,6 +2631,13 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         public BottomSheet show() {
             bottomSheet.show();
+
+            if (!ExteraConfig.getInAppVibration()) {
+                VibratorUtils.disableHapticFeedback(bottomSheet.containerView);
+                VibratorUtils.disableHapticFeedback(bottomSheet.customView);
+                VibratorUtils.disableHapticFeedback(bottomSheet.container);
+            }
+
             return bottomSheet;
         }
 
@@ -2709,6 +2862,146 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     }
 
     protected void onSwipeStarts() {}
+
+    private OnBackAnimationCallback backAnimationCallback;
+    private OnBackInvokedDispatcher onBackInvokedDispatcher;
+    private boolean predictiveBackAnimationInProgress;
+
+    private boolean isBackCallbackRegistered;
+
+    @RequiresApi(api = 34)
+    private void updateBackCallbackState() {
+        if (onBackInvokedDispatcher == null || backAnimationCallback == null) {
+            return;
+        }
+        if (keyboardVisible && isBackCallbackRegistered) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backAnimationCallback);
+            isBackCallbackRegistered = false;
+        } else if (!keyboardVisible && !isBackCallbackRegistered) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_OVERLAY,
+                    backAnimationCallback
+            );
+            isBackCallbackRegistered = true;
+        }
+    }
+
+    @RequiresApi(api = 34)
+    private void registerBackCallback() {
+        if (backAnimationCallback != null || !PredictiveBackAnimationHelper.isEnabled()) {
+            return;
+        }
+
+        if (container != null && container.isAttachedToWindow()) {
+            onBackInvokedDispatcher = container.findOnBackInvokedDispatcher();
+        }
+
+        if (onBackInvokedDispatcher == null && getWindow() != null) {
+            onBackInvokedDispatcher = getWindow().getOnBackInvokedDispatcher();
+        }
+
+        if (onBackInvokedDispatcher == null && getContext() instanceof Activity) {
+            onBackInvokedDispatcher = ((Activity) getContext()).getOnBackInvokedDispatcher();
+        }
+
+        if (onBackInvokedDispatcher == null) {
+            if (container != null) {
+                container.post(this::registerBackCallback);
+            }
+            return;
+        }
+
+        backAnimationCallback = new OnBackAnimationCallback() {
+            @Override
+            public void onBackStarted(@NonNull BackEvent backEvent) {
+                predictiveBackAnimationInProgress = true;
+                if (container != null) {
+                    container.resetTouch();
+                }
+            }
+
+            @Override
+            public void onBackProgressed(@NonNull BackEvent backEvent) {
+                if (dismissed || container == null) return;
+
+                float progress = backEvent.getProgress();
+                float translationY = containerView.getMeasuredHeight() * (progress * 0.15f);
+
+                containerView.setTranslationY(translationY);
+                onContainerViewTranslation();
+
+                if (backDrawable != null) {
+                    int alpha = (int) (dimBehindAlpha * (1f - progress));
+                    backDrawable.setAlpha(alpha);
+                }
+            }
+
+            @Override
+            public void onBackInvoked() {
+                if (delegate != null && !delegate.canDismiss()) {
+                    onBackCancelled();
+                    return;
+                }
+                predictiveBackAnimationInProgress = false;
+                if (container != null) {
+                    container.resetTouch();
+                }
+                dismiss();
+            }
+
+            @Override
+            public void onBackCancelled() {
+                predictiveBackAnimationInProgress = false;
+
+                if (container == null) return;
+
+                container.resetTouch();
+                container.cancelCurrentAnimation();
+
+                ObjectAnimator translationAnimator = ObjectAnimator.ofFloat(containerView, View.TRANSLATION_Y, 0f);
+                translationAnimator.addUpdateListener(a -> onContainerViewTranslation());
+
+                container.currentAnimation = new AnimatorSet();
+                container.currentAnimation.playTogether(translationAnimator);
+
+                if (backDrawable != null) {
+                    container.currentAnimation.playTogether(ObjectAnimator.ofInt(backDrawable, AnimationProperties.COLOR_DRAWABLE_ALPHA, dimBehind ? dimBehindAlpha : 0));
+                }
+
+                container.currentAnimation.setDuration(250);
+                container.currentAnimation.setInterpolator(CubicBezierInterpolator.DEFAULT);
+
+                container.currentAnimation.addListener(new AnimatorListenerAdapter() {
+                    @Override
+                    public void onAnimationEnd(Animator animation) {
+                        if (container.currentAnimation != null && container.currentAnimation.equals(animation)) {
+                            container.currentAnimation = null;
+                        }
+                    }
+                });
+
+                container.currentAnimation.start();
+            }
+        };
+
+        if (!keyboardVisible) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_OVERLAY,
+                    backAnimationCallback
+            );
+            isBackCallbackRegistered = true;
+        }
+    }
+
+    @RequiresApi(api = 34)
+    private void unregisterBackCallback() {
+        if (isBackCallbackRegistered && onBackInvokedDispatcher != null && backAnimationCallback != null) {
+            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backAnimationCallback);
+        }
+        isBackCallbackRegistered = false;
+        backAnimationCallback = null;
+        onBackInvokedDispatcher = null;
+    }
 
     @Override
     public BulletinFactory getBulletinFactory() {

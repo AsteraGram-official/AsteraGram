@@ -59,6 +59,10 @@ public class AnimatedLinearLayout extends LinearLayout {
 
     private boolean skipNextAnimation;
 
+    public void setSkipNextLayoutAnimation(boolean skip) {
+        skipNextAnimation = skip;
+    }
+
     public void setViewVisible(View child, boolean visible, boolean animated) {
         if (child == null) {
             return;

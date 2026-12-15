@@ -319,6 +319,7 @@ public class SpoilerEffect2 {
             this.width = width;
             this.height = height;
             this.particlesCount = particlesCount();
+            this.setName("SpoilerThread");
         }
 
         private int particlesCount() {
@@ -516,9 +517,11 @@ public class SpoilerEffect2 {
         private final float timeScale = .65f;
 
         private void drawFrame(float dt) {
-            if (!egl.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) {
-                running = false;
-                return;
+            if (!eglContext.equals(egl.eglGetCurrentContext()) || !eglSurface.equals(egl.eglGetCurrentSurface(EGL10.EGL_DRAW))) {
+                if (!egl.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)) {
+                    running = false;
+                    return;
+                }
             }
 
             t += dt * timeScale;

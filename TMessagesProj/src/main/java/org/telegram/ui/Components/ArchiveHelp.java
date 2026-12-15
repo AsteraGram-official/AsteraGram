@@ -3,6 +3,7 @@ package org.telegram.ui.Components;
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -49,6 +50,7 @@ public class ArchiveHelp extends FrameLayout implements NotificationCenter.Notif
         ThemeBind.fillBackground(archiveIcon, Theme.createCircleDrawable(dp(80), Theme.getColor(Theme.key_avatar_backgroundSaved, resourcesProvider)), ThemeBind.of(Theme.key_avatar_backgroundSaved), resourcesProvider);
         archiveIcon.setImageResource(R.drawable.large_archive);
         archiveIcon.setScaleType(ImageView.ScaleType.CENTER);
+        archiveIcon.setColorFilter(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chats_actionIcon) : Color.WHITE, PorterDuff.Mode.SRC_IN);
         layout.addView(archiveIcon, LayoutHelper.createLinear(80, 80, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, (buttonCallback != null ? 14 : 0), 0, 14));
 
         TextView titleTextView = new TextView(context);

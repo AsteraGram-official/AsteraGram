@@ -22,6 +22,7 @@ import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.R;
+import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.web.WebInstantView;
 
@@ -36,10 +37,43 @@ public class TextPaintImageReceiverSpan extends ReplacementSpan {
     private boolean baselineMode;
     private int depth;
 
+    private int contentWidth;
+    private int scrollX;
+    private float lastDrawX;
+    private int lastDrawTop;
+    private boolean lastDrawn;
+
+    public boolean isScrollable() {
+        return contentWidth > width;
+    }
+
+    public int getMaxScroll() {
+        return Math.max(0, contentWidth - width);
+    }
+
+    public void setScroll(int value) {
+        scrollX = Utilities.clamp(value, getMaxScroll(), 0);
+    }
+
+    public int getScroll() {
+        return scrollX;
+    }
+
+    public void setScrollableContentWidth(int fullWidth) {
+        contentWidth = fullWidth;
+    }
+
+    public boolean containsPoint(float px, float py) {
+        return lastDrawn && isScrollable()
+            && px >= lastDrawX && px <= lastDrawX + width
+            && py >= lastDrawTop && py <= lastDrawTop + height;
+    }
+
     public TextPaintImageReceiverSpan(View parentView, TLRPC.Document document, Object parentObject, int w, int h, boolean top, boolean invert) {
         String filter = String.format(Locale.US, "%d_%d_i", w, h);
         width = w;
         height = h;
+        contentWidth = w;
         imageReceiver = new ImageReceiver(parentView);
         imageReceiver.setInvalidateAll(true);
         if (invert) {
@@ -63,6 +97,7 @@ public class TextPaintImageReceiverSpan extends ReplacementSpan {
     public TextPaintImageReceiverSpan(View parentView, WebInstantView.WebPhoto webPhoto, Object parentObject, int w, int h, boolean top, boolean invert) {
         width = w;
         height = h;
+        contentWidth = w;
         imageReceiver = new ImageReceiver(parentView);
         imageReceiver.setInvalidateAll(true);
         if (invert) {
@@ -85,6 +120,7 @@ public class TextPaintImageReceiverSpan extends ReplacementSpan {
     public TextPaintImageReceiverSpan(View parentView, Bitmap bitmap, int w, int h, boolean top, int color) {
         width = w;
         height = h;
+        contentWidth = w;
         imageReceiver = new ImageReceiver(parentView);
         imageReceiver.setInvalidateAll(true);
         imageReceiver.setImageBitmap(bitmap);
@@ -95,6 +131,7 @@ public class TextPaintImageReceiverSpan extends ReplacementSpan {
     public TextPaintImageReceiverSpan(View parentView, Bitmap bitmap, int w, int h, int color, int depth) {
         width = w;
         height = h;
+        contentWidth = w;
         imageReceiver = new ImageReceiver(parentView);
         imageReceiver.setInvalidateAll(true);
         imageReceiver.setImageBitmap(bitmap);
@@ -125,7 +162,16 @@ public class TextPaintImageReceiverSpan extends ReplacementSpan {
     public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint paint) {
         canvas.save();
         if (baselineMode) {
-            imageReceiver.setImageCoords((int) x, y - (height - depth), width, height);
+            final int topY = y - (height - depth);
+            lastDrawX = x;
+            lastDrawTop = topY;
+            lastDrawn = true;
+            if (contentWidth > width) {
+                canvas.clipRect(x, topY, x + width, topY + height);
+                imageReceiver.setImageCoords((int) (x - scrollX), topY, contentWidth, height);
+            } else {
+                imageReceiver.setImageCoords((int) x, topY, width, height);
+            }
         } else if (alignTop) {
             imageReceiver.setImageCoords((int) x, top - 1, width, height);
         } else {

@@ -79,18 +79,57 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
     private Rect rect = new Rect();
 
     private class ProfileSpan extends ClickableSpan {
-        private TLRPC.User user;
+        private final TLRPC.User user;
+        private final TLRPC.Chat chat;
 
         public ProfileSpan(TLRPC.User user) {
             this.user = user;
+            this.chat = null;
+        }
+
+        public ProfileSpan(TLRPC.Chat chat) {
+            this.user = null;
+            this.chat = chat;
         }
 
         @Override
         public void onClick(@NonNull View view) {
             if (cell.delegate != null) {
-                cell.delegate.didPressUserAvatar(cell, user, 0, 0, false);
+                if (user != null) {
+                    cell.delegate.didPressUserAvatar(cell, user, 0, 0, false);
+                } else if (chat != null) {
+                    cell.delegate.didPressChannelAvatar(cell, chat, 0, 0, 0, false);
+                }
             }
         }
+    }
+
+    private TLRPC.User getProfileUser() {
+        if (!cell.isWidePostsProfileHeaderCell()) {
+            return null;
+        }
+        if (cell.feedDisplayChannel != null) {
+            return null;
+        }
+        if (!cell.widePostsEmbeddedProfileAvatar) {
+            return cell.currentUser;
+        }
+        TLRPC.User profileUser = cell.getWidePostsProfileUser();
+        return profileUser != null || cell.hasWidePostsProfilePeer() ? profileUser : cell.currentUser;
+    }
+
+    private TLRPC.Chat getProfileChat() {
+        if (!cell.isWidePostsProfileHeaderCell()) {
+            return null;
+        }
+        if (cell.feedDisplayChannel != null) {
+            return cell.feedDisplayChannel;
+        }
+        if (!cell.widePostsEmbeddedProfileAvatar) {
+            return null;
+        }
+        TLRPC.Chat profileChat = cell.getWidePostsProfileChat();
+        return profileChat != null || cell.hasWidePostsProfilePeer() ? profileChat : cell.currentChat;
     }
 
     private RichMessageLayout.RichBlock resolveRichElement(int virtualViewId, int[] outLocal) {
@@ -130,9 +169,15 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
             final long fileSize = cell.currentMessageObject != null ? cell.currentMessageObject.loadedFileSize : 0;
             if (cell.accessibilityText == null || cell.accessibilityTextUnread != unread || cell.accessibilityTextContentUnread != contentUnread || cell.accessibilityTextFileSize != fileSize) {
                 SpannableStringBuilder sb = new SpannableStringBuilder();
-                if (cell.isChat && cell.currentUser != null && !cell.currentMessageObject.isOut()) {
-                    sb.append(UserObject.getUserName(cell.currentUser));
-                    sb.setSpan(new ProfileSpan(cell.currentUser), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                TLRPC.User profileUser = getProfileUser();
+                TLRPC.Chat profileChat = getProfileChat();
+                if (cell.isChat
+                        && (profileUser != null || profileChat != null)
+                        && (!cell.currentMessageObject.isOut() || cell.feedDisplayChannel != null)) {
+                    sb.append(cell.widePostsEmbeddedProfileAvatar
+                            ? cell.getAuthorName()
+                            : profileUser != null ? UserObject.getUserName(profileUser) : profileChat.title);
+                    sb.setSpan(profileUser != null ? new ProfileSpan(profileUser) : new ProfileSpan(profileChat), 0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                     final CharSequence adminText = cell.getAdminAccessibilityText();
                     if (!TextUtils.isEmpty(adminText)) {
                         if (cell.adminLayoutIsTag) {
@@ -344,10 +389,11 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
                         sb.append("\n");
                     }
                 }
-                if ((cell.currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0) {
+                if (!cell.hideViews && (cell.currentMessageObject.messageOwner.flags & TLRPC.MESSAGE_FLAG_HAS_VIEWS) != 0) {
                     sb.append("\n");
                     sb.append(formatPluralString("AccDescrNumberOfViews", cell.currentMessageObject.messageOwner.views));
                 }
+                cell.forwardsCountUiHelper.appendAccessibilityText(sb);
                 sb.append("\n");
 
                 CharacterStyle[] links = sb.getSpans(0, sb.length(), ClickableSpan.class);
@@ -406,6 +452,10 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
                     actionLabel = getString("AccActionCancelDownload", R.string.AccActionCancelDownload);
                     break;
                 default:
+                    if (MediaActionDrawable.isCustomFileIcon(icon)) {
+                        actionLabel = getString("AccActionOpenFile", R.string.AccActionOpenFile);
+                        break;
+                    }
                     if (cell.currentMessageObject.type == MessageObject.TYPE_PHONE_CALL) {
                         actionLabel = getString("CallAgain", R.string.CallAgain);
                     }
@@ -438,7 +488,7 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
 
             int i;
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N) {
-                if (cell.isChat && cell.currentUser != null && !cell.currentMessageObject.isOut()) {
+                if (cell.isChat && (getProfileUser() != null || getProfileChat() != null) && !cell.currentMessageObject.isOut()) {
                     info.addChild(cell, PROFILE);
                 }
                 if (cell.currentMessageObject.messageText instanceof Spannable) {
@@ -498,7 +548,7 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
             if (cell.drawSideButton == 1 || cell.drawSideButton == 2) {
                 info.addChild(cell, SHARE);
             }
-            if (cell.replyNameLayout != null) {
+            if (cell.replyNameLayout != null && cell.getReplyForwardAlpha() > 0f) {
                 info.addChild(cell, REPLY);
             }
             if (cell.currentMessageObject != null && cell.currentMessageObject.richLayout != null) {
@@ -529,14 +579,36 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
             info.setParent(cell);
             info.setPackageName(cell.getContext().getPackageName());
             if (virtualViewId == PROFILE) {
-                if (cell.currentUser == null) {
+                TLRPC.User profileUser = getProfileUser();
+                TLRPC.Chat profileChat = getProfileChat();
+                if (profileUser == null && profileChat == null) {
                     return null;
                 }
-                String content = UserObject.getUserName(cell.currentUser);
+                String content = cell.widePostsEmbeddedProfileAvatar
+                        ? cell.getAuthorName()
+                        : profileUser != null ? UserObject.getUserName(profileUser) : profileChat.title;
                 info.setText(content);
-                rect.set((int) cell.nameX, (int) cell.nameY, (int) (cell.nameX + cell.nameWidth), (int) (cell.nameY + (cell.nameLayout != null ? cell.nameLayout.getHeight() : 10)));
+                rect.setEmpty();
+                if (cell.drawNameLayout && cell.nameLayout != null) {
+                    if (cell.isWidePostsMediaProfileHeader() && cell.nameLayoutSelector != null) {
+                        rect.set(cell.nameLayoutSelector.getBounds());
+                    } else {
+                        rect.set((int) cell.nameX, (int) cell.nameY, (int) (cell.nameX + cell.nameWidth), (int) (cell.nameY + cell.nameLayout.getHeight()));
+                    }
+                }
+                if (!cell.nameAvatarBounds.isEmpty()) {
+                    rect.union(
+                            (int) Math.floor(cell.nameAvatarBounds.left),
+                            (int) Math.floor(cell.nameAvatarBounds.top),
+                            (int) Math.ceil(cell.nameAvatarBounds.right),
+                            (int) Math.ceil(cell.nameAvatarBounds.bottom)
+                    );
+                }
+                if (rect.isEmpty()) {
+                    return null;
+                }
                 info.setBoundsInParent(rect);
-                if (cell.accessibilityVirtualViewBounds.get(virtualViewId) == null) {
+                if (cell.accessibilityVirtualViewBounds.get(virtualViewId) == null || !cell.accessibilityVirtualViewBounds.get(virtualViewId).equals(rect)) {
                     cell.accessibilityVirtualViewBounds.put(virtualViewId, new Rect(rect));
                 }
                 rect.offset(pos[0], pos[1]);
@@ -809,6 +881,9 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
                 info.setBoundsInScreen(rect);
                 info.setClickable(true);
             } else if (virtualViewId == REPLY) {
+                if (cell.getReplyForwardAlpha() <= 0f) {
+                    return null;
+                }
                 info.setEnabled(true);
                 StringBuilder sb = new StringBuilder();
                 sb.append(getString("Reply", R.string.Reply));
@@ -823,7 +898,11 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
                 info.setContentDescription(sb.toString());
                 info.addAction(AccessibilityNodeInfo.ACTION_CLICK);
 
-                rect.set(cell.replyStartX, cell.replyStartY, cell.replyStartX + Math.max(cell.replyNameWidth, cell.replyTextWidth), cell.replyStartY + (int) cell.replyHeight);
+                if (cell.isWidePostsMediaProfileHeader()) {
+                    cell.replySelectorRect.roundOut(rect);
+                } else {
+                    rect.set(cell.replyStartX, cell.replyStartY, cell.replyStartX + Math.max(cell.replyNameWidth, cell.replyTextWidth), cell.replyStartY + (int) cell.replyHeight);
+                }
                 info.setBoundsInParent(rect);
                 if (cell.accessibilityVirtualViewBounds.get(virtualViewId) == null || !cell.accessibilityVirtualViewBounds.get(virtualViewId).equals(rect)) {
                     cell.accessibilityVirtualViewBounds.put(virtualViewId, new Rect(rect));
@@ -899,6 +978,9 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
 
     @Override
     public boolean performAction(int virtualViewId, int action, Bundle arguments) {
+        if (virtualViewId == REPLY && (cell.replyNameLayout == null || cell.getReplyForwardAlpha() <= 0f)) {
+            return false;
+        }
         if (virtualViewId == HOST_VIEW_ID) {
             cell.performAccessibilityAction(action, arguments);
         } else {
@@ -907,7 +989,13 @@ class ChatMessageAccessibilityNodeProvider extends AccessibilityNodeProvider {
             } else if (action == AccessibilityNodeInfo.ACTION_CLICK) {
                 if (virtualViewId == PROFILE) {
                     if (cell.delegate != null) {
-                        cell.delegate.didPressUserAvatar(cell, cell.currentUser, 0, 0, false);
+                        TLRPC.User profileUser = getProfileUser();
+                        TLRPC.Chat profileChat = getProfileChat();
+                        if (profileUser != null) {
+                            cell.delegate.didPressUserAvatar(cell, profileUser, 0, 0, false);
+                        } else if (profileChat != null) {
+                            cell.delegate.didPressChannelAvatar(cell, profileChat, 0, 0, 0, false);
+                        }
                     }
                 } else if (virtualViewId >= RICH_MEDIA_START) {
                     final int[] localElement = {0};

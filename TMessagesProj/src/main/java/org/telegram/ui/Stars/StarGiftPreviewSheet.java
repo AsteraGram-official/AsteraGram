@@ -76,6 +76,7 @@ import org.telegram.ui.Gifts.GiftSheet;
 import org.telegram.ui.bots.AffiliateProgramFragment;
 import org.telegram.utils.glass.GlassEngine;
 import org.telegram.utils.glass.positions.GlassPositionsArray;
+import org.telegram.utils.glass.positions.GlassPositionsMerger;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -430,6 +431,7 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
         iBlur3Capture = new ViewGroupPartRenderer(recyclerListView, containerView, recyclerListView::drawChild);
         glassEngine.setRoot(containerView);
         glassEngine.setGlassInvalidationListener(this::invalidateBlurCaptures);
+        glassEngine.setPositionsMerger(new GlassPositionsMerger(Float.POSITIVE_INFINITY, dp(48)));
     }
 
     @Override
@@ -701,7 +703,7 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
 
                 percentageView.setTextColor(ColorUtils.blendARGB(ColorUtils.blendARGB(
                         Theme.getColor(Theme.key_windowBackgroundWhite),
-                        Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 0.5f), Color.WHITE, isSelected.getFloatValue()));
+                        Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 0.5f), Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_chats_actionIcon) : Color.WHITE, isSelected.getFloatValue()));
             } else {
                 color = ColorUtils.blendARGB(
                     ColorUtils.setAlphaComponent(attributes.backdrop.center_color, 255),

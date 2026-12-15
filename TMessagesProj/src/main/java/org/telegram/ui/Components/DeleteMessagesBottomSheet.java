@@ -309,7 +309,7 @@ public class DeleteMessagesBottomSheet extends BottomSheetWithRecyclerListView {
         super(fragment.getContext(), fragment, false, false, false, true, ActionBarType.SLIDING, fragment.getResourceProvider());
         setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
         setShowHandle(true);
-        fixNavigationBar();
+        fixNavigationBar(getThemedColor(Theme.key_windowBackgroundGray));
         this.takeTranslationIntoAccount = true;
         this.isReactionOnlyMode = reactionsOnly;
         recyclerListView.setPadding(backgroundPaddingLeft, headerTotalHeight, backgroundPaddingLeft, dp(63));

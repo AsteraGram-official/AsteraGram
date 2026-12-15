@@ -4,9 +4,7 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.view.MotionEvent;
 
-import androidx.annotation.NonNull;
 import androidx.dynamicanimation.animation.DynamicAnimation;
 import androidx.dynamicanimation.animation.SpringAnimation;
 
@@ -80,12 +78,8 @@ public class GallerySheet extends BottomSheet {
     }
 
     @Override
-    public boolean dispatchTouchEvent(@NonNull MotionEvent ev) {
-        if (ev.getAction() == MotionEvent.ACTION_DOWN && ev.getY() < listView.top()) {
-            dismiss();
-            return true;
-        }
-        return super.dispatchTouchEvent(ev);
+    protected boolean isTouchOutside(float x, float y) {
+        return y < listView.top();
     }
 
     private void animate(boolean open, Runnable done) {

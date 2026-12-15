@@ -132,7 +132,7 @@ public class CacheChart extends View implements Theme.Colorable {
         AnimatedFloat selectedAnimated = new AnimatedFloat(CacheChart.this, 0, 200, CubicBezierInterpolator.EASE_OUT_QUINT);
 
         {
-            text.setTextColor(Color.WHITE);
+            text.setTextColor(Theme.isCurrentThemeMonet() ? Theme.getColor(Theme.key_windowBackgroundGray) : Color.WHITE);
             text.setAnimationProperties(.35f, 0, 200, CubicBezierInterpolator.EASE_OUT_QUINT);
             text.setTypeface(AndroidUtilities.bold());
             text.setTextSize(AndroidUtilities.dp(15));

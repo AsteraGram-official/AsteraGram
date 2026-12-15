@@ -23,7 +23,6 @@ import android.content.Intent;
 import android.content.OperationApplicationException;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Canvas;
@@ -55,6 +54,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import com.asteragram.messenger.utils.system.VibratorUtils;
 import androidx.core.app.ActivityCompat;
 
 import org.telegram.PhoneFormat.PhoneFormat;
@@ -1015,26 +1015,17 @@ public class NewContactBottomSheet extends BottomSheet implements AdapterView.On
             return;
         }
         if (firstNameField.getEditText().length() == 0) {
-            final Vibrator v = (Vibrator) parentFragment.getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-            if (v != null) {
-                v.vibrate(200);
-            }
+            VibratorUtils.vibrate();
             AndroidUtilities.shakeView(firstNameField);
             return;
         }
         if (codeField.length() == 0) {
-            final Vibrator v = (Vibrator) parentFragment.getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-            if (v != null) {
-                v.vibrate(200);
-            }
+            VibratorUtils.vibrate();
             AndroidUtilities.shakeView(codeField);
             return;
         }
         if (phoneField.length() == 0) {
-            final Vibrator v = (Vibrator) parentFragment.getParentActivity().getSystemService(Context.VIBRATOR_SERVICE);
-            if (v != null) {
-                v.vibrate(200);
-            }
+            VibratorUtils.vibrate();
             AndroidUtilities.shakeView(phoneField);
             return;
         }

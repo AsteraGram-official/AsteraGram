@@ -27,6 +27,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -174,9 +176,9 @@ public class OAuthSheet {
 
         final FrameLayout accountSelectorLayout = new FrameLayout(context);
         final FrameLayout accountSelectorInnerLayout = new FrameLayout(context);
-        ThemeBind.fillBackground(accountSelectorInnerLayout, Theme.createRoundRectDrawable(dp(14), fragment.getThemedColor(Theme.key_dialogBackgroundGray)), ThemeBind.of(Theme.key_dialogBackgroundGray), resourcesProvider);
+        ThemeBind.fillBackground(accountSelectorInnerLayout, Theme.createRoundRectDrawable(ExteraConfig.getAvatarCorners(28), fragment.getThemedColor(Theme.key_dialogBackgroundGray)), ThemeBind.of(Theme.key_dialogBackgroundGray), resourcesProvider);
         final BackupImageView accountImageView = new BackupImageView(context);
-        accountImageView.setRoundRadius(dp(14));
+        accountImageView.setRoundRadius(ExteraConfig.getAvatarCorners(28));
         accountImageView.getImageReceiver().setCrossfadeWithOldImage(true);
         final AvatarDrawable accountAvatarDrawable = new AvatarDrawable();
 

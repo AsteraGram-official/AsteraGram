@@ -34,6 +34,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.Insets;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -115,6 +116,11 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.adblock.WebAdBlocker;
+import com.asteragram.messenger.components.PreformattedScrollView;
+import com.asteragram.messenger.utils.AppUtils;
+import com.asteragram.messenger.utils.MarkdownUtils;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
@@ -244,6 +250,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
     public static HashSet<ArticleViewer> activeSheets = new HashSet<>();
 
     public static final boolean BOTTOM_ACTION_BAR = false;
+    private static final String COCOON_AI_SUMMARY_CAPTION = "Cocoon AI Summary";
 
     public final boolean isSheet;
     public final ArticleViewer.Sheet sheet;
@@ -317,7 +324,6 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 //    private BackDrawable backDrawable;
     private Dialog visibleDialog;
     private Paint backgroundPaint;
-    private Drawable layerShadowDrawable;
     private Paint scrimPaint;
     private AnimatorSet progressViewAnimation;
 
@@ -810,7 +816,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         SharedPreferences preferences = MessagesController.getGlobalMainSettings();
                         SharedPreferences.Editor editor = preferences.edit();
                         editor.putInt("iv_font_size", SharedConfig.ivFontSize);
-                        editor.commit();
+                        editor.apply();
                         pages[0].getAdapter().searchTextOffset.clear();
                         updatePaintSize();
                         invalidate();
@@ -1050,6 +1056,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             }
 
             if (selectionOverlay.checkOnTap(ev)) {
+                cancelCheckLongPress();
                 if (pages != null && pages[0] != null && pages[0].isWeb() && pagesStack != null && pagesStack.size() <= 1) {
                     ev.setAction(MotionEvent.ACTION_UP);
                 } else {
@@ -1166,11 +1173,6 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 }
                 scrimPaint.setColor((int) (((0x99000000 & 0xff000000) >>> 24) * opacity) << 24);
                 canvas.drawRect(0, 0, translationX, getHeight(), scrimPaint);
-
-                final float alpha = Math.max(0, Math.min((width - translationX) / (float) dp(20), 1.0f));
-                layerShadowDrawable.setBounds(translationX - layerShadowDrawable.getIntrinsicWidth(), child.getTop(), translationX, child.getBottom());
-                layerShadowDrawable.setAlpha((int) (0xff * alpha));
-                layerShadowDrawable.draw(canvas);
             }
             return result;
         }
@@ -1181,6 +1183,13 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         }
 
         private void prepareForMoving(MotionEvent ev) {
+            if (!(pagesStack.size() > 1 && (actionBar == null || !actionBar.isSearching() && !actionBar.isAddressing()))) {
+                maybeStartTracking = false;
+                startedTracking = false;
+                movingPage = false;
+                cancelCheckLongPress();
+                return;
+            }
             maybeStartTracking = false;
             startedTracking = true;
             startedTrackingX = (int) ev.getX();
@@ -1243,14 +1252,14 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     tracker.computeCurrentVelocity(1000);
                     float velX = tracker.getXVelocity();
                     float velY = tracker.getYVelocity();
-                    if ((sheet == null || !sheet.nestedVerticalScroll) && !startedTracking && velX >= 3500 && velX > Math.abs(velY)) {
+                    if ((sheet == null || !sheet.nestedVerticalScroll) && !startedTracking && velX >= AppUtils.getSwipeVelocity() && velX > Math.abs(velY)) {
                         prepareForMoving(event);
                     }
                     if (startedTracking) {
                         View movingView = movingPage ? pages[0] : containerView;
                         float x = !movingPage && sheet != null ? sheet.getBackProgress() * sheet.windowView.getWidth() : movingView.getX();
 
-                        final boolean backAnimation = x < movingView.getMeasuredWidth() * .3f && (velX < 2500 || velX < velY) || !lastWebviewAllowedScroll;
+                        final boolean backAnimation = x < movingView.getMeasuredWidth() * .3f && (velX < AppUtils.getSwipeVelocity() || velX < velY) || !lastWebviewAllowedScroll;
                         float distToMove;
                         AnimatorSet animatorSet = new AnimatorSet();
                         if (!backAnimation) {
@@ -1461,6 +1470,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         windowView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                     } catch (Exception ignored) {}
                     showCopyPopup(pressedLink.getSpan().getUrl());
+
                     pressedLink = null;
                     pressedLinkOwnerLayout = null;
                     if (pressedLinkOwnerView != null) {
@@ -1974,8 +1984,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 }
             });
             windowView.openingPage = true;
-            actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getThemedColor(Theme.key_iv_background));
-            actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getThemedColor(Theme.key_iv_background), true);
+            actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getChromeFallbackColor());
+            actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getChromeFallbackColor(), true);
             actionBar.setIsTonsite(pages[0] != null && pages[0].isTonsite());
             actionBar.setIsLocal(pages[0] != null && pages[0].isLocal());
             AndroidUtilities.runOnUIThread(pageSwitchAnimation::start);
@@ -1997,18 +2007,28 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             adapter.isRtl = webPage.cached_page.rtl;
             adapter.currentPage = webPage;
 
+            ArrayList<TL_iv.PageBlock> visibleBlocks = webPage.cached_page.blocks;
+            if (!ExteraConfig.getTelegramAiInstantViewSummaries()) {
+                visibleBlocks = new ArrayList<>(webPage.cached_page.blocks.size());
+                for (TL_iv.PageBlock block : webPage.cached_page.blocks) {
+                    if (!isCocoonAiSummaryBlock(block)) {
+                        visibleBlocks.add(block);
+                    }
+                }
+            }
+
             int numBlocks = 0;
-            int count = webPage.cached_page.blocks.size();
+            int count = visibleBlocks.size();
             for (int a = 0; a < count; a++) {
-                TL_iv.PageBlock block = webPage.cached_page.blocks.get(a);
+                TL_iv.PageBlock block = visibleBlocks.get(a);
+                block.first = a == 0;
                 if (a == 0) {
-                    block.first = true;
                     if (block instanceof TL_iv.pageBlockCover) {
                         TL_iv.pageBlockCover pageBlockCover = (TL_iv.pageBlockCover) block;
                         TL_iv.RichText caption = getBlockCaption(pageBlockCover, 0);
                         TL_iv.RichText credit = getBlockCaption(pageBlockCover, 1);
                         if ((caption != null && !(caption instanceof TL_iv.textEmpty) || credit != null && !(credit instanceof TL_iv.textEmpty)) && count > 1) {
-                            TL_iv.PageBlock next = webPage.cached_page.blocks.get(1);
+                            TL_iv.PageBlock next = visibleBlocks.get(1);
                             if (next instanceof TL_iv.pageBlockChannel) {
                                 adapter.channelBlock = (TL_iv.pageBlockChannel) next;
                             }
@@ -2227,8 +2247,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             }
         });
         animatorSet.start();
-        actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getThemedColor(Theme.key_iv_background));
-        actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getThemedColor(Theme.key_iv_background), true);
+        actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getChromeFallbackColor());
+        actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getChromeFallbackColor(), true);
         actionBar.setIsTonsite(pages[0] != null && pages[0].isTonsite());
         actionBar.setIsLocal(pages[0] != null && pages[0].isLocal());
         closeAnimationInProgress = true;
@@ -2388,8 +2408,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             }
         });
         animatorSet.start();
-        actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getThemedColor(Theme.key_iv_background));
-        actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getThemedColor(Theme.key_iv_background), true);
+        actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getChromeFallbackColor());
+        actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getChromeFallbackColor(), true);
         actionBar.setIsTonsite(pages[0] != null && pages[0].isTonsite());
         actionBar.setIsLocal(pages[0] != null && pages[0].isLocal());
         closeAnimationInProgress = true;
@@ -2465,6 +2485,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         }
 
                         if (selectionOverlay.checkOnTap(ev)) {
+                            cancelCheckLongPress();
                             ev.setAction(MotionEvent.ACTION_CANCEL);
                         }
 
@@ -3035,7 +3056,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     h *= scale;
                 }
                 if (parentView != null) {
-                    final boolean invert = AndroidUtilities.computePerceivedBrightness(parent.getThemedColor(Theme.key_windowBackgroundWhite)) <= 0.705f;
+                    final boolean invert = AndroidUtilities.computePerceivedBrightness(parent.getThemedColor(Theme.key_iv_background)) <= 0.705f;
                     spannableStringBuilder.setSpan(new TextPaintImageReceiverSpan(parentView, document, page, w, h, false, invert), 0, spannableStringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 }
                 return spannableStringBuilder;
@@ -3073,7 +3094,14 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 return textLatex.source == null ? "" : textLatex.source;
             }
             final SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder("￼");
-            spannableStringBuilder.setSpan(new TextPaintImageReceiverSpan(parentView, textLatex.bitmap, textLatex.w, textLatex.h, parent.getThemedColor(Theme.key_windowBackgroundWhiteBlackText), textLatex.depth), 0, spannableStringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            final int latexMaxWidth = Math.abs(maxWidth);
+            final boolean latexScrollable = latexMaxWidth > 0 && textLatex.w > latexMaxWidth;
+            final int latexDisplayWidth = latexScrollable ? latexMaxWidth : textLatex.w;
+            final TextPaintImageReceiverSpan latexSpan = new TextPaintImageReceiverSpan(parentView, textLatex.bitmap, latexDisplayWidth, textLatex.h, parent.getThemedColor(Theme.key_windowBackgroundWhiteBlackText), textLatex.depth);
+            if (latexScrollable) {
+                latexSpan.setScrollableContentWidth(textLatex.w);
+            }
+            spannableStringBuilder.setSpan(latexSpan, 0, spannableStringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             if (textLatex.source != null && !textLatex.source.isEmpty()) {
                 spannableStringBuilder.setSpan(new TextSelectionHelper.ReplaceCopyTextSpannable(textLatex.source), 0, spannableStringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
@@ -3125,6 +3153,18 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             return "";
         }
         return "";
+    }
+
+    private static boolean isCocoonAiSummaryBlock(TL_iv.PageBlock block) {
+        final TL_iv.RichText caption;
+        if (block instanceof TL_iv.pageBlockBlockquote) {
+            caption = ((TL_iv.pageBlockBlockquote) block).caption;
+        } else if (block instanceof TL_iv.pageBlockBlockquoteBlocks) {
+            caption = ((TL_iv.pageBlockBlockquoteBlocks) block).caption;
+        } else {
+            return false;
+        }
+        return COCOON_AI_SUMMARY_CAPTION.equalsIgnoreCase(getPlainText(caption).toString().trim());
     }
 
     public static String getUrl(TL_iv.RichText richText) {
@@ -3388,13 +3428,19 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         if (paint == null) {
             paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
             if ((flags & TEXT_FLAG_MONO) != 0) {
-                paint.setTypeface(AndroidUtilities.getTypeface("fonts/rmono.ttf"));
+                paint.setTypeface(resources.isRichMessage ? Typeface.MONOSPACE : AndroidUtilities.getTypeface("fonts/rmono.ttf"));
             } else {
                 if (parentBlock instanceof TL_iv.pageBlockRelatedArticles) {
                     paint.setTypeface(AndroidUtilities.bold());
                 } else if (parent.selectedFont == 1 || parentBlock instanceof TL_iv.pageBlockTitle || parentBlock instanceof TL_iv.pageBlockKicker || parentBlock instanceof TL_iv.pageBlockHeader || parentBlock instanceof TL_iv.pageBlockSubtitle || parentBlock instanceof TL_iv.pageBlockSubheader || isHeadingBlock(parentBlock)) {
                     if (parentBlock instanceof TL_iv.pageBlockTitle || parentBlock instanceof TL_iv.pageBlockHeader || parentBlock instanceof TL_iv.pageBlockSubtitle || parentBlock instanceof TL_iv.pageBlockSubheader || isHeadingBlock(parentBlock)) {
-                        paint.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                        if (!resources.isRichMessage) {
+                            paint.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                        } else if ((flags & TEXT_FLAG_ITALIC) != 0) {
+                            paint.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM_ITALIC));
+                        } else {
+                            paint.setTypeface(AndroidUtilities.bold());
+                        }
                     } else {
                         if ((flags & TEXT_FLAG_MEDIUM) != 0 && (flags & TEXT_FLAG_ITALIC) != 0) {
                             paint.setTypeface(Typeface.create("serif", Typeface.BOLD_ITALIC));
@@ -3408,11 +3454,13 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     }
                 } else {
                     if ((flags & TEXT_FLAG_MEDIUM) != 0 && (flags & TEXT_FLAG_ITALIC) != 0) {
-                        paint.setTypeface(AndroidUtilities.getTypeface("fonts/rmediumitalic.ttf"));
+                        paint.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM_ITALIC));
                     } else if ((flags & TEXT_FLAG_MEDIUM) != 0) {
-                        paint.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MEDIUM));
+                        paint.setTypeface(AndroidUtilities.bold());
                     } else if ((flags & TEXT_FLAG_ITALIC) != 0) {
-                        paint.setTypeface(AndroidUtilities.getTypeface("fonts/ritalic.ttf"));
+                        paint.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_ITALIC));
+                    } else if (resources.isRichMessage) {
+                        paint.setTypeface(AndroidUtilities.regular());
                     }
                 }
             }
@@ -3820,11 +3868,25 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
     @Override
     public void checkLayoutForLinks(MotionEvent event, View parentView) {
         if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            startCheckLongPress(event.getX(), event.getY(), parentView);
+            if (!isInsideGestureExclusionEdge(event, parentView)) {
+                startCheckLongPress(event.getX(), event.getY(), parentView);
+            }
         }
         if (event.getAction() != MotionEvent.ACTION_DOWN && event.getAction() != MotionEvent.ACTION_MOVE) {
             cancelCheckLongPress();
         }
+    }
+
+    private static boolean isInsideGestureExclusionEdge(MotionEvent event, View view) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || view == null || view.getRootWindowInsets() == null) {
+            return false;
+        }
+        final WindowInsets insets = view.getRootWindowInsets();
+        final Insets gestureInsets = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+            ? insets.getInsets(WindowInsets.Type.systemGestures())
+            : insets.getSystemGestureInsets();
+        final float rawX = event.getRawX();
+        return rawX <= gestureInsets.left || rawX >= AndroidUtilities.displaySize.x - gestureInsets.right;
     }
 
     private Browser.Progress makeProgress(LinkSpanDrawable<TextPaintUrlSpan> link, DrawingText text) {
@@ -4160,7 +4222,6 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         createPaint(this, false);
         backgroundPaint = new Paint();
 
-        layerShadowDrawable = activity.getResources().getDrawable(R.drawable.layer_shadow);
         scrimPaint = new Paint();
 
         windowView = new WindowView(activity);
@@ -4189,12 +4250,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     canvas.restoreToCount(restoreCount);
 
                     if (translationX != 0) {
-                        if (child == pages[0]) {
-                            final float alpha = Math.max(0, Math.min((width - translationX) / (float) dp(20), 1.0f));
-                            layerShadowDrawable.setBounds(translationX - layerShadowDrawable.getIntrinsicWidth(), child.getTop(), translationX, child.getBottom());
-                            layerShadowDrawable.setAlpha((int) (0xff * alpha));
-                            layerShadowDrawable.draw(canvas);
-                        } else if (child == pages[1]) {
+                        if (child == pages[1]) {
                             float opacity = Math.min(0.8f, (width - translationX) / (float) width);
                             if (opacity < 0) {
                                 opacity = 0;
@@ -4408,6 +4464,12 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             protected WebInstantView.Loader getInstantViewLoader() {
                 return pages[0].loadInstant();
             }
+
+            @Override
+            protected WebAdBlocker getAdBlocker() {
+                final BotWebViewContainer.MyWebView webView = pages[0].isWeb() ? pages[0].getWebView() : null;
+                return webView != null ? webView.adBlocker : null;
+            }
         };
         actionBar.occupyStatusBar(sheet != null && !BOTTOM_ACTION_BAR);
         containerView.addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, BOTTOM_ACTION_BAR ? Gravity.BOTTOM : Gravity.TOP));
@@ -4540,6 +4602,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 } else {
                     tick = 0.02f;
                 }
+                if (actionBar.lineProgressView.getVisibility() != View.VISIBLE) showLineProgressView();
                 actionBar.lineProgressView.setProgress(actionBar.lineProgressView.getCurrentProgress() + tick, true);
                 AndroidUtilities.runOnUIThread(lineProgressTickRunnable, 100);
             }
@@ -4549,7 +4612,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 actionBar.showSearch(false, true);
             } else if (actionBar.isAddressing()) {
                 actionBar.showAddress(false, true);
-            } else if (isFirstArticle() && pages[0].hasBackButton()) {
+            } else if (pages[0] != null && pages[0].hasBackButton()) {
                 pages[0].back();
             } else if (pagesStack.size() > 1) {
                 goBack();
@@ -5503,12 +5566,16 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         actionBar.setHeight(currentHeaderHeight);
         textSelectionHelper.setTopOffset(currentHeaderHeight);
         for (int i = 0; i < pages.length; i++) {
-            pages[i].listView.setTopGlowOffset(currentHeaderHeight);
+            pages[i].listView.setTopGlowOffset(currentHeaderHeight + (sheet != null && !BOTTOM_ACTION_BAR ? Math.max(0, AndroidUtilities.statusBarHeight - dp(32)) : 0));
         }
     }
 
     private void checkScroll(int dy) {
         if (sheet != null && !sheet.attachedToActionBar) return;
+        if (sheet != null && pages[0] != null && pages[0].isLocal() && pages[0].adapter.localFileBottomPaddingHeight > 0 && pages[0].layoutManager.findLastVisibleItemPosition() == pages[0].adapter.getItemCount() - 1) {
+            setCurrentHeaderHeight(dp(56));
+            return;
+        }
         setCurrentHeaderHeight(currentHeaderHeight - dy);
     }
 
@@ -5663,7 +5730,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                                 pagesStack.set(0, webPage);
                             }
                             if (pagesStack.size() == 1) {
-                                ApplicationLoader.applicationContext.getSharedPreferences("articles", Activity.MODE_PRIVATE).edit().remove("article" + webPage.id).commit();
+                                ApplicationLoader.applicationContext.getSharedPreferences("articles", Activity.MODE_PRIVATE).edit().remove("article" + webPage.id).apply();
                                 updateInterfaceForCurrentPage(webPage, false, openingAbove ? 1 : 0);
                                 if (anchorFinal != null) {
                                     scrollToAnchor(anchorFinal, false);
@@ -5822,7 +5889,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         if (useLine) {
             AndroidUtilities.cancelRunOnUIThread(lineProgressTickRunnable);
             if (show) {
-                actionBar.lineProgressView.setProgress(0.0f, false);
+                actionBar.lineProgressView.setProgress(0f, false);
+                if (actionBar.lineProgressView.getVisibility() != View.VISIBLE) showLineProgressView();
                 actionBar.lineProgressView.setProgress(0.3f, true);
                 AndroidUtilities.runOnUIThread(lineProgressTickRunnable, 100);
             } else {
@@ -5887,6 +5955,23 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         }
     }
 
+    private void showLineProgressView() {
+        if (actionBar == null) {
+            return;
+        }
+        actionBar.lineProgressView.setVisibility(View.VISIBLE);
+        actionBar.lineProgressView.show();
+    }
+
+    private void hideLineProgressView() {
+        AndroidUtilities.cancelRunOnUIThread(lineProgressTickRunnable);
+        if (actionBar == null) {
+            return;
+        }
+        actionBar.lineProgressView.setProgress(0f, false);
+        actionBar.lineProgressView.setVisibility(View.INVISIBLE);
+    }
+
     private void saveCurrentPagePosition() {
         if (pages[0].adapter.currentPage == null) {
             return;
@@ -5902,7 +5987,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             }
             SharedPreferences.Editor editor = ApplicationLoader.applicationContext.getSharedPreferences("articles", Activity.MODE_PRIVATE).edit();
             String key = "article" + pages[0].adapter.currentPage.id;
-            editor.putInt(key, position).putInt(key + "o", offset).putBoolean(key + "r", AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y).commit();
+            editor.putInt(key, position).putInt(key + "o", offset).putBoolean(key + "r", AndroidUtilities.displaySize.x > AndroidUtilities.displaySize.y).apply();
         }
     }
 
@@ -5912,7 +5997,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             if (pages != null) {
                 for (int i = 0; i < pages.length; ++i) {
                     if (pages[i] != null) {
-                        pages[i].updateThemedWebColors(ivBackground);
+                        pages[i].updateThemedWebColors(getChromeFallbackColor());
                     }
                 }
             }
@@ -5974,8 +6059,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             ThemeBind.textColor(searchCountText, Theme.key_windowBackgroundWhiteBlackText, getResourcesProvider());
         }
         if (actionBar != null) {
-            actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getThemedColor(Theme.key_iv_background));
-            actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getThemedColor(Theme.key_iv_background), true);
+            actionBar.setMenuColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getBackgroundColor() : getChromeFallbackColor());
+            actionBar.setColors(pages[0] != null && SharedConfig.adaptableColorInBrowser ? pages[0].getActionBarColor() : getChromeFallbackColor(), true);
         }
         backgroundPaint.setColor(getThemedColor(Theme.key_iv_background));
     }
@@ -6235,6 +6320,35 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         parentActivity = null;
         parentFragment = null;
         Instance = null;
+
+        // fix official memory leak
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingProgressDidChanged);
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingDidReset);
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingDidStart);
+        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.emojiLoaded);
+
+        releaseLiveDrawingTexts();
+    }
+
+    private void releaseLiveDrawingTexts() {
+        for (View view : new ArrayList<>(liveDrawingTexts.keySet())) {
+            ArrayList<DrawingText> list = liveDrawingTexts.get(view);
+            if (list == null) {
+                continue;
+            }
+            for (int i = 0; i < list.size(); ++i) {
+                DrawingText text = list.get(i);
+                if (text.parent == this) {
+                    text.detach(view);
+                    list.remove(i);
+                    i--;
+                }
+            }
+            if (list.isEmpty()) {
+                liveDrawingTexts.remove(view);
+            }
+        }
     }
 
     public boolean isVisible() {
@@ -6456,6 +6570,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
     public class WebpageAdapter extends RecyclerListView.SelectionAdapter {
 
+        private static final int VIEW_TYPE_TOP_PADDING = Integer.MAX_VALUE - 1;
+        private static final int VIEW_TYPE_LOCAL_BOTTOM_PADDING = Integer.MAX_VALUE - 2;
+
         private Context context;
         private ArrayList<TL_iv.PageBlock> localBlocks = new ArrayList<>();
         private ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
@@ -6472,6 +6589,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         private TLRPC.WebPage currentPage;
         private TL_iv.pageBlockChannel channelBlock;
         private boolean isRtl;
+        private int localFileBottomPaddingHeight;
         private int diffScrollX;
         private final boolean padding;
 
@@ -7062,12 +7180,22 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             View view;
             switch (viewType) {
-                case (Integer.MAX_VALUE - 1): {
+                case VIEW_TYPE_TOP_PADDING: {
                     view = new View(context) {
                         @Override
                         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                             final int height = AndroidUtilities.displaySize.y;
                             super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec((int) (height * .4f), MeasureSpec.EXACTLY));
+                        }
+                    };
+                    view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                    break;
+                }
+                case VIEW_TYPE_LOCAL_BOTTOM_PADDING: {
+                    view = new View(context) {
+                        @Override
+                        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+                            super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(localFileBottomPaddingHeight, MeasureSpec.EXACTLY));
                         }
                     };
                     view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -7483,10 +7611,13 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public int getItemViewType(int position) {
             if (padding) {
                 if (position == 0)
-                    return Integer.MAX_VALUE - 1;
+                    return VIEW_TYPE_TOP_PADDING;
                 position--;
             }
             if (position == localBlocks.size()) {
+                if (isLocalFilePage()) {
+                    return VIEW_TYPE_LOCAL_BOTTOM_PADDING;
+                }
                 return currentPage != null && currentPage.cached_page != null && currentPage.cached_page.web ? 91 : 90;
             }
             return getTypeForBlock(localBlocks.get(position));
@@ -7503,12 +7634,18 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 count += localBlocks.size();
                 if (currentPage.cached_page.local == null) {
                     count++;
+                } else if (padding) {
+                    count++;
                 }
             }
             if (padding) {
                 count++;
             }
             return count;
+        }
+
+        private boolean isLocalFilePage() {
+            return currentPage != null && currentPage.cached_page != null && currentPage.cached_page.local != null;
         }
 
         private boolean isBlockOpened(TL_pageBlockDetailsChild child) {
@@ -7553,7 +7690,12 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
             if (localBlocks.size() < 100)
                 calculateContentHeight();
-            else itemHeights = null;
+            else {
+                itemHeights = null;
+                sumItemHeights = null;
+                fullHeight = 0;
+                localFileBottomPaddingHeight = 0;
+            }
         }
 
         public int[] itemHeights;
@@ -7567,7 +7709,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         private final Runnable calculateContentHeightRunnable = () -> {
             final ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>(localBlocks);
-            final int itemCount = blocks.size() + (sheet != null && sheet.halfSize() ? 1 : 0);
+            final boolean hasLocalFileBottomPadding = isLocalFilePage() && ArticleViewer.WebpageAdapter.this.padding;
+            final int itemCount = blocks.size() + (ArticleViewer.WebpageAdapter.this.padding ? 1 : 0) + (hasLocalFileBottomPadding ? 1 : 0);
             int fullHeight = 0;
             final int[] itemHeights = new int[itemCount];
             final int[] sumItemHeights = new int[itemCount];
@@ -7576,13 +7719,21 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             if (listView == null) return;
             int widthSpec = View.MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.x, View.MeasureSpec.AT_MOST);
             int heightSpec = View.MeasureSpec.makeMeasureSpec(AndroidUtilities.displaySize.y, View.MeasureSpec.AT_MOST);
+            int localFileBottomPaddingHeight = 0;
             for (int i = 0; i < itemCount; i++) {
                 if (ArticleViewer.WebpageAdapter.this.padding && i == 0) {
                     itemHeights[0] = 0;
                 } else {
                     final int position = ArticleViewer.WebpageAdapter.this.padding ? i - 1 : i;
                     TL_iv.PageBlock page = position < 0 || position >= blocks.size() ? null : blocks.get(position);
-                    if (page != null && page.cachedHeight != 0 && page.cachedWidth == View.MeasureSpec.getSize(widthSpec)) {
+                    if (hasLocalFileBottomPadding && position == blocks.size()) {
+                        int listHeight = listView.getHeight();
+                        if (listHeight <= 0) {
+                            listHeight = AndroidUtilities.displaySize.y;
+                        }
+                        final int actionBarBottom = actionBar != null && actionBar.getMeasuredHeight() > 0 ? actionBar.getMeasuredHeight() : AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight();
+                        itemHeights[i] = localFileBottomPaddingHeight = Math.max(0, listHeight - actionBarBottom - fullHeight + 1);
+                    } else if (page != null && page.cachedHeight != 0 && page.cachedWidth == View.MeasureSpec.getSize(widthSpec)) {
                         itemHeights[i] = page.cachedHeight;
                     } else {
                         RecyclerView.ViewHolder viewHolder = createViewHolder(listView, getTypeForBlock(page));
@@ -7599,10 +7750,20 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 fullHeight += itemHeights[i];
             }
             final int finalFullHeight = fullHeight;
+            final int finalLocalFileBottomPaddingHeight = localFileBottomPaddingHeight;
             AndroidUtilities.runOnUIThread(() -> {
+                boolean bottomPaddingChanged = this.localFileBottomPaddingHeight != finalLocalFileBottomPaddingHeight;
+                this.localFileBottomPaddingHeight = finalLocalFileBottomPaddingHeight;
                 this.fullHeight = finalFullHeight;
                 this.itemHeights = itemHeights;
                 this.sumItemHeights = sumItemHeights;
+                if (bottomPaddingChanged && isLocalFilePage()) {
+                    int position = getItemCount() - 1;
+                    RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(position);
+                    if (holder != null && holder.getItemViewType() == VIEW_TYPE_LOCAL_BOTTOM_PADDING) {
+                        holder.itemView.requestLayout();
+                    }
+                }
                 updatePages();
             });
         };
@@ -7619,6 +7780,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             textBlocks.clear();
             textToBlocks.clear();
             channelBlock = null;
+            localFileBottomPaddingHeight = 0;
             notifyDataSetChanged();
         }
 
@@ -8976,7 +9138,83 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         }
     }
 
+    public static class LatexScrollHelper {
+        private final View cell;
+        private final IArticleViewer parent;
+        private TextPaintImageReceiverSpan dragSpan;
+        private float downX, downY, lastX;
+        private boolean dragging;
+
+        public LatexScrollHelper(View cell, IArticleViewer parent) {
+            this.cell = cell;
+            this.parent = parent;
+        }
+
+        public boolean onTouch(DrawingText text, int layoutX, int layoutY, MotionEvent ev) {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragSpan = findScrollableSpan(text, ev.getX() - layoutX, ev.getY() - layoutY);
+                    downX = lastX = ev.getX();
+                    downY = ev.getY();
+                    dragging = false;
+                    return false;
+                case MotionEvent.ACTION_MOVE:
+                    if (dragSpan == null) {
+                        return false;
+                    }
+                    if (!dragging) {
+                        final float dx = Math.abs(ev.getX() - downX);
+                        final float dy = Math.abs(ev.getY() - downY);
+                        if (dx > AndroidUtilities.touchSlop && dx > dy) {
+                            dragging = true;
+                            final ViewParent p = cell.getParent();
+                            if (p != null) {
+                                p.requestDisallowInterceptTouchEvent(true);
+                            }
+                            final MotionEvent cancel = MotionEvent.obtain(ev);
+                            cancel.setAction(MotionEvent.ACTION_CANCEL);
+                            parent.checkLayoutForLinks(cancel, cell);
+                            cancel.recycle();
+                        }
+                    }
+                    if (dragging) {
+                        dragSpan.setScroll(dragSpan.getScroll() + (int) (lastX - ev.getX()));
+                        lastX = ev.getX();
+                        cell.invalidate();
+                        return true;
+                    }
+                    return false;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    final boolean consumed = dragging;
+                    dragSpan = null;
+                    dragging = false;
+                    return consumed;
+                }
+            }
+            return false;
+        }
+
+        private static TextPaintImageReceiverSpan findScrollableSpan(DrawingText text, float lx, float ly) {
+            if (text == null || text.textLayout == null || !(text.textLayout.getText() instanceof Spanned)) {
+                return null;
+            }
+            final Spanned spanned = (Spanned) text.textLayout.getText();
+            final TextPaintImageReceiverSpan[] spans = spanned.getSpans(0, spanned.length(), TextPaintImageReceiverSpan.class);
+            if (spans != null) {
+                for (TextPaintImageReceiverSpan s : spans) {
+                    if (s.isScrollable() && s.containsPoint(lx, ly)) {
+                        return s;
+                    }
+                }
+            }
+            return null;
+        }
+    }
+
     public static class BlockParagraphCell extends View implements TextSelectionHelper.ArticleSelectableView, IBlock {
+
+        private final LatexScrollHelper latexScroll;
 
         private final IArticleViewer parent;
         private final WebpageAdapter adapter;
@@ -8991,6 +9229,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             super(context);
             this.parent = parent;
             this.adapter = adapter;
+            this.latexScroll = new LatexScrollHelper(this, parent);
         }
 
         @Override
@@ -9018,6 +9257,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (latexScroll.onTouch(textLayout, textX, textY, event)) {
+                return true;
+            }
             return checkLayoutForLinks(parent, adapter, event, this, textLayout, textX, textY) || super.onTouchEvent(event);
         }
 
@@ -9311,6 +9553,11 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                             customViewCallback.onCustomViewHidden();
                         }
                         customView = null;
+                    }
+
+                    @Override
+                    public Bitmap getDefaultVideoPoster() {
+                        return Bitmap.createBitmap(50, 50, Bitmap.Config.ARGB_8888);
                     }
                 });
 
@@ -9762,33 +10009,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             tableLayout.setDrawLines(currentBlock.bordered);
             tableLayout.setStriped(currentBlock.striped);
             tableLayout.setRtl(adapter != null && adapter.isRtl);
-
-            int maxCols = 0;
-
-            if (!currentBlock.rows.isEmpty()) {
-                TL_iv.pageTableRow row = currentBlock.rows.get(0);
-                for (int c = 0, size2 = row.cells.size(); c < size2; c++) {
-                    TL_iv.pageTableCell cell = row.cells.get(c);
-                    maxCols += (cell.colspan != 0 ? cell.colspan : 1);
-                }
-            }
-
-            for (int r = 0, size = currentBlock.rows.size(); r < size; r++) {
-                TL_iv.pageTableRow row = currentBlock.rows.get(r);
-                int cols = 0;
-                for (int c = 0, size2 = row.cells.size(); c < size2; c++) {
-                    TL_iv.pageTableCell cell = row.cells.get(c);
-                    int colspan = (cell.colspan != 0 ? cell.colspan : 1);
-                    int rowspan = (cell.rowspan != 0 ? cell.rowspan : 1);
-                    if (cell.text != null) {
-                        tableLayout.addChild(cell, cols, r, colspan);
-                    } else {
-                        tableLayout.addChild(cols, r, colspan, rowspan);
-                    }
-                    cols += colspan;
-                }
-            }
-            tableLayout.setColumnCount(maxCols);
+            tableLayout.addRows(currentBlock.rows);
             firstLayout = true;
             requestLayout();
         }
@@ -9797,7 +10018,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public boolean dispatchTouchEvent(MotionEvent ev) {
             final int action = ev.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                if (parent.canStartSelection(this)) {
+                if (parent.canStartSelection(this) && !isInsideGestureExclusionEdge(ev, this)) {
                     selectionDownX = ev.getX();
                     selectionDownY = ev.getY();
                     selectionPending = true;
@@ -10930,10 +11151,13 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         private boolean drawDot;
         private CheckBoxBase checkbox;
 
+        private final LatexScrollHelper latexScroll;
+
         public BlockListItemCell(Context context, IArticleViewer parent, WebpageAdapter adapter) {
             super(context);
             this.parent = parent;
             this.adapter = adapter;
+            this.latexScroll = new LatexScrollHelper(this, parent);
             setWillNotDraw(false);
         }
 
@@ -11010,6 +11234,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (latexScroll.onTouch(textLayout, textX, textY, event)) {
+                return true;
+            }
             if (checkLayoutForLinks(parent, adapter, event, this, textLayout, textX, textY)) {
                 return true;
             }
@@ -11264,10 +11491,13 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         private TL_pageBlockOrderedListItem currentBlock;
         private CheckBoxBase checkbox;
 
+        private final LatexScrollHelper latexScroll;
+
         public BlockOrderedListItemCell(Context context, IArticleViewer parent, WebpageAdapter adapter) {
             super(context);
             this.parent = parent;
             this.adapter = adapter;
+            this.latexScroll = new LatexScrollHelper(this, parent);
             setWillNotDraw(false);
         }
 
@@ -11341,6 +11571,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (latexScroll.onTouch(textLayout, textX, textY, event)) {
+                return true;
+            }
             if (checkLayoutForLinks(parent, adapter, event, this, textLayout, textX, textY)) {
                 return true;
             }
@@ -14045,7 +14278,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         private final WebpageAdapter adapter;
 
         private DrawingText textLayout;
-        private HorizontalScrollView scrollView;
+        private PreformattedScrollView scrollView;
         private View textContainer;
 
         private TL_iv.pageBlockPreformatted currentBlock;
@@ -14056,7 +14289,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             this.parent = parent;
             this.adapter = adapter;
 
-            scrollView = new HorizontalScrollView(context) {
+            scrollView = new PreformattedScrollView(context) {
                 @Override
                 public boolean onInterceptTouchEvent(MotionEvent ev) {
 //                    if (textContainer.getMeasuredWidth() > getMeasuredWidth()) {
@@ -14087,7 +14320,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     int height = 0;
                     int width = 1;
                     if (currentBlock != null) {
-                        if (text == null) {
+                        if (currentBlock instanceof MarkdownUtils.PreformattedChunk) {
+                            text = ((MarkdownUtils.PreformattedChunk) currentBlock).getHighlightedText();
+                        } else if (text == null) {
                             text = getText(parent, adapter, this, currentBlock.text, currentBlock.text, currentBlock, dp(5000));
                             if (currentBlock.diff) {
                                 text = highlightDiff(text, currentBlock.language);
@@ -14117,7 +14352,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     } else {
                         height = 1;
                     }
-                    setMeasuredDimension(width + dp(32), height);
+                    setMeasuredDimension(scrollView.adjustContentWidth(width + dp(32)), height);
                 }
 
                 @Override
@@ -14140,7 +14375,13 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             HorizontalScrollView.LayoutParams layoutParams = new HorizontalScrollView.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT);
             layoutParams.leftMargin = layoutParams.rightMargin = dp(16);
             layoutParams.topMargin = layoutParams.bottomMargin = dp(12);
-            NotificationCenter.listenEmojiLoading(textContainer);
+            NotificationCenter.getGlobalInstance().listen(textContainer, NotificationCenter.emojiLoaded, args -> {
+                if (currentBlock != null && !TextUtils.isEmpty(currentBlock.language)) {
+                    textLayout = null;
+                    textContainer.requestLayout();
+                }
+                textContainer.invalidate();
+            });
             scrollView.addView(textContainer, layoutParams);
 
             if (Build.VERSION.SDK_INT >= 23) {
@@ -14212,15 +14453,20 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public void setBlock(TL_iv.pageBlockPreformatted block) {
             text = null;
             currentBlock = block;
-            syncingScroll = true;
-            scrollView.setScrollX(block.diff && adapter != null ? adapter.diffScrollX : 0);
-            syncingScroll = false;
-            // a scrollbar per chunk flashes when the page appears
-            scrollView.setHorizontalScrollBarEnabled(!block.diff);
-            scrollView.setPadding(0, block.continuesPrev ? 0 : dp(8), 0, block.continuesNext ? 0 : dp(8));
-            final MarginLayoutParams lp = (MarginLayoutParams) textContainer.getLayoutParams();
-            lp.topMargin = block.continuesPrev ? 0 : dp(12);
-            lp.bottomMargin = block.continuesNext ? 0 : dp(12);
+            scrollView.setBlock(block);
+            if (block instanceof MarkdownUtils.PreformattedChunk) {
+                scrollView.setScrollX(0);
+            } else {
+                syncingScroll = true;
+                scrollView.setScrollX(block.diff && adapter != null ? adapter.diffScrollX : 0);
+                syncingScroll = false;
+                // a scrollbar per chunk flashes when the page appears
+                scrollView.setHorizontalScrollBarEnabled(!block.diff);
+                scrollView.setPadding(0, block.continuesPrev ? 0 : dp(8), 0, block.continuesNext ? 0 : dp(8));
+                final MarginLayoutParams lp = (MarginLayoutParams) textContainer.getLayoutParams();
+                lp.topMargin = block.continuesPrev ? 0 : dp(12);
+                lp.bottomMargin = block.continuesNext ? 0 : dp(12);
+            }
             textContainer.requestLayout();
         }
 
@@ -14258,7 +14504,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 drawDiffLines(canvas);
                 return;
             }
-            canvas.drawRect(0, currentBlock.continuesPrev ? 0 : dp(8), getMeasuredWidth(), getMeasuredHeight() - (currentBlock.continuesNext ? 0 : dp(8)), preformattedBackgroundPaint);
+            canvas.drawRect(0, scrollView.getPaddingTop(), getMeasuredWidth(), getMeasuredHeight() - scrollView.getPaddingBottom(), preformattedBackgroundPaint);
         }
 
         private final Paint diffLinePaint = new Paint();
@@ -14914,12 +15160,19 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
     }
 
     public int getThemedColor(int key) {
-        return Theme.getColor(key, getResourcesProvider());
+        return Theme.getNonAnimatedColor(key, getResourcesProvider());
     }
 
     @Override
     public Theme.ResourcesProvider getResourcesProvider() {
         return null; // sheet != null ? sheet.resourcesProvider : null;
+    }
+
+    private int getChromeFallbackColor() {
+        if (Theme.isCurrentThemeMonet()) {
+            return getThemedColor(Theme.key_windowBackgroundWhite);
+        }
+        return Theme.isCurrentThemeDark() ? 0xFF1F1F1F : 0xFFFFFFFF;
     }
 
     public boolean isFirstArticle() {
@@ -14937,20 +15190,18 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         final float page0Alpha = pages[0].getVisibility() != View.VISIBLE ? 0 : 1f - pages[0].getTranslationX() / pages[0].getWidth();
         final float page1Alpha = 1f - page0Alpha;
 
+        boolean page0Local = pages[0].isLocal();
         actionBar.setProgress(0, pages[0].getProgress());
         actionBar.setProgress(1, pages[1].getProgress());
         actionBar.setTransitionProgress(page1Alpha);
+        if (page0Local) {
+            hideLineProgressView();
+        }
         if (!actionBar.isAddressing() && !actionBar.isSearching() && (windowView.movingPage || windowView.openingPage)) {
-            if (isFirstArticle() || pagesStack.size() > 1) {
-                final float backButton = lerp(pages[0].hasBackButton() || pagesStack.size() > 1 ? 1f : 0, pages[1].hasBackButton() || pagesStack.size() > 2 ? 1f : 0, page1Alpha);
-                actionBar.backButtonDrawable.setRotation(1f - backButton, false);
-                actionBar.forwardButtonDrawable.setState(false); // pages[0].hasForwardButton());
-                actionBar.setBackButtonCached(backButton > .5f);
-            } else {
-//                actionBar.backButtonDrawable.setRotation(1f - backButton, false);
-                actionBar.forwardButtonDrawable.setState(false); // pages[0].hasForwardButton());
-                actionBar.setBackButtonCached(false); // backButton > .5f);
-            }
+            final float backButton = lerp(pages[0].hasBackButton() || pagesStack.size() > 1 ? 1f : 0, pages[1].hasBackButton() || pagesStack.size() > 2 ? 1f : 0, page1Alpha);
+            actionBar.backButtonDrawable.setRotation(1f - backButton, false);
+            actionBar.forwardButtonDrawable.setState(false); // pages[0].hasForwardButton());
+            actionBar.setBackButtonCached(backButton > .5f);
             actionBar.setHasForward(pages[0].hasForwardButton());
             actionBar.setIsLocal(pages[0].isLocal());
             actionBar.setIsLoaded(pages[0].getWebView() != null && pages[0].getWebView().isPageLoaded());
@@ -15007,8 +15258,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public ErrorContainer errorContainer;
 
         public boolean backButton, forwardButton;
-        public int webActionBarColor = getThemedColor(Theme.key_iv_background);
-        public int webBackgroundColor = getThemedColor(Theme.key_iv_background);
+        public int webActionBarColor = getChromeFallbackColor();
+        public int webBackgroundColor = getChromeFallbackColor();
         private int themedWebColor = webBackgroundColor;
 
         public void updateThemedWebColors(int ivBackground) {
@@ -15053,14 +15304,17 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 protected void onLayout(boolean changed, int l, int t, int r, int b) {
                     super.onLayout(changed, l, t, r, b);
                     overrideProgress = -1;
+                    if (PageLayout.this == pages[0] && sheet != null) {
+                        sheet.updateActionBarShadow(true);
+                    }
                 }
             };
             listView.setClipToPadding(false);
             if (BOTTOM_ACTION_BAR) {
                 listView.setPadding(0, (int) (AndroidUtilities.statusBarHeight * 1.25f), 0, dp(24));
             } else {
-                listView.setPadding(0, dp(56), 0, 0);
-                listView.setTopGlowOffset(dp(56));
+                listView.setPadding(0, dp(56) + (sheet != null ? Math.max(0, AndroidUtilities.statusBarHeight - dp(32)) : 0), 0, 0);
+                listView.setTopGlowOffset(dp(56) + (sheet != null ? Math.max(0, AndroidUtilities.statusBarHeight - dp(32)) : 0));
             }
             ((DefaultItemAnimator) listView.getItemAnimator()).setDelayAnimations(false);
             listView.setAdapter(adapter = new WebpageAdapter(context, sheet != null && sheet.halfSize()));
@@ -15130,14 +15384,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     forwardButton = !last;
                     updateTitle(true);
                     if (PageLayout.this == pages[0] && !actionBar.isAddressing() && !actionBar.isSearching() && !(windowView.movingPage || windowView.openingPage)) {
-                        if (isFirstArticle() || pagesStack.size() > 1) {
-                            actionBar.backButtonDrawable.setRotation(backButton || pagesStack.size() > 1 ? 0 : 1, true);
-                            actionBar.setBackButtonCached(backButton || pagesStack.size() > 1);
-                            actionBar.forwardButtonDrawable.setState(false); // hasForwardButton());
-                        } else {
-                            actionBar.setBackButtonCached(false);
-                            actionBar.forwardButtonDrawable.setState(false);
-                        }
+                        actionBar.backButtonDrawable.setRotation(backButton || pagesStack.size() > 1 ? 0 : 1, true);
+                        actionBar.setBackButtonCached(backButton || pagesStack.size() > 1);
+                        actionBar.forwardButtonDrawable.setState(false); // hasForwardButton());
                         actionBar.setHasForward(forwardButton);
                         actionBar.setIsTonsite(pages[0] != null && pages[0].isTonsite());
                         actionBar.setIsLocal(pages[0] != null && pages[0].isLocal());
@@ -15174,10 +15423,11 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 }
             });
             webViewContainer.setWebViewProgressListener(progress -> {
-                if (PageLayout.this == pages[0]) {
+                if (PageLayout.this == pages[0] && PageLayout.this.isWeb()) {
                     if (actionBar.lineProgressView.getCurrentProgress() > progress) {
-                        actionBar.lineProgressView.setProgress(0, false);
+                        actionBar.lineProgressView.setProgress(0f, false);
                     }
+                    if (actionBar.lineProgressView.getVisibility() != View.VISIBLE) showLineProgressView();
                     actionBar.lineProgressView.setProgress(progress, true);
                 }
             });
@@ -15329,6 +15579,21 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         webView.reload();
                     }
                 });
+                errorContainer.backButtonView.setOnClickListener(v -> {
+                    BotWebViewContainer.MyWebView webView = webViewContainer.getWebView();
+                    if (webView != null) {
+                        webView.goBack();
+                    }
+                });
+                errorContainer.proceedButtonView.setOnClickListener(v -> {
+                    BotWebViewContainer.MyWebView webView = webViewContainer.getWebView();
+                    if (webView != null) {
+                        if (webView.adBlocker != null) {
+                            webView.adBlocker.allowBlockedPage();
+                        }
+                        webView.reload();
+                    }
+                });
                 AndroidUtilities.updateViewVisibilityAnimated(errorContainer, errorShown, 1f, false);
             }
             return errorContainer;
@@ -15372,18 +15637,18 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public int getBackgroundColor() {
             if (isWeb() && SharedConfig.adaptableColorInBrowser) {
                 if (errorShown) {
-                    return getThemedColor(Theme.key_iv_background);
+                    return getChromeFallbackColor();
                 }
                 return webBackgroundColor;
             }
-            return getThemedColor(Theme.key_iv_background);
+            return getChromeFallbackColor();
         }
 
         public int getActionBarColor() {
             if (isWeb() && SharedConfig.adaptableColorInBrowser) {
                 return webActionBarColor;
             }
-            return getThemedColor(Theme.key_iv_background);
+            return getChromeFallbackColor();
         }
 
         private String lastUrl, lastFormattedUrl;
@@ -15409,7 +15674,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                                     }
                                     url = Browser.replace(uri2, null, "", hostname, null);
                                 } catch (Exception e) {
-                                    FileLog.e(e, false);
+                                    FileLog.e(e);
                                 }
                                 url = URLDecoder.decode(url.replaceAll("\\+", "%2b"), "UTF-8");
                             } catch (Exception e) {
@@ -15465,7 +15730,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 for (int i = 0; i < listView.getChildCount(); ++i) {
                     View child = listView.getChildAt(i);
                     int viewType = listView == null || listView.getLayoutManager() == null ? 0 : listView.getLayoutManager().getItemViewType(child);
-                    if (viewType == Integer.MAX_VALUE - 1) {
+                    if (viewType == WebpageAdapter.VIEW_TYPE_TOP_PADDING) {
                         listViewTop = Math.min(listViewTop, child.getBottom());
                     } else {
                         listViewTop = Math.min(listViewTop, child.getTop());
@@ -15628,8 +15893,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             setWeb(null);
             webViewContainer.destroyWebView();
             webViewContainer.resetWebView();
-            webActionBarColor = getThemedColor(Theme.key_iv_background);
-            webBackgroundColor = getThemedColor(Theme.key_iv_background);
+            webActionBarColor = getChromeFallbackColor();
+            webBackgroundColor = getChromeFallbackColor();
             themedWebColor = webBackgroundColor;
             if (errorContainer != null) {
                 errorContainer.setDark(AndroidUtilities.computePerceivedBrightness(webBackgroundColor) <= .721f, true);
@@ -16098,6 +16363,23 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 }
             }
         }
+
+        private void updateActionBarShadow(boolean invalidate) {
+            if (actionBar == null || windowView == null || !windowView.isAttachedToWindow()) {
+                return;
+            }
+            final float open = Math.min(openProgress, 1f - dismissProgress);
+            final int top = getListTop() - getListPaddingTop();
+            final boolean attachedToActionBar = top < (AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight()) && open > .95f;
+            final boolean drawShadow = attachedToActionBar && top + getListPaddingTop() <= AndroidUtilities.statusBarHeight + currentHeaderHeight;
+            if (actionBar.drawShadow != drawShadow) {
+                actionBar.drawShadow = drawShadow;
+            }
+            if (invalidate) {
+                actionBar.invalidate();
+            }
+        }
+
         @Override
         public boolean attachedToParent() {
             return windowView.isAttachedToWindow();
@@ -16117,7 +16399,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 actionBar.showAddress(false, true);
                 return true;
             }
-            if (isFirstArticle() && pages[0].hasBackButton()) {
+            if (pages[0] != null && pages[0].hasBackButton()) {
                 pages[0].back();
                 return true;
             }
@@ -16200,6 +16482,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     public void onAnimationEnd(Animator animation) {
                         openProgress = open ? 1f : 0f;
                         updateTranslation();
+                        updateActionBarShadow(true);
                         checkNavColor();
                         if (callback != null) {
                             callback.run();
@@ -16219,6 +16502,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             } else {
                 openProgress = open ? 1f : 0f;
                 updateTranslation();
+                updateActionBarShadow(true);
                 if (callback != null) {
                     callback.run();
                 }
@@ -16295,7 +16579,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         public int getBackgroundColor() {
             if (!SharedConfig.adaptableColorInBrowser) {
-                return Theme.getColor(Theme.key_iv_navigationBackground);
+                return getChromeFallbackColor();
             }
             final float page0Alpha = pages[0].getVisibility() != View.VISIBLE ? 0 : 1f - pages[0].getTranslationX() / pages[0].getWidth();
             return ColorUtils.blendARGB(pages[0].getBackgroundColor(), pages[1].getBackgroundColor(), 1f - page0Alpha);
@@ -16303,7 +16587,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         public int getActionBarColor() {
             if (!SharedConfig.adaptableColorInBrowser) {
-                return Theme.getColor(Theme.key_iv_background);
+                return getChromeFallbackColor();
             }
             final float page0Alpha = pages[0].getVisibility() != View.VISIBLE ? 0 : 1f - pages[0].getTranslationX() / pages[0].getWidth();
             return ColorUtils.blendARGB(pages[0].getActionBarColor(), pages[1].getActionBarColor(), 1f - page0Alpha);
@@ -16379,7 +16663,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     Sheet.this.attachedToActionBar = attachedToActionBar;
                     checkNavColor();
                 }
-                final float attachedActionBar = this.attachedActionBar.set(attachedToActionBar);
+                final boolean forceAttachedActionBar = attachedToActionBar && pages[0] != null && pages[0].isLocal() && !pages[0].listView.canScrollVertically(1);
+                final float attachedActionBar = this.attachedActionBar.set(attachedToActionBar, forceAttachedActionBar);
                 if (Sheet.this.fullyAttachedToActionBar != (attachedActionBar >= .999f)) {
                     Sheet.this.fullyAttachedToActionBar = (attachedActionBar >= .999f);
                     checkFullyVisible();
@@ -16412,7 +16697,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 AndroidUtilities.rectTmp.left = pages[0].getX();
                 canvas.drawRect(AndroidUtilities.rectTmp, backgroundPaint);
 
-                actionBar.drawShadow = attachedToActionBar && top + getListPaddingTop() <= AndroidUtilities.statusBarHeight + currentHeaderHeight;
+                updateActionBarShadow(false);
                 if (attachedActionBar > 0) {
                     canvas.save();
                     float t = lerp(top + getListPaddingTop() + 1, 0, attachedActionBar);
@@ -16636,7 +16921,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         private final TextView titleView;
         private final TextView descriptionView;
         private final TextView codeView;
-        public final ButtonWithCounterView buttonView;
+        private final ButtonWithCounterView buttonView;
+        private final ButtonWithCounterView backButtonView;
+        private final ButtonWithCounterView proceedButtonView;
 
         public ErrorContainer(Context context) {
             super(context);
@@ -16670,10 +16957,30 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             codeView.setAlpha(.4f);
             layout.addView(codeView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT));
 
+            LinearLayout buttonsLayout = new LinearLayout(context);
+            buttonsLayout.setOrientation(LinearLayout.HORIZONTAL);
+            layout.addView(buttonsLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT, 0, 12, 0, 0));
+
             buttonView = new ButtonWithCounterView(context, null);
             buttonView.setMinWidth(dp(140));
             buttonView.setText(LocaleController.getString(R.string.Refresh), false);
-            layout.addView(buttonView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, Gravity.LEFT, 0, 12, 0, 0));
+            buttonsLayout.addView(buttonView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, Gravity.LEFT, 0, 12, 0, 0));
+
+            backButtonView = new ButtonWithCounterView(context, null);
+            backButtonView.setMinWidth(dp(140));
+            backButtonView.setText(getString(R.string.PageBlockedGoBack), false);
+            buttonsLayout.addView(backButtonView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, Gravity.LEFT, 0, 12, 0, 0));
+            backButtonView.setVisibility(GONE);
+
+            proceedButtonView = new ButtonWithCounterView(context, null);
+            proceedButtonView.setMinWidth(dp(140));
+            proceedButtonView.setText(getString(R.string.Proceed), false);
+            buttonsLayout.addView(proceedButtonView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 40, Gravity.LEFT, 12, 12, 0, 0));
+            proceedButtonView.setVisibility(GONE);
+        }
+
+        public ButtonWithCounterView getButtonView() {
+            return buttonView;
         }
 
         private ValueAnimator darkAnimator;
@@ -16707,6 +17014,22 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         }
 
         public void set(String url, int code, String description) {
+            if (code == 590) {
+                titleView.setText(getString(R.string.PageBlocked));
+                descriptionView.setText(AndroidUtilities.replaceTags(formatString(R.string.PageBlockedDescription, url)));
+
+                codeView.setVisibility(GONE);
+                buttonView.setVisibility(GONE);
+                backButtonView.setVisibility(VISIBLE);
+                proceedButtonView.setVisibility(VISIBLE);
+                return;
+            }
+
+            codeView.setVisibility(VISIBLE);
+            buttonView.setVisibility(VISIBLE);
+            backButtonView.setVisibility(GONE);
+            proceedButtonView.setVisibility(GONE);
+
             titleView.setText(getString(R.string.WebErrorTitle));
             url = BotWebViewContainer.magic2tonsite(url);
             CharSequence cs = AndroidUtilities.replaceTags(url == null || Uri.parse(url) == null || Uri.parse(url).getAuthority() == null ? getString(R.string.WebErrorInfo) : formatString(R.string.WebErrorInfoDomain, Uri.parse(url).getAuthority()));

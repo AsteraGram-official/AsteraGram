@@ -481,9 +481,11 @@ public class TableView extends TableLayout implements Theme.Colorable {
     }
 
     public void addFullRow(CharSequence text, ArrayList<TLRPC.MessageEntity> entities) {
-        AnimatedEmojiSpan.TextViewEmojis textView = new AnimatedEmojiSpan.TextViewEmojis(getContext());
+        SelectableTextEmojis textView = new SelectableTextEmojis(getContext());
         ThemeBind.textColor(textView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        textView.setTextIsSelectable(true);
+        textView.setTextWithEntities(text, entities);
         text = new SpannableStringBuilder(text);
         MessageObject.addEntitiesToText(text, entities, false, false, false, false);
         text = Emoji.replaceEmoji(text, textView.getPaint().getFontMetricsInt(), false);
@@ -497,6 +499,33 @@ public class TableView extends TableLayout implements Theme.Colorable {
         lp.span = 2;
         row.addView(new TableRowFullContent(this, textView), lp);
         addView(row);
+    }
+
+    private static class SelectableTextEmojis extends AnimatedEmojiSpan.TextViewEmojis {
+
+        private CharSequence originalText;
+        private ArrayList<TLRPC.MessageEntity> entities;
+
+        public SelectableTextEmojis(Context context) {
+            super(context);
+        }
+
+        @Override
+        public boolean onTextContextMenuItem(int id) {
+            if (id == android.R.id.copy && originalText != null && entities != null) {
+                TLRPC.TL_textWithEntities textWithEntities = new TLRPC.TL_textWithEntities();
+                textWithEntities.text = originalText.toString();
+                textWithEntities.entities = entities;
+                AndroidUtilities.addToClipboard(MessageObject.formatTextWithEntities(textWithEntities, false));
+                return true;
+            }
+            return super.onTextContextMenuItem(id);
+        }
+
+        public void setTextWithEntities(CharSequence text, ArrayList<TLRPC.MessageEntity> entities) {
+            originalText = text;
+            this.entities = entities;
+        }
     }
 
     public static class TableRowTitle extends TextView {

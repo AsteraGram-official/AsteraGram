@@ -90,6 +90,10 @@ import androidx.recyclerview.widget.SimpleItemAnimator;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.BadgesController;
+import com.asteragram.messenger.utils.system.VibratorUtils;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -164,6 +168,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
@@ -271,6 +277,7 @@ public class EmojiView extends FrameLayout implements
     private boolean firstStickersAttach = true;
     private boolean ignoreStickersScroll;
     private boolean stickersContainerAttached;
+    private boolean stickerAdapterBuilt;
     EmojiPagesAdapter emojiPagerAdapter;
 
     private AnimatorSet searchAnimation;
@@ -312,8 +319,20 @@ public class EmojiView extends FrameLayout implements
     }
 
     private boolean allowEmojisForNonPremium;
+    private boolean showLocalPremiumEmojiHint;
     public void allowEmojisForNonPremium(boolean allow) {
+        allowEmojisForNonPremium(allow, allow);
+    }
+
+    public void allowEmojisForNonPremium(boolean allow, boolean showLocalHint) {
+        showLocalPremiumEmojiHint = showLocalHint;
+        if (allowEmojisForNonPremium == allow) {
+            return;
+        }
         allowEmojisForNonPremium = allow;
+        if (emojiAdapter != null) {
+            emojiAdapter.notifyDataSetChanged(true);
+        }
     }
 
     public void setShouldDrawBackground(boolean shouldDrawBackground) {
@@ -376,6 +395,7 @@ public class EmojiView extends FrameLayout implements
     private LongSparseArray<TLRPC.StickerSetCovered> removingStickerSets = new LongSparseArray<>();
 
     private int currentPage;
+    private int lastRecentEmojiVersion = -1;
 
     private EmojiColorPickerWindow colorPickerView;
     private int emojiSize;
@@ -618,6 +638,41 @@ public class EmojiView extends FrameLayout implements
         }
 
         @Override
+        public void setAsBadge(TLRPC.Document document) {
+            if (document == null) return;
+
+            var oldBadge = BadgesController.INSTANCE.getBadge();
+            final Runnable undoAction = () ->
+                BadgesController.INSTANCE.updateBadge(oldBadge, (res) ->
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (res == null || !res.equals("ok")) {
+                            if (fragment != null) {
+                                BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show();
+                            } else {
+                                BulletinFactory.of(bulletinContainer, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show();
+                            }
+                        }
+                    }));
+
+            BadgesController.INSTANCE.updateBadge(new BadgeDTO(document.id, oldBadge != null ? oldBadge.getText() : null), (res) ->
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (res == null || !res.equals("ok")) {
+                        if (fragment != null) {
+                            BulletinFactory.of(fragment).createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show();
+                        } else {
+                            BulletinFactory.of(bulletinContainer, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.UnknownError)).show();
+                        }
+                    } else {
+                        if (fragment != null) {
+                            BulletinFactory.of(fragment).createEmojiBulletin(document, LocaleController.getString(R.string.SetAsBadgeStatusInfo), LocaleController.getString(R.string.UndoNoCaps), undoAction).show();
+                        } else {
+                            BulletinFactory.of(bulletinContainer, resourcesProvider).createEmojiBulletin(document, LocaleController.getString(R.string.SetAsBadgeStatusInfo), LocaleController.getString(R.string.UndoNoCaps), undoAction).show();
+                        }
+                    }
+                }));
+        }
+
+        @Override
         public void copyEmoji(TLRPC.Document document) {
             Spannable spannable = SpannableStringBuilder.valueOf(MessageObject.findAnimatedEmojiEmoticon(document));
             spannable.setSpan(new AnimatedEmojiSpan(document, null), 0, spannable.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
@@ -643,6 +698,7 @@ public class EmojiView extends FrameLayout implements
                 Emoji.removeRecentEmoji("animated_" + document.id);
                 if (emojiAdapter != null) {
                     emojiAdapter.notifyDataSetChanged();
+                    syncRecentEmojiVersion();
                 }
             }
         }
@@ -663,7 +719,7 @@ public class EmojiView extends FrameLayout implements
         @Override
         public boolean needSend(int contentType) {
             if (contentType == ContentPreviewViewer.CONTENT_TYPE_EMOJI) {
-                return fragment instanceof ChatActivity && ((ChatActivity) fragment).canSendMessage() && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || ((ChatActivity) fragment).getCurrentUser() != null && UserObject.isUserSelf(((ChatActivity) fragment).getCurrentUser()));
+                return fragment instanceof ChatActivity && ((ChatActivity) fragment).canSendMessage() && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || ((ChatActivity) fragment).getCurrentUser() != null && UserObject.isUserSelf(((ChatActivity) fragment).getCurrentUser()) || allowEmojisForNonPremium);
             }
             return true;
         }
@@ -703,6 +759,16 @@ public class EmojiView extends FrameLayout implements
                 return;
             }
             delegate.onShowStickerSet(null, set, false);
+        }
+
+        @Override
+        public boolean needShowEmojiSet(TLRPC.Document document) {
+            return document != null && MessageObject.getInputStickerSet(document) != null;
+        }
+
+        @Override
+        public void showEmojiSet(TLRPC.Document document) {
+            openEmojiPackAlert(MessageObject.getInputStickerSet(document), document);
         }
 
         @Override
@@ -962,7 +1028,7 @@ public class EmojiView extends FrameLayout implements
             });
             box.addView(clear, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.TOP));
 
-            if (type != 1 || allowAnimatedEmoji && UserConfig.getInstance(UserConfig.selectedAccount).isPremium()) {
+            if (type != 1 || allowAnimatedEmoji && (UserConfig.getInstance(UserConfig.selectedAccount).isPremium() || allowEmojisForNonPremium)) {
                 categoriesListView = new StickerCategoriesListView(context, null, type == 0 ? StickerCategoriesListView.CategoriesType.STICKERS : StickerCategoriesListView.CategoriesType.DEFAULT, resourcesProvider) {
                     @Override
                     public void selectCategory(int categoryIndex) {
@@ -991,16 +1057,13 @@ public class EmojiView extends FrameLayout implements
                     showInputBoxGradient(scrolled > 0);
                     updateButton();
                 });
-                categoriesListView.setOnTouchListener(new OnTouchListener() {
-                    @Override
-                    public boolean onTouch(View v, MotionEvent event) {
-                        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-                            ignorePagerScroll = true;
-                        } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-                            ignorePagerScroll = false;
-                        }
-                        return false;
+                categoriesListView.setOnTouchListener((v, event) -> {
+                    if (event.getAction() == MotionEvent.ACTION_DOWN) {
+                        ignorePagerScroll = true;
+                    } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
+                        ignorePagerScroll = false;
                     }
+                    return false;
                 });
                 categoriesListView.setOnCategoryClick(category -> {
                     if (category == recent) {
@@ -1381,63 +1444,72 @@ public class EmojiView extends FrameLayout implements
 //                }
             if (delegate != null) {
                 long documentId = imageViewEmoji.getSpan().documentId;
-                TLRPC.Document document = imageViewEmoji.getSpan().document;
+                if (imageViewEmoji.pack == null) {
+                    imageViewEmoji.pack = findEmojiPackByDocumentId(documentId);
+                }
+                TLRPC.Document document = resolveEmojiDocument(documentId, imageViewEmoji.getSpan().document, imageViewEmoji.pack);
                 String emoticon = null;
                 boolean isGroupEmojis = imageViewEmoji.pack != null && imageViewEmoji.pack.forGroup;
-                if (document == null) {
-                    for (int i = 0; i < emojipacksProcessed.size(); ++i) {
-                        EmojiPack pack = emojipacksProcessed.get(i);
-                        for (int j = 0; pack.documents != null && j < pack.documents.size(); ++j) {
-                            if (pack.documents.get(j).id == documentId) {
-                                document = pack.documents.get(j);
-                                break;
-                            }
-                        }
-                    }
-                }
-                if (document == null) {
-                    document = AnimatedEmojiDrawable.findDocument(currentAccount, documentId);
-                }
                 if (emoticon == null && document != null) {
                     emoticon = MessageObject.findAnimatedEmojiEmoticon(document);
                 }
-                if (!MessageObject.isFreeEmoji(document) && !UserConfig.getInstance(currentAccount).isPremium() && !(delegate != null && delegate.isUserSelf()) && !allowEmojisForNonPremium && !isGroupEmojis) {
-                    showBottomTab(false, true);
-                    BulletinFactory factory = fragment != null ? BulletinFactory.of(fragment) : BulletinFactory.of(bulletinContainer, resourcesProvider);
-                    if (premiumBulletin || fragment == null) {
+                boolean notAllowEmojis = !MessageObject.isFreeEmoji(document) && !UserConfig.getInstance(currentAccount).isPremium() && !(delegate != null && delegate.isUserSelf()) && !isGroupEmojis;
+                if (notAllowEmojis) {
+                    var factory = fragment != null ? BulletinFactory.of(fragment) : BulletinFactory.of(bulletinContainer, resourcesProvider);
+                    if (allowEmojisForNonPremium && showLocalPremiumEmojiHint && !ExteraConfig.getPreferences().getBoolean("local_premium_emoji_hint" + currentAccount, false)) {
+                        showBottomTab(false, true);
+                        String finalEmoticon = emoticon;
                         factory.createEmojiBulletin(
                                 document,
-                                AndroidUtilities.replaceTags(getString(R.string.UnlockPremiumEmojiHint)),
-                                getString(R.string.PremiumMore),
-                                EmojiView.this::openPremiumAnimatedEmojiFeature
-                        ).show();
-                    } else {
-                        factory.createSimpleBulletin(
-                                R.raw.saved_messages,
-                                AndroidUtilities.replaceTags(getString(R.string.UnlockPremiumEmojiHint2)),
-                                getString(R.string.Open),
+                                LocaleController.getString(R.string.LocalPremiumEmojiHint),
+                                LocaleController.getString(R.string.OK),
                                 () -> {
-                                    Bundle args = new Bundle();
-                                    args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
-                                    fragment.presentFragment(new ChatActivity(args) {
-                                        @Override
-                                        public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
-                                            super.onTransitionAnimationEnd(isOpen, backward);
-                                            if (isOpen && chatActivityEnterView != null) {
-                                                chatActivityEnterView.showEmojiView();
-                                                chatActivityEnterView.postDelayed(() -> {
-                                                    if (chatActivityEnterView.getEmojiView() != null) {
-                                                        chatActivityEnterView.getEmojiView().scrollEmojisToAnimated();
-                                                    }
-                                                }, 100);
-                                            }
-                                        }
-                                    });
+                                    ExteraConfig.getPreferences().edit().putBoolean("local_premium_emoji_hint" + currentAccount, true).apply();
+                                    shownBottomTabAfterClick = SystemClock.elapsedRealtime();
+                                    showBottomTab(true, true);
+                                    addEmojiToRecent("animated_" + documentId);
+                                    delegate.onCustomEmojiSelected(documentId, document, finalEmoticon, imageViewEmoji.isRecent);
                                 }
                         ).show();
+                        return;
                     }
-                    premiumBulletin = !premiumBulletin;
-                    return;
+                    if (!allowEmojisForNonPremium) {
+                        showBottomTab(false, true);
+                        if (premiumBulletin || fragment == null) {
+                            factory.createEmojiBulletin(
+                                    document,
+                                    AndroidUtilities.replaceTags(getString(R.string.UnlockPremiumEmojiHint)),
+                                    getString(R.string.PremiumMore),
+                                    EmojiView.this::openPremiumAnimatedEmojiFeature
+                            ).show();
+                        } else {
+                            factory.createSimpleBulletin(
+                                    R.raw.saved_messages,
+                                    AndroidUtilities.replaceTags(getString(R.string.UnlockPremiumEmojiHint2)),
+                                    getString(R.string.Open),
+                                    () -> {
+                                        Bundle args = new Bundle();
+                                        args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                                        fragment.presentFragment(new ChatActivity(args) {
+                                            @Override
+                                            public void onTransitionAnimationEnd(boolean isOpen, boolean backward) {
+                                                super.onTransitionAnimationEnd(isOpen, backward);
+                                                if (isOpen && chatActivityEnterView != null) {
+                                                    chatActivityEnterView.showEmojiView();
+                                                    chatActivityEnterView.postDelayed(() -> {
+                                                        if (chatActivityEnterView.getEmojiView() != null) {
+                                                            chatActivityEnterView.getEmojiView().scrollEmojisToAnimated();
+                                                        }
+                                                    }, 100);
+                                                }
+                                            }
+                                        });
+                                    }
+                            ).show();
+                        }
+                        premiumBulletin = !premiumBulletin;
+                        return;
+                    }
                 }
                 shownBottomTabAfterClick = SystemClock.elapsedRealtime();
                 showBottomTab(true, true);
@@ -1470,7 +1542,7 @@ public class EmojiView extends FrameLayout implements
     }
 
     private boolean premiumBulletin = true;
-    public static class ImageViewEmoji extends ImageView {
+    public class ImageViewEmoji extends ImageView {
         public int position;
 
         public ImageReceiver imageReceiver;
@@ -1486,7 +1558,7 @@ public class EmojiView extends FrameLayout implements
         public ImageViewEmoji(Context context) {
             super(context);
             setScaleType(ImageView.ScaleType.CENTER);
-            ThemeBind.selectorBackground(this, Theme.createRadSelectorDrawable(Theme.getColor(Theme.key_listSelector), AndroidUtilities.dp(2), AndroidUtilities.dp(2)), null, ThemeBind.of(Theme.key_listSelector));
+            ThemeBind.selectorBackground(this, Theme.createRadSelectorDrawable(EmojiView.this.getThemedColor(Theme.key_listSelector), AndroidUtilities.dp(4), AndroidUtilities.dp(4)), null, ThemeBind.of(Theme.key_listSelector), EmojiView.this.resourcesProvider);
         }
 
         public void setImageDrawable(Drawable drawable, boolean recent) {
@@ -1500,6 +1572,10 @@ public class EmojiView extends FrameLayout implements
 
         public AnimatedEmojiSpan getSpan() {
             return this.span;
+        }
+
+        public TLRPC.Document getDocument() {
+            return span == null ? null : resolveEmojiDocument(span.getDocumentId(), span.document, pack);
         }
 
         @Override
@@ -1575,12 +1651,17 @@ public class EmojiView extends FrameLayout implements
     private final GlassEngine glassEngine = new GlassEngine();
 
     public EmojiView(BaseFragment fragment, boolean needAnimatedEmoji, boolean needStickers, boolean needGif, final Context context, boolean needSearch, final TLRPC.ChatFull chatFull, ViewGroup parentView, boolean shouldDrawBackground, Theme.ResourcesProvider resourcesProvider, boolean frozenAtStart, boolean glassDesign) {
+        this(fragment, needAnimatedEmoji, needStickers, needGif, context, needSearch, chatFull, parentView, shouldDrawBackground, resourcesProvider, frozenAtStart, glassDesign, false);
+    }
+
+    public EmojiView(BaseFragment fragment, boolean needAnimatedEmoji, boolean needStickers, boolean needGif, final Context context, boolean needSearch, final TLRPC.ChatFull chatFull, ViewGroup parentView, boolean shouldDrawBackground, Theme.ResourcesProvider resourcesProvider, boolean frozenAtStart, boolean glassDesign, boolean allowNonPremiumEmojis) {
         super(context);
         this.shouldDrawBackground = shouldDrawBackground;
         this.fragment = fragment;
         this.allowAnimatedEmoji = needAnimatedEmoji;
         this.resourcesProvider = resourcesProvider;
         this.glassDesign = glassDesign;
+        allowEmojisForNonPremium(allowNonPremiumEmojis);
 
         blurredBackgroundSourceColor = new GlassSourceColor();
         blurredBackgroundSourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
@@ -1758,6 +1839,8 @@ public class EmojiView extends FrameLayout implements
         emojiGridView.setBottomGlowOffset(AndroidUtilities.dp(36));
         emojiGridView.setPadding(AndroidUtilities.dp(5), AndroidUtilities.dp(36), AndroidUtilities.dp(5), AndroidUtilities.dp(44));
         ThemeBind.listGlowColor(emojiGridView, Theme.key_chat_emojiPanelBackground, resourcesProvider);
+        emojiGridView.setSelectorType(100);
+        emojiGridView.setSelectorDrawableColor(0);
         emojiGridView.setItemSelectorColorProvider(p -> 0);
         emojiGridView.setClipToPadding(false);
         emojiLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
@@ -2377,7 +2460,7 @@ public class EmojiView extends FrameLayout implements
             stickerSearchHeader.setVisibility(View.GONE);
             stickerSearchHeader.setOnBackClickListener(v -> stickersSearchGridAdapter.resetSelectedPackId());
             stickersContainer.addView(stickerSearchHeader, new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, searchFieldHeight));
-            
+
             stickersTab = new DraggableScrollSlidingTabStrip(context, resourcesProvider) {
                 @Override
                 protected void updatePosition() {
@@ -2510,6 +2593,7 @@ public class EmojiView extends FrameLayout implements
             } else {
                 stickersContainer.addView(stickersTab, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.LEFT | Gravity.TOP));
             }
+            updateRecentStickerLists();
             updateStickerTabs(true);
             stickersTab.setDelegate(page -> {
                 if (firstTabUpdate) {
@@ -2652,11 +2736,8 @@ public class EmojiView extends FrameLayout implements
         backspaceButton.setScaleType(ImageView.ScaleType.CENTER);
         backspaceButton.setContentDescription(getString(R.string.AccDescrBackspace));
         backspaceButton.setFocusable(true);
-        backspaceButton.setOnClickListener(new OnClickListener() {
-            @Override
-            public void onClick(View v) {
+        backspaceButton.setOnClickListener(v -> {
 
-            }
         });
         ScaleStateListAnimator.apply(backspaceButton);
 
@@ -2838,7 +2919,12 @@ public class EmojiView extends FrameLayout implements
         currentPage = MessagesController.getGlobalEmojiSettings().getInt("selected_page", 0);
 
         Emoji.loadRecentEmoji();
+        if (Emoji.isRecentEmojiUnsorted() && !isAnotherPanelShown()) {
+            Emoji.sortEmoji();
+        }
+        instances.add(this);
         emojiAdapter.notifyDataSetChanged();
+        syncRecentEmojiVersion();
 
         setAllow(needStickers, needGif, false);
 
@@ -3061,7 +3147,7 @@ public class EmojiView extends FrameLayout implements
                             emojiTouchedView.setImageDrawable(Emoji.getEmojiBigDrawable(code), emojiTouchedView.isRecent);
                             sendEmoji(emojiTouchedView, null);
                             try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                                performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                             } catch (Exception ignore) {}
 
                             Emoji.saveEmojiColors();
@@ -3607,13 +3693,13 @@ public class EmojiView extends FrameLayout implements
                             ImageViewEmoji viewEmoji = (ImageViewEmoji) view;
                             sendEmoji(viewEmoji, null);
                             try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                                performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                             } catch (Exception ignore) {}
                         } else if (view instanceof EmojiPackExpand) {
                             EmojiPackExpand button = (EmojiPackExpand) view;
                             emojiAdapter.expand(position, button);
                             try {
-                                performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                                performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                             } catch (Exception ignore) {}
                         } else if (view != null) {
                             view.callOnClick();
@@ -4419,35 +4505,104 @@ public class EmojiView extends FrameLayout implements
 }
 
     private boolean emojiPackAlertOpened = false;
-    public void openEmojiPackAlert(TLRPC.StickerSet set) {
-        if (emojiPackAlertOpened) {
+    private void openEmojiPackAlert(TLRPC.InputStickerSet set, @Nullable TLRPC.Document previewEmoji) {
+        if (set == null || emojiPackAlertOpened) {
+            return;
+        }
+        var stickerSet = MediaDataController.getInstance(currentAccount).getStickerSet(set, true);
+        if (stickerSet != null && stickerSet.set != null && !stickerSet.set.emojis) {
+            StickersAlert alert = new StickersAlert(getContext(), fragment, set, null, fragment instanceof ChatActivity ? ((ChatActivity) fragment).getChatActivityEnterView() : null, resourcesProvider, false);
+            if (fragment != null) {
+                fragment.showDialog(alert);
+            } else {
+                alert.show();
+            }
             return;
         }
         emojiPackAlertOpened = true;
-        ArrayList<TLRPC.InputStickerSet> inputStickerSets = new ArrayList<>(1);
+        AndroidUtilities.runOnUIThread(() -> {
+            if (getContext() == null) {
+                emojiPackAlertOpened = false;
+                return;
+            }
+            ArrayList<TLRPC.InputStickerSet> inputStickerSets = new ArrayList<>(1);
+            inputStickerSets.add(set);
+            EmojiPacksAlert alert = new EmojiPacksAlert(fragment, getContext(), resourcesProvider, inputStickerSets) {
+                @Override
+                public void dismiss() {
+                    emojiPackAlertOpened = false;
+                    super.dismiss();
+                }
+
+                @Override
+                protected void onButtonClicked(boolean install) {
+                    if (set instanceof TLRPC.TL_inputStickerSetID) {
+                        long setId = ((TLRPC.TL_inputStickerSetID) set).id;
+                        if (install) {
+                            if (!installedEmojiSets.contains(setId)) {
+                                installedEmojiSets.add(setId);
+                            }
+                        } else {
+                            installedEmojiSets.remove(setId);
+                        }
+                        updateEmojiHeaders();
+                    }
+                }
+            };
+            if (previewEmoji != null) {
+                alert.setPreviewEmoji(previewEmoji);
+            }
+            if (fragment != null) {
+                fragment.showDialog(alert);
+            } else {
+                alert.show();
+            }
+        }, 16);
+    }
+
+    private TLRPC.Document resolveEmojiDocument(long documentId, TLRPC.Document document, EmojiPack packHint) {
+        if (document != null) {
+            return document;
+        }
+        var pack = packHint != null ? packHint : findEmojiPackByDocumentId(documentId);
+        if (pack != null && pack.documents != null) {
+            for (int i = 0; i < pack.documents.size(); i++) {
+                TLRPC.Document packDocument = pack.documents.get(i);
+                if (packDocument != null && packDocument.id == documentId) {
+                    return packDocument;
+                }
+            }
+        }
+        return AnimatedEmojiDrawable.findDocument(currentAccount, documentId);
+    }
+
+    private EmojiPack findEmojiPackByDocumentId(long documentId) {
+        if (documentId == 0) {
+            return null;
+        }
+        for (int i = 0; i < emojipacksProcessed.size(); i++) {
+            EmojiPack pack = emojipacksProcessed.get(i);
+            if (pack == null || pack.documents == null) {
+                continue;
+            }
+            for (int j = 0; j < pack.documents.size(); j++) {
+                TLRPC.Document document = pack.documents.get(j);
+                if (document != null && document.id == documentId) {
+                    return pack;
+                }
+            }
+        }
+        return null;
+    }
+
+    public void openEmojiPackAlert(TLRPC.StickerSet set) {
+        if (set == null) {
+            return;
+        }
         TLRPC.TL_inputStickerSetID inputStickerSetID = new TLRPC.TL_inputStickerSetID();
         inputStickerSetID.id = set.id;
         inputStickerSetID.access_hash = set.access_hash;
-        inputStickerSets.add(inputStickerSetID);
-        new EmojiPacksAlert(fragment, getContext(), resourcesProvider, inputStickerSets) {
-            @Override
-            public void dismiss() {
-                emojiPackAlertOpened = false;
-                super.dismiss();
-            }
-
-            @Override
-            protected void onButtonClicked(boolean install) {
-                if (install) {
-                    if (!installedEmojiSets.contains(set.id)) {
-                        installedEmojiSets.add(set.id);
-                    }
-                } else {
-                    installedEmojiSets.remove(set.id);
-                }
-                updateEmojiHeaders();
-            }
-        }.show();
+        openEmojiPackAlert(inputStickerSetID, null);
     }
 
     public class EmojiGridSpacing extends RecyclerView.ItemDecoration {
@@ -4748,6 +4903,7 @@ public class EmojiView extends FrameLayout implements
         if (getVisibility() != VISIBLE || pager.getCurrentItem() != 0) {
             Emoji.sortEmoji();
             emojiAdapter.notifyDataSetChanged();
+            syncRecentEmojiVersion();
         }
         Emoji.saveRecentEmoji();
 
@@ -5585,13 +5741,31 @@ public class EmojiView extends FrameLayout implements
         }
         if (currentPage != newPage) {
             currentPage = newPage;
-            MessagesController.getGlobalEmojiSettings().edit().putInt("selected_page", newPage).commit();
+            MessagesController.getGlobalEmojiSettings().edit().putInt("selected_page", newPage).apply();
+        }
+    }
+
+    private static final Set<EmojiView> instances = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private boolean isAnotherPanelShown() {
+        for (EmojiView view : instances) {
+            if (view != this && view.isShown()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void syncRecentEmojiVersion() {
+        if (!frozen) {
+            lastRecentEmojiVersion = Emoji.recentEmojiVersion;
         }
     }
 
     public void clearRecentEmoji() {
         Emoji.clearRecentEmoji();
         emojiAdapter.notifyDataSetChanged();
+        syncRecentEmojiVersion();
     }
 
     private void onPageScrolled(int position, int width, int positionOffsetPixels) {
@@ -5661,17 +5835,17 @@ public class EmojiView extends FrameLayout implements
         SharedPreferences preferences = MessagesController.getEmojiSettings(currentAccount);
         featuredStickerSets.clear();
         ArrayList<TLRPC.StickerSetCovered> featured = mediaDataController.getFeaturedStickerSets();
-        for (int a = 0, N = featured.size(); a < N; a++) {
-            TLRPC.StickerSetCovered set = featured.get(a);
-            if (mediaDataController.isStickerPackInstalled(set.set.id)) {
-                continue;
-            }
-            featuredStickerSets.add(set);
-        }
+//        for (int a = 0, N = featured.size(); a < N; a++) {
+//            TLRPC.StickerSetCovered set = featured.get(a);
+//            if (mediaDataController.isStickerPackInstalled(set.set.id)) {
+//                continue;
+//            }
+//            featuredStickerSets.add(set);
+//        }
         if (trendingAdapter != null) {
             trendingAdapter.notifyDataSetChanged();
         }
-        if (!featured.isEmpty() && (featuredStickerSets.isEmpty() || preferences.getLong("featured_hidden", 0) == featured.get(0).set.id)) {
+        if (false && !featured.isEmpty() && (featuredStickerSets.isEmpty() || preferences.getLong("featured_hidden", 0) == featured.get(0).set.id)) {
             final int id = mediaDataController.getUnreadStickerSets().isEmpty() ? 2 : 3;
             final StickerTabView trendingStickersTabView = stickersTab.addStickerIconTab(id, stickerIcons[id]);
             trendingStickersTabView.textView.setText(getString(R.string.FeaturedStickersShort));
@@ -5746,7 +5920,7 @@ public class EmojiView extends FrameLayout implements
         if (info != null) {
             long hiddenStickerSetId = MessagesController.getEmojiSettings(currentAccount).getLong("group_hide_stickers_" + info.id, -1);
             TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(info.id);
-            if (chat == null || info.stickerset == null || !ChatObject.hasAdminRights(chat)) {
+            if (info.stickerset == null || !ChatObject.hasAdminRights(chat)) {
                 groupStickersHidden = hiddenStickerSetId != -1;
             } else if (info.stickerset != null) {
                 groupStickersHidden = hiddenStickerSetId == info.stickerset.id;
@@ -6149,11 +6323,25 @@ public class EmojiView extends FrameLayout implements
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         if (lastNotifyWidth != right - left) {
             lastNotifyWidth = right - left;
-            reloadStickersAdapter();
+            if (stickersContainerAttached || stickerAdapterBuilt) {
+                reloadStickersAdapter();
+            }
         }
         super.onLayout(changed, left, top, right, bottom);
         updateBottomTabContainerPosition();
         updateStickerTabsPosition();
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (bottomInset > 0 && ev.getY() >= getMeasuredHeight() - bottomInset) {
+            return true;
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
+    private boolean needsStickerAdapterBuild() {
+        return !stickerAdapterBuilt && lastNotifyWidth != 0;
     }
 
     private void reloadStickersAdapter() {
@@ -6188,6 +6376,13 @@ public class EmojiView extends FrameLayout implements
 
     public void setForseMultiwindowLayout(boolean value) {
         forseMultiwindowLayout = value;
+    }
+
+    public void openStickers() {
+        if (!stickersBanned) {
+            currentPage = 1;
+        }
+        onOpen(false, false);
     }
 
     public void onOpen(boolean forceEmoji, boolean groupEmojiHintWasVisible) {
@@ -6269,20 +6464,15 @@ public class EmojiView extends FrameLayout implements
             .createWeakObserversGroup(this)
             .addGlobal(NotificationCenter.emojiLoaded)
             .add(NotificationCenter.newEmojiSuggestionsAvailable)
-            .add(NotificationCenter.groupPackUpdated);
+            .add(NotificationCenter.groupPackUpdated)
+            .add(NotificationCenter.stickersDidLoad);
 
         if (stickersGridAdapter != null) {
             observersGroup
-                .add(NotificationCenter.stickersDidLoad)
                 .add(NotificationCenter.recentDocumentsDidLoad)
                 .add(NotificationCenter.featuredStickersDidLoad)
                 .add(NotificationCenter.groupStickersDidLoad)
                 .add(NotificationCenter.currentUserPremiumStatusChanged);
-
-            AndroidUtilities.runOnUIThread(() -> {
-                updateStickerTabs(false);
-                reloadStickersAdapter();
-            });
         }
     }
 
@@ -6292,24 +6482,12 @@ public class EmojiView extends FrameLayout implements
         super.setVisibility(visibility);
         if (changed) {
             if (visibility != GONE) {
-                Emoji.sortEmoji();
-                emojiAdapter.notifyDataSetChanged();
-                // weak: these used to be strong observers that nothing removed, leaking the view (and its activity)
-                if (visibleObserversGroup == null) {
-                    visibleObserversGroup = NotificationCenter.getInstance(currentAccount)
-                        .createWeakObserversGroup(this)
-                        .add(NotificationCenter.stickersDidLoad);
+                if (Emoji.isRecentEmojiUnsorted()) {
+                    Emoji.sortEmoji();
                 }
-                if (stickersGridAdapter != null) {
-                    if (!visibleObserversGroupHasRecents) {
-                        visibleObserversGroupHasRecents = true;
-                        visibleObserversGroup.add(NotificationCenter.recentDocumentsDidLoad);
-                    }
-                    updateStickerTabs(false);
-                    reloadStickersAdapter();
-                /*if (gifGridView != null && delegate != null) {
-                    delegate.onTabOpened(pager != null && pager.getCurrentItem() == 1 ? 1  : );
-                }*/
+                if (Emoji.recentEmojiVersion != lastRecentEmojiVersion) {
+                    emojiAdapter.notifyDataSetChanged();
+                    syncRecentEmojiVersion();
                 }
                 checkDocuments(true);
                 checkDocuments(false);
@@ -6352,47 +6530,81 @@ public class EmojiView extends FrameLayout implements
         if (isGif) {
             updateRecentGifs();
         } else {
-            int previousCount = recentStickers.size();
-            int previousCount2 = favouriteStickers.size();
-            recentStickers = MediaDataController.getInstance(currentAccount).getRecentStickers(MediaDataController.TYPE_IMAGE, true);
-            favouriteStickers = MediaDataController.getInstance(currentAccount).getRecentStickers(MediaDataController.TYPE_FAVE);
-            if (UserConfig.getInstance(currentAccount).isPremium()) {
-                premiumStickers = MediaDataController.getInstance(currentAccount).getRecentStickers(MediaDataController.TYPE_PREMIUM_STICKERS);
-            } else {
-                premiumStickers = new ArrayList<>();
-            }
-            for (int a = 0; a < favouriteStickers.size(); a++) {
-                TLRPC.Document favSticker = favouriteStickers.get(a);
-                for (int b = 0; b < recentStickers.size(); b++) {
-                    TLRPC.Document recSticker = recentStickers.get(b);
-                    if (recSticker.dc_id == favSticker.dc_id && recSticker.id == favSticker.id) {
-                        recentStickers.remove(b);
-                        break;
-                    }
-                }
-            }
-            if (MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
-                for (int a = 0; a < favouriteStickers.size(); a++) {
-                    if (MessageObject.isPremiumSticker(favouriteStickers.get(a))) {
-                        favouriteStickers.remove(a);
-                        a--;
-                    }
-                }
-                for (int a = 0; a < recentStickers.size(); a++) {
-                    if (MessageObject.isPremiumSticker(recentStickers.get(a))) {
-                        recentStickers.remove(a);
-                        a--;
-                    }
-                }
-            }
-            if (previousCount != recentStickers.size() || previousCount2 != favouriteStickers.size()) {
+            ArrayList<TLRPC.Document> previousRecentStickers = recentStickers;
+            ArrayList<TLRPC.Document> previousFavouriteStickers = favouriteStickers;
+            updateRecentStickerLists();
+            boolean recentSizeChanged = previousRecentStickers.size() != recentStickers.size();
+            boolean favouriteSizeChanged = previousFavouriteStickers.size() != favouriteStickers.size();
+            if (recentSizeChanged || favouriteSizeChanged) {
                 updateStickerTabs(false);
             }
-            if (stickersGridAdapter != null) {
+            boolean recentChanged = !documentsEquals(previousRecentStickers, recentStickers);
+            boolean favouriteChanged = !documentsEquals(previousFavouriteStickers, favouriteStickers);
+            if (!recentChanged) {
+                recentStickers = previousRecentStickers;
+            }
+            if (!favouriteChanged) {
+                favouriteStickers = previousFavouriteStickers;
+            }
+            if (stickersGridAdapter != null && stickerAdapterBuilt && (recentChanged || favouriteChanged)) {
                 stickersGridAdapter.notifyDataSetChanged();
             }
             checkPanels();
         }
+    }
+
+    private void updateRecentStickerLists() {
+        recentStickers = MediaDataController.getInstance(currentAccount).getRecentStickers(MediaDataController.TYPE_IMAGE, true);
+        favouriteStickers = MediaDataController.getInstance(currentAccount).getRecentStickers(MediaDataController.TYPE_FAVE);
+        if (false && UserConfig.getInstance(currentAccount).isPremium()) {
+            premiumStickers = MediaDataController.getInstance(currentAccount).getRecentStickers(MediaDataController.TYPE_PREMIUM_STICKERS);
+        } else {
+            premiumStickers = new ArrayList<>();
+        }
+        for (int a = 0; a < favouriteStickers.size(); a++) {
+            TLRPC.Document favSticker = favouriteStickers.get(a);
+            for (int b = 0; b < recentStickers.size(); b++) {
+                TLRPC.Document recSticker = recentStickers.get(b);
+                if (recSticker.dc_id == favSticker.dc_id && recSticker.id == favSticker.id) {
+                    recentStickers.remove(b);
+                    break;
+                }
+            }
+        }
+        if (MessagesController.getInstance(currentAccount).premiumFeaturesBlocked()) {
+            for (int a = 0; a < favouriteStickers.size(); a++) {
+                if (MessageObject.isPremiumSticker(favouriteStickers.get(a))) {
+                    favouriteStickers.remove(a);
+                    a--;
+                }
+            }
+            for (int a = 0; a < recentStickers.size(); a++) {
+                if (MessageObject.isPremiumSticker(recentStickers.get(a))) {
+                    recentStickers.remove(a);
+                    a--;
+                }
+            }
+        }
+    }
+
+    private static boolean documentsEquals(ArrayList<TLRPC.Document> a, ArrayList<TLRPC.Document> b) {
+        if (a == b) {
+            return true;
+        }
+        if (a == null || b == null || a.size() != b.size()) {
+            return false;
+        }
+        for (int i = 0; i < a.size(); i++) {
+            TLRPC.Document d1 = a.get(i);
+            TLRPC.Document d2 = b.get(i);
+            if (d1 == d2) {
+                continue;
+            }
+            if (d1 == null || d2 == null || d1.id != d2.id || d1.dc_id != d2.dc_id) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private void updateRecentGifs() {
@@ -6569,7 +6781,9 @@ public class EmojiView extends FrameLayout implements
                 if (stickersGridAdapter != null) {
                     updateStickerTabs((Boolean) args[1]);
                     updateVisibleTrendingSets();
-                    reloadStickersAdapter();
+                    if (stickerAdapterBuilt) {
+                        reloadStickersAdapter();
+                    }
                     checkPanels();
                 }
             } else if ((Integer) args[0] == MediaDataController.TYPE_EMOJIPACKS) {
@@ -6818,7 +7032,7 @@ public class EmojiView extends FrameLayout implements
             super(context);
 
             setNestedScrollingEnabled(true);
-            setSelectorRadius(AndroidUtilities.dp(4));
+            setSelectorRadius(AndroidUtilities.dp(8));
             ThemeBind.listSelectorColor(this, Theme.key_listSelector, resourcesProvider);
             setTag(9);
             setItemAnimator(null);
@@ -6994,7 +7208,7 @@ public class EmojiView extends FrameLayout implements
                             } else {
                                 Object object = cache.get(holder.getAdapterPosition());
                                 if (object == recentStickers) {
-                                    AlertDialog alertDialog = new AlertDialog.Builder(context)
+                                    AlertDialog alertDialog = new AlertDialog.Builder(context, resourcesProvider)
                                             .setTitle(getString(R.string.ClearRecentStickersAlertTitle))
                                             .setMessage(getString(R.string.ClearRecentStickersAlertMessage))
                                             .setPositiveButton(getString(R.string.ClearButton), (dialog, which) -> MediaDataController.getInstance(currentAccount).clearRecentStickers())
@@ -7003,7 +7217,7 @@ public class EmojiView extends FrameLayout implements
                                     alertDialog.show();
                                     TextView button = (TextView) alertDialog.getButton(DialogInterface.BUTTON_POSITIVE);
                                     if (button != null) {
-                                        ThemeBind.textColor(button, Theme.key_text_RedBold);
+                                        ThemeBind.textColor(button, Theme.key_text_RedBold, resourcesProvider);
                                     }
                                 }
                             }
@@ -7029,7 +7243,7 @@ public class EmojiView extends FrameLayout implements
                         MediaDataController mediaDataController = MediaDataController.getInstance(currentAccount);
                         ArrayList<TLRPC.StickerSetCovered> featured = mediaDataController.getFeaturedStickerSets();
                         if (!featured.isEmpty()) {
-                            MessagesController.getEmojiSettings(currentAccount).edit().putLong("featured_hidden", featured.get(0).set.id).commit();
+                            MessagesController.getEmojiSettings(currentAccount).edit().putLong("featured_hidden", featured.get(0).set.id).apply();
                             if (stickersGridAdapter != null) {
                                 stickersGridAdapter.notifyItemRangeRemoved(1, 2);
                             }
@@ -7192,7 +7406,7 @@ public class EmojiView extends FrameLayout implements
                 width = AndroidUtilities.displaySize.x;
             }
 
-            stickersPerRow = width / AndroidUtilities.dp(72);
+            stickersPerRow = Math.max(1, width / AndroidUtilities.dp(72));
             stickersLayoutManager.setSpanCount(stickersPerRow);
             rowStartPack.clear();
             packStartPosition.clear();
@@ -7294,15 +7508,22 @@ public class EmojiView extends FrameLayout implements
             }
         }
 
+        private void refreshItems() {
+            updateItems();
+            if (!frozen) {
+                stickerAdapterBuilt = true;
+            }
+        }
+
         @Override
         public void notifyItemRangeRemoved(int positionStart, int itemCount) {
-            updateItems();
+            refreshItems();
             super.notifyItemRangeRemoved(positionStart, itemCount);
         }
 
         @Override
         public void notifyDataSetChanged() {
-            updateItems();
+            refreshItems();
             super.notifyDataSetChanged();
         }
     }
@@ -7534,7 +7755,7 @@ public class EmojiView extends FrameLayout implements
                             count += size;
                         }
                         if (code == null) {
-                            final boolean isPremium = UserConfig.getInstance(currentAccount).isPremium();
+                            final boolean isPremium = UserConfig.getInstance(currentAccount).isPremium() || allowEmojisForNonPremium;
                             final int maxlen = emojiLayoutManager.getSpanCount() * 3;
                             for (int b = 0; b < packStartPosition.size(); ++b) {
                                 EmojiPack pack = emojipacksProcessed.get(b);
@@ -7643,7 +7864,7 @@ public class EmojiView extends FrameLayout implements
                     int a = section - emojiTitles.length;
                     EmojiPack pack2 = emojipacksProcessed.get(a);
                     EmojiPack before = a - 1 >= 0 ? emojipacksProcessed.get(a - 1) : null;
-                    boolean divider = pack2 != null && pack2.featured && !(before != null && !before.free && before.installed && !UserConfig.getInstance(currentAccount).isPremium());
+                    boolean divider = pack2 != null && pack2.featured && !(before != null && !before.free && before.installed && !UserConfig.getInstance(currentAccount).isPremium() && !allowEmojisForNonPremium);
                     if (pack2 != null && pack2.needLoadSet != null) {
                         MediaDataController.getInstance(currentAccount).getStickerSet(pack2.needLoadSet, false);
                         pack2.needLoadSet = null;
@@ -7691,7 +7912,7 @@ public class EmojiView extends FrameLayout implements
             if (updateEmojipacks || frozenEmojiPacks == null) {
                 frozenEmojiPacks = new ArrayList<>(mediaDataController.getStickerSets(MediaDataController.TYPE_EMOJIPACKS));
             }
-            ArrayList<TLRPC.TL_messages_stickerSet> installedEmojipacks = frozenEmojiPacks;
+            ArrayList<TLRPC.TL_messages_stickerSet> installedEmojipacks = new ArrayList<>(frozenEmojiPacks);
             boolean isPremium = UserConfig.getInstance(currentAccount).isPremium() || allowEmojisForNonPremium;
             int index = 0;
 
@@ -7966,12 +8187,12 @@ public class EmojiView extends FrameLayout implements
             final MediaDataController mediaDataController = MediaDataController.getInstance(currentAccount);
             ArrayList<TLRPC.StickerSetCovered> featured = mediaDataController.getFeaturedEmojiSets();
             featuredEmojiSets.clear();
-            for (int a = 0, N = featured.size(); a < N; a++) {
-                TLRPC.StickerSetCovered set = featured.get(a);
-                if (!mediaDataController.isStickerPackInstalled(set.set.id) || installedEmojiSets.contains(set.set.id)) {
-                    featuredEmojiSets.add(set);
-                }
-            }
+//            for (int a = 0, N = featured.size(); a < N; a++) {
+//                TLRPC.StickerSetCovered set = featured.get(a);
+//                if ((!mediaDataController.isStickerPackInstalled(set.set.id) || installedEmojiSets.contains(set.set.id))) {
+//                    featuredEmojiSets.add(set);
+//                }
+//            }
 
             processEmoji(updateEmojipack);
             updateRows();
@@ -8373,6 +8594,9 @@ public class EmojiView extends FrameLayout implements
                             coloredCode = null;
                         } catch (Exception ignore) {}
                     }
+                    if (document != null || customEmojiId != null) {
+                        imageView.pack = findEmojiPackByDocumentId(document != null ? document.id : customEmojiId);
+                    }
 
                     if (document != null || customEmojiId != null) {
                         imageView.setPadding(AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3));
@@ -8546,7 +8770,7 @@ public class EmojiView extends FrameLayout implements
                                             resultPre.addAll(param);
 
                                             next.run();
-                                        }, null, SharedConfig.suggestAnimatedEmoji || UserConfig.getInstance(currentAccount).isPremium(), false, true, 25);
+                                        }, null, SharedConfig.suggestAnimatedEmoji || UserConfig.getInstance(currentAccount).isPremium() || allowEmojisForNonPremium, false, true, 25);
                                 },
                                 next -> {
                                     if (SharedConfig.suggestAnimatedEmoji || UserConfig.getInstance(currentAccount).isPremium()) {
@@ -8737,6 +8961,9 @@ public class EmojiView extends FrameLayout implements
         }
 
         public Object instantiateItem(ViewGroup viewGroup, int position) {
+            if (currentTabs.get(position).type == TAB_STICKERS && stickersGridAdapter != null && needsStickerAdapterBuild()) {
+                stickersGridAdapter.notifyDataSetChanged();
+            }
             View view = currentTabs.get(position).view;
             viewGroup.addView(view);
             return view;
@@ -10114,6 +10341,9 @@ public class EmojiView extends FrameLayout implements
         }
 
         private void rebuild() {
+            if (stickersGridAdapter.stickersPerRow <= 0) {
+                stickersGridAdapter.stickersPerRow = stickersLayoutManager.getSpanCount();
+            }
             foundPacksRow = -1;
             rowStartPack.clear();
             positionToRow.clear();
@@ -10328,6 +10558,7 @@ public class EmojiView extends FrameLayout implements
             if (currentPage == 0) {
                 if (emojiAdapter != null) {
                     emojiAdapter.notifyDataSetChanged();
+                    syncRecentEmojiVersion();
                 }
             } else if (currentPage == 1) {
                 if (gifAdapter != null) {
@@ -10337,6 +10568,9 @@ public class EmojiView extends FrameLayout implements
                 if (stickersGridAdapter != null) {
                     stickersGridAdapter.notifyDataSetChanged();
                 }
+            }
+            if (stickersContainerAttached && !stickerAdapterBuilt) {
+                reloadStickersAdapter();
             }
         }
     }

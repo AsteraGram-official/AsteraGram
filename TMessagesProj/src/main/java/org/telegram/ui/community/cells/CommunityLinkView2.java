@@ -20,6 +20,9 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 
+import com.asteragram.messenger.AvatarCornerType;
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.LocaleController;
@@ -47,7 +50,7 @@ public class CommunityLinkView2 extends FrameLayout implements Theme.Colorable {
         this.resourcesProvider = resourcesProvider;
 
         avatarView = new BackupImageView(context);
-        avatarView.setRoundRadius(dp(9 * 26 / 32f));
+        avatarView.setRoundRadius(ExteraConfig.getAvatarCorners(26, false, AvatarCornerType.COMMUNITY));
         addView(avatarView, LayoutHelper.createFrame(26, 26, Gravity.LEFT | Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
 
         final LinearLayout textBlock = new LinearLayout(context);
@@ -85,7 +88,10 @@ public class CommunityLinkView2 extends FrameLayout implements Theme.Colorable {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
-        DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable, avatarView.getLeft() + avatarView.getWidth() / 2f, avatarView.getTop() + avatarView.getHeight() / 2f, avatarView.getHeight());
+        DrawableUtils.drawCommunityCardDrawable(canvas, Theme.dialogs_communityCardsDrawable,
+                avatarView.getLeft() + avatarView.getWidth() / 2f,
+                avatarView.getTop() + avatarView.getHeight() / 2f,
+                avatarView.getHeight());
         super.dispatchDraw(canvas);
 
         Paint paint = resourcesProvider != null ? resourcesProvider.getPaint(Theme.key_paint_divider) : null;

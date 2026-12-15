@@ -492,6 +492,9 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
             storiesList.unlink(storiesListId);
         }
         super.onFragmentDestroy();
+
+        // fix official memory leak when `showTabs` is true
+        Bulletin.removeDelegate(this);
     }
 
     private void prepareStoriesLoadedItems() {
@@ -784,6 +787,7 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
                 lastH = getMeasuredHeight();
             }
         };
+        recyclerListView.setSegmentedSectionsEnabled(false);
         recyclerListView.setCaptureSectionsDecoratorAllowed(true);
         recyclerListView.setSections(true);
         recyclerListView.setClipToPadding(false);
@@ -3191,6 +3195,7 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
         public void setData(int index, String primary, String secondary, String title) {
             this.primary[index].setText(primary);
             this.secondary[index].setText(secondary);
+            this.secondary[index].setTag(Theme.key_windowBackgroundWhiteGrayText2);
             this.title[index].setText(title);
 
             updateColors();
@@ -3457,8 +3462,13 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
 
     @Override
     public boolean isLightStatusBar() {
-        int color = Theme.getColor(Theme.key_windowBackgroundWhite);
+        int color = getThemedColor(Theme.key_windowBackgroundWhite);
         return ColorUtils.calculateLuminance(color) > 0.7f;
+    }
+
+    @Override
+    public int getNavigationBarColor() {
+        return getThemedColor(Theme.key_windowBackgroundWhite);
     }
 
     @Override

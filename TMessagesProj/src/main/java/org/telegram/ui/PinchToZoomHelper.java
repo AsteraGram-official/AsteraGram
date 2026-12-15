@@ -432,6 +432,7 @@ public class PinchToZoomHelper {
 
             videoPlayerContainer = new FrameLayout(context);
             videoPlayerContainer.setOutlineProvider(new ViewOutlineProvider() {
+
                 @Override
                 public void getOutline(View view, Outline outline) {
                     ImageReceiver imageReceiver = (ImageReceiver) view.getTag(R.id.parent_tag);

@@ -55,7 +55,6 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
 import android.os.Build;
-import android.os.Bundle;
 import android.os.Environment;
 import android.os.Looper;
 import android.os.PowerManager;
@@ -143,12 +142,20 @@ import androidx.dynamicanimation.animation.SpringForce;
 import androidx.exifinterface.media.ExifInterface;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.media3.common.util.Consumer;
 import androidx.viewpager.widget.ViewPager;
 
 import com.android.internal.telephony.ITelephony;
 import com.google.android.gms.auth.api.phone.SmsRetriever;
 import com.google.android.gms.auth.api.phone.SmsRetrieverClient;
 import com.google.android.gms.tasks.Task;
+
+import com.asteragram.messenger.DividerStyle;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.pdf.ui.PdfViewerActivity;
+import com.asteragram.messenger.proxy.ProxyController;
+import com.asteragram.messenger.utils.ui.FontUtils;
+import com.asteragram.messenger.utils.ui.TabletSplitUiHelper;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.browser.Browser;
@@ -176,7 +183,8 @@ import org.telegram.ui.Components.ForegroundColorSpanThemable;
 import org.telegram.ui.Components.ForegroundDetector;
 import org.telegram.ui.Components.HideViewAfterAnimation;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
+import org.telegram.ui.Components.MotionBackgroundDrawable;
+import org.telegram.ui.Components.PipRoundVideoView;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.ShareAlert;
 import org.telegram.ui.Components.TableView;
@@ -192,7 +200,6 @@ import org.telegram.ui.Stories.StoryMediaAreasView;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.ThemePreviewActivity;
 import org.telegram.ui.WallpapersListActivity;
-import org.telegram.utils.pip.PipCoordinator;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -213,6 +220,7 @@ import java.io.RandomAccessFile;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.nio.ByteBuffer;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
@@ -224,15 +232,14 @@ import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Hashtable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -243,6 +250,8 @@ import java.util.zip.GZIPOutputStream;
 
 import me.vkryl.core.BitwiseUtils;
 
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
 public class AndroidUtilities {
     public final static int REPLACING_TAG_TYPE_LINK = 0;
     public final static int REPLACING_TAG_TYPE_BOLD = 1;
@@ -250,11 +259,15 @@ public class AndroidUtilities {
     public final static int REPLACING_TAG_TYPE_LINK_NBSP = 3;
     public final static int REPLACING_TAG_TYPE_UNDERLINE = 4;
 
+    public final static String TYPEFACE_ROBOTO_CONDENSED_BOLD = "fonts/rcondensedbold.ttf";
+    public final static String TYPEFACE_ROBOTO_REGULAR = "fonts/rregular.ttf";
+    public final static String TYPEFACE_ROBOTO_ITALIC = "fonts/ritalic.ttf";
     public final static String TYPEFACE_ROBOTO_MEDIUM = "fonts/rmedium.ttf";
     public final static String TYPEFACE_ROBOTO_EXTRA_BOLD = "fonts/rextrabold.ttf";
     public final static String TYPEFACE_ROBOTO_MEDIUM_ITALIC = "fonts/rmediumitalic.ttf";
     public final static String TYPEFACE_ROBOTO_MONO = "fonts/rmono.ttf";
     public final static String TYPEFACE_MERRIWEATHER_BOLD = "fonts/mw_bold.ttf";
+    public final static String TYPEFACE_NUNITO_EXTRABOLD = "fonts/nunito_extrabold.ttf";
 
     public static Typeface mediumTypeface;
     public static ThreadLocal<byte[]> readBufferLocal = new ThreadLocal<>();
@@ -263,7 +276,7 @@ public class AndroidUtilities {
     public static Typeface bold() {
         if (mediumTypeface == null) {
             if (SharedConfig.useSystemBoldFont && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                mediumTypeface = Typeface.create(null, 500, false);
+                mediumTypeface = FontUtils.getSystemTypeface(TYPEFACE_ROBOTO_MEDIUM);
             } else {
                 mediumTypeface = getTypeface(TYPEFACE_ROBOTO_MEDIUM);
             }
@@ -271,7 +284,11 @@ public class AndroidUtilities {
         return mediumTypeface;
     }
 
-    private static final Hashtable<String, Typeface> typefaceCache = new Hashtable<>();
+    public static Typeface regular() {
+        return getTypeface(TYPEFACE_ROBOTO_REGULAR);
+    }
+
+    private static final ConcurrentHashMap<String, Typeface> typefaceCache = new ConcurrentHashMap<>();
     public static float touchSlop;
     private static int prevOrientation = -10;
     private static int pendingUnlockOrientation = -10;
@@ -399,14 +416,14 @@ public class AndroidUtilities {
         checkDisplaySize(ApplicationLoader.applicationContext, null);
     }
 
-    private static int[] documentIcons = {
+    private static final int[] documentIcons = {
             R.drawable.media_doc_blue,
             R.drawable.media_doc_green,
             R.drawable.media_doc_red,
             R.drawable.media_doc_yellow
     };
 
-    private static int[] documentMediaIcons = {
+    private static final int[] documentMediaIcons = {
             R.drawable.media_doc_blue_b,
             R.drawable.media_doc_green_b,
             R.drawable.media_doc_red_b,
@@ -589,6 +606,15 @@ public class AndroidUtilities {
         if (startIndex >= 0 && endIndex >= 0 && endIndex - startIndex > 2) {
             len = endIndex - startIndex - 2;
             index = startIndex;
+        }
+        if (index < 0) {
+            int linkStart = str.indexOf("[");
+            int linkEnd = str.indexOf("]()", linkStart + 1);
+            if (linkStart >= 0 && linkEnd > linkStart) {
+                index = linkStart;
+                len = linkEnd - linkStart - 1;
+                str = str.substring(0, linkStart) + str.substring(linkStart + 1, linkEnd) + str.substring(linkEnd + 3);
+            }
         }
         SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(str);
         if (/*runnable != null &&*/ index >= 0) {
@@ -926,7 +952,7 @@ public class AndroidUtilities {
         }
     }
 
-    public static void googleVoiceClientService_performAction(Intent intent, boolean isVerified, Bundle options) {
+    public static void googleVoiceClientService_performAction(Intent intent, boolean isVerified) {
         if (!isVerified) {
             return;
         }
@@ -1012,23 +1038,19 @@ public class AndroidUtilities {
                 return dir;
             }
         } catch (Exception e) {
-
         }
         try {
             File dir = new File(ApplicationLoader.applicationContext.getCacheDir() + "/logs");
             dir.mkdirs();
             return dir;
         } catch (Exception e) {
-
         }
         try {
             File dir = new File(ApplicationLoader.applicationContext.getFilesDir() + "/logs");
             dir.mkdirs();
             return dir;
         } catch (Exception e) {
-
         }
-        ApplicationLoader.appCenterLog(new RuntimeException("can't create logs directory"));
         return null;
     }
 
@@ -1110,23 +1132,6 @@ public class AndroidUtilities {
         return AndroidUtilities.computePerceivedBrightness(color) < 0.721f;
     }
 
-    private static volatile android.os.Handler pixelCopyHandler;
-
-    private static android.os.Handler getPixelCopyHandler() {
-        android.os.Handler handler = pixelCopyHandler;
-        if (handler == null) {
-            synchronized (AndroidUtilities.class) {
-                handler = pixelCopyHandler;
-                if (handler == null) {
-                    android.os.HandlerThread thread = new android.os.HandlerThread("pixelCopyThread");
-                    thread.start();
-                    handler = pixelCopyHandler = new android.os.Handler(thread.getLooper());
-                }
-            }
-        }
-        return handler;
-    }
-
     @RequiresApi(api = Build.VERSION_CODES.N)
     public static void getBitmapFromSurface(SurfaceView surfaceView, Bitmap surfaceBitmap) {
         if (surfaceView == null || !surfaceView.getHolder().getSurface().isValid()) {
@@ -1135,9 +1140,9 @@ public class AndroidUtilities {
         CountDownLatch countDownLatch = new CountDownLatch(1);
         PixelCopy.request(surfaceView, surfaceBitmap, copyResult -> {
             countDownLatch.countDown();
-        }, getPixelCopyHandler());
+        }, Utilities.searchQueue.getHandlerSync());
         try {
-            countDownLatch.await(1, TimeUnit.SECONDS);
+            countDownLatch.await();
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
@@ -1161,9 +1166,9 @@ public class AndroidUtilities {
         CountDownLatch countDownLatch = new CountDownLatch(1);
         PixelCopy.request(surface, surfaceBitmap, copyResult -> {
             countDownLatch.countDown();
-        }, getPixelCopyHandler());
+        }, Utilities.searchQueue.getHandlerSync());
         try {
-            countDownLatch.await(1, TimeUnit.SECONDS);
+            countDownLatch.await();
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
@@ -1182,20 +1187,17 @@ public class AndroidUtilities {
         PixelCopy.request(window, bitmap, copyResult -> {
             success[0] = copyResult == PixelCopy.SUCCESS;
             countDownLatch.countDown();
-        }, getPixelCopyHandler());
-        boolean finished = false;
+        }, Utilities.searchQueue.getHandlerSync());
         try {
-            finished = countDownLatch.await(1, TimeUnit.SECONDS);
+            countDownLatch.await();
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
 
-        if (finished && success[0]) {
+        if (success[0]) {
             return bitmap;
         } else {
-            if (finished) {
-                bitmap.recycle();
-            }
+            bitmap.recycle();
             return null;
         }
     }
@@ -1327,31 +1329,43 @@ public class AndroidUtilities {
         int end;
     }
 
-    private static String makeUrl(String url, String[] prefixes, Matcher matcher) {
+    private static final Pattern IPV4_URL = Pattern.compile("(?:\\d{1,3}\\.){3}\\d{1,3}(?:[:/?#]|$)");
+
+    public static String defaultUrlScheme(CharSequence url) {
+        return url != null && IPV4_URL.matcher(url).lookingAt() ? "http://" : "https://";
+    }
+
+    private static String makeUrl(String url, String[] prefixes) {
         boolean hasPrefix = false;
-        for (int i = 0; i < prefixes.length; i++) {
-            if (url.regionMatches(true, 0, prefixes[i], 0, prefixes[i].length())) {
+        for (String prefix : prefixes) {
+            if (url.regionMatches(true, 0, prefix, 0, prefix.length())) {
                 hasPrefix = true;
-                if (!url.regionMatches(false, 0, prefixes[i], 0, prefixes[i].length())) {
-                    url = prefixes[i] + url.substring(prefixes[i].length());
+                if (!url.regionMatches(false, 0, prefix, 0, prefix.length())) {
+                    url = prefix + url.substring(prefix.length());
                 }
                 break;
             }
         }
-        if (!hasPrefix && prefixes.length > 0) {
-            url = prefixes[0] + url;
+        if (!hasPrefix) {
+            url = defaultUrlScheme(url) + url;
         }
         return url;
     }
 
-    private static void gatherLinks(ArrayList<LinkSpec> links, Spannable s, Pattern pattern, String[] schemes, Linkify.MatchFilter matchFilter, boolean internalOnly) {
+    private static String getPlainText(CharSequence text) {
+        if (text == null) {
+            return null;
+        }
+        return text.toString();
+    }
+
+    private static void gatherLinks(ArrayList<LinkSpec> links, CharSequence s, Pattern pattern, String[] schemes, Linkify.MatchFilter matchFilter, boolean internalOnly) {
         if (TextUtils.indexOf(s, '─') >= 0) {
-            s = new SpannableStringBuilder(s.toString().replace('─', ' '));
+            s = s.toString().replace('─', ' ');
         }
         if (!TextUtils.isEmpty(s) && TextUtils.lastIndexOf(s, '_') == s.length() - 1) {
             //fix infinity loop regex
-            SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(s.toString());
-            s = spannableStringBuilder.replace(s.length() - 1, s.length(), "a");
+            s = s.subSequence(0, s.length() - 1).toString() + "a";
         }
         Matcher m = pattern.matcher(s);
         while (m.find()) {
@@ -1361,7 +1375,7 @@ public class AndroidUtilities {
             if (matchFilter == null || matchFilter.acceptMatch(s, start, end)) {
                 LinkSpec spec = new LinkSpec();
 
-                String url = makeUrl(m.group(0), schemes, m);
+                String url = makeUrl(m.group(0), schemes);
                 if (internalOnly && !Browser.isInternalUrl(url, true, null)) {
                     continue;
                 }
@@ -1378,10 +1392,7 @@ public class AndroidUtilities {
         if (start == 0) {
             return true;
         }
-        if (s.charAt(start - 1) == '@') {
-            return false;
-        }
-        return true;
+        return s.charAt(start - 1) != '@';
     };
 
     @Deprecated // use addLinksSafe
@@ -1398,7 +1409,11 @@ public class AndroidUtilities {
         if (text == null)
             return false;
         SpannableStringBuilder newText = new SpannableStringBuilder(text);
-        boolean success = doSafe(() -> addLinks(newText, mask, internalOnly, removeOldReplacements));
+        String plainText = getPlainText(newText);
+        if (plainText == null || containsUnsupportedCharacters(plainText) || mask == 0) {
+            return false;
+        }
+        boolean success = doSafe(() -> addLinks(newText, plainText, mask, internalOnly, removeOldReplacements));
         if (success) {
             URLSpan[] oldSpans = text.getSpans(0, text.length(), URLSpan.class);
             for (int i = 0; i < oldSpans.length; ++i) {
@@ -1415,9 +1430,14 @@ public class AndroidUtilities {
     public static boolean doSafe(Utilities.Callback0Return<Boolean> runnable) {
         return doSafe(runnable, 200);
     }
-
+    private static final ExecutorService LINK_EXECUTOR = new ThreadPoolExecutor(
+            ConnectionsManager.CPU_COUNT,
+            ConnectionsManager.CPU_COUNT,
+            60L, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(100),
+            new ThreadPoolExecutor.DiscardPolicy()
+    );
     public static boolean doSafe(Utilities.Callback0Return<Boolean> runnable, int timeout) {
-        ExecutorService executor = Executors.newSingleThreadExecutor();
         Callable<Boolean> task = () -> {
             try {
                 return runnable.run();
@@ -1429,7 +1449,7 @@ public class AndroidUtilities {
         boolean success = false;
         Future<Boolean> future = null;
         try {
-            future = executor.submit(task);
+            future = LINK_EXECUTOR.submit(task);
             success = future.get(timeout, TimeUnit.MILLISECONDS);
         } catch (TimeoutException ex) {
             if (future != null) {
@@ -1437,15 +1457,17 @@ public class AndroidUtilities {
             }
         } catch (Exception ex) {
             FileLog.e(ex);
-        } finally {
-            executor.shutdownNow();
         }
         return success;
     }
 
     @Deprecated // use addLinksSafe
     public static boolean addLinks(Spannable text, int mask, boolean internalOnly, boolean removeOldReplacements) {
-        if (text == null || containsUnsupportedCharacters(text.toString()) || mask == 0) {
+        return addLinks(text, getPlainText(text), mask, internalOnly, removeOldReplacements);
+    }
+
+    private static boolean addLinks(Spannable text, String plainText, int mask, boolean internalOnly, boolean removeOldReplacements) {
+        if (text == null || plainText == null || containsUnsupportedCharacters(plainText) || mask == 0) {
             return false;
         }
         URLSpan[] old = text.getSpans(0, text.length(), URLSpan.class);
@@ -1460,7 +1482,7 @@ public class AndroidUtilities {
             Linkify.addLinks(text, Linkify.PHONE_NUMBERS);
         }
         if ((mask & Linkify.WEB_URLS) != 0) {
-            gatherLinks(links, text, LinkifyPort.WEB_URL, new String[]{"http://", "https://", "tg://", "tonsite://"}, sUrlMatchFilter, internalOnly);
+            gatherLinks(links, plainText, LinkifyPort.WEB_URL, new String[]{"http://", "https://", "tg://", "tonsite://"}, sUrlMatchFilter, internalOnly);
         }
         pruneOverlaps(links);
         if (links.size() == 0) {
@@ -1470,8 +1492,7 @@ public class AndroidUtilities {
             LinkSpec link = links.get(a);
             URLSpan[] oldSpans = text.getSpans(link.start, link.end, URLSpan.class);
             if (oldSpans != null && oldSpans.length > 0) {
-                for (int b = 0; b < oldSpans.length; b++) {
-                    URLSpan o = oldSpans[b];
+                for (URLSpan o : oldSpans) {
                     text.removeSpan(o);
 
                     if (!(o instanceof URLSpanReplacement) || removeOldReplacements) {
@@ -1633,10 +1654,6 @@ public class AndroidUtilities {
         result[2] = Color.argb(0x66, rgb[0], rgb[1], rgb[2]);
         result[3] = Color.argb(0x88, rgb[0], rgb[1], rgb[2]);
         return result;
-    }
-
-    public static double[] rgbToHsv(int color) {
-        return rgbToHsv(Color.red(color), Color.green(color), Color.blue(color));
     }
 
     public static double[] rgbToHsv(int r, int g, int b) {
@@ -1877,7 +1894,7 @@ public class AndroidUtilities {
             writer.flush();
             writer.close();
         } catch (Throwable e) {
-            FileLog.e(e, false);
+            FileLog.e(e);
         }
     }
 
@@ -1935,7 +1952,7 @@ public class AndroidUtilities {
             }
             int tries = 0;
             while (true) {
-                if (pathString != null && pathString.length() > 4096) {
+                if (pathString.length() > 4096) {
                     return true;
                 }
                 String newPath;
@@ -1957,7 +1974,7 @@ public class AndroidUtilities {
             pathString = "";
             int tries = 0;
             while (true) {
-                if (pathString != null && pathString.length() > 4096) {
+                if (pathString.length() > 4096) {
                     return true;
                 }
                 String newPath;
@@ -1976,21 +1993,16 @@ public class AndroidUtilities {
                 }
             }
         }
-        if (pathString != null) {
-            try {
-                String path = new File(pathString).getCanonicalPath();
-                if (path != null) {
-                    pathString = path;
-                }
-            } catch (Exception e) {
-                pathString.replace("/./", "/");
-                //igonre
-            }
+        try {
+            pathString = new File(pathString).getCanonicalPath();
+        } catch (Exception e) {
+            pathString.replace("/./", "/");
+            //igonre
         }
         if (pathString.endsWith(".attheme")) {
             return false;
         }
-        return pathString != null && pathString.toLowerCase().contains("/data/data/" + ApplicationLoader.applicationContext.getPackageName());
+        return pathString.toLowerCase().contains("/data/data/" + ApplicationLoader.applicationContext.getPackageName());
     }
 
     @SuppressLint("WrongConstant")
@@ -2135,8 +2147,8 @@ public class AndroidUtilities {
             String nameEncoding = null;
             String nameCharset = "UTF-8";
             String[] params = valueType.split(";");
-            for (int a = 0; a < params.length; a++) {
-                String[] args2 = params[a].split("=");
+            for (String param : params) {
+                String[] args2 = param.split("=");
                 if (args2.length != 2) {
                     continue;
                 }
@@ -2147,7 +2159,6 @@ public class AndroidUtilities {
                 }
             }
             String[] args = value.split(";");
-            boolean added = false;
             for (int a = 0; a < args.length; a++) {
                 if (TextUtils.isEmpty(args[a])) {
                     continue;
@@ -2184,8 +2195,8 @@ public class AndroidUtilities {
             String nameEncoding = null;
             String nameCharset = "UTF-8";
             String[] params = valueType.split(";");
-            for (int a = 0; a < params.length; a++) {
-                String[] args2 = params[a].split("=");
+            for (String param : params) {
+                String[] args2 = param.split("=");
                 if (args2.length != 2) {
                     continue;
                 }
@@ -2258,11 +2269,11 @@ public class AndroidUtilities {
                 }
             } else {
                 String[] args = value.split(";");
-                for (int a = 0; a < args.length; a++) {
-                    if (args[a].indexOf('=') >= 0) {
+                for (String arg : args) {
+                    if (arg.indexOf('=') >= 0) {
                         continue;
                     }
-                    value = args[a];
+                    value = arg;
                 }
                 return value;
             }
@@ -2294,11 +2305,11 @@ public class AndroidUtilities {
                 value = args[0];
             } else {
                 String[] args = value.split(";");
-                for (int a = 0; a < args.length; a++) {
-                    if (args[a].indexOf('=') >= 0) {
+                for (String arg : args) {
+                    if (arg.indexOf('=') >= 0) {
                         continue;
                     }
-                    value = args[a];
+                    value = arg;
                 }
                 if (value.startsWith("X-")) {
                     value = value.substring(2);
@@ -2329,7 +2340,7 @@ public class AndroidUtilities {
 
     public static byte[] getStringBytes(String src) {
         try {
-            return src.getBytes("UTF-8");
+            return src.getBytes(StandardCharsets.UTF_8);
         } catch (Exception ignore) {
 
         }
@@ -2351,10 +2362,10 @@ public class AndroidUtilities {
             ArrayList<VcardData> vcardDatas = new ArrayList<>();
             VcardData currentData = null;
 
-            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(stream, "UTF-8"));
+            BufferedReader bufferedReader = new BufferedReader(new InputStreamReader(stream, StandardCharsets.UTF_8));
             String line;
             String originalLine;
-            String pendingLine = null;
+            StringBuilder pendingLine = null;
             boolean currentIsPhoto = false;
             VcardItem currentItem = null;
             while ((originalLine = line = bufferedReader.readLine()) != null) {
@@ -2390,15 +2401,13 @@ public class AndroidUtilities {
                                 currentItem = new VcardItem();
                                 currentItem.type = 5;
                             } else if (originalLine.startsWith("ORG") || originalLine.startsWith("TITLE") || originalLine.startsWith("ROLE")) {
-                                if (currentItem == null) {
-                                    currentItem = new VcardItem();
-                                    currentItem.type = 6;
-                                }
+                                currentItem = new VcardItem();
+                                currentItem.type = 6;
                             } else if (originalLine.startsWith("X-ANDROID")) {
                                 currentItem = new VcardItem();
                                 currentItem.type = -1;
                             } else if (originalLine.startsWith("X-PHONETIC")) {
-                                currentItem = null;
+
                             } else if (originalLine.startsWith("X-")) {
                                 currentItem = new VcardItem();
                                 currentItem.type = 20;
@@ -2420,12 +2429,12 @@ public class AndroidUtilities {
                     }
                 }
                 if (pendingLine != null) {
-                    pendingLine += line;
-                    line = pendingLine;
+                    pendingLine.append(line);
+                    line = pendingLine.toString();
                     pendingLine = null;
                 }
                 if (line.contains("=QUOTED-PRINTABLE") && line.endsWith("=")) {
-                    pendingLine = line.substring(0, line.length() - 1);
+                    pendingLine = new StringBuilder(line.substring(0, line.length() - 1));
                     continue;
                 }
                 if (!currentIsPhoto && currentData != null && currentItem != null) {
@@ -2467,10 +2476,7 @@ public class AndroidUtilities {
                     if (nameEncoding != null && nameEncoding.equalsIgnoreCase("QUOTED-PRINTABLE")) {
                         byte[] bytes = decodeQuotedPrintable(getStringBytes(currentData.name));
                         if (bytes != null && bytes.length != 0) {
-                            String decodedName = new String(bytes, nameCharset);
-                            if (decodedName != null) {
-                                currentData.name = decodedName;
-                            }
+                            currentData.name = new String(bytes, nameCharset);
                         }
                     }
                 } else if (args[0].startsWith("TEL")) {
@@ -2519,34 +2525,24 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
-        synchronized (typefaceCache) {
-            if (!typefaceCache.containsKey(assetPath)) {
-                try {
-                    Typeface t;
-                    if (Build.VERSION.SDK_INT >= 26) {
-                        Typeface.Builder builder = new Typeface.Builder(ApplicationLoader.applicationContext.getAssets(), assetPath);
-                        if (assetPath.contains("rextrabold")) {
-                            builder.setWeight(800);
-                        }
-                        if (assetPath.contains("medium") || assetPath.contains("rbold")) {
-                            builder.setWeight(700);
-                        }
-                        if (assetPath.contains("italic")) {
-                            builder.setItalic(true);
-                        }
-                        t = builder.build();
-                    } else {
-                        t = Typeface.createFromAsset(ApplicationLoader.applicationContext.getAssets(), assetPath);
-                    }
-                    typefaceCache.put(assetPath, t);
-                } catch (Exception e) {
-                    if (BuildVars.LOGS_ENABLED) {
-                        FileLog.e("Could not get typeface '" + assetPath + "' because " + e.getMessage());
-                    }
-                    return null;
+        return typefaceCache.computeIfAbsent(assetPath, path -> {
+            try {
+                if (!ExteraConfig.getUseSystemFonts()) {
+                    return FontUtils.getFontFromAssets(path);
                 }
+                var systemTypeface = FontUtils.getSystemTypeface(path);
+                return systemTypeface != null ? systemTypeface : FontUtils.getFontFromAssets(path);
+            } catch (Exception e) {
+                FileLog.e("Could not get typeface '" + path + "' because " + e.getMessage());
+                return null;
             }
-            return typefaceCache.get(assetPath);
+        });
+    }
+
+    public static void clearTypefaceCache() {
+        synchronized (typefaceCache) {
+            typefaceCache.clear();
+            mediumTypeface = null;
         }
     }
 
@@ -2578,7 +2574,9 @@ public class AndroidUtilities {
     }
 
     public static int getShadowHeight() {
-        if (density >= 4.0f) {
+        if (ExteraConfig.getDividerStyle() != DividerStyle.LINE) {
+            return 0;
+        } else if (density >= 4.0f) {
             return 3;
         } else if (density >= 2.0f) {
             return 2;
@@ -2726,11 +2724,11 @@ public class AndroidUtilities {
         ArrayList<File> result = null;
         File[] dirs = ApplicationLoader.applicationContext.getExternalFilesDirs(null);
         if (dirs != null) {
-            for (int a = 0; a < dirs.length; a++) {
-                if (dirs[a] == null) {
+            for (File dir : dirs) {
+                if (dir == null) {
                     continue;
                 }
-                String path = dirs[a].getAbsolutePath();
+                String path = dir.getAbsolutePath();
                 int idx = path.indexOf("/Android");
                 if (idx >= 0) {
                     if (result == null) {
@@ -2742,7 +2740,7 @@ public class AndroidUtilities {
                             continue;
                         }
                     }
-                    if (file != null && !pathes.contains(file.getAbsolutePath())) {
+                    if (!pathes.contains(file.getAbsolutePath())) {
                         pathes.add(file.getAbsolutePath());
                         result.add(file);
                     }
@@ -2773,7 +2771,6 @@ public class AndroidUtilities {
             FileLog.d("external dir mounted");
             try {
                 File file;
-
                 File[] dirs = ApplicationLoader.applicationContext.getExternalCacheDirs();
                 file = dirs[0];
                 if (!TextUtils.isEmpty(SharedConfig.storageCacheDir)) {
@@ -2987,9 +2984,9 @@ public class AndroidUtilities {
             String lang = null;
             String[] availableLangs = new String[]{"ru_RU", "tr_TR"};
             LocaleController.LocaleInfo localeInfo = LocaleController.getInstance().getCurrentLocaleInfo();
-            for (int a = 0; a < availableLangs.length; a++) {
-                if (availableLangs[a].toLowerCase().contains(localeInfo.shortName)) {
-                    lang = availableLangs[a];
+            for (String availableLang : availableLangs) {
+                if (availableLang.toLowerCase().contains(localeInfo.shortName)) {
+                    lang = availableLang;
                 }
             }
             if (lang == null) {
@@ -3088,7 +3085,11 @@ public class AndroidUtilities {
     }
 
     public static boolean isTabletInternal() {
-        if (isTablet == null) {
+        if (ExteraConfig.getTabletMode() == 1) {
+            isTablet = true;
+        } else if (ExteraConfig.getTabletMode() == 2) {
+            isTablet = false;
+        } else if (isTablet == null) {
             isTablet = isTabletForce();
         }
         return isTablet;
@@ -3133,6 +3134,13 @@ public class AndroidUtilities {
         return minSide <= 690;
     }
 
+    public static boolean isTabletTwoPane() {
+        if (isInMultiwindow) {
+            return TabletSplitUiHelper.canFitTwoPanes(displaySize.x);
+        }
+        return !isSmallTablet() || displaySize.x > displaySize.y;
+    }
+
     public static int getMinTabletSide() {
         if (!isSmallTablet()) {
             final int smallSide = Math.min(displaySize.x, displaySize.y);
@@ -3147,7 +3155,7 @@ public class AndroidUtilities {
     }
 
     public static int getTabletLeftFragmentSize(final int fullWidth, final int insetLeft, final int insetRight) {
-        return insetLeft + Math.max(dp(320), (fullWidth - insetLeft - insetRight) * 35 / 100);
+        return TabletSplitUiHelper.getRightPaneStart(fullWidth, insetLeft, insetRight);
     }
 
     public static int getPhotoSize() {
@@ -3181,7 +3189,6 @@ public class AndroidUtilities {
         }
     }*/
 
-    private static Runnable unregisterRunnable;
 
     @SuppressWarnings("unchecked")
     public static void endIncomingCall() {
@@ -3191,7 +3198,6 @@ public class AndroidUtilities {
             Method m = c.getDeclaredMethod("getITelephony");
             m.setAccessible(true);
             ITelephony telephonyService = (ITelephony) m.invoke(tm);
-            telephonyService = (ITelephony) m.invoke(tm);
             telephonyService.silenceRinger();
             telephonyService.endCall();
         } catch (Throwable e) {
@@ -3201,7 +3207,6 @@ public class AndroidUtilities {
 
     public static String obtainLoginPhoneCall(String pattern) {
         String order;
-        Bundle selectionArgs;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             order = "date DESC";
         } else {
@@ -3241,8 +3246,7 @@ public class AndroidUtilities {
         phone = PhoneFormat.stripExceptNumbers(phone);
         int checkStart = 0;
         int index;
-        for (int a = 0; a < args.length; a++) {
-            String arg = args[a];
+        for (String arg : args) {
             if (!TextUtils.isEmpty(arg)) {
                 if ((index = phone.indexOf(arg, checkStart)) == -1) {
                     return false;
@@ -3425,7 +3429,7 @@ public class AndroidUtilities {
         return replaceTags(str, FLAG_TAG_ALL);
     }
 
-    public static SpannableStringBuilder replaceTags(String str, int flag, Object... args) {
+    public static SpannableStringBuilder replaceTags(String str, int flag) {
         try {
             int start;
             int end;
@@ -3584,7 +3588,7 @@ public class AndroidUtilities {
             FileLog.d("wasInBackground = " + wasInBackground + " appLocked = " + SharedConfig.appLocked + " autoLockIn = " + SharedConfig.autoLockIn + " lastPauseTime = " + SharedConfig.lastPauseTime + " uptime = " + uptime);
         }
         return SharedConfig.passcodeHash.length() > 0 && wasInBackground &&
-                (SharedConfig.appLocked ||
+                (SharedConfig.appLocked || SharedConfig.autoLockIn == Integer.MAX_VALUE ||
                         SharedConfig.autoLockIn != 0 && SharedConfig.lastPauseTime != 0 && !SharedConfig.appLocked && (SharedConfig.lastPauseTime + SharedConfig.autoLockIn) <= uptime ||
                         uptime + 5 < SharedConfig.lastPauseTime);
     }
@@ -3644,10 +3648,18 @@ public class AndroidUtilities {
         SpringAnimation springAnimation = new SpringAnimation(view, DynamicAnimation.TRANSLATION_X, translationX)
                 .setSpring(new SpringForce(translationX).setStiffness(600f))
                 .setStartVelocity(-shift * 100)
+                .addUpdateListener((animation, value, velocity) -> {
+                    if (view.getParent() instanceof View) {
+                        ((View) view.getParent()).invalidate();
+                    }
+                })
                 .addEndListener((animation, canceled, value, velocity) -> {
                     if (endCallback != null) endCallback.run();
 
                     view.setTranslationX(translationX);
+                    if (view.getParent() instanceof View) {
+                        ((View) view.getParent()).invalidate();
+                    }
                     view.setTag(R.id.spring_tag, null);
                     view.setTag(R.id.spring_was_translation_x_tag, null);
                 });
@@ -3704,12 +3716,8 @@ public class AndroidUtilities {
         }
     }*/
 
-    public static void appCenterLog(Throwable e) {
-        ApplicationLoader.appCenterLog(e);
-    }
-
     public static boolean shouldShowClipboardToast() {
-        return (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !OneUIUtilities.hasBuiltInClipboardToasts()) && Build.VERSION.SDK_INT < 32;
+        return (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !OneUIUtilities.hasBuiltInClipboardToasts()) && (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || XiaomiUtilities.isMIUI());
     }
 
     public static boolean addToClipboard(CharSequence plain, String html) {
@@ -3782,7 +3790,9 @@ public class AndroidUtilities {
         }
         File storageDir = null;
         if (Environment.MEDIA_MOUNTED.equals(Environment.getExternalStorageState())) {
-            storageDir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), com.asteragram.messenger.AsteraPreferences.exportFolder());
+            File pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES);
+            String folderName = ExteraConfig.getCustomSavePath();
+            storageDir = TextUtils.isEmpty(folderName) ? pictures : new File(pictures, folderName);
             if (!storageDir.mkdirs()) {
                 if (!storageDir.exists()) {
                     if (BuildVars.LOGS_ENABLED) {
@@ -3812,7 +3822,7 @@ public class AndroidUtilities {
                     }
                 } else if (isDownloadsDocument(uri)) {
                     final String id = DocumentsContract.getDocumentId(uri);
-                    final Uri contentUri = ContentUris.withAppendedId(Uri.parse("content://downloads/public_downloads"), Long.valueOf(id));
+                    final Uri contentUri = ContentUris.withAppendedId(Uri.parse("content://downloads/public_downloads"), Long.parseLong(id));
                     return getDataColumn(ApplicationLoader.applicationContext, contentUri, null, null);
                 } else if (isMediaDocument(uri)) {
                     final String docId = DocumentsContract.getDocumentId(uri);
@@ -4303,10 +4313,13 @@ public class AndroidUtilities {
         if (message.messageOwner.attachPath != null && message.messageOwner.attachPath.length() != 0) {
             f = new File(message.messageOwner.attachPath);
         }
-        if (f == null || f != null && !f.exists()) {
+        if (f == null || !f.exists()) {
             f = FileLoader.getInstance(UserConfig.selectedAccount).getPathToMessage(message.messageOwner);
         }
         if (f != null && f.exists()) {
+            if (parentFragment != null && PdfViewerActivity.isPdf(message) && PdfViewerActivity.open(parentFragment, message)) {
+                return;
+            }
             if (parentFragment != null && f.getName().toLowerCase().endsWith("attheme")) {
                 Theme.ThemeInfo themeInfo = Theme.applyThemeFile(f, message.getDocumentName(), null, true);
                 if (themeInfo != null) {
@@ -4443,7 +4456,7 @@ public class AndroidUtilities {
         return openForView(f, message.getFileName(), mimeType, activity, resourcesProvider, restrict);
     }
 
-    public static boolean openForView(TLRPC.Document document, boolean forceCache, Activity activity) {
+    public static boolean openForView(TLRPC.Document document, Activity activity) {
         String fileName = FileLoader.getAttachFileName(document);
         File f = FileLoader.getInstance(UserConfig.selectedAccount).getPathToAttach(document, true);
         return openForView(f, fileName, document.mime_type, activity, null, false);
@@ -4742,10 +4755,7 @@ public class AndroidUtilities {
             return false;
         }
         float scale = getAnimatorDurationScale();
-        if (scale <= 0.0f) {
-            return false;
-        }
-        return true;
+        return !(scale <= 0.0f);
     }
 
     public static void showProxyAlert(Activity activity, final ProxySettings settings) {
@@ -4774,6 +4784,21 @@ public class AndroidUtilities {
 
         final TableView tableView = new TableView(activity, null);
         linearLayout.addView(tableView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL, 14, 18, 14, 0));
+
+        final ProxyController proxyController = ProxyController.getInstance();
+        final SharedConfig.ProxyInfo previewProxy = new SharedConfig.ProxyInfo(settings);
+
+        tableView.addRow(getString(R.string.ProxyType), proxyController.getProxyTypeName(previewProxy));
+        final ButtonSpan.TextViewButtons[] countryTextView = new ButtonSpan.TextViewButtons[1];
+        tableView.addRow(getString(R.string.Country), getString(R.string.Loading), countryTextView);
+        final WeakReference<ButtonSpan.TextViewButtons> countryTextViewRef = new WeakReference<>(countryTextView[0]);
+        proxyController.requestProxyCountry(previewProxy, countryName -> {
+            ButtonSpan.TextViewButtons textView = countryTextViewRef.get();
+            if (textView == null) {
+                return;
+            }
+            textView.setText(TextUtils.isEmpty(countryName) ? getString(R.string.Unknown) : countryName);
+        });
 
         if (!TextUtils.isEmpty(address)) {
             tableView.addRow(getString(R.string.UseProxyAddress), address);
@@ -4854,8 +4879,8 @@ public class AndroidUtilities {
             settings.toSharedPreferences(editor);
             editor.commit();
 
-            final SharedConfig.ProxyInfo info = new SharedConfig.ProxyInfo(settings);
-            SharedConfig.currentProxy = SharedConfig.addProxy(info);
+            final SharedConfig.ProxyInfo stored = proxyController.saveProxy(previewProxy, null, null);
+            proxyController.setCurrentProxy(stored);
 
             ConnectionsManager.setProxySettings(true, settings);
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.proxySettingsChanged);
@@ -4886,7 +4911,7 @@ public class AndroidUtilities {
     @SuppressLint("PrivateApi")
     public static String getSystemProperty(String key) {
         try {
-            Class props = Class.forName("android.os.SystemProperties");
+            Class<?> props = Class.forName("android.os.SystemProperties");
             return (String) props.getMethod("get", String.class).invoke(null, key);
         } catch (Exception ignore) {
         }
@@ -5090,7 +5115,7 @@ public class AndroidUtilities {
                 }
             }
             if (modes.length() > 0) {
-                link += "?mode=" + modes.toString();
+                link += "?mode=" + modes;
             }
         } else if (object instanceof WallpapersListActivity.ColorWallpaper) {
             WallpapersListActivity.ColorWallpaper wallPaper = (WallpapersListActivity.ColorWallpaper) object;
@@ -5389,15 +5414,15 @@ public class AndroidUtilities {
         return "";
     }
 
-    private static char[] characters = new char[]{' ', ' ', '!', '"', '#', '%', '&', '\'', '(', ')', '*', ',', '-', '.', '/', ':', ';', '?', '@', '[', '\\', ']', '_', '{', '}', '¡', '§', '«', '¶', '·', '»', '¿', ';', '·', '՚', '՛', '՜', '՝', '՞', '՟', '։', '֊', '־', '׀', '׃', '׆', '׳', '״', '؉', '؊', '،', '؍', '؛', '؞', '؟', '٪', '٫', '٬', '٭', '۔', '܀', '܁', '܂', '܃', '܄', '܅', '܆', '܇', '܈', '܉', '܊', '܋', '܌', '܍', '߷', '߸', '߹', '࠰', '࠱', '࠲', '࠳', '࠴', '࠵', '࠶', '࠷', '࠸', '࠹', '࠺', '࠻', '࠼', '࠽', '࠾', '࡞', '।', '॥', '॰', '৽', '੶', '૰', '౷', '಄', '෴', '๏', '๚', '๛', '༄', '༅', '༆', '༇', '༈', '༉', '༊', '་', '༌', '།', '༎', '༏', '༐', '༑', '༒', '༔', '༺', '༻', '༼', '༽', '྅', '࿐', '࿑', '࿒', '࿓', '࿔', '࿙', '࿚', '၊', '။', '၌', '၍', '၎', '၏', '჻', '፠', '፡', '።', '፣', '፤', '፥', '፦', '፧', '፨', '᐀', '᙮', '᚛', '᚜', '᛫', '᛬', '᛭', '᜵', '᜶', '។', '៕', '៖', '៘', '៙', '៚', '᠀', '᠁', '᠂', '᠃', '᠄', '᠅', '᠆', '᠇', '᠈', '᠉', '᠊', '᥄', '᥅', '᨞', '᨟', '᪠', '᪡', '᪢', '᪣', '᪤', '᪥', '᪦', '᪨', '᪩', '᪪', '᪫', '᪬', '᪭', '᭚', '᭛', '᭜', '᭝', '᭞', '᭟', '᭠', '᯼', '᯽', '᯾', '᯿', '᰻', '᰼', '᰽', '᰾', '᰿', '᱾', '᱿', '᳀', '᳁', '᳂', '᳃', '᳄', '᳅', '᳆', '᳇', '᳓', '‐', '‑', '‒', '–', '—', '―', '‖', '‗', '‘', '’', '‚', '‛', '“', '”', '„', '‟', '†', '‡', '•', '‣', '․', '‥', '…', '‧', '‰', '‱', '′', '″', '‴', '‵', '‶', '‷', '‸', '‹', '›', '※', '‼', '‽', '‾', '‿', '⁀', '⁁', '⁂', '⁃', '⁅', '⁆', '⁇', '⁈', '⁉', '⁊', '⁋', '⁌', '⁍', '⁎', '⁏', '⁐', '⁑', '⁓', '⁔', '⁕', '⁖', '⁗', '⁘', '⁙', '⁚', '⁛', '⁜', '⁝', '⁞', '⁽', '⁾', '₍', '₎', '⌈', '⌉', '⌊', '⌋', '〈', '〉', '❨', '❩', '❪', '❫', '❬', '❭', '❮', '❯', '❰', '❱', '❲', '❳', '❴', '❵', '⟅', '⟆', '⟦', '⟧', '⟨', '⟩', '⟪', '⟫', '⟬', '⟭', '⟮', '⟯', '⦃', '⦄', '⦅', '⦆', '⦇', '⦈', '⦉', '⦊', '⦋', '⦌', '⦍', '⦎', '⦏', '⦐', '⦑', '⦒', '⦓', '⦔', '⦕', '⦖', '⦗', '⦘', '⧘', '⧙', '⧚', '⧛', '⧼', '⧽', '⳹', '⳺', '⳻', '⳼', '⳾', '⳿', '⵰', '⸀', '⸁', '⸂', '⸃', '⸄', '⸅', '⸆', '⸇', '⸈', '⸉', '⸊', '⸋', '⸌', '⸍', '⸎', '⸏', '⸐', '⸑', '⸒', '⸓', '⸔', '⸕', '⸖', '⸗', '⸘', '⸙', '⸚', '⸛', '⸜', '⸝', '⸞', '⸟', '⸠', '⸡', '⸢', '⸣', '⸤', '⸥', '⸦', '⸧', '⸨', '⸩', '⸪', '⸫', '⸬', '⸭', '⸮', '⸰', '⸱', '⸲', '⸳', '⸴', '⸵', '⸶', '⸷', '⸸', '⸹', '⸺', '⸻', '⸼', '⸽', '⸾', '⸿', '⹀', '⹁', '⹂', '⹃', '⹄', '⹅', '⹆', '⹇', '⹈', '⹉', '⹊', '⹋', '⹌', '⹍', '⹎', '⹏', '、', '。', '〃', '〈', '〉', '《', '》', '「', '」', '『', '』', '【', '】', '〔', '〕', '〖', '〗', '〘', '〙', '〚', '〛', '〜', '〝', '〞', '〟', '〰', '〽', '゠', '・', '꓾', '꓿', '꘍', '꘎', '꘏', '꙳', '꙾', '꛲', '꛳', '꛴', '꛵', '꛶', '꛷', '꡴', '꡵', '꡶', '꡷', '꣎', '꣏', '꣸', '꣹', '꣺', '꣼', '꤮', '꤯', '꥟', '꧁', '꧂', '꧃', '꧄', '꧅', '꧆', '꧇', '꧈', '꧉', '꧊', '꧋', '꧌', '꧍', '꧞', '꧟', '꩜', '꩝', '꩞', '꩟', '꫞', '꫟', '꫰', '꫱', '꯫', '﴾', '﴿', '︐', '︑', '︒', '︓', '︔', '︕', '︖', '︗', '︘', '︙', '︰', '︱', '︲', '︳', '︴', '︵', '︶', '︷', '︸', '︹', '︺', '︻', '︼', '︽', '︾', '︿', '﹀', '﹁', '﹂', '﹃', '﹄', '﹅', '﹆', '﹇', '﹈', '﹉', '﹊', '﹋', '﹌', '﹍', '﹎', '﹏', '﹐', '﹑', '﹒', '﹔', '﹕', '﹖', '﹗', '﹘', '﹙', '﹚', '﹛', '﹜', '﹝', '﹞', '﹟', '﹠', '﹡', '﹣', '﹨', '﹪', '﹫', '！', '＂', '＃', '％', '＆', '＇', '（', '）', '＊', '，', '－', '．', '／', '：', '；', '？', '＠', '［', '＼', '］', '＿', '｛', '｝', '｟', '｠', '｡', '｢', '｣', '､', '･'};
+    private static final char[] characters = new char[]{' ', ' ', '!', '"', '#', '%', '&', '\'', '(', ')', '*', ',', '-', '.', '/', ':', ';', '?', '@', '[', '\\', ']', '_', '{', '}', '¡', '§', '«', '¶', '·', '»', '¿', ';', '·', '՚', '՛', '՜', '՝', '՞', '՟', '։', '֊', '־', '׀', '׃', '׆', '׳', '״', '؉', '؊', '،', '؍', '؛', '؞', '؟', '٪', '٫', '٬', '٭', '۔', '܀', '܁', '܂', '܃', '܄', '܅', '܆', '܇', '܈', '܉', '܊', '܋', '܌', '܍', '߷', '߸', '߹', '࠰', '࠱', '࠲', '࠳', '࠴', '࠵', '࠶', '࠷', '࠸', '࠹', '࠺', '࠻', '࠼', '࠽', '࠾', '࡞', '।', '॥', '॰', '৽', '੶', '૰', '౷', '಄', '෴', '๏', '๚', '๛', '༄', '༅', '༆', '༇', '༈', '༉', '༊', '་', '༌', '།', '༎', '༏', '༐', '༑', '༒', '༔', '༺', '༻', '༼', '༽', '྅', '࿐', '࿑', '࿒', '࿓', '࿔', '࿙', '࿚', '၊', '။', '၌', '၍', '၎', '၏', '჻', '፠', '፡', '።', '፣', '፤', '፥', '፦', '፧', '፨', '᐀', '᙮', '᚛', '᚜', '᛫', '᛬', '᛭', '᜵', '᜶', '។', '៕', '៖', '៘', '៙', '៚', '᠀', '᠁', '᠂', '᠃', '᠄', '᠅', '᠆', '᠇', '᠈', '᠉', '᠊', '᥄', '᥅', '᨞', '᨟', '᪠', '᪡', '᪢', '᪣', '᪤', '᪥', '᪦', '᪨', '᪩', '᪪', '᪫', '᪬', '᪭', '᭚', '᭛', '᭜', '᭝', '᭞', '᭟', '᭠', '᯼', '᯽', '᯾', '᯿', '᰻', '᰼', '᰽', '᰾', '᰿', '᱾', '᱿', '᳀', '᳁', '᳂', '᳃', '᳄', '᳅', '᳆', '᳇', '᳓', '‐', '‑', '‒', '–', '—', '―', '‖', '‗', '‘', '’', '‚', '‛', '“', '”', '„', '‟', '†', '‡', '•', '‣', '․', '‥', '…', '‧', '‰', '‱', '′', '″', '‴', '‵', '‶', '‷', '‸', '‹', '›', '※', '‼', '‽', '‾', '‿', '⁀', '⁁', '⁂', '⁃', '⁅', '⁆', '⁇', '⁈', '⁉', '⁊', '⁋', '⁌', '⁍', '⁎', '⁏', '⁐', '⁑', '⁓', '⁔', '⁕', '⁖', '⁗', '⁘', '⁙', '⁚', '⁛', '⁜', '⁝', '⁞', '⁽', '⁾', '₍', '₎', '⌈', '⌉', '⌊', '⌋', '〈', '〉', '❨', '❩', '❪', '❫', '❬', '❭', '❮', '❯', '❰', '❱', '❲', '❳', '❴', '❵', '⟅', '⟆', '⟦', '⟧', '⟨', '⟩', '⟪', '⟫', '⟬', '⟭', '⟮', '⟯', '⦃', '⦄', '⦅', '⦆', '⦇', '⦈', '⦉', '⦊', '⦋', '⦌', '⦍', '⦎', '⦏', '⦐', '⦑', '⦒', '⦓', '⦔', '⦕', '⦖', '⦗', '⦘', '⧘', '⧙', '⧚', '⧛', '⧼', '⧽', '⳹', '⳺', '⳻', '⳼', '⳾', '⳿', '⵰', '⸀', '⸁', '⸂', '⸃', '⸄', '⸅', '⸆', '⸇', '⸈', '⸉', '⸊', '⸋', '⸌', '⸍', '⸎', '⸏', '⸐', '⸑', '⸒', '⸓', '⸔', '⸕', '⸖', '⸗', '⸘', '⸙', '⸚', '⸛', '⸜', '⸝', '⸞', '⸟', '⸠', '⸡', '⸢', '⸣', '⸤', '⸥', '⸦', '⸧', '⸨', '⸩', '⸪', '⸫', '⸬', '⸭', '⸮', '⸰', '⸱', '⸲', '⸳', '⸴', '⸵', '⸶', '⸷', '⸸', '⸹', '⸺', '⸻', '⸼', '⸽', '⸾', '⸿', '⹀', '⹁', '⹂', '⹃', '⹄', '⹅', '⹆', '⹇', '⹈', '⹉', '⹊', '⹋', '⹌', '⹍', '⹎', '⹏', '、', '。', '〃', '〈', '〉', '《', '》', '「', '」', '『', '』', '【', '】', '〔', '〕', '〖', '〗', '〘', '〙', '〚', '〛', '〜', '〝', '〞', '〟', '〰', '〽', '゠', '・', '꓾', '꓿', '꘍', '꘎', '꘏', '꙳', '꙾', '꛲', '꛳', '꛴', '꛵', '꛶', '꛷', '꡴', '꡵', '꡶', '꡷', '꣎', '꣏', '꣸', '꣹', '꣺', '꣼', '꤮', '꤯', '꥟', '꧁', '꧂', '꧃', '꧄', '꧅', '꧆', '꧇', '꧈', '꧉', '꧊', '꧋', '꧌', '꧍', '꧞', '꧟', '꩜', '꩝', '꩞', '꩟', '꫞', '꫟', '꫰', '꫱', '꯫', '﴾', '﴿', '︐', '︑', '︒', '︓', '︔', '︕', '︖', '︗', '︘', '︙', '︰', '︱', '︲', '︳', '︴', '︵', '︶', '︷', '︸', '︹', '︺', '︻', '︼', '︽', '︾', '︿', '﹀', '﹁', '﹂', '﹃', '﹄', '﹅', '﹆', '﹇', '﹈', '﹉', '﹊', '﹋', '﹌', '﹍', '﹎', '﹏', '﹐', '﹑', '﹒', '﹔', '﹕', '﹖', '﹗', '﹘', '﹙', '﹚', '﹛', '﹜', '﹝', '﹞', '﹟', '﹠', '﹡', '﹣', '﹨', '﹪', '﹫', '！', '＂', '＃', '％', '＆', '＇', '（', '）', '＊', '，', '－', '．', '／', '：', '；', '？', '＠', '［', '＼', '］', '＿', '｛', '｝', '｟', '｠', '｡', '｢', '｣', '､', '･'};
     //private static String[] longCharacters = new String[] {"𐄀", "𐄁", "𐄂", "𐎟", "𐏐", "𐕯", "𐡗", "𐤟", "𐤿", "𐩐", "𐩑", "𐩒", "𐩓", "𐩔", "𐩕", "𐩖", "𐩗", "𐩘", "𐩿", "𐫰", "𐫱", "𐫲", "𐫳", "𐫴", "𐫵", "𐫶", "𐬹", "𐬺", "𐬻", "𐬼", "𐬽", "𐬾", "𐬿", "𐮙", "𐮚", "𐮛", "𐮜", "𐽕", "𐽖", "𐽗", "𐽘", "𐽙", "𑁇", "𑁈", "𑁉", "𑁊", "𑁋", "𑁌", "𑁍", "𑂻", "𑂼", "𑂾", "𑂿", "𑃀", "𑃁", "𑅀", "𑅁", "𑅂", "𑅃", "𑅴", "𑅵", "𑇅", "𑇆", "𑇇", "𑇈", "𑇍", "𑇛", "𑇝", "𑇞", "𑇟", "𑈸", "𑈹", "𑈺", "𑈻", "𑈼", "𑈽", "𑊩", "𑑋", "𑑌", "𑑍", "𑑎", "𑑏", "𑑛", "𑑝", "𑓆", "𑗁", "𑗂", "𑗃", "𑗄", "𑗅", "𑗆", "𑗇", "𑗈", "𑗉", "𑗊", "𑗋", "𑗌", "𑗍", "𑗎", "𑗏", "𑗐", "𑗑", "𑗒", "𑗓", "𑗔", "𑗕", "𑗖", "𑗗", "𑙁", "𑙂", "𑙃", "𑙠", "𑙡", "𑙢", "𑙣", "𑙤", "𑙥", "𑙦", "𑙧", "𑙨", "𑙩", "𑙪", "𑙫", "𑙬", "𑜼", "𑜽", "𑜾", "𑠻", "𑧢", "𑨿", "𑩀", "𑩁", "𑩂", "𑩃", "𑩄", "𑩅", "𑩆", "𑪚", "𑪛", "𑪜", "𑪞", "𑪟", "𑪠", "𑪡", "𑪢", "𑱁", "𑱂", "𑱃", "𑱄", "𑱅", "𑱰", "𑱱", "𑻷", "𑻸", "𑿿", "𒑰", "𒑱", "𒑲", "𒑳", "𒑴", "𖩮", "𖩯", "𖫵", "𖬷", "𖬸", "𖬹", "𖬺", "𖬻", "𖭄", "𖺗", "𖺘", "𖺙", "𖺚", "𖿢", "𛲟", "𝪇", "𝪈", "𝪉", "𝪊", "𝪋", "𞥞", "𞥟"};
     private static HashSet<Character> charactersMap;
 
     public static boolean isPunctuationCharacter(char ch) {
         if (charactersMap == null) {
             charactersMap = new HashSet<>();
-            for (int a = 0; a < characters.length; a++) {
-                charactersMap.add(characters[a]);
+            for (char character : characters) {
+                charactersMap.add(character);
             }
         }
         //int len = longCharacters[0].length();
@@ -5509,7 +5534,7 @@ public class AndroidUtilities {
     private static HashMap<Window, ValueAnimator> navigationBarColorAnimators;
 
     public interface IntColorCallback {
-        public void run(int color);
+        void run(int color);
     }
 
     public static void setNavigationBarColor(Dialog dialog, int color) {
@@ -5952,6 +5977,15 @@ public class AndroidUtilities {
         return null;
     }
 
+    public static int getTransparentColor(int color, float opacity) {
+        int alpha = Color.alpha(color);
+        int red = Color.red(color);
+        int green = Color.green(color);
+        int blue = Color.blue(color);
+        alpha *= opacity;
+        return Color.argb(alpha, red, green, blue);
+    }
+
     public static boolean isNumeric(String str) {
         try {
             Double.parseDouble(str);
@@ -6096,7 +6130,7 @@ public class AndroidUtilities {
             }
             if (!(
                 lastGlobalView instanceof AlertDialog.AlertDialogView ||
-                PipCoordinator.isFloatingWindow(lastGlobalView)
+                lastGlobalView instanceof PipRoundVideoView.PipFrameLayout
             )) break;
         }
         return lastGlobalView != getRootView(fragment.getParentLayout().getView());
@@ -6151,7 +6185,7 @@ public class AndroidUtilities {
             canvas.drawColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             for (int i = 0; i < finalViews.size(); ++i) {
                 View view = finalViews.get(i);
-                if (PipCoordinator.isFloatingWindow(view) || (exclude != null && exclude.contains(view))) {
+                if (view instanceof PipRoundVideoView.PipFrameLayout || (exclude != null && exclude.contains(view))) {
                     continue;
                 }
 
@@ -6490,20 +6524,21 @@ public class AndroidUtilities {
     }
 
     public static ByteBuffer cloneByteBuffer(ByteBuffer original) {
-        ByteBuffer clone;
-        try {
-            clone = ByteBuffer.allocate(original.capacity());
-        } catch (OutOfMemoryError error) {
-            System.gc();
-            clone = ByteBuffer.allocate(original.capacity());
+        if (original == null) {
+            return null;
         }
-        int position = original.position();
-        original.rewind();
-        clone.put(original);
-        original.rewind();
-        clone.flip();
-        clone.position(position);
-        return clone;
+        try {
+            ByteBuffer clone = ByteBuffer.allocate(original.capacity());
+            int position = original.position();
+            original.rewind();
+            clone.put(original);
+            original.rewind();
+            clone.flip();
+            clone.position(position);
+            return clone;
+        } catch (OutOfMemoryError error) {
+            return null;
+        }
     }
 
     public static void checkAndroidTheme(Context context, boolean open) {
@@ -6576,7 +6611,7 @@ public class AndroidUtilities {
 
     public static void vibrateCursor(View view) {
         try {
-            if (view == null || view.getContext() == null) return;
+            if (view == null || view.getContext() == null || !ExteraConfig.getInAppVibration()) return;
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
             if (!((Vibrator) view.getContext().getSystemService(Context.VIBRATOR_SERVICE)).hasAmplitudeControl()) return;
             view.performHapticFeedback(HapticFeedbackConstants.TEXT_HANDLE_MOVE, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
@@ -6585,7 +6620,7 @@ public class AndroidUtilities {
 
     public static void vibrate(View view) {
         try {
-            if (view == null || view.getContext() == null) return;
+            if (view == null || view.getContext() == null || !ExteraConfig.getInAppVibration()) return;
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
             if (!((Vibrator) view.getContext().getSystemService(Context.VIBRATOR_SERVICE)).hasAmplitudeControl()) return;
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
@@ -6742,11 +6777,7 @@ public class AndroidUtilities {
                     break;
                 default:
                 case 9:
-                    if (ApplicationLoader.isStandaloneBuild()) {
-                        abi = "direct " + Build.CPU_ABI + " " + Build.CPU_ABI2;
-                    } else {
-                        abi = "universal " + Build.CPU_ABI + " " + Build.CPU_ABI2;
-                    }
+                    abi = "universal " + Build.CPU_ABI + " " + Build.CPU_ABI2;
                     break;
             }
             return formatString("TelegramVersion", R.string.TelegramVersion, String.format(Locale.US, "v%s (%d) %s", pInfo.versionName, code, abi));
@@ -6761,7 +6792,7 @@ public class AndroidUtilities {
     }
 
     public static void printStackTrace(String tag) {
-        if (!BuildConfig.DEBUG_PRIVATE_VERSION) {
+        if (!BuildVars.DEBUG_PRIVATE_VERSION) {
             return;
         }
 
@@ -6770,7 +6801,7 @@ public class AndroidUtilities {
     }
 
     public static void printStackTrace(StackTraceElement[] elements, String tag) {
-        if (!BuildConfig.DEBUG_PRIVATE_VERSION) {
+        if (!BuildVars.DEBUG_PRIVATE_VERSION) {
             return;
         }
 
@@ -7101,7 +7132,7 @@ public class AndroidUtilities {
     }
 
     public static void dumpCanvas(View v) {
-        if (!BuildConfig.DEBUG_PRIVATE_VERSION) {
+        if (!BuildVars.DEBUG_PRIVATE_VERSION) {
             return;
         }
 

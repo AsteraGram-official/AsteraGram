@@ -41,6 +41,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.ListUpdateCallback;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.utils.text.LocaleUtils;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DocumentObject;
@@ -744,8 +746,7 @@ public class StickersActivity extends BaseFragment implements NotificationCenter
                     try {
                         final long documentId = Long.parseLong(reaction.substring(9));
                         final AnimatedEmojiDrawable drawable = AnimatedEmojiDrawable.make(currentAccount, AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD, documentId);
-                        drawable.addView(cell.getValueBackupImageView());
-                        cell.getValueBackupImageView().setImageDrawable(drawable);
+                        cell.getValueBackupImageView().setAnimatedEmojiDrawable(drawable);
                     } catch (Exception e) {}
                 } else {
                     final TLRPC.TL_availableReaction availableReaction = MediaDataController.getInstance(currentAccount).getReactionsMap().get(reaction);

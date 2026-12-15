@@ -22,8 +22,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import org.telegram.messenger.FileLog;
+import org.telegram.ui.Components.SizeNotifierFrameLayout;
 
-public abstract class BaseCell extends ViewGroup {
+public abstract class BaseCell extends ViewGroup implements SizeNotifierFrameLayout.IViewWithInvalidateCallback {
 
     private final class CheckForTap implements Runnable {
         public void run() {
@@ -43,7 +44,7 @@ public abstract class BaseCell extends ViewGroup {
                 checkingForLongPress = false;
                 if (onLongPress()) {
                     try {
-                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
                     } catch (Exception ignore) {}
                     MotionEvent event = MotionEvent.obtain(0, 0, MotionEvent.ACTION_CANCEL, 0, 0, 0);
                     onTouchEvent(event);
@@ -129,14 +130,30 @@ public abstract class BaseCell extends ViewGroup {
         return getWidth();
     }
 
-    /** Redraws the cell past the subclass invalidate() guards; spoiler animation ticks rely on it. */
+    protected Runnable invalidateCallback;
+    @Override
+    public void listenInvalidate(Runnable callback) {
+        invalidateCallback = callback;
+    }
+
     public void invalidateLite() {
+        super.invalidate();
+    }
+    @Override
+    public void invalidate() {
+        if (invalidateCallback != null) {
+            invalidateCallback.run();
+        }
         super.invalidate();
     }
 
     public static class RippleDrawableSafe extends RippleDrawable {
+
+        public Drawable mask;
+
         public RippleDrawableSafe(@NonNull ColorStateList color, @Nullable Drawable content, @Nullable Drawable mask) {
             super(color, content, mask);
+            this.mask = mask;
         }
 
         @Override

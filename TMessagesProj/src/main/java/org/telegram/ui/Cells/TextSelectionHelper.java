@@ -45,6 +45,8 @@ import androidx.annotation.NonNull;
 import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.asteragram.messenger.utils.system.VibratorUtils;
+import com.asteragram.messenger.translator.TranslatorUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Emoji;
@@ -59,7 +61,6 @@ import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.FloatingActionMode;
 import org.telegram.ui.ActionBar.FloatingToolbar;
-import org.telegram.ui.iv.RichTextCell;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ArticleViewer;
@@ -67,7 +68,7 @@ import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.CornerPath;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.ui.RestrictedLanguagesSelectActivity;
+import org.telegram.ui.Components.TranslateAlert2;
 
 import java.util.ArrayList;
 
@@ -279,7 +280,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
 
                 selectedView = newView;
                 try {
-                    textSelectionOverlay.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                    textSelectionOverlay.performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.LONG_PRESS), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                 } catch (Exception ignored) {}
                 AndroidUtilities.cancelRunOnUIThread(showActionsRunnable);
                 AndroidUtilities.runOnUIThread(showActionsRunnable);
@@ -329,6 +330,14 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
     private OnTranslateListener onTranslateListener = null;
     public void setOnTranslate(OnTranslateListener listener) {
         onTranslateListener = listener;
+    }
+
+    public interface OnAiGenerateListener {
+        public void run(CharSequence text);
+    }
+    private OnAiGenerateListener onAiGenerateListener = null;
+    public void setOnAiGenerate(OnAiGenerateListener listener) {
+        onAiGenerateListener = listener;
     }
 
     public void setParentView(ViewGroup view) {
@@ -399,6 +408,17 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
             case MotionEvent.ACTION_CANCEL:
             case MotionEvent.ACTION_UP:
                 AndroidUtilities.cancelRunOnUIThread(startSelectionRunnable);
+                if (tryCapture && isInSelectionMode()) {
+                    movingHandle = false;
+                    movingDirectionSettling = false;
+                    isOneTouch = false;
+                    if (textSelectionOverlay != null) {
+                        textSelectionOverlay.invalidate();
+                    }
+                    AndroidUtilities.cancelRunOnUIThread(showActionsRunnable);
+                    AndroidUtilities.runOnUIThread(showActionsRunnable);
+                    showHandleViews();
+                }
                 tryCapture = false;
                 return false;
         }
@@ -680,6 +700,10 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
 
     protected boolean canShowQuote() {
         return false;
+    }
+
+    protected CharSequence getQuoteActionTitle() {
+        return LocaleController.getString(R.string.Quote);
     }
 
     protected void onQuoteClick(MessageObject messageObject, int start, int end, CharSequence text) {
@@ -1578,16 +1602,18 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
     }
 
     private static final int TRANSLATE = 3;
+    private static final int AI_GENERATE = 4;
     private ActionMode.Callback createActionCallback() {
         final ActionMode.Callback callback = new ActionMode.Callback() {
             @Override
             public boolean onCreateActionMode(ActionMode mode, Menu menu) {
                 menu.add(Menu.NONE, android.R.id.copy, 0, android.R.string.copy);
-                menu.add(Menu.NONE, R.id.menu_quote, 1, LocaleController.getString(R.string.Quote));
+                menu.add(Menu.NONE, R.id.menu_quote, 1, getQuoteActionTitle());
                 menu.add(Menu.NONE, TRANSLATE, 2, LocaleController.getString(R.string.TranslateMessage));
                 menu.add(Menu.NONE, android.R.id.cut, 3, android.R.string.cut);
                 menu.add(Menu.NONE, android.R.id.paste, 4, android.R.string.paste);
                 menu.add(Menu.NONE, android.R.id.selectAll, 5, android.R.string.selectAll);
+                menu.add(Menu.NONE, AI_GENERATE, 4, LocaleController.getString(R.string.Generate));
                 return true;
             }
 
@@ -1650,10 +1676,14 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     onTranslateListener != null && (
                         (
                             translateFromLanguage != null &&
-                            !RestrictedLanguagesSelectActivity.getRestrictedLanguages().contains(translateFromLanguage)
+                            !TranslatorUtils.isRestrictedLanguage(translateFromLanguage)
                         ) || !LanguageDetector.hasSupport()
                     )
                 );
+                MenuItem aiItem = menu.findItem(AI_GENERATE);
+                if (aiItem != null) {
+                    aiItem.setVisible(onAiGenerateListener != null);
+                }
             }
 
             @Override
@@ -1682,13 +1712,19 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     return true;
                 } else if (itemId == TRANSLATE) {
                     if (onTranslateListener != null) {
-                        String translateToLanguage = LocaleController.getInstance().getCurrentLocale().getLanguage();
+                        String translateToLanguage = TranslateAlert2.getToLanguage();
                         onTranslateListener.run(getSelectedText(), translateFromLanguage, translateToLanguage, () -> showActions());
                     }
                     hideActions();
                     return true;
                 } else if (itemId == R.id.menu_quote) {
                     quoteText();
+                    hideActions();
+                    return true;
+                } else if (itemId == AI_GENERATE) {
+                    if (onAiGenerateListener != null) {
+                        onAiGenerateListener.run(getSelectedText());
+                    }
                     hideActions();
                     return true;
                 } else if (itemId == android.R.id.cut) {
@@ -3074,7 +3110,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
         }
 
         public void trySelect(View view) {
-            if (maybeSelectedView != null) {
+            if (maybeSelectedView != null && capturedX >= 0 && capturedY >= 0) {
                 startSelectionRunnable.run();
             }
         }

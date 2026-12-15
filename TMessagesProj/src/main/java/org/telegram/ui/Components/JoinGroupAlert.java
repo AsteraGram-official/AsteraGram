@@ -28,7 +28,6 @@ import android.widget.TextView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotGuardHelper;
 import org.telegram.messenger.ChatObject;
-import org.telegram.messenger.FileLog;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.ImageLocation;
@@ -48,25 +47,9 @@ import org.telegram.ui.ChatActivity;
 
 import androidx.core.widget.NestedScrollView;
 
+import com.asteragram.messenger.ExteraConfig;
+
 public class JoinGroupAlert extends BottomSheet {
-
-    private int themedNavigationBarColor;
-
-    @Override
-    public void onThemeColorsChanged() {
-        super.onThemeColorsChanged();
-        try {
-            if (navBarColor == themedNavigationBarColor) {
-                final int color = getThemedColor(Theme.key_windowBackgroundWhite);
-                if (color != navBarColor) {
-                    fixNavigationBar(color);
-                    themedNavigationBarColor = navBarColor;
-                }
-            }
-        } catch (Exception e) {
-            FileLog.e(e);
-        }
-    }
 
     public static final int ORIGINATION_OTHER = -1;
     public static final int ORIGINATION_SPONSORED_CHAT = 0;
@@ -86,8 +69,7 @@ public class JoinGroupAlert extends BottomSheet {
         super(context, false, resourcesProvider);
         setApplyBottomPadding(false);
         setApplyTopPadding(false);
-        fixNavigationBarKey(Theme.key_windowBackgroundWhite);
-        themedNavigationBarColor = navBarColor;
+        fixNavigationBar();
 
         final long dialogId;
         fragment = parentFragment;
@@ -130,7 +112,7 @@ public class JoinGroupAlert extends BottomSheet {
         int participants_count = 0;
 
         BackupImageView avatarImageView = new BackupImageView(context);
-        avatarImageView.setRoundRadius(dp(45));
+        avatarImageView.setRoundRadius(ExteraConfig.getAvatarCorners(90));
         linearLayout.addView(avatarImageView, LayoutHelper.createLinear(90, 90, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 27, 0, 0));
 
         if (chatInvite != null) {
@@ -186,14 +168,16 @@ public class JoinGroupAlert extends BottomSheet {
         textView.setSingleLine(true);
         textView.setEllipsize(TextUtils.TruncateAt.END);
 
-        if (chatInvite != null && origination == ORIGINATION_SPONSORED_CHAT) {
-            textView.setText(getString(R.string.ChannelPublic).toLowerCase());
-        } else {
-            textView.setText(isChannel
-                    ? getString(R.string.ChannelPrivate).toLowerCase()
-                    : getString(R.string.MegaPrivate).toLowerCase()
-            );
-        }
+        //if (chatInvite != null && origination == ORIGINATION_SPONSORED_CHAT) {
+        //    textView.setText(LocaleController.getString(R.string.ChannelPublic).toLowerCase());
+        //} else {
+        //    textView.setText(isChannel
+        //            ? LocaleController.getString(R.string.ChannelPrivate).toLowerCase()
+        //            : LocaleController.getString(R.string.MegaPrivate).toLowerCase()
+        //    );
+        //}
+
+        textView.setText(LocaleController.formatPluralString(isChannel ? "Subscribers" : "Members", participants_count));
         linearLayout.addView(textView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 10, 0, 10, hasAbout ? 0 : 20));
 
         if (hasAbout) {
@@ -292,8 +276,12 @@ public class JoinGroupAlert extends BottomSheet {
             descriptionTextView.setText(getString(isChannel ? R.string.RequestToJoinChannelDescription : R.string.RequestToJoinGroupDescription));
             ThemeBind.textColor(descriptionTextView, Theme.key_dialogTextGray3, resourcesProvider);
             linearLayout.addView(descriptionTextView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 24, 17, 24, 15));
-        } else if (chatInvite != null) {
+        } else {
             if (!chatInvite.participants.isEmpty()) {
+                textView.setText(isChannel
+                        ? LocaleController.getString(R.string.ChannelPrivate).toLowerCase()
+                        : LocaleController.getString(R.string.MegaPrivate).toLowerCase()
+                );
                 int participantsCount = chatInvite.participants.size();
                 int visibleAvatarsCount = Math.min(participantsCount, 3);
                 float factor = 0.65f;

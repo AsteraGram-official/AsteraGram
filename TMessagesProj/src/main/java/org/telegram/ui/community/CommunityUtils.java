@@ -573,7 +573,7 @@ public class CommunityUtils {
             final ChatActivity chatActivityFinal = foundChatActivity;
             AndroidUtilities.runOnUIThread(() -> {
                 if (status != STATUS_PENDING) {
-                    chatActivityFinal.onPageDownClicked();
+                    chatActivityFinal.onPageDownClicked(true);
                     chatActivityFinal.startFireworks();
                 }
 

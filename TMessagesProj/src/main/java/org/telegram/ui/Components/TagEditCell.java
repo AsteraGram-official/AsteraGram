@@ -90,6 +90,10 @@ public class TagEditCell extends LinearLayout {
             @Override
             protected boolean isStatusBarVisible() { return false; }
             @Override
+            protected Theme.ResourcesProvider getResourceProvider() {
+                return TagEditCell.this.resourcesProvider;
+            }
+            @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
                 setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), dp(24) + messageCell.getMeasuredHeight());
@@ -375,10 +379,12 @@ public class TagEditCell extends LinearLayout {
         layout.setOrientation(LinearLayout.VERTICAL);
         b.setCustomView(layout);
 
-        final int color = owner ? 0xFF955CDB : admin ? 0xFF40A920 : 0xFF96A2AD;
+        final int color = Theme.getColor(owner ? Theme.key_chat_tagCreator : admin ? Theme.key_chat_tagAdmin : Theme.key_chat_inAdminText);
+        final int backgroundColor = Theme.multAlpha(color, 0.10f);
         final BackupImageView iconView = new BackupImageView(context);
         iconView.setImageResource(R.drawable.large_user_tag);
-        iconView.setBackground(Theme.createCircleDrawable(dp(80), color));
+        iconView.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        iconView.setBackground(Theme.createCircleDrawable(dp(80), backgroundColor));
         layout.addView(iconView, LayoutHelper.createLinear(80, 80, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 18, 0, 0));
 
         final TextView titleView = TextHelper.makeTextView(context, 20, Theme.key_windowBackgroundWhiteBlackText, true);
@@ -392,9 +398,8 @@ public class TagEditCell extends LinearLayout {
         final String rankStr = rank == null ? (owner ? getString(R.string.ChatTagOwner) : admin ? getString(R.string.ChatTagAdmin) : "") : rank;
         SpannableStringBuilder tag = new SpannableStringBuilder(rankStr);
         if (owner || admin) {
-            final int textColor = owner ? 0xFF955CDB : 0xFF40A920;
             final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            bgPaint.setColor(Theme.multAlpha(textColor, 0.10f));
+            bgPaint.setColor(backgroundColor);
             tag.setSpan(new ReplacementSpan() {
                 private float textWidth;
                 @Override
@@ -404,7 +409,7 @@ public class TagEditCell extends LinearLayout {
                 @Override
                 public void draw(@NonNull Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, @NonNull Paint paint) {
                     final float cy = (top + bottom) / 2f, h = dp(19);
-                    paint.setColor(textColor);
+                    paint.setColor(color);
                     canvas.drawRoundRect(x, cy - h / 2f, x + textWidth + dp(11.33f), cy + h / 2f, h / 2f, h / 2f, bgPaint);
                     canvas.drawText(rankStr, x + dpf2(5.66f), bottom - dp(6), paint);
                 }
@@ -452,6 +457,8 @@ public class TagEditCell extends LinearLayout {
                 protected boolean isActionBarVisible() { return false; }
                 @Override
                 protected boolean isStatusBarVisible() { return false; }
+                @Override
+                protected Theme.ResourcesProvider getResourceProvider() { return resourcesProvider; }
                 @Override
                 protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                     super.onMeasure(widthMeasureSpec, heightMeasureSpec);
@@ -516,7 +523,7 @@ public class TagEditCell extends LinearLayout {
             ChatObject.canManageTags(chat) && (!admin || !owner && admin_can_edit || UserObject.isUserSelf(user)) ||
             ChatObject.canManageMyTag(chat) && UserObject.isUserSelf(user)
         );
-        if (!canEdit && !ChatObject.canManageTags(chat) && chat != null && !chat.creator && chat.admin_rights == null && !owner) {
+        if (!canEdit && !ChatObject.canManageTags(chat) && !ChatObject.canManageMyTag(chat) && chat != null && !chat.creator && chat.admin_rights == null && !owner) {
             final TextView footerView = TextHelper.makeTextView(context, 12, Theme.key_windowBackgroundWhiteGrayText, false);
             footerView.setGravity(Gravity.CENTER_HORIZONTAL);
             footerView.setText(getString(R.string.CantEditTagAdmins));

@@ -18,6 +18,7 @@ import android.os.Build;
 import android.util.Pair;
 import android.util.SparseArray;
 
+import androidx.annotation.NonNull;
 import androidx.collection.LongSparseArray;
 
 import org.telegram.SQLite.SQLiteCursor;
@@ -61,24 +62,23 @@ public class DownloadController extends BaseController implements NotificationCe
     public static final int PRESET_SIZE_NUM_AUDIO = 3;
 
     private int lastCheckMask = 0;
-    private ArrayList<DownloadObject> photoDownloadQueue = new ArrayList<>();
-    private ArrayList<DownloadObject> audioDownloadQueue = new ArrayList<>();
-    private ArrayList<DownloadObject> documentDownloadQueue = new ArrayList<>();
-    private ArrayList<DownloadObject> videoDownloadQueue = new ArrayList<>();
-    private HashMap<String, DownloadObject> downloadQueueKeys = new HashMap<>();
-    private HashMap<Pair<Long, Integer>, DownloadObject> downloadQueuePairs = new HashMap<>();
+    private final ArrayList<DownloadObject> photoDownloadQueue = new ArrayList<>();
+    private final ArrayList<DownloadObject> audioDownloadQueue = new ArrayList<>();
+    private final ArrayList<DownloadObject> documentDownloadQueue = new ArrayList<>();
+    private final ArrayList<DownloadObject> videoDownloadQueue = new ArrayList<>();
+    private final HashMap<String, DownloadObject> downloadQueueKeys = new HashMap<>();
+    private final HashMap<Pair<Long, Integer>, DownloadObject> downloadQueuePairs = new HashMap<>();
 
-    private HashMap<String, ArrayList<WeakReference<FileDownloadProgressListener>>> loadingFileObservers = new HashMap<>();
-    private HashMap<String, ArrayList<MessageObject>> loadingFileMessagesObservers = new HashMap<>();
-    private SparseArray<String> observersByTag = new SparseArray<>();
+    private final HashMap<String, ArrayList<WeakReference<FileDownloadProgressListener>>> loadingFileObservers = new HashMap<>();
+    private final HashMap<String, ArrayList<WeakReference<MessageObject>>> loadingFileMessagesObservers = new HashMap<>();
+    private final SparseArray<String> observersByTag = new SparseArray<>();
     private boolean listenerInProgress = false;
-    private HashMap<String, FileDownloadProgressListener> addLaterArray = new HashMap<>();
-    private ArrayList<FileDownloadProgressListener> deleteLaterArray = new ArrayList<>();
+    private final ArrayList<Runnable> deferredObserverOperations = new ArrayList<>();
     private int lastTag = 0;
 
     private boolean loadingAutoDownloadConfig;
 
-    private LongSparseArray<Long> typingTimes = new LongSparseArray<>();
+    private final LongSparseArray<Long> typingTimes = new LongSparseArray<>();
 
     public final ArrayList<MessageObject> downloadingFiles = new ArrayList<>();
     public final ArrayList<MessageObject> recentDownloadingFiles = new ArrayList<>();
@@ -190,6 +190,7 @@ public class DownloadController extends BaseController implements NotificationCe
             preloadStories = true;
         }
 
+        @NonNull
         @Override
         public String toString() {
             return mask[0] + "_" + mask[1] + "_" + mask[2] + "_" + mask[3] +
@@ -221,8 +222,8 @@ public class DownloadController extends BaseController implements NotificationCe
         }
 
         public boolean isEnabled() {
-            for (int a = 0; a < mask.length; a++) {
-                if (mask[a] != 0) {
+            for (int i : mask) {
+                if (i != 0) {
                     return true;
                 }
             }
@@ -240,7 +241,7 @@ public class DownloadController extends BaseController implements NotificationCe
     public int currentWifiPreset;
     public int currentRoamingPreset;
     
-    private static volatile DownloadController[] Instance = new DownloadController[UserConfig.MAX_ACCOUNT_COUNT];
+    private static final DownloadController[] Instance = new DownloadController[UserConfig.MAX_ACCOUNT_COUNT];
 
     public static DownloadController getInstance(int num) {
         DownloadController localInstance = Instance[num];
@@ -274,7 +275,7 @@ public class DownloadController extends BaseController implements NotificationCe
             currentWifiPreset = preferences.getInt("currentWifiPreset", 3);
             currentRoamingPreset = preferences.getInt("currentRoamingPreset", 3);
             if (!newConfig) {
-                preferences.edit().putBoolean("newConfig", true).commit();
+                preferences.edit().putBoolean("newConfig", true).apply();
             }
         } else {
             int[] mobileDataDownloadMask = new int[4];
@@ -317,7 +318,7 @@ public class DownloadController extends BaseController implements NotificationCe
             editor.putInt("currentMobilePreset", currentMobilePreset = 3);
             editor.putInt("currentWifiPreset", currentWifiPreset = 3);
             editor.putInt("currentRoamingPreset", currentRoamingPreset = 3);
-            editor.commit();
+            editor.apply();
         }
 
         AndroidUtilities.runOnUIThread(() -> {
@@ -390,10 +391,7 @@ public class DownloadController extends BaseController implements NotificationCe
                 editor.putString("preset0", lowPreset.toString());
                 editor.putString("preset1", mediumPreset.toString());
                 editor.putString("preset2", highPreset.toString());
-                editor.commit();
-                String str1 = lowPreset.toString();
-                String str2 = mediumPreset.toString();
-                String str3 = highPreset.toString();
+                editor.apply();
                 checkAutodownloadSettings();
             }
         }));
@@ -1244,7 +1242,7 @@ public class DownloadController extends BaseController implements NotificationCe
 
     public void addLoadingFileObserver(String fileName, MessageObject messageObject, FileDownloadProgressListener observer) {
         if (listenerInProgress) {
-            addLaterArray.put(fileName, observer);
+            deferredObserverOperations.add(() -> addLoadingFileObserver(fileName, messageObject, observer));
             return;
         }
         removeLoadingFileObserver(observer);
@@ -1256,12 +1254,12 @@ public class DownloadController extends BaseController implements NotificationCe
         }
         arrayList.add(new WeakReference<>(observer));
         if (messageObject != null) {
-            ArrayList<MessageObject> messageObjects = loadingFileMessagesObservers.get(fileName);
+            ArrayList<WeakReference<MessageObject>> messageObjects = loadingFileMessagesObservers.get(fileName);
             if (messageObjects == null) {
                 messageObjects = new ArrayList<>();
                 loadingFileMessagesObservers.put(fileName, messageObjects);
             }
-            messageObjects.add(messageObject);
+            messageObjects.add(new WeakReference<>(messageObject));
         }
 
         observersByTag.put(observer.getObserverTag(), fileName);
@@ -1269,7 +1267,7 @@ public class DownloadController extends BaseController implements NotificationCe
 
     public void removeLoadingFileObserver(FileDownloadProgressListener observer) {
         if (listenerInProgress) {
-            deleteLaterArray.add(observer);
+            deferredObserverOperations.add(() -> removeLoadingFileObserver(observer));
             return;
         }
         String fileName = observersByTag.get(observer.getObserverTag());
@@ -1291,15 +1289,11 @@ public class DownloadController extends BaseController implements NotificationCe
         }
     }
 
-    private void processLaterArrays() {
-        for (HashMap.Entry<String, FileDownloadProgressListener> listener : addLaterArray.entrySet()) {
-            addLoadingFileObserver(listener.getKey(), listener.getValue());
+    private void processDeferredObserverOperations() {
+        for (Runnable operation : deferredObserverOperations) {
+            operation.run();
         }
-        addLaterArray.clear();
-        for (FileDownloadProgressListener listener : deleteLaterArray) {
-            removeLoadingFileObserver(listener);
-        }
-        deleteLaterArray.clear();
+        deferredObserverOperations.clear();
     }
 
     @Override
@@ -1324,16 +1318,18 @@ public class DownloadController extends BaseController implements NotificationCe
                 }
             }
             listenerInProgress = false;
-            processLaterArrays();
+            processDeferredObserverOperations();
             checkDownloadFinished(fileName, canceled);
         } else if (id == NotificationCenter.fileLoaded || id == NotificationCenter.httpFileDidLoad) {
             listenerInProgress = true;
             String fileName = (String) args[0];
-            ArrayList<MessageObject> messageObjects = loadingFileMessagesObservers.get(fileName);
+            ArrayList<WeakReference<MessageObject>> messageObjects = loadingFileMessagesObservers.get(fileName);
             if (messageObjects != null) {
                 for (int a = 0, size = messageObjects.size(); a < size; a++) {
-                    MessageObject messageObject = messageObjects.get(a);
-                    messageObject.mediaExists = true;
+                    MessageObject messageObject = messageObjects.get(a).get();
+                    if (messageObject != null) {
+                        messageObject.mediaExists = true;
+                    }
                 }
                 loadingFileMessagesObservers.remove(fileName);
             }
@@ -1349,7 +1345,7 @@ public class DownloadController extends BaseController implements NotificationCe
                 loadingFileObservers.remove(fileName);
             }
             listenerInProgress = false;
-            processLaterArrays();
+            processDeferredObserverOperations();
             checkDownloadFinished(fileName, 0);
         } else if (id == NotificationCenter.fileLoadProgressChanged) {
             listenerInProgress = true;
@@ -1366,7 +1362,7 @@ public class DownloadController extends BaseController implements NotificationCe
                 }
             }
             listenerInProgress = false;
-            processLaterArrays();
+            processDeferredObserverOperations();
         } else if (id == NotificationCenter.fileUploadProgressChanged) {
             listenerInProgress = true;
             String fileName = (String) args[0];
@@ -1383,7 +1379,7 @@ public class DownloadController extends BaseController implements NotificationCe
                 }
             }
             listenerInProgress = false;
-            processLaterArrays();
+            processDeferredObserverOperations();
             try {
                 ArrayList<SendMessagesHelper.DelayedMessage> delayedMessages = getSendMessagesHelper().getDelayedMessages(fileName);
                 if (delayedMessages != null) {
@@ -1406,7 +1402,6 @@ public class DownloadController extends BaseController implements NotificationCe
                                     typingTimes.put(dialogId, System.currentTimeMillis());
                                 }
                             } else {
-                                TLRPC.Document document = delayedMessage.obj.getDocument();
                                 if (lastTime == null || lastTime + 4000 < System.currentTimeMillis()) {
                                     if (delayedMessage.obj.isRoundVideo()) {
                                         getMessagesController().sendTyping(dialogId, topMessageId, 8, 0);
@@ -1551,13 +1546,16 @@ public class DownloadController extends BaseController implements NotificationCe
         if (parentObject == null) {
             return;
         }
+        TLRPC.Document parentDocument = parentObject.getDocument();
+        if (parentDocument == null) {
+            return;
+        }
 
         AndroidUtilities.runOnUIThread(() -> {
             boolean removed = false;
-            TLRPC.Document parentDocument = parentObject.getDocument();
             for (int i = 0; i < downloadingFiles.size(); i++) {
                 TLRPC.Document downloadingDocument = downloadingFiles.get(i).getDocument();
-                if (downloadingDocument == null || parentDocument != null && downloadingDocument.id == parentDocument.id) {
+                if (downloadingDocument != null && downloadingDocument.id == parentDocument.id) {
                     downloadingFiles.remove(i);
                     removed = true;
                     break;
@@ -1586,12 +1584,9 @@ public class DownloadController extends BaseController implements NotificationCe
         });
     }
 
-    Runnable clearUnviewedDownloadsRunnale = new Runnable() {
-        @Override
-        public void run() {
-            clearUnviewedDownloads();
-            getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
-        }
+    Runnable clearUnviewedDownloadsRunnale = () -> {
+        clearUnviewedDownloads();
+        getNotificationCenter().postNotificationName(NotificationCenter.onDownloadingFilesChanged);
     };
     private void putToUnviewedDownloads(MessageObject parentObject) {
         unviewedDownloads.put(parentObject.getId(), parentObject);
@@ -1706,7 +1701,6 @@ public class DownloadController extends BaseController implements NotificationCe
                 for (int j = 0; j < downloadingFiles.size(); j++) {
                     if (messageObjects.get(i).getId() == downloadingFiles.get(j).getId() && downloadingFiles.get(j).getDialogId() == messageObjects.get(i).getDialogId()) {
                         downloadingFiles.remove(j);
-                        found = true;
                         break;
                     }
                 }

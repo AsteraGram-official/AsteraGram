@@ -1,5 +1,7 @@
 package org.telegram.messenger;
 
+import androidx.collection.LongSparseArray;
+
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.tgnet.tl.TL_update;
@@ -12,7 +14,7 @@ public class ChatMessagesMetadataController {
 
     final ChatActivity chatActivity;
     private final ArrayList<MessageObject> reactionsToCheck = new ArrayList<>(10);
-    private final ArrayList<MessageObject> extendedMediaToCheck = new ArrayList<>(10);
+    private final LongSparseArray<ArrayList<MessageObject>> extendedMediaToCheck = new LongSparseArray<>();
     private final ArrayList<MessageObject> storiesToCheck = new ArrayList<>(10);
 
     ArrayList<Integer> reactionsRequests = new ArrayList<>();
@@ -26,6 +28,7 @@ public class ChatMessagesMetadataController {
     public void checkMessages(ChatActivity.ChatActivityAdapter chatAdapter, int maxAdapterPosition, int minAdapterPosition, long currentTime) {
         ArrayList<MessageObject> messages = chatAdapter.getMessages();
         if (!chatActivity.isInScheduleMode() && maxAdapterPosition >= 0 && minAdapterPosition >= 0) {
+            final boolean feedSearch = chatActivity.isFeedSearch();
             int from = minAdapterPosition - chatAdapter.messagesStartRow - 10;
             int to = maxAdapterPosition - chatAdapter.messagesStartRow + 10;
             if (from < 0) {
@@ -39,13 +42,18 @@ public class ChatMessagesMetadataController {
             storiesToCheck.clear();
             for (int i = from; i < to; i++) {
                 MessageObject messageObject = messages.get(i);
-                if (chatActivity.getThreadMessage() != messageObject && messageObject.getId() > 0 && (messageObject.messageOwner.action == null || messageObject.canSetReaction()) && (currentTime - messageObject.reactionsLastCheckTime) > 15000L) {
+                if (!feedSearch && chatActivity.getThreadMessage() != messageObject && messageObject.getId() > 0 && (messageObject.messageOwner.action == null || messageObject.canSetReaction()) && (currentTime - messageObject.reactionsLastCheckTime) > 15000L) {
                     messageObject.reactionsLastCheckTime = currentTime;
                     reactionsToCheck.add(messageObject);
                 }
                 if (chatActivity.getThreadMessage() != messageObject && messageObject.getId() > 0 && (messageObject.hasExtendedMediaPreview() || messageObject.hasPaidMediaPreview()) && (currentTime - messageObject.extendedMediaLastCheckTime) > 30000L) {
                     messageObject.extendedMediaLastCheckTime = currentTime;
-                    extendedMediaToCheck.add(messageObject);
+                    ArrayList<MessageObject> dialogObjects = extendedMediaToCheck.get(messageObject.getDialogId());
+                    if (dialogObjects == null) {
+                        dialogObjects = new ArrayList<>();
+                        extendedMediaToCheck.put(messageObject.getDialogId(), dialogObjects);
+                    }
+                    dialogObjects.add(messageObject);
                 }
                 if (messageObject.type == MessageObject.TYPE_STORY || messageObject.type == MessageObject.TYPE_STORY_MENTION || messageObject.messageOwner.replyStory != null) {
                     TL_stories.StoryItem storyItem = messageObject.type == MessageObject.TYPE_STORY || messageObject.type == MessageObject.TYPE_STORY_MENTION ? messageObject.messageOwner.media.storyItem : messageObject.messageOwner.replyStory;
@@ -59,7 +67,9 @@ public class ChatMessagesMetadataController {
                 }
             }
             loadReactionsForMessages(chatActivity.getDialogId(), reactionsToCheck);
-            loadExtendedMediaForMessages(chatActivity.getDialogId(), extendedMediaToCheck);
+            for (int i = 0; i < extendedMediaToCheck.size(); i++) {
+                loadExtendedMediaForMessages(extendedMediaToCheck.keyAt(i), extendedMediaToCheck.valueAt(i));
+            }
             loadStoriesForMessages(chatActivity.getDialogId(), storiesToCheck);
         }
     }

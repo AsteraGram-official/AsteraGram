@@ -15,7 +15,6 @@ import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.broadcast.RtmpStreamPlayer;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -42,10 +41,7 @@ import org.webrtc.VideoSink;
  *   without a source rect hint;</li>
  *   <li>expanding opens the story viewer again, which takes the same player back.</li>
  * </ul>
- * The player is the only display sink owner: the viewer's view, or ours while in PiP. An RTMP
- * stream ({@link RtmpLivePlayer}) has no frames to hand over: its player renders straight into
- * the window's texture or the system view ({@link RtmpLivePlayer#setVideoOutput}), and a texture
- * is released only once the player no longer draws into it.
+ * The player is the only display sink owner: the viewer's view, or ours while in PiP.
  */
 public class LiveStoryPipContent implements PipContent {
     private static @Nullable LiveStoryPipContent instance;
@@ -55,53 +51,11 @@ public class LiveStoryPipContent implements PipContent {
     /** The viewer that shows {@link #player} in its own UI (primary), if any. */
     private @Nullable StoryViewer viewer;
 
-    /** Made for engine players only (an RTMP stream hands over no frames). */
-    private @Nullable FrameTap tap;
+    private final FrameTap tap = new FrameTap();
     private @Nullable PipEglRenderer floatingRenderer;
-    /** The floating window's texture as the output of an RTMP stream. */
-    private @Nullable LiveStreamPipOutput streamOutput;
     private @Nullable LivePlayerView systemView;
     /** The viewer's sink before system PiP took the frames. */
     private @Nullable VideoSink primarySink;
-    /** The viewer's output of an RTMP stream before PiP took the picture. */
-    private @Nullable RtmpStreamPlayer.VideoOutput primaryOutput;
-    private boolean primaryOutputTaken;
-
-    private @NonNull FrameTap tap() {
-        if (tap == null) {
-            tap = new FrameTap();
-        }
-        return tap;
-    }
-
-    /** The player whose picture we show; an RTMP stream tells us its size. */
-    private void setPlayer(@Nullable LivePlayer p) {
-        if (player == p) {
-            return;
-        }
-        if (player instanceof RtmpLivePlayer) {
-            ((RtmpLivePlayer) player).setOnVideoSizeChanged(null);
-        }
-        player = p;
-        if (p instanceof RtmpLivePlayer) {
-            ((RtmpLivePlayer) p).setOnVideoSizeChanged(() -> {
-                if (session != null) {
-                    session.invalidate();
-                }
-            });
-        }
-    }
-
-    /** Releases the floating window's texture (handed back, or still ours) as the stream's output. */
-    private void releaseStreamOutput(@Nullable SurfaceTexture texture) {
-        final LiveStreamPipOutput output = streamOutput;
-        streamOutput = null;
-        if (output != null) {
-            output.release(texture);
-        } else if (texture != null) {
-            texture.release();
-        }
-    }
 
     /** With the overlay permission, leaving the app moves the open live story to the overlay window. */
     private final Runnable onUserLeaveHint = () -> {
@@ -151,7 +105,7 @@ public class LiveStoryPipContent implements PipContent {
             }
         }
         content.viewer = viewer;
-        content.setPlayer(player);
+        content.player = player;
         content.ensureSession();
         content.setLeaveHintRegistered(true);
         content.session.invalidate();
@@ -168,7 +122,7 @@ public class LiveStoryPipContent implements PipContent {
         if (content.session != null && content.session.isAlive() && content.session.getState() == PipSession.STATE_PRIMARY) {
             final PipSession session = content.session;
             content.session = null;
-            content.setPlayer(null);
+            content.player = null;
             session.release();
         }
     }
@@ -238,20 +192,15 @@ public class LiveStoryPipContent implements PipContent {
             content.session.dismiss();
         }
         content.viewer = viewer;
-        content.setPlayer(player);
+        content.player = player;
         content.ensureSession();
         final PipTextureView target = content.session.startFloating(activity, placeholder, true);
         if (target == null) {
             return false;
         }
-        if (player instanceof RtmpLivePlayer) {
-            content.streamOutput = new LiveStreamPipOutput(target);
-            ((RtmpLivePlayer) player).setVideoOutput(content.streamOutput);
-        } else {
-            content.floatingRenderer = new PipEglRenderer(target);
-            content.tap().target = content.floatingRenderer;
-            ((RtcLivePlayer) player).setDisplaySink(content.tap());
-        }
+        content.floatingRenderer = new PipEglRenderer(target);
+        content.tap.target = content.floatingRenderer;
+        player.setDisplaySink(content.tap);
         player.setVolume(1f);
         log("floating, call " + player.getCallId());
         return true;
@@ -271,19 +220,12 @@ public class LiveStoryPipContent implements PipContent {
         }
         final PipEglRenderer renderer = floatingRenderer;
         floatingRenderer = null;
-        if (tap != null) {
-            tap.target = null;
-        }
-        final LiveStreamPipOutput output = streamOutput;
-        streamOutput = null;
-        // the viewer takes the stream's picture meanwhile; the texture goes once nothing draws into it
+        tap.target = null;
         session.completeExpand(texture -> {
             if (renderer != null) {
                 renderer.release();
             }
-            if (output != null) {
-                output.release(texture);
-            } else if (texture != null) {
+            if (texture != null) {
                 texture.release();
             }
         });
@@ -305,32 +247,24 @@ public class LiveStoryPipContent implements PipContent {
 
     @Override
     public int getContentWidth() {
-        if (player instanceof RtmpLivePlayer) {
-            final int w = ((RtmpLivePlayer) player).getVideoWidth();
-            return w > 0 ? w : 9;
-        }
-        if (tap != null && tap.frameWidth > 0) {
+        if (tap.frameWidth > 0) {
             return tap.frameWidth;
         }
-        final org.telegram.messenger.voip.render.TextureViewRenderer renderer = getViewerRenderer();
+        final org.webrtc.TextureViewRenderer renderer = getViewerRenderer();
         return renderer != null && renderer.rotatedFrameWidth > 0 ? renderer.rotatedFrameWidth : 9;
     }
 
     @Override
     public int getContentHeight() {
-        if (player instanceof RtmpLivePlayer) {
-            final int h = ((RtmpLivePlayer) player).getVideoHeight();
-            return h > 0 ? h : 16;
-        }
-        if (tap != null && tap.frameHeight > 0) {
+        if (tap.frameHeight > 0) {
             return tap.frameHeight;
         }
-        final org.telegram.messenger.voip.render.TextureViewRenderer renderer = getViewerRenderer();
+        final org.webrtc.TextureViewRenderer renderer = getViewerRenderer();
         return renderer != null && renderer.rotatedFrameHeight > 0 ? renderer.rotatedFrameHeight : 16;
     }
 
     /** The viewer's renderer knows the stream's size before the frames come to us. */
-    private @Nullable org.telegram.messenger.voip.render.TextureViewRenderer getViewerRenderer() {
+    private @Nullable org.webrtc.TextureViewRenderer getViewerRenderer() {
         final StoryViewer v = viewer;
         return v != null && v.liveView != null ? v.liveView.textureView : null;
     }
@@ -425,39 +359,19 @@ public class LiveStoryPipContent implements PipContent {
         if (player == null) {
             return;
         }
-        if (player instanceof RtmpLivePlayer) {
-            final RtmpLivePlayer rtmp = (RtmpLivePlayer) player;
-            primaryOutput = rtmp.getVideoOutput();
-            primaryOutputTaken = true;
-            streamOutput = new LiveStreamPipOutput(target);
-            rtmp.setVideoOutput(streamOutput);
-            return;
-        }
-        final RtcLivePlayer rtc = (RtcLivePlayer) player;
         floatingRenderer = new PipEglRenderer(target);
-        tap().target = floatingRenderer;
-        primarySink = rtc.getDisplaySink();
-        rtc.setDisplaySink(tap());
+        tap.target = floatingRenderer;
+        primarySink = player.getDisplaySink();
+        player.setDisplaySink(tap);
     }
 
     @Override
     public void restorePrimary(@NonNull SurfaceTexture surfaceTexture) {
-        if (streamOutput != null) {
-            if (player instanceof RtmpLivePlayer && primaryOutputTaken) {
-                ((RtmpLivePlayer) player).setVideoOutput(primaryOutput);
-            }
-            primaryOutput = null;
-            primaryOutputTaken = false;
-            releaseStreamOutput(surfaceTexture);
-            return;
-        }
         final PipEglRenderer renderer = floatingRenderer;
         floatingRenderer = null;
-        if (tap != null) {
-            tap.target = null;
-        }
-        if (player instanceof RtcLivePlayer && primarySink != null) {
-            ((RtcLivePlayer) player).setDisplaySink(primarySink);
+        tap.target = null;
+        if (player != null && primarySink != null) {
+            player.setDisplaySink(primarySink);
         }
         primarySink = null;
         if (renderer != null) {
@@ -499,12 +413,10 @@ public class LiveStoryPipContent implements PipContent {
         pausedInBackground = false;
         final LivePlayer p = player;
         final StoryViewer v = viewer;
-        final boolean fromViewer = systemView != null || primarySink != null || primaryOutputTaken;
+        final boolean fromViewer = systemView != null || primarySink != null;
         session = null;
-        setPlayer(null);
-        if (tap != null) {
-            tap.target = null;
-        }
+        player = null;
+        tap.target = null;
         if (floatingRenderer != null) {
             floatingRenderer.release();
             floatingRenderer = null;
@@ -512,16 +424,10 @@ public class LiveStoryPipContent implements PipContent {
         if (fromViewer && v != null) {
             // system PiP of the open viewer was closed: close the viewer, it releases the player
             setViewerHidden(false);
-            if (p instanceof RtcLivePlayer && primarySink != null) {
-                ((RtcLivePlayer) p).setDisplaySink(primarySink);
-            }
-            if (p instanceof RtmpLivePlayer && primaryOutputTaken) {
-                ((RtmpLivePlayer) p).setVideoOutput(primaryOutput);
+            if (p != null && primarySink != null) {
+                p.setDisplaySink(primarySink);
             }
             primarySink = null;
-            primaryOutput = null;
-            primaryOutputTaken = false;
-            takeAndReleaseStreamOutput();
             viewer = null;
             v.close(false);
             return;
@@ -530,21 +436,10 @@ public class LiveStoryPipContent implements PipContent {
         // the window owned the player (the viewer gave it away): release it
         if (p != null && !p.destroyed && (v == null || v.livePlayer != p)) {
             if (p.outgoing || p == LivePlayer.recording) {
-                p.clearDisplay();
+                p.setDisplaySink(null);
             } else {
                 p.destroy();
             }
-        }
-        takeAndReleaseStreamOutput();
-    }
-
-    /**
-     * The window is going and would release its texture right after us: the stream's output keeps
-     * it until the player no longer draws into it.
-     */
-    private void takeAndReleaseStreamOutput() {
-        if (streamOutput != null) {
-            releaseStreamOutput(streamOutput.getView().takeSurfaceTexture());
         }
     }
 
@@ -552,7 +447,6 @@ public class LiveStoryPipContent implements PipContent {
 
     @Override
     public View createSystemView(@NonNull Context context) {
-        // an RTMP stream's view makes no WebRTC renderer (attachPlayer picks its plain texture)
         return new LivePlayerView(context, player != null ? player.currentAccount : UserConfig.selectedAccount, false);
     }
 
@@ -566,16 +460,9 @@ public class LiveStoryPipContent implements PipContent {
         if (player == null || view != systemView) {
             return;
         }
-        if (player instanceof RtmpLivePlayer) {
-            primaryOutput = ((RtmpLivePlayer) player).getVideoOutput();
-            primaryOutputTaken = true;
-            systemView.attachPlayer(player);
-        } else {
-            final RtcLivePlayer rtc = (RtcLivePlayer) player;
-            primarySink = rtc.getDisplaySink();
-            tap().target = systemView.getSink();
-            rtc.setDisplaySink(tap());
-        }
+        primarySink = player.getDisplaySink();
+        tap.target = systemView.getSink();
+        player.setDisplaySink(tap);
         player.setVolume(1f);
         // a viewer in its own window would be drawn inside the PiP window
         setViewerHidden(true);
@@ -585,18 +472,11 @@ public class LiveStoryPipContent implements PipContent {
     public void onSystemExit(@NonNull View view) {
         setViewerHidden(false);
         if (view == systemView) {
-            if (tap != null) {
-                tap.target = null;
-            }
-            if (player instanceof RtcLivePlayer && primarySink != null) {
-                ((RtcLivePlayer) player).setDisplaySink(primarySink);
-            }
-            if (player instanceof RtmpLivePlayer && primaryOutputTaken) {
-                ((RtmpLivePlayer) player).setVideoOutput(primaryOutput);
+            tap.target = null;
+            if (player != null && primarySink != null) {
+                player.setDisplaySink(primarySink);
             }
             primarySink = null;
-            primaryOutput = null;
-            primaryOutputTaken = false;
             systemView = null;
         }
     }
@@ -604,9 +484,7 @@ public class LiveStoryPipContent implements PipContent {
     @Override
     public void releaseSystemView(@NonNull View view) {
         if (view == systemView) {
-            if (tap != null) {
-                tap.target = null;
-            }
+            tap.target = null;
             systemView = null;
         }
         ((LivePlayerView) view).release();

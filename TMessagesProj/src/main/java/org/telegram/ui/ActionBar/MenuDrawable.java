@@ -65,6 +65,7 @@ public class MenuDrawable extends Drawable {
     public MenuDrawable(int type) {
         super();
         paint.setStrokeWidth(dp(2));
+        paint.setStrokeCap(Paint.Cap.ROUND);
         backPaint.setStrokeWidth(AndroidUtilities.density * 1.66f);
         backPaint.setStrokeCap(Paint.Cap.ROUND);
         backPaint.setStyle(Paint.Style.STROKE);

@@ -709,12 +709,13 @@ public class WalletActionLayout {
         }
 
         if (commentText != null) {
-            final int commentColor = Theme.isCompactMode(resourcesProvider) ? Theme.getColor(Theme.key_chat_compact_actionText, resourcesProvider) : 0xFFFFFFFF;
+            final int commentColor = Theme.getColor(Theme.isCompactMode(resourcesProvider) ? Theme.key_chat_compact_actionText : Theme.key_chat_serviceText, resourcesProvider);
             if ((action.comment_encrypted || action.comment_encrypted_preparing) && !preparingCommentRevealed) {
                 canvas.save();
                 canvas.translate((getWidth() - commentText.getWidth()) / 2.0f, dp(143));
+                final int spoilerColor = Theme.getColor(Theme.key_chat_serviceText, resourcesProvider);
                 for (SpoilerEffect spoiler : commentSpoilers) {
-                    spoiler.setColor(commentColor);
+                    spoiler.setColor(spoilerColor);
                     spoiler.draw(canvas);
                 }
                 canvas.restore();

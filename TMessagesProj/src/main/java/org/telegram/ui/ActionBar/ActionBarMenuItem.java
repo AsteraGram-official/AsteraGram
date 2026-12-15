@@ -24,6 +24,7 @@ import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.ShapeDrawable;
 import android.os.Build;
+import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -44,6 +45,7 @@ import android.view.MenuItem;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewConfiguration;
 import android.view.ViewTreeObserver;
 import android.view.WindowManager;
@@ -87,13 +89,17 @@ import org.telegram.ui.Components.RLottieImageView;
 import org.telegram.ui.Components.Reactions.ReactionsLayoutInBubble;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
-import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
+
+import com.asteragram.messenger.AvatarCornerType;
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.components.ActionRow;
+import com.asteragram.messenger.utils.chats.GlassMenuHelper;
 
 public class ActionBarMenuItem extends FrameLayout {
 
@@ -117,6 +123,10 @@ public class ActionBarMenuItem extends FrameLayout {
             searchContainer.setClipChildren(searchItemPaddingStart != 0);
             searchContainer.setLayoutParams(searchContainer.getLayoutParams());
         }
+    }
+
+    public void setSearchFiltersStartOffset(int offset) {
+        searchFiltersStartOffset = offset;
     }
 
     public static class ActionBarMenuItemSearchListener {
@@ -218,6 +228,8 @@ public class ActionBarMenuItem extends FrameLayout {
     private int additionalYOffset;
     private int additionalXOffset;
     private boolean longClickEnabled;
+    private boolean longClickSet;
+    private boolean opensMenuOnClick;
     private boolean animateClear = true;
     private boolean measurePopup = true;
     private boolean forceSmoothKeyboard;
@@ -229,9 +241,11 @@ public class ActionBarMenuItem extends FrameLayout {
     public int searchRightMargin;
 
     private float transitionOffset;
+    private boolean centerTitleVisibleForPartialAlpha = true;
     private View showSubMenuFrom;
     private final Theme.ResourcesProvider resourcesProvider;
     public int searchItemPaddingStart;
+    private int searchFiltersStartOffset;
 
     private OnClickListener onClickListener;
 
@@ -284,8 +298,48 @@ public class ActionBarMenuItem extends FrameLayout {
         super.setTranslationX(translationX + transitionOffset);
     }
 
+    @Override
+    public void setAlpha(float alpha) {
+        boolean wasVisibleForCenterTitle = isVisibleForCenterTitle();
+        float previousAlpha = getAlpha();
+        super.setAlpha(alpha);
+        if (alpha > previousAlpha) {
+            centerTitleVisibleForPartialAlpha = true;
+        } else if (alpha < previousAlpha) {
+            centerTitleVisibleForPartialAlpha = false;
+        }
+        if (ExteraConfig.getCenterTitle() && wasVisibleForCenterTitle != isVisibleForCenterTitle()) {
+            ViewParent parent = getParent();
+            if (parent instanceof ActionBarMenu) {
+                ViewParent actionBar = ((ActionBarMenu) parent).getParent();
+                if (actionBar instanceof View) {
+                    ((View) actionBar).requestLayout();
+                }
+            }
+        }
+    }
+
+    public boolean isVisibleForCenterTitle() {
+        if (getVisibility() != View.VISIBLE) {
+            return false;
+        }
+        float alpha = getAlpha();
+        if (alpha >= 1f) {
+            return true;
+        }
+        if (alpha <= 0f) {
+            return false;
+        }
+        return centerTitleVisibleForPartialAlpha;
+    }
+
     public void setLongClickEnabled(boolean value) {
         longClickEnabled = value;
+        longClickSet = true;
+    }
+
+    public void setOpensMenuOnClick(boolean value) {
+        opensMenuOnClick = value;
     }
 
     public void setFixBackground(boolean fixBackground) {
@@ -310,34 +364,27 @@ public class ActionBarMenuItem extends FrameLayout {
         final boolean overlayShown = overlay != null && overlay.isOpened();
         final boolean overlayMenu = getSubMenuOverlayHost() != null;
         final boolean popupShown = popupWindow != null && popupWindow.isShowing();
+        final boolean menuOnClick = opensMenuOnClick && isEnabled();
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
             subMenuOpenedByGesture = false;
-            if ((longClickEnabled || overlayMenu) && hasSubMenu() && !popupShown && !overlayShown) {
+            if ((longClickEnabled || overlayMenu || !longClickSet && !isLongClickable()) && (hasSubMenu() || menuOnClick) && !popupShown && !overlayShown) {
                 cancelShowMenuByLongPress();
                 showMenuRunnable = () -> {
                     showMenuRunnable = null;
-                    if (getParent() != null) {
-                        getParent().requestDisallowInterceptTouchEvent(true);
-                    }
-                    if (overlayMenu) {
+                    if (!longClickEnabled) {
                         performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     }
-                    toggleSubMenu();
-                    subMenuOpenedByGesture = true;
+                    openMenuByGesture();
                 };
-                AndroidUtilities.runOnUIThread(showMenuRunnable, overlayMenu ? ViewConfiguration.getLongPressTimeout() : 200);
+                AndroidUtilities.runOnUIThread(showMenuRunnable, longClickEnabled ? 200 : ViewConfiguration.getLongPressTimeout());
             }
         } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
-            if (showMenuRunnable != null && !isInside(event, ViewConfiguration.get(getContext()).getScaledTouchSlop())) {
+            if (showMenuRunnable != null && !longClickEnabled && !isInside(event, ViewConfiguration.get(getContext()).getScaledTouchSlop())) {
                 cancelShowMenuByLongPress();
             }
-            if (showSubmenuByMove && !overlayMenu && hasSubMenu() && !popupShown) {
+            if (showSubmenuByMove && (hasSubMenu() || menuOnClick) && !popupShown && !overlayShown) {
                 if (event.getY() > getHeight()) {
-                    if (getParent() != null) {
-                        getParent().requestDisallowInterceptTouchEvent(true);
-                    }
-                    toggleSubMenu();
-                    subMenuOpenedByGesture = true;
+                    openMenuByGesture();
                     return true;
                 }
             } else if ((showSubmenuByMove || subMenuOpenedByGesture) && (popupShown || overlayShown)) {
@@ -351,7 +398,19 @@ public class ActionBarMenuItem extends FrameLayout {
                 final View selected = selectedMenuView;
                 final Object tag = selected.getTag();
                 selectedMenuView = null;
-                if (!(tag instanceof Integer)) {
+                if (tag instanceof ActionRow.ActionItem actionItem) {
+                    if (!processedPopupClick) {
+                        processedPopupClick = true;
+                        if (actionItem.enabled && actionItem.action != null) {
+                            AndroidUtilities.runOnUIThread(() -> actionItem.action.onClick(selected));
+                        }
+                        if (overlayShown) {
+                            overlay.close(true);
+                        } else if (popupWindow != null) {
+                            popupWindow.dismiss(allowCloseAnimation);
+                        }
+                    }
+                } else if (!(tag instanceof Integer)) {
                     // a row with an action of its own, e.g. opening a nested page of the menu, which stays open
                     selected.performClick();
                 } else {
@@ -368,8 +427,9 @@ public class ActionBarMenuItem extends FrameLayout {
                 }
             } else if (showSubmenuByMove && !overlayShown) {
                 popupWindow.dismiss();
+            } else if (overlayShown && subMenuOpenedByGesture && !isInside(event, 0) && !isOverPopupLayout(event)) {
+                overlay.close(true);
             }
-            // released past the items, the menu in the overlay stays open
             if (subMenuOpenedByGesture) {
                 // the release of the gesture that opened the menu is not a click on the button, which would close it
                 subMenuOpenedByGesture = false;
@@ -392,11 +452,68 @@ public class ActionBarMenuItem extends FrameLayout {
         return super.onTouchEvent(event);
     }
 
+    private void openMenuByGesture() {
+        cancelShowMenuByLongPress();
+        if (getParent() != null) {
+            getParent().requestDisallowInterceptTouchEvent(true);
+        }
+        if (hasSubMenu()) {
+            toggleSubMenu();
+            subMenuOpenedByGesture = true;
+            return;
+        }
+        performClick();
+        subMenuOpenedByGesture = getShownSubMenuOverlay() != null;
+        if (!subMenuOpenedByGesture) {
+            final long now = SystemClock.uptimeMillis();
+            final MotionEvent cancel = MotionEvent.obtain(now, now, MotionEvent.ACTION_CANCEL, 0, 0, 0);
+            super.onTouchEvent(cancel);
+            cancel.recycle();
+        }
+    }
+
+    public void showOptions(ItemOptions options) {
+        final MenuOverlayHost host = getSubMenuOverlayHost();
+        final SimpleActionBarMenuOverlay overlay = host != null ? getSubMenuOverlay() : null;
+        if (overlay == null || !isLaidOut() || !canOpenSubMenuOverlay() || !(options.getLayout() instanceof ActionBarPopupWindow.ActionBarPopupWindowLayout layout)) {
+            options.show();
+            return;
+        }
+        if (overlay.isOpened()) {
+            return;
+        }
+        options.setOnDismiss(() -> overlay.close(true));
+        overlay.open(host, this, layout);
+    }
+
     private void cancelShowMenuByLongPress() {
         if (showMenuRunnable != null) {
             AndroidUtilities.cancelRunOnUIThread(showMenuRunnable);
             showMenuRunnable = null;
         }
+    }
+
+    private boolean isOverPopupLayout(MotionEvent event) {
+        final ActionBarPopupWindow.ActionBarPopupWindowLayout layout = getGestureMenuLayout();
+        if (layout == null) {
+            return false;
+        }
+        getLocationOnScreen(location);
+        final float x = event.getX() + location[0];
+        final float y = event.getY() + location[1];
+        layout.getLocationOnScreen(location);
+        return x >= location[0] && y >= location[1] && x < location[0] + layout.getWidth() && y < location[1] + layout.getHeight();
+    }
+
+    @Nullable
+    private ActionBarPopupWindow.ActionBarPopupWindowLayout getGestureMenuLayout() {
+        if (location == null) {
+            location = new int[2];
+            rect = new Rect();
+        }
+        final SimpleActionBarMenuOverlay overlay = getShownSubMenuOverlay();
+        final ActionBarPopupWindow.ActionBarPopupWindowLayout content = overlay != null ? overlay.getContent() : null;
+        return content != null ? content : popupLayout;
     }
 
     private boolean isInside(MotionEvent event, float slop) {
@@ -412,9 +529,17 @@ public class ActionBarMenuItem extends FrameLayout {
         final float screenX = event.getX() + location[0];
         final float screenY = event.getY() + location[1];
         selectedMenuView = null;
-        for (int a = 0; a < popupLayout.getItemsCount(); a++) {
-            View child = popupLayout.getItemAt(a);
+        final ActionBarPopupWindow.ActionBarPopupWindowLayout layout = getGestureMenuLayout();
+        if (layout == null) {
+            return;
+        }
+        for (int a = 0; a < layout.getItemsCount(); a++) {
+            View child = layout.getItemAt(a);
             Object tag = child.getTag();
+            if (child instanceof ActionRow actionRow) {
+                selectActionRowButtonUnder(actionRow, screenX, screenY);
+                continue;
+            }
             // the items of the menu, and rows with an action of their own (a nested page)
             if (tag instanceof Integer ? (Integer) tag >= 100 : !child.hasOnClickListeners()) {
                 continue;
@@ -439,6 +564,29 @@ public class ActionBarMenuItem extends FrameLayout {
                 }
                 child.drawableHotspotChanged(x - child.getLeft(), y - child.getTop());
                 selectedMenuView = child;
+            }
+        }
+    }
+
+    private void selectActionRowButtonUnder(ActionRow actionRow, float screenX, float screenY) {
+        final ViewGroup buttonsView = (ViewGroup) actionRow.getChildAt(0);
+        if (buttonsView == null) {
+            return;
+        }
+        buttonsView.getLocationOnScreen(location);
+        final float x = screenX - location[0];
+        final float y = screenY - location[1];
+        for (int i = 0; i < buttonsView.getChildCount(); i++) {
+            final View btn = buttonsView.getChildAt(i);
+            btn.getHitRect(rect);
+            if (actionRow.getVisibility() == VISIBLE && rect.contains((int) x, (int) y)) {
+                btn.setPressed(true);
+                btn.setSelected(true);
+                btn.drawableHotspotChanged(x - btn.getLeft(), y - btn.getTop());
+                selectedMenuView = btn;
+            } else {
+                btn.setPressed(false);
+                btn.setSelected(false);
             }
         }
     }
@@ -496,12 +644,7 @@ public class ActionBarMenuItem extends FrameLayout {
         location = new int[2];
         popupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getContext(), R.drawable.popup_fixed_alert4, resourcesProvider, ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK);
 
-        if (subMenuFactory != null) {
-            popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
-                    .setColorProvider(subMenuProvider)
-                    .setRadius(dp(12))
-                    .setPadding(dp(8)));
-        }
+        updateSubMenuGlass();
 
         popupLayout.setOnTouchListener((v, event) -> {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
@@ -831,23 +974,25 @@ public class ActionBarMenuItem extends FrameLayout {
     }
 
     private BlurredBackgroundDrawableViewFactory subMenuFactory;
-    private BlurredBackgroundProvider subMenuProvider;
 
     public void setBlurredBackgroundFactory(BlurredBackgroundDrawableViewFactory subMenuFactory, BlurredBackgroundProvider subMenuProvider) {
         this.subMenuFactory = subMenuFactory;
-        this.subMenuProvider = subMenuProvider;
-        if (popupLayout != null && subMenuFactory != null) {
-            popupLayout.setBackground(subMenuFactory.create(popupLayout, true)
-                    .setColorProvider(subMenuProvider)
-                    .setRadius(dp(12))
-                    .setPadding(dp(8)));
+        updateSubMenuGlass();
+    }
+
+    private void updateSubMenuGlass() {
+        if (popupLayout == null || subMenuFactory == null) {
+            return;
         }
+        GlassMenuHelper.applyToReusedMenu(subMenuFactory, resourcesProvider, popupLayout, GlassMenuHelper.isEnabled(resourcesProvider));
     }
 
     /* Sub menu in the overlay of the screen, growing out of the glass of the header */
 
     @Nullable
     private Utilities.Callback0Return<SimpleActionBarMenuOverlay> subMenuOverlayProvider;
+    @Nullable
+    private Utilities.Callback0Return<MenuOverlayHost> subMenuOverlayHostProvider;
 
     /**
      * Brings the sub items up to date, as before the menu is shown: for a copy of them in a menu of another button
@@ -868,14 +1013,34 @@ public class ActionBarMenuItem extends FrameLayout {
         subMenuOverlayProvider = provider;
     }
 
+    void setSubMenuOverlay(@Nullable Utilities.Callback0Return<MenuOverlayHost> hostProvider, @Nullable Utilities.Callback0Return<SimpleActionBarMenuOverlay> provider) {
+        subMenuOverlayHostProvider = hostProvider;
+        subMenuOverlayProvider = provider;
+    }
+
+    @Nullable
+    private Utilities.Callback0Return<SimpleActionBarMenuOverlay> getSubMenuOverlayProvider() {
+        if (subMenuOverlayProvider != null) {
+            return subMenuOverlayProvider;
+        }
+        return parentMenu != null && parentMenu.parentActionBar != null ? parentMenu.parentActionBar.getMenuOverlayProvider() : null;
+    }
+
     @Nullable
     SimpleActionBarMenuOverlay getSubMenuOverlay() {
-        return subMenuOverlayProvider != null ? subMenuOverlayProvider.run() : null;
+        final Utilities.Callback0Return<SimpleActionBarMenuOverlay> provider = getSubMenuOverlayProvider();
+        return provider != null ? provider.run() : null;
     }
 
     @Nullable
     MenuOverlayHost getSubMenuOverlayHost() {
-        return subMenuOverlayProvider != null && parentMenu != null ? parentMenu.parentActionBar : null;
+        if (getSubMenuOverlayProvider() == null) {
+            return null;
+        }
+        if (subMenuOverlayHostProvider != null) {
+            return subMenuOverlayHostProvider.run();
+        }
+        return parentMenu != null ? parentMenu.parentActionBar : null;
     }
 
     boolean canOpenSubMenuOverlay() {
@@ -905,23 +1070,8 @@ public class ActionBarMenuItem extends FrameLayout {
         return true;
     }
 
-    /** The overlay showing this item's sub menu out of another button, see {@link SimpleActionBar#openMenu}. */
-    @Nullable
-    private SimpleActionBarMenuOverlay lentOverlay;
-    @Nullable
-    private ActionBarMenuItem lentTo;
-
-    void lendSubMenu(SimpleActionBarMenuOverlay overlay, ActionBarMenuItem item) {
-        lentOverlay = overlay;
-        lentTo = item;
-        processedPopupClick = false;
-    }
-
     @Nullable
     private SimpleActionBarMenuOverlay getShownSubMenuOverlay() {
-        if (lentOverlay != null && lentOverlay.isShown(lentTo)) {
-            return lentOverlay;
-        }
         final MenuOverlayHost host = getSubMenuOverlayHost();
         final SimpleActionBarMenuOverlay overlay = host != null ? host.getOpenMenuOverlay() : null;
         return overlay != null && overlay.isShown(this) ? overlay : null;
@@ -985,12 +1135,8 @@ public class ActionBarMenuItem extends FrameLayout {
                 ((ViewGroup) topView.getParent()).removeView(topView);
             }
             if (topView instanceof ActionBarMenuSubItem || topView instanceof LinearLayout) {
-                if (subMenuFactory != null) {
-                    frameLayout.setBackground(subMenuFactory.create(popupLayout, true)
-                        .setColorProvider(subMenuProvider)
-                        .setRadius(dp(12))
-                        .setPadding(dp(8))
-                        .setHasPadding(true));
+                if (popupLayout.getGlassBackgroundFactory() != null) {
+                    frameLayout.setBackground(GlassMenuHelper.createPanelBackground(popupLayout.getGlassBackgroundFactory(), resourcesProvider, frameLayout));
                 } else {
                     Drawable drawable = ContextCompat.getDrawable(getContext(), R.drawable.popup_fixed_alert2).mutate();
                     drawable.setColorFilter(new PorterDuffColorFilter(popupLayout.getBackgroundColor(), PorterDuff.Mode.MULTIPLY));
@@ -1006,9 +1152,7 @@ public class ActionBarMenuItem extends FrameLayout {
             popupLayout.setTopView(null);
         }
 
-        if (subMenuFactory != null) {
-            ItemOptions.setGapBackgroundColor(popupLayout, Theme.multAlpha(getThemedColor(Theme.key_actionBarDefaultSubmenuItem), 0.06f));
-        }
+        updateSubMenuGlass();
 
         popupWindow = new ActionBarPopupWindow(container, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
         if (animationEnabled) {
@@ -1189,6 +1333,11 @@ public class ActionBarMenuItem extends FrameLayout {
                 searchContainerAnimator.playTogether(ObjectAnimator.ofFloat(menuIcons.get(i), View.ALPHA, menuIcons.get(i).getAlpha(), 0f));
             }
             searchContainerAnimator.setDuration(150);
+            final boolean hideAfterFade = parentMenu.parentActionBar != null && parentMenu.parentActionBar.isGlassSearchMorph();
+            final ArrayList<View> hideAfterFadeItems = new ArrayList<>();
+            if (hideAfterFade) {
+                hideAfterFadeItems.add(this);
+            }
             searchContainerAnimator.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
@@ -1196,19 +1345,45 @@ public class ActionBarMenuItem extends FrameLayout {
                     for (int i = 0; i < menuIcons.size(); i++) {
                         menuIcons.get(i).setAlpha(0f);
                     }
+                    for (int i = 0; i < hideAfterFadeItems.size(); i++) {
+                        hideAfterFadeItems.get(i).setVisibility(GONE);
+                    }
                 }
             });
             searchContainerAnimator.start();
-            setVisibility(GONE);
+            if (!hideAfterFade) {
+                setVisibility(GONE);
+            }
             clearSearchFilters();
             searchField.setText("");
             searchField.requestFocus();
             if (openKeyboard) {
-                AndroidUtilities.showKeyboard(searchField);
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (searchField != null) {
+                        searchField.requestFocus();
+                        AndroidUtilities.showKeyboard(searchField);
+                    }
+                });
             }
             searchContainer.setTag(1);
             if (listener != null) {
+                final ArrayList<View> visibleItems = new ArrayList<>();
+                if (hideAfterFade) {
+                    for (int i = 0; i < parentMenu.getChildCount(); i++) {
+                        final View view = parentMenu.getChildAt(i);
+                        if (view != this && view instanceof ActionBarMenuItem && view.getVisibility() == VISIBLE) {
+                            visibleItems.add(view);
+                        }
+                    }
+                }
                 listener.onSearchExpand();
+                for (int i = 0; i < visibleItems.size(); i++) {
+                    final View view = visibleItems.get(i);
+                    if (view.getVisibility() == GONE) {
+                        view.setVisibility(VISIBLE);
+                        hideAfterFadeItems.add(view);
+                    }
+                }
             }
             return true;
         }
@@ -1365,6 +1540,7 @@ public class ActionBarMenuItem extends FrameLayout {
         }
 
         float oldX = searchField.getX();
+        float oldCaptionX = searchFieldCaption.getX();
         if (searchContainer.getTag() != null) {
             searchField.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
                 @Override
@@ -1374,6 +1550,10 @@ public class ActionBarMenuItem extends FrameLayout {
                         searchField.setTranslationX(oldX - searchField.getX());
                     }
                     searchField.animate().translationX(0).setDuration(250).setStartDelay(0).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
+                    if (searchFieldCaption.getX() != oldCaptionX) {
+                        searchFieldCaption.setTranslationX(oldCaptionX - searchFieldCaption.getX());
+                    }
+                    searchFieldCaption.animate().translationX(0).setDuration(250).setStartDelay(0).setInterpolator(CubicBezierInterpolator.DEFAULT).start();
                     return true;
                 }
             });
@@ -1573,7 +1753,8 @@ public class ActionBarMenuItem extends FrameLayout {
                         ignoreRequestLayout = true;
                         measureChildWithMargins(searchFilterLayout, widthMeasureSpec, width, heightMeasureSpec, 0);
                         int filterWidth = searchFilterLayout.getVisibility() == View.VISIBLE ? searchFilterLayout.getMeasuredWidth() : 0;
-                        measureChildWithMargins(searchField, widthMeasureSpec, width + filterWidth + (searchAdditionalButton != null ? searchAdditionalButton.getMeasuredWidth() : 0), heightMeasureSpec, 0);
+                        int textStart = filterWidth > 0 ? 0 : AndroidUtilities.dp(searchFiltersStartOffset);
+                        measureChildWithMargins(searchField, widthMeasureSpec, textStart + width + filterWidth + (searchAdditionalButton != null ? searchAdditionalButton.getMeasuredWidth() : 0), heightMeasureSpec, 0);
                         ignoreRequestLayout = false;
                         setMeasuredDimension(Math.max(filterWidth + searchField.getMeasuredWidth(), minWidth), MeasureSpec.getSize(heightMeasureSpec));
                     } else {
@@ -1604,18 +1785,16 @@ public class ActionBarMenuItem extends FrameLayout {
                 @Override
                 protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
                     super.onLayout(changed, left, top, right, bottom);
+                    int filterWidth = searchFilterLayout.getVisibility() == VISIBLE ? searchFilterLayout.getMeasuredWidth() : 0;
                     int x;
                     if (LocaleController.isRTL) {
-                        x = 0;
+                        x = filterWidth;
                     } else {
+                        x = filterWidth > 0 ? filterWidth : AndroidUtilities.dp(searchFiltersStartOffset);
                         if (searchFieldCaption.getVisibility() == VISIBLE) {
-                            x = searchFieldCaption.getMeasuredWidth() + AndroidUtilities.dp(4);
-                        } else {
-                            x = 0;
+                            searchFieldCaption.layout(x, searchFieldCaption.getTop(), x + searchFieldCaption.getMeasuredWidth(), searchFieldCaption.getBottom());
+                            x += searchFieldCaption.getMeasuredWidth() + AndroidUtilities.dp(4);
                         }
-                    }
-                    if (searchFilterLayout.getVisibility() == VISIBLE) {
-                        x += searchFilterLayout.getMeasuredWidth();
                     }
                     searchField.layout(x, searchField.getTop(), x + searchField.getMeasuredWidth(), searchField.getBottom());
                 }
@@ -1662,7 +1841,7 @@ public class ActionBarMenuItem extends FrameLayout {
                 wrappedSearchFrameLayout.addView(horizontalScrollView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0, 0, 0, 48, 0));
                 parentMenu.addView(wrappedSearchFrameLayout, 0, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.0f, searchItemPaddingStart, 0, 0, 0));
             } else {
-                parentMenu.addView(searchContainer, 0, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.0f, searchItemPaddingStart + 6, 0, searchRightMargin, 0));
+                parentMenu.addView(searchContainer, 0, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.0f, searchItemPaddingStart + 6 - (LocaleController.isRTL ? 0 : searchFiltersStartOffset), 0, searchRightMargin, 0));
             }
             searchContainer.setVisibility(GONE);
 
@@ -1690,15 +1869,15 @@ public class ActionBarMenuItem extends FrameLayout {
 
                 @Override
                 public boolean onKeyDown(int keyCode, KeyEvent event) {
-                    if (keyCode == KeyEvent.KEYCODE_DEL && searchField.length() == 0 && ((searchFieldCaption.getVisibility() == VISIBLE && searchFieldCaption.length() > 0) || hasRemovableFilters())) {
-                        if (hasRemovableFilters()) {
+                    if (keyCode == KeyEvent.KEYCODE_DEL && searchField.length() == 0 && (isSearchFieldCaptionClearable() || hasRemovableFilters())) {
+                        if (isSearchFieldCaptionClearable()) {
+                            clearButton.callOnClick();
+                        } else {
                             FiltersView.MediaFilterData filterToRemove = currentSearchFilters.get(currentSearchFilters.size() - 1);
                             if (listener != null) {
                                 listener.onSearchFilterCleared(filterToRemove);
                             }
                             removeSearchFilter(filterToRemove);
-                        } else {
-                            clearButton.callOnClick();
                         }
                         return true;
                     }
@@ -1853,6 +2032,11 @@ public class ActionBarMenuItem extends FrameLayout {
             clearButton.setOnClickListener(v -> {
                 if (searchField.length() != 0) {
                     searchField.setText("");
+                } else if (isSearchFieldCaptionClearable()) {
+                    searchFieldCaption.setVisibility(GONE);
+                    if (listener != null) {
+                        listener.onCaptionCleared();
+                    }
                 } else if (hasRemovableFilters()) {
                     searchField.hideActionMode();
                     for (int i = 0; i < currentSearchFilters.size(); i++) {
@@ -1861,11 +2045,6 @@ public class ActionBarMenuItem extends FrameLayout {
                         }
                     }
                     clearSearchFilters();
-                } else if (searchFieldCaption != null && searchFieldCaption.getVisibility() == VISIBLE && (listener == null || listener.canClearCaption())) {
-                    searchFieldCaption.setVisibility(GONE);
-                    if (listener != null) {
-                        listener.onCaptionCleared();
-                    }
                 }
                 searchField.requestFocus();
                 AndroidUtilities.showKeyboard(searchField);
@@ -1981,6 +2160,10 @@ public class ActionBarMenuItem extends FrameLayout {
                 }
             }
         }
+    }
+
+    private boolean isSearchFieldCaptionClearable() {
+        return searchFieldCaption != null && searchFieldCaption.getVisibility() == VISIBLE && searchFieldCaption.length() > 0 && (listener == null || listener.canClearCaption());
     }
 
     private boolean hasRemovableFilters() {
@@ -2423,6 +2606,7 @@ public class ActionBarMenuItem extends FrameLayout {
 
             titleView = new TextView(context);
             titleView.setSingleLine();
+            titleView.setTypeface(AndroidUtilities.regular());
             titleView.setEllipsize(TextUtils.TruncateAt.END);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
             addView(titleView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 38, 0, 12, 0));
@@ -2533,7 +2717,13 @@ public class ActionBarMenuItem extends FrameLayout {
             this.isCommunity = false;
 
             titleView.setText(data.getTitle());
-            thumbDrawable = Theme.createCircleDrawableWithIcon(AndroidUtilities.dp(32), data.iconResFilled);
+            if (data.iconSize > 0) {
+                CombinedDrawable combinedDrawable = Theme.createCircleDrawableWithIcon(AndroidUtilities.dp(32), ContextCompat.getDrawable(getContext(), data.iconResFilled).mutate(), 0);
+                combinedDrawable.setIconSize(AndroidUtilities.dp(data.iconSize), AndroidUtilities.dp(data.iconSize));
+                thumbDrawable = combinedDrawable;
+            } else {
+                thumbDrawable = Theme.createCircleDrawableWithIcon(AndroidUtilities.dp(32), data.iconResFilled);
+            }
             Theme.setCombinedDrawableColor(thumbDrawable, getThemedColor(Theme.key_featuredStickers_addButton), false);
             Theme.setCombinedDrawableColor(thumbDrawable, getThemedColor(Theme.key_featuredStickers_buttonText), true);
             if (data.filterType == FiltersView.FILTER_TYPE_CHAT) {
@@ -2546,13 +2736,14 @@ public class ActionBarMenuItem extends FrameLayout {
                         Theme.setCombinedDrawableColor(combinedDrawable, getThemedColor(Theme.key_featuredStickers_buttonText), true);
                         avatarImageView.setImageDrawable(combinedDrawable);
                     } else {
-                        avatarImageView.getImageReceiver().setRoundRadius(AndroidUtilities.dp(16));
+                        avatarImageView.getImageReceiver().setRoundRadius(ExteraConfig.getAvatarCorners(32));
                         avatarImageView.getImageReceiver().setForUserOrChat(user, thumbDrawable);
                     }
                 } else if (data.chat instanceof TLRPC.Chat) {
                     TLRPC.Chat chat = (TLRPC.Chat) data.chat;
                     isCommunity = ChatObject.isCommunity(chat);
-                    avatarImageView.getImageReceiver().setRoundRadius(mBackgroundRadius = AndroidUtilities.dp(isCommunity ? 10 : 16));
+                    avatarImageView.getImageReceiver().setRoundRadius(mBackgroundRadius = ExteraConfig.getAvatarCorners(
+                            32, false, isCommunity ? AvatarCornerType.COMMUNITY : AvatarCornerType.DEFAULT));
                     avatarImageView.getImageReceiver().setForUserOrChat(chat, thumbDrawable);
                 }
             } else if (data.filterType == FiltersView.FILTER_TYPE_ARCHIVE) {
@@ -2626,7 +2817,8 @@ public class ActionBarMenuItem extends FrameLayout {
     public static final int VIEW_TYPE_SUBITEM = 0;
     public static final int VIEW_TYPE_COLORED_GAP = 1;
     public static final int VIEW_TYPE_SWIPEBACKITEM = 2;
-    public static final int VIEW_TYPE_TEXT = 3;
+    public static final int VIEW_TYPE_CUSTOM = 3;
+    public static final int VIEW_TYPE_TEXT = 4;
 
     private ArrayList<Item> lazyList;
     private HashMap<Integer, Item> lazyMap;
@@ -2642,9 +2834,12 @@ public class ActionBarMenuItem extends FrameLayout {
         public View viewToSwipeBack;
         private Utilities.Callback0Return<View> swipeBackViewFactory;
         public int textSizeDp;
+        public View customView;
+        public LinearLayout.LayoutParams customLayoutParams;
 
         private View view;
         private View.OnClickListener overrideClickListener;
+        private View.OnLongClickListener overrideLongClickListener;
         private int visibility = VISIBLE, rightIconVisibility = VISIBLE;
 
         private Integer textColor, iconColor;
@@ -2666,6 +2861,14 @@ public class ActionBarMenuItem extends FrameLayout {
         private static Item asColoredGap() {
             return new Item(VIEW_TYPE_COLORED_GAP);
         }
+
+        private static Item asCustom(View customView, LinearLayout.LayoutParams layoutParams) {
+            Item item = new Item(VIEW_TYPE_CUSTOM);
+            item.customView = customView;
+            item.customLayoutParams = layoutParams;
+            return item;
+        }
+
         private static Item asSwipeBackItem(int icon, Drawable iconDrawable, String text, View viewToSwipeBack) {
             Item item = new Item(VIEW_TYPE_SWIPEBACKITEM);
             item.icon = icon;
@@ -2723,6 +2926,9 @@ public class ActionBarMenuItem extends FrameLayout {
                 gap.setTag(R.id.fit_width_tag, 1);
                 parent.popupLayout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
                 view = gap;
+            } else if (viewType == VIEW_TYPE_CUSTOM) {
+                parent.popupLayout.addView(customView, customLayoutParams);
+                view = customView;
             } else if (viewType == VIEW_TYPE_SWIPEBACKITEM) {
                 ActionBarMenuSubItem cell = new ActionBarMenuSubItem(parent.getContext(), false, false, false, parent.resourcesProvider);
                 cell.setTextAndIcon(text, icon, iconDrawable);
@@ -2773,6 +2979,9 @@ public class ActionBarMenuItem extends FrameLayout {
                 if (overrideClickListener != null) {
                     view.setOnClickListener(overrideClickListener);
                 }
+                if (overrideLongClickListener != null) {
+                    view.setOnLongClickListener(overrideLongClickListener);
+                }
             }
             return view;
         }
@@ -2788,6 +2997,13 @@ public class ActionBarMenuItem extends FrameLayout {
             overrideClickListener = onClickListener;
             if (view != null) {
                 view.setOnClickListener(overrideClickListener);
+            }
+        }
+
+        public void setOnLongClickListener(View.OnLongClickListener onLongClickListener) {
+            overrideLongClickListener = onLongClickListener;
+            if (view != null) {
+                view.setOnLongClickListener(overrideLongClickListener);
             }
         }
 
@@ -2860,13 +3076,18 @@ public class ActionBarMenuItem extends FrameLayout {
     public Item lazilyAddColoredGap() {
         return putLazyItem(Item.asColoredGap());
     }
+
+    public Item lazilyAddView(View view, LinearLayout.LayoutParams layoutParams) {
+        return putLazyItem(Item.asCustom(view, layoutParams));
+    }
+
     public Item lazilyAddText(CharSequence text, int textSizeDp) {
         return putLazyItem(Item.asText(text, textSizeDp));
     }
 
     private Item putLazyItem(Item item) {
         if (item == null) {
-            return item;
+            return null;
         }
         if (lazyList == null) {
             lazyList = new ArrayList<>();

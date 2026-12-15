@@ -419,6 +419,30 @@ public class ThanosEffect extends TextureView {
                 animation.done(true);
             }
             pendingAnimations.clear();
+
+            if (egl != null && eglDisplay != null) {
+                if (drawProgram != 0) {
+                    try {
+                        GLES31.glDeleteProgram(drawProgram);
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
+                    drawProgram = 0;
+                }
+
+                egl.eglMakeCurrent(eglDisplay, EGL10.EGL_NO_SURFACE, EGL10.EGL_NO_SURFACE, EGL10.EGL_NO_CONTEXT);
+                if (eglSurface != null) {
+                    egl.eglDestroySurface(eglDisplay, eglSurface);
+                    eglSurface = null;
+                }
+                if (eglContext != null) {
+                    egl.eglDestroyContext(eglDisplay, eglContext);
+                    eglContext = null;
+                }
+                egl.eglTerminate(eglDisplay);
+                eglDisplay = null;
+            }
+
             if (surfaceTexture != null) {
                 surfaceTexture.release();
             }

@@ -17,6 +17,7 @@ import android.widget.FrameLayout;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.ColoredImageSpan;
 import org.telegram.ui.Components.CubicBezierInterpolator;
@@ -45,17 +46,12 @@ public class ProfileStoriesCollectionTabs extends FrameLayout implements Notific
     }
 
     public ProfileStoriesCollectionTabs(Context context, StoriesController.StoriesCollections collections, Delegate delegate) {
-        this(context, collections, delegate, null);
-    }
-
-    /** The tabs take the colours of the provider, e.g. light ones over a profile's colours. */
-    public ProfileStoriesCollectionTabs(Context context, StoriesController.StoriesCollections collections, Delegate delegate, Theme.ResourcesProvider resourcesProvider) {
         super(context);
 
         this.collections = collections;
         this.sendCollectionsOrder = collections::sendOrder;
 
-        viewPager = new ViewPagerFixed(context, resourcesProvider) {
+        viewPager = new ViewPagerFixed(context) {
             @Override
             public void onTabAnimationUpdate(boolean manual) {
                 super.onTabAnimationUpdate(manual);
@@ -222,54 +218,26 @@ public class ProfileStoriesCollectionTabs extends FrameLayout implements Notific
         setReorderingAlbums(false);
     }
 
-    /** Leaves the reordering with the album order it started with, sending nothing. */
-    public void discardReordering() {
-        setReorderingAlbums(false, false);
-    }
-
-    private ArrayList<Integer> albumsSnapshot;
-
-    private ArrayList<Integer> getAlbumIds() {
-        final ArrayList<Integer> ids = new ArrayList<>();
-        for (final StoriesController.StoryAlbum album : collections.collections) {
-            ids.add(album.album_id);
-        }
-        return ids;
-    }
-
-    public boolean hasReorderChanges() {
-        return reorderingCollections && albumsSnapshot != null && !albumsSnapshot.equals(getAlbumIds());
-    }
-
     public void setReorderingAlbums(boolean reordering) {
-        setReorderingAlbums(reordering, true);
-    }
-
-    private void setReorderingAlbums(boolean reordering, boolean save) {
         if (this.reorderingCollections == reordering) return;
         this.reorderingCollections = reordering;
         tabsView.setReordering(reordering);
-        if (reordering) {
-            albumsSnapshot = getAlbumIds();
-        }
         updatedReordering(isReordering());
 
+        if (reordering) {
+            final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
+            if (lastFragment instanceof ProfileActivity) {
+                ((ProfileActivity) lastFragment).scrollToSharedMedia(false);
+                AndroidUtilities.runOnUIThread(() -> ((ProfileActivity) lastFragment).scrollToSharedMedia(true));
+            }
+        }
         if (!reordering) {
             AndroidUtilities.cancelRunOnUIThread(sendCollectionsOrder);
-            // the open album, while the positions are still those of the dragged order
+            // AndroidUtilities.runOnUIThread(sendCollectionsOrder);
+            collections.reorderComplete(false);
             final int albumId = adapter.getItemId(tabsView.getCurrentPosition());
-            final boolean changed = albumsSnapshot == null || !albumsSnapshot.equals(getAlbumIds());
-            if (!save) {
-                if (changed) {
-                    collections.reorderStep(albumsSnapshot);
-                }
-            } else if (changed) {
-                collections.reorderComplete(false);
-            }
-            albumsSnapshot = null;
 
-            // the tabs moved back under the indicator: an animated refill would leave it at the old place
-            viewPager.fillTabs(save || !changed);
+            viewPager.fillTabs(true);
 
             final int position = adapter.getItemPosition(albumId);
             tabsView.selectTab(position, position, 0.0f);
@@ -376,7 +344,9 @@ public class ProfileStoriesCollectionTabs extends FrameLayout implements Notific
                 final int position = getItemPosition(albumId);
                 tabsView.selectTab(position, position, 0.0f);
             }
-            // sent when the reordering ends with Save: the back may still discard it
+
+            AndroidUtilities.cancelRunOnUIThread(sendCollectionsOrder);
+            AndroidUtilities.runOnUIThread(sendCollectionsOrder, 1000);
         }
 
         public int getItemPosition(int albumId) {

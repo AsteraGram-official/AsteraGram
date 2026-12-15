@@ -65,7 +65,7 @@ public class BusinessLinksController {
     }
 
     public boolean canAddNew() {
-        return links.size() < MessagesController.getInstance(currentAccount).config.businessChatLinksLimit.get();
+        return links.size() < MessagesController.getInstance(currentAccount).businessChatLinksLimit;
     }
 
     public void load(boolean forceReload) {
@@ -98,6 +98,7 @@ public class BusinessLinksController {
                         NativeByteBuffer data = cursor.byteBufferValue(0);
                         TL_account.TL_businessChatLink link = TL_account.TL_businessChatLink.TLdeserialize(data, data.readInt32(false), false);
                         result.add(link);
+                        data.reuse();
                     }
                     cursor.dispose();
 
@@ -256,12 +257,19 @@ public class BusinessLinksController {
                 state = db.executeFast("REPLACE INTO business_links VALUES(?, ?)");
                 for (int i = 0; i < linksCopy.size(); i++) {
                     TL_account.TL_businessChatLink link = linksCopy.get(i);
-                    NativeByteBuffer data = new NativeByteBuffer(link.getObjectSize());
-                    link.serializeToStream(data);
-                    state.requery();
-                    state.bindByteBuffer(1, data);
-                    state.bindInteger(2, i);
-                    state.step();
+                    NativeByteBuffer data = null;
+                    try {
+                        data = new NativeByteBuffer(link.getObjectSize());
+                        link.serializeToStream(data);
+                        state.requery();
+                        state.bindByteBuffer(1, data);
+                        state.bindInteger(2, i);
+                        state.step();
+                    } finally {
+                        if (data != null) {
+                            data.reuse();
+                        }
+                    }
                 }
             } catch (Exception e) {
                 FileLog.e(e);

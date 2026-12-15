@@ -1,6 +1,5 @@
 package org.telegram.ui.Components;
 
-import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
@@ -62,6 +61,10 @@ import androidx.dynamicanimation.animation.FloatValueHolder;
 import androidx.dynamicanimation.animation.SpringAnimation;
 import androidx.dynamicanimation.animation.SpringForce;
 
+import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.GlassOutlineStyle;
+import com.asteragram.messenger.utils.ui.GlassUiHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -71,7 +74,6 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
-import org.telegram.messenger.support.fingerprint.FingerprintManagerCompat;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProviderBuilder;
@@ -580,8 +582,6 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                         backgroundDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
                         backgroundDrawable.draw(canvas);
                     } else {
-                        // a negative value (system bar insets) would leave the bottom edge uncovered
-                        final int keyboardHeight = Math.max(0, PasscodeView.this.keyboardHeight);
                         float scaleX = (float) getMeasuredWidth() / (float) backgroundDrawable.getIntrinsicWidth();
                         float scaleY = (float) (getMeasuredHeight() + keyboardHeight) / (float) backgroundDrawable.getIntrinsicHeight();
                         float scale = Math.max(scaleX, scaleY);
@@ -1010,7 +1010,8 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
      */
     private Drawable createGlass(View view) {
         final BlurredBackgroundProviderBuilder provider = new BlurredBackgroundProviderBuilder(null)
-            .setBackgroundColor((r, isDark) -> QrGlass.controlFill());
+            .setBackgroundColor((r, isDark) -> QrGlass.controlFill())
+            .setStrokeColorFull(GlassUiHelper.SOLID_STROKE_COLOR, GlassUiHelper.SOLID_STROKE_COLOR);
         if (!QrRender.hasNodes()) {
             // the rim is baked only from Android 10 (its crescents need Plus): the plain strokes before
             provider.setStrokeColorTop(0x4DFFFFFF, 0x4DFFFFFF)
@@ -1040,6 +1041,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
         @Override
         public void draw(@NonNull Canvas canvas) {
             blur.draw(canvas);
+            if (ExteraConfig.getGlassOutlineStyle() != GlassOutlineStyle.GLARE) return;
             bounds.set(getBounds());
             final float radius = Math.min(bounds.width(), bounds.height()) / 2f;
             final float a = alpha / 255f;
@@ -1433,8 +1435,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
         Activity parentActivity = AndroidUtilities.findActivity(getContext());
         if (Build.VERSION.SDK_INT >= 23 && parentActivity != null && SharedConfig.useFingerprintLock) {
             try {
-                FingerprintManagerCompat fingerprintManager = FingerprintManagerCompat.from(ApplicationLoader.applicationContext);
-                return fingerprintManager.isHardwareDetected() && fingerprintManager.hasEnrolledFingerprints() && FingerprintController.isKeyReady() && !FingerprintController.checkDeviceFingerprintsChanged();
+                return BiometricManager.from(ApplicationLoader.applicationContext).canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS && FingerprintController.isKeyReady() && !FingerprintController.checkDeviceFingerprintsChanged();
             } catch (Throwable e) {
                 FileLog.e(e);
             }
@@ -1721,7 +1722,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int width = MeasureSpec.getSize(widthMeasureSpec);
-        int height = AndroidUtilities.displaySize.y - (Build.VERSION.SDK_INT >= 21 ? 0 : AndroidUtilities.statusBarHeight);
+        int height = AndroidUtilities.displaySize.y - 0;
         if (!isAppLock()) height = MeasureSpec.getSize(heightMeasureSpec);
 
         LayoutParams layoutParams;
@@ -1748,7 +1749,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
             layoutParams = (LayoutParams) numbersContainer.getLayoutParams();
             layoutParams.height = height;
             layoutParams.leftMargin = width / 2;
-            layoutParams.topMargin = height - layoutParams.height + (Build.VERSION.SDK_INT >= 21 ? AndroidUtilities.statusBarHeight : 0);
+            layoutParams.topMargin = height - layoutParams.height + AndroidUtilities.statusBarHeight;
             layoutParams.width = width / 2;
             numbersContainer.setLayoutParams(layoutParams);
 
@@ -1848,7 +1849,7 @@ public class PasscodeView extends FrameLayout implements NotificationCenter.Noti
                 t = (Integer) passwordFrameLayout.getTag();
             }
             LayoutParams layoutParams = (LayoutParams) passwordFrameLayout.getLayoutParams();
-            layoutParams.topMargin = t + layoutParams.height - keyboardHeight / 2 - (Build.VERSION.SDK_INT >= 21 ? AndroidUtilities.statusBarHeight : 0);
+            layoutParams.topMargin = t + layoutParams.height - keyboardHeight / 2 - AndroidUtilities.statusBarHeight;
             passwordFrameLayout.setLayoutParams(layoutParams);
         }
 

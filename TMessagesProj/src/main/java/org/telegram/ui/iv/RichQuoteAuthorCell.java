@@ -68,7 +68,7 @@ public class RichQuoteAuthorCell extends RichBlockCell
         );
         authorEditText.setGravity(Gravity.START | Gravity.TOP);
         authorEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, Math.max(8, SharedConfig.fontSize - 2));
-        authorEditText.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        authorEditText.setTypeface(AndroidUtilities.bold());
         authorEditText.setTextColorKey(Theme.key_featuredStickers_addButton);
         authorEditText.setAccentHint(true);
         authorEditText.setHint(getString(R.string.ArticleHintAuthor));

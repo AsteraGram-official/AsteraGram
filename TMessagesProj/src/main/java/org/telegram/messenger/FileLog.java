@@ -28,7 +28,6 @@ import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonWriter;
 
 import org.telegram.messenger.time.FastDateFormat;
-import org.telegram.messenger.video.MediaCodecVideoConvertor;
 import org.telegram.tgnet.NativeByteBuffer;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
@@ -321,7 +320,7 @@ public class FileLog {
             return;
         }
         if (initiing) {
-            if (BuildConfig.DEBUG_PRIVATE_VERSION) {
+            if (BuildVars.DEBUG_PRIVATE_VERSION) {
                 throw new IllegalStateException("double init call");
             }
         }
@@ -438,15 +437,8 @@ public class FileLog {
     }
 
     public static void e(final Throwable e) {
-        e(e, true);
-    }
-
-    public static void e(final Throwable e, boolean logToAppCenter) {
         if (!BuildVars.LOGS_ENABLED) {
             return;
-        }
-        if (BuildVars.DEBUG_VERSION && needSent(e) && logToAppCenter) {
-            AndroidUtilities.appCenterLog(e);
         }
         if (BuildVars.DEBUG_VERSION && e.getMessage() != null && e.getMessage().contains("disk image is malformed") && !databaseIsMalformed) {
             FileLog.d("copy malformed files");
@@ -532,9 +524,6 @@ public class FileLog {
         if (e instanceof OutOfMemoryError) {
             getInstance().dumpMemory(false);
         }
-        if (logToAppCenter && BuildVars.DEBUG_VERSION && needSent(e)) {
-            AndroidUtilities.appCenterLog(e);
-        }
         ensureInitied();
         e.printStackTrace();
         if (getInstance().streamWriter != null) {
@@ -568,13 +557,6 @@ public class FileLog {
                 System.exit(2);
             }
         }
-    }
-
-    private static boolean needSent(Throwable e) {
-        if (e instanceof InterruptedException || e instanceof MediaCodecVideoConvertor.ConversionCanceledException || e instanceof IgnoreSentException) {
-            return false;
-        }
-        return true;
     }
 
     public static void d(final String message) {
@@ -616,6 +598,15 @@ public class FileLog {
         }
     }
 
+    public static String getLogDirSize() {
+        File sdCard = ApplicationLoader.applicationContext.getExternalFilesDir(null);
+        if (sdCard == null) {
+            return "N/A";
+        }
+        File dir = new File (sdCard.getAbsolutePath() + "/logs");
+        return AndroidUtilities.formatFileSize(Utilities.getDirSize(dir.getAbsolutePath(), 5, false), true, true);
+    }
+
     public static void cleanupLogs() {
         ensureInitied();
         File dir = AndroidUtilities.getLogsDir();
@@ -624,16 +615,17 @@ public class FileLog {
         }
         File[] files = dir.listFiles();
         if (files != null) {
-            for (int a = 0; a < files.length; a++) {
-                File file = files[a];
-                if (getInstance().currentFile != null && file.getAbsolutePath().equals(getInstance().currentFile.getAbsolutePath())) {
-                    continue;
-                }
-                if (getInstance().networkFile != null && file.getAbsolutePath().equals(getInstance().networkFile.getAbsolutePath())) {
-                    continue;
-                }
-                if (getInstance().tonlibFile != null && file.getAbsolutePath().equals(getInstance().tonlibFile.getAbsolutePath())) {
-                    continue;
+            for (File file : files) {
+                if (BuildVars.LOGS_ENABLED) {
+                    if (getInstance().currentFile != null && file.getAbsolutePath().equals(getInstance().currentFile.getAbsolutePath())) {
+                        continue;
+                    }
+                    if (getInstance().networkFile != null && file.getAbsolutePath().equals(getInstance().networkFile.getAbsolutePath())) {
+                        continue;
+                    }
+                    if (getInstance().tonlibFile != null && file.getAbsolutePath().equals(getInstance().tonlibFile.getAbsolutePath())) {
+                        continue;
+                    }
                 }
                 file.delete();
             }

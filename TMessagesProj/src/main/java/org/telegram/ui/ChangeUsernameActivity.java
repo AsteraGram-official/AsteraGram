@@ -54,6 +54,8 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BotWebViewVibrationEffect;
@@ -534,7 +536,8 @@ public class ChangeUsernameActivity extends BaseFragment {
                 listView.forcedSections = new ArrayList<>();
             }
             if (usernames.size() > 0) {
-                listView.forcedSections.add(AndroidUtilities.pack(3, 3 + usernames.size()));
+                int sectionStart = ExteraConfig.getSectionsSeparatedHeaders() ? 4 : 3;
+                listView.forcedSections.add(AndroidUtilities.pack(sectionStart, 3 + usernames.size()));
             }
         }
 
@@ -788,7 +791,7 @@ public class ChangeUsernameActivity extends BaseFragment {
             field.setLines(1);
             field.setPadding(0, 0, 0, 0);
             field.setSingleLine(true);
-            field.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
+            field.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
             field.setInputType(InputType.TYPE_TEXT_FLAG_CAP_SENTENCES | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
             field.setImeOptions(EditorInfo.IME_ACTION_DONE);
             field.setHint(LocaleController.getString(R.string.UsernameLinkPlaceholder));
@@ -858,10 +861,9 @@ public class ChangeUsernameActivity extends BaseFragment {
             tme.setText(getMessagesController().linkPrefix + "/");
             tme.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 17);
             ThemeBind.textColor(tme, Theme.key_windowBackgroundWhiteBlackText);
-            tme.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
-            tme.setTranslationY(-dp(3));
-            content.addView(tme, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, Gravity.CENTER_VERTICAL, 21, 15, 0, 15));
-            content.addView(field, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 1, Gravity.CENTER_VERTICAL, 0, 15, 21, 15));
+            tme.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
+            content.addView(tme, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, 0, Gravity.CENTER_VERTICAL, 21, 0, 0, 0));
+            content.addView(field, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, 1, Gravity.CENTER_VERTICAL, 0, 0, 21, 0));
             addView(content, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP));
 
             if (botId != 0) {
@@ -938,8 +940,9 @@ public class ChangeUsernameActivity extends BaseFragment {
                 ContextCompat.getDrawable(context, R.drawable.msg_link_1).mutate(),
                 ContextCompat.getDrawable(context, R.drawable.msg_link_2).mutate()
             };
-            linkDrawables[0].setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
-            linkDrawables[1].setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
+            final int linkIconColor = Theme.isCurrentThemeMonet(resourcesProvider) ? Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider) : Color.WHITE;
+            linkDrawables[0].setColorFilter(new PorterDuffColorFilter(linkIconColor, PorterDuff.Mode.MULTIPLY));
+            linkDrawables[1].setColorFilter(new PorterDuffColorFilter(linkIconColor, PorterDuff.Mode.MULTIPLY));
 
             linkBackgroundActive.setColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
             linkBackgroundInactive.setColor(Theme.getColor(Theme.key_chats_unreadCounterMuted, resourcesProvider));

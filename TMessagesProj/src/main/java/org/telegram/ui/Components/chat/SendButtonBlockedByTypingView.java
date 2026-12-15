@@ -28,6 +28,7 @@ public class SendButtonBlockedByTypingView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Theme.ResourcesProvider resourcesProvider;
     private final TypingDotsDrawable typingDotsDrawable;
+    private int iconColor;
 
     public SendButtonBlockedByTypingView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
@@ -35,7 +36,6 @@ public class SendButtonBlockedByTypingView extends View {
 
         typingDotsDrawable = new TypingDotsDrawable(true);
         typingDotsDrawable.setCallback(this);
-        typingDotsDrawable.setColor(0xFFFFFFFF);
         typingDotsDrawable.setIgnoreAnimationLocks();
     }
 
@@ -64,17 +64,21 @@ public class SendButtonBlockedByTypingView extends View {
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        DrawableUtils.setBounds(typingDotsDrawable, w / 2f, h / 2f, Gravity.CENTER);
+        DrawableUtils.setBounds(typingDotsDrawable, w - dp(20), h / 2f, Gravity.CENTER);
     }
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
-        final float cx = getWidth() / 2f;
+        final float cx = getWidth() - dp(20);
         final float cy = getHeight() / 2f;
 
         super.onDraw(canvas);
+        final int color = Theme.isCurrentThemeMonet(resourcesProvider) ? Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider) : Color.WHITE;
+        if (iconColor != color) {
+            typingDotsDrawable.setColor(iconColor = color);
+        }
         paint.setColor(Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider));
-        canvas.drawCircle(cx, cy, dp(19), paint);
+        canvas.drawCircle(cx, cy, dp(20), paint);
 
         final float factorStop = animatorStopAllowed.getFloatValue();
         final float factorDots = 1f - factorStop;
@@ -85,7 +89,7 @@ public class SendButtonBlockedByTypingView extends View {
         if (factorStop > 0) {
             final float s = dp(6.666f) * factorStop;
             final float r = dp(2.666f) * factorStop;
-            canvas.drawRoundRect(cx - s, cy - s, cx + s, cy + s, r, r, Theme.fillingPaint(0xFFFFFFFF));
+            canvas.drawRoundRect(cx - s, cy - s, cx + s, cy + s, r, r, Theme.fillingPaint(iconColor));
         }
     }
 }

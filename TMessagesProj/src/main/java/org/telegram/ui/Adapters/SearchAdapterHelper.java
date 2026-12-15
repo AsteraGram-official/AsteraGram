@@ -99,6 +99,25 @@ public class SearchAdapterHelper {
         allResultsAreGlobal = allAsGlobal;
     }
 
+    static boolean addUniqueObject(ArrayList<TLObject> targetResults, LongSparseArray<TLObject> targetMap, TLObject object, long id) {
+        return addUniqueObject(targetResults, null, targetMap, object, id);
+    }
+
+    static boolean addUniqueObject(ArrayList<TLObject> targetResults, ArrayList<TLObject> otherResults, LongSparseArray<TLObject> targetMap, TLObject object, long id) {
+        TLObject existing = targetMap.get(id);
+        if (existing != null) {
+            if (otherResults != null && otherResults.remove(existing)) {
+                targetResults.add(object);
+                targetMap.put(id, object);
+                return true;
+            }
+            return false;
+        }
+        targetResults.add(object);
+        targetMap.put(id, object);
+        return true;
+    }
+
     public void setAllowGlobalResults(boolean value) {
         allowGlobalResults = value;
     }
@@ -226,14 +245,12 @@ public class SearchAdapterHelper {
                                         if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || !allowGlobalResults && ChatObject.isNotInChat(chat) || !filter(chat)) {
                                             continue;
                                         }
-                                        globalSearch.add(chat);
-                                        globalSearchMap.put(-chat.id, chat);
+                                        addUniqueObject(globalSearch, globalSearchMap, chat, -chat.id);
                                     } else if (user != null) {
                                         if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || !allowGlobalResults && b == 1 && !user.contact || !filter(user)) {
                                             continue;
                                         }
-                                        globalSearch.add(user);
-                                        globalSearchMap.put(user.id, user);
+                                        addUniqueObject(globalSearch, globalSearchMap, user, user.id);
                                     }
                                 }
                             }
@@ -253,14 +270,12 @@ public class SearchAdapterHelper {
                                         if (!allowChats || canAddGroupsOnly && !ChatObject.canAddBotsToChat(chat) || -chat.id == exceptDialogId || !filter(chat)) {
                                             continue;
                                         }
-                                        localServerSearch.add(chat);
-                                        globalSearchMap.put(-chat.id, chat);
+                                        addUniqueObject(localServerSearch, globalSearch, globalSearchMap, chat, -chat.id);
                                     } else if (user != null) {
                                         if (canAddGroupsOnly || !allowBots && user.bot || !allowSelf && user.self || user.id == exceptDialogId || !filter(user)) {
                                             continue;
                                         }
-                                        localServerSearch.add(user);
-                                        globalSearchMap.put(user.id, user);
+                                        addUniqueObject(localServerSearch, globalSearch, globalSearchMap, user, user.id);
                                     }
                                 }
                             }

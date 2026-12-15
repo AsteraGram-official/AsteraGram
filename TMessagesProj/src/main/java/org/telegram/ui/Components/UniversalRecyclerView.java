@@ -1,33 +1,26 @@
 package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
-import static org.telegram.messenger.AndroidUtilities.dpf2;
-import static org.telegram.ui.ActionBar.Theme.multAlpha;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.Path;
-import android.graphics.Rect;
-import android.graphics.RectF;
-import android.util.Log;
-import android.util.Pair;
+import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.iv.RichEditor;
 
 import java.util.ArrayList;
@@ -235,6 +228,12 @@ public class UniversalRecyclerView extends RecyclerListView {
 
     private boolean reorderingOnOtherAxis;
     private boolean reorderingAllowed;
+    private boolean reorderHandleOnly;
+
+    public void setReorderHandleOnly(boolean reorderHandleOnly) {
+        this.reorderHandleOnly = reorderHandleOnly;
+    }
+
     public void listenReorder(
         Utilities.Callback2<Integer, ArrayList<UItem>> onReordered,
         boolean otherAxis
@@ -243,6 +242,12 @@ public class UniversalRecyclerView extends RecyclerListView {
         itemTouchHelper = new ItemTouchHelper(new TouchHelperCallback());
         itemTouchHelper.attachToRecyclerView(this);
         adapter.listenReorder(onReordered);
+    }
+
+    public void startDrag(RecyclerView.ViewHolder holder) {
+        if (itemTouchHelper != null && holder != null) {
+            itemTouchHelper.startDrag(holder);
+        }
     }
 
     protected void swappedElements() {
@@ -255,6 +260,8 @@ public class UniversalRecyclerView extends RecyclerListView {
     protected boolean isReorderRemoving() { return false; }
     protected void onReorderRemove(ViewHolder viewHolder) {}
     private ViewHolder reorderingViewHolder;
+    private View reorderingBackgroundView;
+    private Drawable reorderingOriginalBackground;
     public boolean isReordering() { return reorderingViewHolder != null; }
 
     private boolean reorderingLongPressEnabled = true;
@@ -328,7 +335,7 @@ public class UniversalRecyclerView extends RecyclerListView {
     private class TouchHelperCallback extends ItemTouchHelper.Callback {
         @Override
         public boolean isLongPressDragEnabled() {
-            return reorderingAllowed && reorderingLongPressEnabled;
+            return reorderingAllowed && !reorderHandleOnly && reorderingLongPressEnabled;
         }
 
         @Override
@@ -385,9 +392,18 @@ public class UniversalRecyclerView extends RecyclerListView {
             } else {
                 cancelClickRunnables(false);
                 if (viewHolder != null) {
+                    setDraggingChild(viewHolder.itemView);
+                    viewHolder.itemView.setAlpha(1f);
                     viewHolder.itemView.setPressed(true);
+                    viewHolder.itemView.bringToFront();
                     if (viewHolder.itemView.getBackground() instanceof RichEditor.DraggingDrawable) {
                         ((RichEditor.DraggingDrawable) viewHolder.itemView.getBackground()).setDragging(true);
+                    } else if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
+                        reorderingBackgroundView = viewHolder.itemView;
+                        reorderingOriginalBackground = viewHolder.itemView.getBackground();
+                        viewHolder.itemView.setBackground(Theme.createRoundRectDrawable(
+                                dp(ExteraConfig.getSectionRadiusDp()),
+                                Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)));
                     }
                     if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
                         reorderingViewHolder = viewHolder;
@@ -412,9 +428,15 @@ public class UniversalRecyclerView extends RecyclerListView {
         @Override
         public void clearView(@NonNull RecyclerView recyclerView, @NonNull ViewHolder viewHolder) {
             super.clearView(recyclerView, viewHolder);
+            setDraggingChild(null);
             viewHolder.itemView.setPressed(false);
+            viewHolder.itemView.setAlpha(1f);
             if (viewHolder.itemView.getBackground() instanceof RichEditor.DraggingDrawable) {
                 ((RichEditor.DraggingDrawable) viewHolder.itemView.getBackground()).setDragging(false);
+            } else if (viewHolder.itemView == reorderingBackgroundView) {
+                viewHolder.itemView.setBackground(reorderingOriginalBackground);
+                reorderingBackgroundView = null;
+                reorderingOriginalBackground = null;
             }
             if (isReorderRemoving()) {
                 onReorderRemove(viewHolder);
@@ -427,14 +449,35 @@ public class UniversalRecyclerView extends RecyclerListView {
         }
     }
 
+    public void setSections() {
+        setSections(dp(12), dp(ExteraConfig.getSectionRadiusDp()), false);
+    }
+    public void setSections(boolean topPadding) {
+        setSections(dp(12), dp(ExteraConfig.getSectionRadiusDp()), topPadding);
+    }
     public void setSections(int padding, float roundRadius, boolean topPadding) {
         super.setSections(
             view -> {
                 if (view.getParent() != this) return false;
                 final ViewHolder viewHolder = getChildViewHolder(view);
-                return !UniversalAdapter.isShadow(viewHolder.getItemViewType());
+                Object tag = viewHolder.itemView.getTag(R.id.parent_tag);
+                if (tag instanceof Boolean && (Boolean) tag) {
+                    return false;
+                }
+                int position = viewHolder.getAdapterPosition();
+                if (position != RecyclerView.NO_POSITION) {
+                    UItem item = adapter.getItem(position);
+                    if (item != null && item.transparent) {
+                        return false;
+                    }
+                }
+                int viewType = viewHolder.getItemViewType();
+                if (ExteraConfig.getSectionsSeparatedHeaders() && UniversalAdapter.isHeader(viewType)) {
+                    return false;
+                }
+                return !UniversalAdapter.isShadow(viewType);
             },
-            UniversalAdapter::isShadow,
+            viewType -> !UniversalAdapter.isShadow(viewType) && !(ExteraConfig.getSectionsSeparatedHeaders() && UniversalAdapter.isHeader(viewType)),
             padding, roundRadius,
             topPadding
         );

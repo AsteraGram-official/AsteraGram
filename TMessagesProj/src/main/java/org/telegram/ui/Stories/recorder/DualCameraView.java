@@ -7,14 +7,12 @@ import android.graphics.Matrix;
 import android.graphics.PointF;
 import android.graphics.SurfaceTexture;
 import android.hardware.Camera;
-import android.hardware.camera2.CameraAccessException;
 import android.os.Build;
-import android.text.TextUtils;
-import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 
+import com.asteragram.messenger.utils.system.VibratorUtils;
 import com.google.common.primitives.Floats;
 import com.google.zxing.common.detector.MathUtils;
 
@@ -26,16 +24,11 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.camera.CameraController;
-import org.telegram.messenger.camera.CameraSession;
 import org.telegram.messenger.camera.CameraSessionWrapper;
 import org.telegram.messenger.camera.CameraView;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.AlertDialog;
-
-import java.util.Arrays;
-import java.util.Locale;
 
 public class DualCameraView extends CameraView {
 
@@ -136,7 +129,7 @@ public class DualCameraView extends CameraView {
 
     private void log(boolean success) {
         final boolean vendor = DualCameraView.dualAvailableDefault(ApplicationLoader.applicationContext, false);
-        if (MessagesController.getInstance(UserConfig.selectedAccount).config.collectDeviceStats.get()) {
+        if (MessagesController.getInstance(UserConfig.selectedAccount).collectDeviceStats) {
             try {
                 TLRPC.TL_help_saveAppLog req = new TLRPC.TL_help_saveAppLog();
                 TLRPC.TL_inputAppEvent event = new TLRPC.TL_inputAppEvent();
@@ -157,7 +150,6 @@ public class DualCameraView extends CameraView {
             } catch (Exception ignore) {
             }
         }
-        ApplicationLoader.logDualCamera(success, vendor);
     }
 
     protected void onSavedDualCameraSuccess() {
@@ -240,7 +232,7 @@ public class DualCameraView extends CameraView {
                     if (tapTime > 0) {
                         this.dualToggleShape();
                         try {
-                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
+                            performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.LONG_PRESS), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING);
                         } catch (Exception ignored) {}
                     }
                 }, ViewConfiguration.getLongPressTimeout());
@@ -611,7 +603,7 @@ public class DualCameraView extends CameraView {
 
     public static boolean roundDualAvailableDefault(Context context) {
         return (
-            SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_HIGH &&
+            SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE &&
             Camera.getNumberOfCameras() > 1 &&
             SharedConfig.allowPreparingHevcPlayers() &&
             context != null && context.getPackageManager().hasSystemFeature("android.hardware.camera.concurrent")

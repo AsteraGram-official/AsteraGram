@@ -8,6 +8,8 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
 
 
@@ -24,6 +26,9 @@ import java.util.Locale;
 public class ProfileBalanceView extends ProfileMusicView {
     private final Drawable gramIcon;
     private final Drawable gramColorIcon;
+    private final boolean monetGramIcon;
+    private int gramIconColor;
+    private final Theme.ResourcesProvider resourcesProvider;
     private final Text label;
     private Text amount;
     private final Paint chevronPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -33,7 +38,9 @@ public class ProfileBalanceView extends ProfileMusicView {
 
     public ProfileBalanceView(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context, resourcesProvider);
-        gramIcon = context.getResources().getDrawable(R.drawable.profile_balance_gram).mutate();
+        this.resourcesProvider = resourcesProvider;
+        monetGramIcon = Theme.isCurrentThemeMonet();
+        gramIcon = context.getResources().getDrawable(monetGramIcon ? R.drawable.mini_gram_14 : R.drawable.profile_balance_gram).mutate();
         gramColorIcon = context.getResources().getDrawable(R.drawable.profile_balance_gram_color).mutate();
         label = new Text(getString(R.string.StarsBalance) + ":", 11);
         chevronPaint.setStyle(Paint.Style.STROKE);
@@ -78,6 +85,12 @@ public class ProfileBalanceView extends ProfileMusicView {
         label.draw(canvas, 0, cy, textColor, 0.85f * alpha);
         canvas.translate(label.getWidth() + dp(4), 0);
         final Drawable icon = hasProfileColor || isOnProfilePhoto() ? gramColorIcon : gramIcon;
+        if (monetGramIcon && icon == gramIcon) {
+            final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            if (gramIconColor != color) {
+                icon.setColorFilter(new PorterDuffColorFilter(gramIconColor = color, PorterDuff.Mode.SRC_IN));
+            }
+        }
         final int size = dp(13);
         icon.setBounds(0, (int) cy - size / 2, size, (int) cy - size / 2 + size);
         icon.setAlpha((int) (255 * alpha));

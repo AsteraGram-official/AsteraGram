@@ -39,6 +39,8 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
+import com.asteragram.messenger.utils.chats.GlassMenuHelper;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.FileLog;
@@ -65,9 +67,7 @@ import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.Premium.PremiumFeatureBottomSheet;
 import org.telegram.ui.Components.ReactionsContainerLayout;
 import org.telegram.ui.Components.StableAnimator;
-import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
-import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundProvider;
 import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.PremiumPreviewFragment;
 import org.telegram.ui.SelectAnimatedEmojiDialog;
@@ -83,6 +83,8 @@ public class CustomEmojiReactionsWindow {
     WindowManager windowManager;
     public FrameLayout windowView;
     boolean attachToParent;
+    BlurredBackgroundDrawable glassBackground;
+    BlurredBackgroundDrawable glassBackgroundSearchBox;
 
     float fromRadius;
     RectF fromRect = new RectF();
@@ -315,15 +317,6 @@ public class CustomEmojiReactionsWindow {
         if (type != TYPE_MESSAGE_EFFECTS) {
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.stopAllHeavyOperations, 7);
         }
-    }
-
-    private BlurredBackgroundDrawable blurredBackgroundDrawable;
-    public void setBackgroundFactory(BlurredBackgroundDrawableViewFactory backgroundFactory, BlurredBackgroundProvider backgroundColorProvider) {
-        this.selectAnimatedEmojiDialog.searchBox.setUseCustomBackground();
-        this.blurredBackgroundDrawable = backgroundFactory.create(containerView, true)
-            .setColorProvider(backgroundColorProvider)
-            .setRadius(dp(12))
-            .setPadding(dp(8));
     }
 
     public void setLongPressEnabled(boolean isEnabled) {
@@ -819,7 +812,7 @@ public class CustomEmojiReactionsWindow {
         @Override
         public void invalidate() {
             super.invalidate();
-            if (type == TYPE_STORY || (reactionsContainerLayout != null && reactionsContainerLayout.getDelegate() != null && reactionsContainerLayout.getDelegate().drawBackground())) {
+            if (type == TYPE_STORY || glassBackground != null || (reactionsContainerLayout != null && reactionsContainerLayout.getDelegate() != null && reactionsContainerLayout.getDelegate().drawBackground())) {
                 selectAnimatedEmojiDialog.invalidateSearchBox();
             }
         }
@@ -885,18 +878,10 @@ public class CustomEmojiReactionsWindow {
             } else {
                 shadow.setAlpha((int) (Utilities.clamp(progressClpamped / 0.05f, 1f, 0f) * 255));
                 shadow.setBounds((int) drawingRect.left - shadowPad.left, (int) drawingRect.top - shadowPad.top, (int) drawingRect.right + shadowPad.right, (int) drawingRect.bottom + shadowPad.bottom);
-
-                if (blurredBackgroundDrawable != null) {
-                    AndroidUtilities.rectTmp.set(drawingRect);
-                    AndroidUtilities.rectTmp.round(AndroidUtilities.rectTmp2);
-                    AndroidUtilities.rectTmp2.inset(-dp(8), -dp(8));
-
-                    blurredBackgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
-                    blurredBackgroundDrawable.setAlpha(backgroundPaint.getAlpha());
-                    blurredBackgroundDrawable.setRadius(radius);
-                    blurredBackgroundDrawable.draw(canvas);
+                shadow.draw(canvas);
+                if (glassBackground != null) {
+                    GlassMenuHelper.draw(glassBackground, canvas, drawingRect, radius, 255);
                 } else {
-                    shadow.draw(canvas);
                     canvas.drawRoundRect(drawingRect, radius, radius, backgroundPaint);
                 }
             }
@@ -1139,6 +1124,19 @@ public class CustomEmojiReactionsWindow {
             }
             HwEmojis.exec();
         }
+    }
+
+    public void setGlassBackground(BlurredBackgroundDrawable drawable, BlurredBackgroundDrawable searchBoxDrawable) {
+        glassBackground = drawable;
+        glassBackgroundSearchBox = searchBoxDrawable;
+        if (selectAnimatedEmojiDialog.searchBox != null) {
+            selectAnimatedEmojiDialog.searchBox.setUseCustomBackground();
+        }
+        selectAnimatedEmojiDialog.setBackgroundDelegate((canvas, left, top, right, bottom, x, y) -> {
+            AndroidUtilities.rectTmp.set(left, top, right, bottom);
+            GlassMenuHelper.draw(glassBackgroundSearchBox, canvas, AndroidUtilities.rectTmp, 0, 255, x, y);
+        });
+        containerView.invalidate();
     }
 
     private float getBlurOffset() {

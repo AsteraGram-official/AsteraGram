@@ -562,7 +562,7 @@ public class RichTextCell extends FrameLayout implements Theme.Colorable, TextSe
 
     private void applyAuthorStyle(TL_iv.PageBlock block) {
         authorEditText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, Math.max(8, SharedConfig.fontSize - 2));
-        authorEditText.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        authorEditText.setTypeface(AndroidUtilities.bold());
         authorEditText.setTextColorKey(Theme.key_featuredStickers_addButton);
         authorEditText.setAccentHint(true);
         authorEditText.setHint(getString(R.string.ArticleHintAuthor));
@@ -930,7 +930,7 @@ public class RichTextCell extends FrameLayout implements Theme.Colorable, TextSe
             editText.setGravity(Gravity.TOP | Gravity.START);
             setPadding(dp(16 + 12), dp(QUOTE_BACKGROUND_OUTER_VPAD_DP + 8), dp(16 + 8), dp(QUOTE_BACKGROUND_OUTER_VPAD_DP + 8));
             editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, Math.max(8, baseSize - 2));
-            editText.setTypeface(null);
+            editText.setTypeface(AndroidUtilities.regular());
             editText.setAccentHint(true);
         } else if (block instanceof TL_iv.pageBlockPullquote) {
             editText.setInputType(
@@ -944,7 +944,7 @@ public class RichTextCell extends FrameLayout implements Theme.Colorable, TextSe
             editText.setCenterEmptyHint(true);
             setPadding(dp(40), dp(QUOTE_BACKGROUND_OUTER_VPAD_DP + 8), dp(40), dp(QUOTE_BACKGROUND_OUTER_VPAD_DP + 8));
             editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, Math.max(8, baseSize - 2));
-            editText.setTypeface(AndroidUtilities.getTypeface("fonts/ritalic.ttf"));
+            editText.setTypeface(AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_ITALIC));
             editText.setAccentHint(true);
         } else {
             editText.setInputType(
@@ -968,32 +968,32 @@ public class RichTextCell extends FrameLayout implements Theme.Colorable, TextSe
             }
             if (block instanceof TL_iv.pageBlockHeading1) {
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, baseSize + 3);
-                editText.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                editText.setTypeface(AndroidUtilities.bold());
             } else if (block instanceof TL_iv.pageBlockHeading2) {
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, baseSize + 2);
-                editText.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                editText.setTypeface(AndroidUtilities.bold());
             } else if (block instanceof TL_iv.pageBlockHeading3) {
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, baseSize + 1);
-                editText.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                editText.setTypeface(AndroidUtilities.bold());
             } else if (block instanceof TL_iv.pageBlockHeading4) {
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, baseSize);
-                editText.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                editText.setTypeface(AndroidUtilities.bold());
             } else if (block instanceof TL_iv.pageBlockHeading5) {
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, baseSize - 1);
-                editText.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                editText.setTypeface(AndroidUtilities.bold());
             } else if (block instanceof TL_iv.pageBlockHeading6) {
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, baseSize - 2);
-                editText.setTypeface(AndroidUtilities.getTypeface("fonts/mw_bold.ttf"));
+                editText.setTypeface(AndroidUtilities.bold());
             } else if (block instanceof TL_iv.pageBlockFooter) {
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, baseSize - 2);
-                editText.setTypeface(null);
+                editText.setTypeface(AndroidUtilities.regular());
                 editText.setTextColorKey(Theme.key_chat_inReplyMessageText);
             } else {
                 final boolean paragraphInsideQuote = block instanceof TL_iv.pageBlockParagraph
                     && currentRow != null && !currentRow.quoteIds.isEmpty();
                 editText.setTextSize(TypedValue.COMPLEX_UNIT_DIP,
                     paragraphInsideQuote ? Math.max(8, baseSize - 2) : baseSize);
-                editText.setTypeface(null);
+                editText.setTypeface(AndroidUtilities.regular());
             }
             editText.setAccentHint(false);
         }

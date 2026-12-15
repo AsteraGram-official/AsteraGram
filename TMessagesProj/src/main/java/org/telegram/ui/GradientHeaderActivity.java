@@ -28,6 +28,8 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraConfig;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.R;
@@ -185,7 +187,7 @@ public abstract class GradientHeaderActivity extends BaseFragment {
                 if (view.getParent() != listView) return false;
                 final RecyclerView.ViewHolder viewHolder = listView.getChildViewHolder(view);
                 return !UniversalAdapter.isShadow(viewHolder.getItemViewType());
-            }, dp(12), dp(16), true);
+            }, dp(12), dp(ExteraConfig.getSectionRadiusDp()), true);
         } else {
             listView.setSections(true);
         }

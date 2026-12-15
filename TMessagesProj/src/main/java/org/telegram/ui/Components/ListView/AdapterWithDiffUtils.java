@@ -75,7 +75,14 @@ public abstract class AdapterWithDiffUtils extends RecyclerListView.SelectionAda
 
         @Override
         public boolean areContentsTheSame(int oldItemPosition, int newItemPosition) {
-            return oldItems.get(oldItemPosition).compareContents(newItems.get(newItemPosition));
+            if (!oldItems.get(oldItemPosition).compareContents(newItems.get(newItemPosition))) {
+                return false;
+            }
+            return areVisualsTheSame(oldItemPosition, newItemPosition, oldItems, newItems);
         }
+    }
+
+    protected boolean areVisualsTheSame(int oldPos, int newPos, ArrayList<? extends Item> oldList, ArrayList<? extends Item> newList) {
+        return true;
     }
 }

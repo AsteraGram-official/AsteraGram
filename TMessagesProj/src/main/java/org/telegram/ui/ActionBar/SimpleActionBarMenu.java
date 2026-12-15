@@ -81,7 +81,7 @@ public class SimpleActionBarMenu extends LinearLayout {
             } else if (icon != 0) {
                 item.iconView.setImageResource(icon);
             }
-            lp = new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT);
+            lp = new LinearLayout.LayoutParams(Math.min(width, dp(48)), ViewGroup.LayoutParams.MATCH_PARENT);
             lp.leftMargin = lp.rightMargin = -dp(5);
         }
         addView(item, index, lp);
@@ -91,8 +91,6 @@ public class SimpleActionBarMenu extends LinearLayout {
                     item.toggleSubMenu();
                 }
             } else if (item.isSearchField()) {
-                // a bar shared by several pages (the attach sheet's) has a search item of each
-                parentBar.setSearchItem(item);
                 parentBar.openSearchField(true, true);
             } else {
                 onItemClick(id);
@@ -179,6 +177,24 @@ public class SimpleActionBarMenu extends LinearLayout {
         return width > 0 ? width + dp(8) : 0;
     }
 
+    public int getTargetItemsCount() {
+        int count = 0;
+        for (int a = 0, N = getChildCount(); a < N; a++) {
+            if (isSlotVisible(getChildAt(a))) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    float getAnimatedItemsCount() {
+        return listAnimator.getMetadata().getSize();
+    }
+
+    boolean usesAnimatedSlots() {
+        return !skipNextAnimation && isLaidOut();
+    }
+
     boolean canAnimateItems() {
         return isLaidOut() && parentBar.isAnimationsAllowed() && (!isActionMode || parentBar.isActionModeShowed() && parentBar.getActionModeFactor() > 0);
     }
@@ -231,7 +247,7 @@ public class SimpleActionBarMenu extends LinearLayout {
                 visibleSlots.add(slot);
             }
         }
-        listAnimator.reset(visibleSlots, !skipNextAnimation && isLaidOut());
+        listAnimator.reset(visibleSlots, usesAnimatedSlots());
         skipNextAnimation = false;
         applySlots();
         // a hidden item left without an entry (hidden while the menu was not laid out) must not stay visible
@@ -247,6 +263,9 @@ public class SimpleActionBarMenu extends LinearLayout {
 
     private void onSlotsChanged() {
         applySlots();
+        if (!isActionMode) {
+            parentBar.updateTitleInsets(true);
+        }
         parentBar.invalidate();
     }
 

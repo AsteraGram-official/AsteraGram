@@ -26,6 +26,9 @@ public class DarkThemeResourceProvider implements Theme.ResourcesProvider {
     ColorFilter animatedEmojiColorFilter;
 
     public DarkThemeResourceProvider() {
+        sparseIntArray.put(Theme.key_chat_BlurAlpha, -1308622848);
+        sparseIntArray.put(Theme.key_chat_BlurAlphaSlow, -1056964608);
+
         sparseIntArray.put(Theme.key_statisticChartSignature, -1214008894);
         sparseIntArray.put(Theme.key_statisticChartSignatureAlpha, -1946157057);
         sparseIntArray.put(Theme.key_statisticChartHintLine, 452984831);
@@ -120,6 +123,8 @@ public class DarkThemeResourceProvider implements Theme.ResourcesProvider {
         sparseIntArray.put(Theme.key_chat_emojiPanelStickerSetNameHighlight, Color.WHITE);
         sparseIntArray.put(Theme.key_windowBackgroundWhiteGrayText4, 0xFF808080);
         sparseIntArray.put(Theme.key_voipgroup_nameText, 0xffffffff);
+        sparseIntArray.put(Theme.key_voipgroup_listSelector, 0x16ffffff);
+        sparseIntArray.put(Theme.key_voipgroup_dialogBackground, 0xff1C2229);
         sparseIntArray.put(Theme.key_voipgroup_inviteMembersBackground, 0xff222A33);
         sparseIntArray.put(Theme.key_dialogScrollGlow, 0xff222A33);
         sparseIntArray.put(Theme.key_chats_secretName, -9316522);
