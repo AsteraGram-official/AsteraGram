@@ -610,7 +610,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         }
         subtitleView.setText(sb);
 
-        versionView.setText(AppUtils.getVersionText());
+        versionView.setText(AppUtils.getVersionAttributionText());
     }
 
 

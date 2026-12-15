@@ -1445,4 +1445,5 @@
     <string name="AsteraCardInput">Ввод сообщений</string>
     <string name="AsteraCardInChat">Внутри чатов</string>
     <string name="AsteraCardSenderAvatars">Маленькие аватарки рядом с сообщениями</string>
+    <string name="AsteraPluginOriginNotice">Функция плагинов изначально была разработана для exteraGram.</string>
 </resources>

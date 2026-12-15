@@ -35,6 +35,7 @@ import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.MediaDataController
+import org.telegram.messenger.MessagesController
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.messenger.UserConfig
@@ -53,6 +54,33 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     private var infoItem: ActionBarMenuItem? = null
     private var emptyView: EmptyPluginsView? = null
     private var isSwitchingEngineState = false
+    override fun onResume() {
+        super.onResume()
+        AndroidUtilities.runOnUIThread { showPluginOriginNotice() }
+    }
+
+    override fun onTransitionAnimationEnd(isOpen: Boolean, backward: Boolean) {
+        super.onTransitionAnimationEnd(isOpen, backward)
+        if (isOpen) AndroidUtilities.runOnUIThread { showPluginOriginNotice() }
+    }
+
+    private fun showPluginOriginNotice() {
+        val activity = parentActivity ?: return
+        if (isPaused() || isFinishing() || !isLastFragment() || visibleDialog != null) return
+        val preferences = MessagesController.getGlobalMainSettings()
+        val key = "asteragram_plugin_origin_notice_acknowledged"
+        if (preferences.getBoolean(key, false)) return
+        showDialog(
+            AlertDialog.Builder(activity, resourceProvider)
+                .setTitle(LocaleController.getString(R.string.Plugins))
+                .setMessage(LocaleController.getString(R.string.AsteraPluginOriginNotice))
+                .setPositiveButton(LocaleController.getString(R.string.OK)) { _, _ ->
+                    preferences.edit().putBoolean(key, true).apply()
+                }
+                .create()
+        )
+    }
+
     override fun createView(context: Context): View {
         val contentView = super.createView(context)
 

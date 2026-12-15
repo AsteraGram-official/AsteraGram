@@ -309,6 +309,10 @@ public class AppUtils {
         return builder.toString();
     }
 
+    public static String getVersionAttributionText() {
+        return getVersionText() + "\nBased on exteraGram";
+    }
+
     public static boolean compareVersions(String operator, String version1, String version2) {
         int cmp = compareVersionValues(version1, version2);
 

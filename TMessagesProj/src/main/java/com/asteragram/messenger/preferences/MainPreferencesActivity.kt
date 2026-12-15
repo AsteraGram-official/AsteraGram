@@ -16,6 +16,9 @@ package com.asteragram.messenger.preferences
 import android.content.Context
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.view.Gravity
+import android.widget.TextView
+import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.ui.PluginsActivity
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity
@@ -30,6 +33,7 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
+import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
@@ -54,6 +58,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     }
 
     private lateinit var headerSettingsCell: HeaderSettingsCell
+    private lateinit var versionFooter: TextView
     private var communityRequested = false
 
     override fun getTitle(): String = getString(R.string.Preferences)
@@ -71,6 +76,13 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
 
     override fun createView(context: Context): View {
         headerSettingsCell = HeaderSettingsCell(context)
+        versionFooter = TextView(context).apply {
+            text = AppUtils.getVersionAttributionText()
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText4))
+            setPadding(dp(20f), dp(12f), dp(20f), dp(16f))
+        }
         fragmentView = super.createView(context)
         // Fixed card shape for this page only; the removed sections setting stays disabled.
         listView.setSections(dp(12f), dp(18f).toFloat(), false)
@@ -102,6 +114,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
         }
         addCard(PreferenceItem.CHANNEL, R.string.AsteraSettingsOfficialChannel, R.drawable.msg_channel, "channel")
+        items.add(UItem.asCustomShadow(versionFooter, LayoutHelper.WRAP_CONTENT))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
