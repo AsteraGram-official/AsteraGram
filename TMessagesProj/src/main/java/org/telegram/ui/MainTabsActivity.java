@@ -411,45 +411,51 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
-                if (!MainTabsUiHelper.isMaterial3NavigationBar()) {
+                final boolean capsule = !MainTabsUiHelper.isMaterial3NavigationBar();
+                if (capsule) {
                     drawCapsuleSnow(canvas);
-                    if (ExteraConfig.getShowFallingCapsuleSnow()) {
-                        drawFallingSnow(canvas);
-                    }
                 }
                 super.dispatchDraw(canvas);
+                if (capsule && ExteraConfig.getShowFallingCapsuleSnow()) {
+                    drawFallingSnow(canvas);
+                }
             }
 
             private void drawFallingSnow(Canvas canvas) {
-                if (!isShown() || !hasWindowFocus() || getWindowVisibility() != View.VISIBLE ||
-                        (Build.VERSION.SDK_INT >= 26 && !android.animation.ValueAnimator.areAnimatorsEnabled())) {
+                if (!isShown() || getWindowVisibility() != View.VISIBLE) {
                     return;
                 }
                 final float inset = MainTabsUiHelper.getBackgroundInset();
-                final float top = inset + dpf2(1.5f);
-                final float depth = dpf2(8f);
-                final float left = inset + dpf2(8f);
+                final float top = Math.max(dpf2(2f), inset - dpf2(5f));
+                final float bottom = Math.min(getHeight(), inset + dpf2(9f));
+                final float depth = bottom - top;
+                final float left = inset + dpf2(10f);
                 final float right = getWidth() - left;
-                if (right - left < dpf2(36f)) return;
-                final long now = android.os.SystemClock.uptimeMillis();
-                final boolean needsOutline = !Theme.getActiveTheme().isDark();
+                if (right - left < dpf2(36f) || depth < dpf2(4f)) {
+                    return;
+                }
+                final boolean animate = Build.VERSION.SDK_INT < 26
+                        || android.animation.ValueAnimator.areAnimatorsEnabled();
+                final long now = animate ? android.os.SystemClock.uptimeMillis() : 0L;
+                final int count = Math.max(6, Math.min(16, Math.round((right - left) / dpf2(23f))));
                 final int save = canvas.save();
-                canvas.clipRect(left, top, right, top + depth);
-                for (int i = 0; i < 8; i++) {
-                    final int cycle = 1600 + (i % 4) * 260;
+                canvas.clipRect(left, top, right, bottom);
+                for (int i = 0; i < count; i++) {
+                    final int cycle = 1400 + (i % 4) * 230;
                     final float phase = ((now + i * 371L) % cycle) / (float) cycle;
-                    final float x = left + (right - left) * (i + .5f) / 8f + dpf2((phase - .5f) * 3f);
+                    final float x = left + (right - left) * (i + .5f) / count + dpf2((phase - .5f) * 4f);
                     final float y = top + depth * phase;
-                    final float radius = dpf2(.42f + (i % 3) * .12f);
-                    if (needsOutline) {
-                        fallingSnowPaint.setColor(0x8970859D);
-                        canvas.drawCircle(x, y, radius + dpf2(.22f), fallingSnowPaint);
-                    }
-                    fallingSnowPaint.setColor(0xEEFFFFFF);
+                    final float radius = dpf2(.9f + (i % 3) * .16f);
+                    // Keep the white dots readable over both clear glass and light backgrounds.
+                    fallingSnowPaint.setColor(0xA6556880);
+                    canvas.drawCircle(x, y, radius + dpf2(.38f), fallingSnowPaint);
+                    fallingSnowPaint.setColor(0xFFFFFFFF);
                     canvas.drawCircle(x, y, radius, fallingSnowPaint);
                 }
                 canvas.restoreToCount(save);
-                postInvalidateDelayed(50L);
+                if (animate) {
+                    postInvalidateDelayed(45L);
+                }
             }
 
             private void drawCapsuleSnow(Canvas canvas) {
