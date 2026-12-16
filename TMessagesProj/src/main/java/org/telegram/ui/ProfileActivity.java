@@ -65,8 +65,6 @@ import android.media.MediaCodecList;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.SystemClock;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
@@ -149,9 +147,6 @@ import com.asteragram.messenger.components.supporter.SupporterBadgeEditSheet;
 import com.asteragram.messenger.components.supporter.SupporterBadgeHint;
 import com.asteragram.messenger.components.supporter.SupporterBadgeLanding;
 import com.asteragram.messenger.components.supporter.SupporterEnterFrom;
-import com.asteragram.messenger.nowplaying.NowPlayingController;
-import com.asteragram.messenger.nowplaying.ui.components.NowPlayingCard;
-import com.asteragram.messenger.nowplaying.ui.components.NowPlayingCardData;
 import com.asteragram.messenger.plugins.PluginsConstants;
 import com.asteragram.messenger.plugins.PluginsController;
 import com.asteragram.messenger.plugins.ui.PluginsActivity;
@@ -382,7 +377,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.ArrayList;
@@ -407,7 +401,6 @@ import me.vkryl.android.animator.FactorAnimator;
 import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.core.reference.ReferenceList;
 
-import kotlinx.coroutines.Job;
 
 public class ProfileActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate, DialogsActivity.DialogsActivityDelegate, SharedMediaLayout.SharedMediaPreloaderDelegate, ImageUpdater.ImageUpdaterDelegate, SharedMediaLayout.Delegate, MainTabsActivity.TabFragmentDelegate {
     private RecyclerListView listView;
@@ -659,8 +652,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int delete_topic = 23;
     private final static int report = 24;
 
-    private NowPlayingCardData nowPlayingCardData;
-    private boolean nowPlayingLoading;
 
     private final static int edit_info = 30;
     private final static int logout = 31;
@@ -809,8 +800,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int joinRow;
     private int lastSectionRow;
 
-    private int nowPlayingRow;
-    private int nowPlayingSectionRow;
 
     private boolean hoursExpanded;
     private boolean hoursShownMine;
@@ -2241,77 +2230,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         mainTabsActivityController = controller;
     }
 
-    private Job nowPlayingJob;
-    private final Handler nowPlayingHandler = new Handler(Looper.getMainLooper());
-    private Runnable nowPlayingRunnable;
-    private static final long NOW_PLAYING_UPDATE_INTERVAL = Duration.ofSeconds(15).toMillis();
-    private static final long NOW_PLAYING_THRESHOLD = 325L;
-
-    private void checkNowPlaying(boolean force) {
-        if (userId == getUserConfig().getClientUserId() && !myProfile) {
-            return;
-        }
-        if (userId == 0 || (nowPlayingLoading && !force)) {
-            return;
-        }
-        if (nowPlayingJob != null && nowPlayingJob.isActive()) {
-            nowPlayingJob.cancel(null);
-        }
-        TLRPC.User user = getMessagesController().getUser(userId);
-        if (user == null || (UserObject.isUserSelf(user) && !myProfile)) {
-            return;
-        }
-        TLRPC.Document savedMusic;
-        if (userInfo != null && userInfo.saved_music != null) {
-            savedMusic = userInfo.saved_music;
-        } else {
-            savedMusic = null;
-        }
-        nowPlayingLoading = true;
-        nowPlayingJob = NowPlayingController.getCurrentPlayingTrack(userId, savedMusic, BadgesController.INSTANCE.hasBadge(user), (nowPlayingDTO, responseTime) -> {
-            if (getParentActivity() == null) {
-                nowPlayingLoading = false;
-                return;
-            }
-
-            if (nowPlayingDTO == null || !nowPlayingDTO.isPlaying()) {
-                nowPlayingLoading = false;
-                if (nowPlayingCardData != null) {
-                    AndroidUtilities.runOnUIThread(() -> {
-                        if (getParentActivity() == null) {
-                            return;
-                        }
-                        nowPlayingCardData = null;
-                        updateListAnimated(false);
-                    });
-                }
-                return;
-            }
-
-            if (nowPlayingCardData != null
-                    && Objects.equals(nowPlayingCardData.getNowPlayingDTO().getTrackName(), nowPlayingDTO.getTrackName())
-                    && Objects.equals(nowPlayingCardData.getNowPlayingDTO().getArtists(), nowPlayingDTO.getArtists())) {
-                nowPlayingLoading = false;
-                return;
-            }
-
-            NowPlayingCardData.create(nowPlayingDTO, savedMusic, data -> AndroidUtilities.runOnUIThread(() -> {
-                if (getParentActivity() == null) {
-                    nowPlayingLoading = false;
-                    return;
-                }
-
-                nowPlayingLoading = false;
-                if (user.profile_color != null) {
-                    data.setUserEmoji(user.profile_color.background_emoji_id);
-                }
-                nowPlayingCardData = data;
-
-                updateListAnimated(false);
-            }, responseTime < NOW_PLAYING_THRESHOLD ? NOW_PLAYING_THRESHOLD - responseTime : 0));
-        });
-    }
-
     @Override
     public boolean onFragmentCreate() {
         userId = arguments.getLong("user_id", 0);
@@ -2533,16 +2451,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             getMessagesController().getContentSettings(null);
         }
 
-        nowPlayingRunnable = new Runnable() {
-            @Override
-            public void run() {
-                if (fragmentView != null && fragmentView.isAttachedToWindow()) {
-                    checkNowPlaying(false);
-                    nowPlayingHandler.postDelayed(this, NOW_PLAYING_UPDATE_INTERVAL);
-                }
-            }
-        };
-
         setActionsMode();
 
         additionNavigationBarHeight = MainTabsUiHelper.getAdditionalNavigationBarHeight(hasMainTabs);
@@ -2688,10 +2596,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             Runnable runnable = applyBulletin;
             applyBulletin = null;
             AndroidUtilities.runOnUIThread(runnable);
-        }
-
-        if (nowPlayingJob != null && nowPlayingJob.isActive()) {
-            nowPlayingJob.cancel(null);
         }
 
         Bulletin.removeDelegate(this);
@@ -9974,7 +9878,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 updateAutoDeleteItem();
                 updateTtlIcon();
-                checkNowPlaying(true);
                 if (!isSettings()) {
                     if (profileChannelMessageFetcher == null) {
                         profileChannelMessageFetcher = new ProfileChannelCell.ChannelMessageFetcher(currentAccount);
@@ -10126,7 +10029,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (newUserInfo != null) {
                     userInfo = newUserInfo;
                 }
-                checkNowPlaying(false);
                 updateRowsIds();
                 updateSelectedMediaTabText();
                 if (listView != null && listView.isComputingLayout()) {
@@ -10295,7 +10197,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         updateProfileData(true);
 
-        nowPlayingHandler.postDelayed(nowPlayingRunnable, NOW_PLAYING_THRESHOLD);
 
         fixLayout();
         if (nameTextView != null) {
@@ -10330,7 +10231,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             undoView.hide(true, 0);
         }
 
-        nowPlayingHandler.removeCallbacks(nowPlayingRunnable);
 
         if (imageUpdater != null) {
             imageUpdater.onPause();
@@ -11416,8 +11316,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         unblockRow = -1;
         joinRow = -1;
         lastSectionRow = -1;
-        nowPlayingRow = -1;
-        nowPlayingSectionRow = -1;
         visibleChatParticipants.clear();
         visibleSortedUsers.clear();
 
@@ -11459,7 +11357,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         if (userId != 0) {
             TLRPC.User user = getMessagesController().getUser(userId);
-            if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile) && NowPlayingController.isSeparateStylesSupported()) {
+            if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile)) {
                 hasMusic = true;
             }
 
@@ -11545,11 +11443,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 String username = UserObject.getPublicUsername(user);
                 boolean hasInfo = userInfo != null && !TextUtils.isEmpty(userInfo.about) || user != null && !TextUtils.isEmpty(username);
                 boolean hasPhone = user != null && (!TextUtils.isEmpty(user.phone) || !TextUtils.isEmpty(vcardPhone));
-
-                if (NowPlayingController.shouldShowCard(nowPlayingCardData)) {
-                    nowPlayingRow = rowCount++;
-                    nowPlayingSectionRow = rowCount++;
-                }
 
                 if (!isBot && userInfo != null && userInfo.unofficial_security_risk) {
                     unofficialSecurityRiskRow = rowCount++;
@@ -14002,7 +13895,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_COLORFUL_TEXT = 27,
                 VIEW_TYPE_HEADER_EMPTY = 28,
                 VIEW_TYPE_MUSIC = 29,
-                VIEW_TYPE_NOW_PLAYING = 100,
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
@@ -14103,16 +13995,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 case VIEW_TYPE_COLORFUL_TEXT: {
                     view = new AffiliateProgramFragment.ColorfulTextCell(mContext, resourcesProvider);
-                    break;
-                }
-                case VIEW_TYPE_NOW_PLAYING: {
-                    view = new NowPlayingCard(mContext, resourcesProvider) {
-                        @Override
-                        protected void onSavedMusicClick() {
-                            ProfileActivity.this.onSavedMusicClick();
-                        }
-                    };
-                    view.setTag(RecyclerListView.TAG_NOT_SECTION);
                     break;
                 }
                 case VIEW_TYPE_USER: {
@@ -14828,12 +14710,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     textCell.setDrawLoading(showLoading, 16, animated);
                     ThemeBind.textColor(textCell.valueTextView, Theme.key_windowBackgroundWhiteValueText, resourcesProvider);
                     break;
-                case VIEW_TYPE_NOW_PLAYING:
-                    NowPlayingCard nowPlayingCard = (NowPlayingCard) holder.itemView;
-                    if (nowPlayingCardData != null) {
-                        nowPlayingCard.set(nowPlayingCardData);
-                    }
-                    break;
                 case VIEW_TYPE_NOTIFICATIONS_CHECK:
                     NotificationsCheckCell checkCell = (NotificationsCheckCell) holder.itemView;
                     if (position == notificationsRow) {
@@ -15232,7 +15108,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             int type = holder.getItemViewType();
-            return type != VIEW_TYPE_HEADER && type != VIEW_TYPE_DIVIDER && type != VIEW_TYPE_SHADOW && type != VIEW_TYPE_SHADOW_TEXT && type != VIEW_TYPE_NOW_PLAYING &&
+            return type != VIEW_TYPE_HEADER && type != VIEW_TYPE_DIVIDER && type != VIEW_TYPE_SHADOW && type != VIEW_TYPE_SHADOW_TEXT &&
                     type != VIEW_TYPE_EMPTY && type != VIEW_TYPE_EMPTY2 && type != VIEW_TYPE_HEADER_EMPTY && type != VIEW_TYPE_BOTTOM_PADDING && type != VIEW_TYPE_SHARED_MEDIA &&
                     type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2; // These are legacy ones, left for compatibility
         }
@@ -15272,8 +15148,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 //    return VIEW_TYPE_DIVIDER;
             } else if (position == notificationsRow) {
                 return VIEW_TYPE_NOTIFICATIONS_CHECK;
-            } else if (position == nowPlayingRow) {
-                return VIEW_TYPE_NOW_PLAYING;
             } else if (position == notificationsSimpleRow) {
                 return VIEW_TYPE_NOTIFICATIONS_CHECK_SIMPLE;
             } else if (position == lastSectionRow || position == membersSectionRow || position == linkedCommunityDividerRow ||
@@ -15281,7 +15155,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     position == helpSectionCell || position == setAvatarSectionRow || position == passwordSuggestionSectionRow ||
                     position == phoneSuggestionSectionRow || position == premiumSectionsRow || position == reportDividerRow ||
                     position == channelDividerRow || position == graceSuggestionSectionRow || position == balanceDividerRow ||
-                    position == botPermissionsDivider || position == channelBalanceSectionRow || position == nowPlayingSectionRow || position == unofficialSecurityRiskDividerRow
+                    position == botPermissionsDivider || position == channelBalanceSectionRow || position == unofficialSecurityRiskDividerRow
             ) {
                 return VIEW_TYPE_SHADOW;
             } else if (position >= membersStartRow && position < membersEndRow) {
@@ -16547,8 +16421,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             int pointer = 0;
             put(++pointer, setAvatarRow, sparseIntArray);
             put(++pointer, setAvatarSectionRow, sparseIntArray);
-            put(++pointer, nowPlayingRow, sparseIntArray);
-            put(++pointer, nowPlayingSectionRow, sparseIntArray);
             put(++pointer, numberSectionRow, sparseIntArray);
             put(++pointer, numberRow, sparseIntArray);
             put(++pointer, setUsernameRow, sparseIntArray);
@@ -17847,38 +17719,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return currentChat != null ?
             getMessagesController().isChatNoForwards(currentChat) :
             getMessagesController().isUserNoForwards(userInfo);
-    }
-
-    private void onSavedMusicClick() {
-        if (savedMusicList == null) {
-            if (
-                    MediaController.getInstance().currentSavedMusicList != null &&
-                            MediaController.getInstance().currentSavedMusicList.currentAccount == currentAccount &&
-                            MediaController.getInstance().currentSavedMusicList.dialogId == getDialogId()) {
-                savedMusicList = MediaController.getInstance().currentSavedMusicList;
-            } else {
-                savedMusicList = new MessagesController.SavedMusicList(currentAccount, getDialogId());
-                if (userInfo != null && userInfo.saved_music != null) {
-                    savedMusicList.setup(userInfo.saved_music);
-                }
-            }
-        }
-        if (!savedMusicList.list.isEmpty()) {
-            boolean sameList = false;
-            if (
-                    MediaController.getInstance().currentSavedMusicList != savedMusicList ||
-                            !MediaController.getInstance().isPlayingMessage(savedMusicList.list.get(0))
-            ) {
-                MediaController.getInstance().cleanup();
-            } else {
-                sameList = true;
-            }
-            MediaController.getInstance().currentSavedMusicList = savedMusicList;
-            MediaController.getInstance().getPlaylist().clear();
-            MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
-            if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
-            showDialog(PlayerLauncher.create(getContext(), getResourceProvider()));
-        }
     }
 
     @Override
