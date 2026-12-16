@@ -2,9 +2,8 @@
 pluginManagement {
     repositories {
         maven {
-            name = "GoogleMavenCentralKotlinMirror"
+            name = "GoogleMavenCentralMirror"
             url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-            content { includeGroup("org.jetbrains.kotlin") }
         }
         gradlePluginPortal()
     }

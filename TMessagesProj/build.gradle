@@ -329,6 +329,7 @@ repositories {
     maven {
         url = uri("$rootDir/Tools/maven")
     }
+    maven { url = uri('https://maven-central.storage-download.googleapis.com/maven2/') }
     mavenCentral()
     google()
 }
