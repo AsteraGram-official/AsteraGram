@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Import only AsteraGram's supported Android strings from a Hosted Weblate ZIP."""
+"""Import AsteraGram's Android strings from a Hosted Weblate ZIP."""
 import argparse
 from collections import Counter
 from io import BytesIO
@@ -13,7 +13,8 @@ from zipfile import ZipFile
 EXPORT = "https://hosted.weblate.org/api/components/asteragram/asteragram-ui/file/?format=zip"
 RES = Path("TMessagesProj/src/main/res")
 PREFIXES = ("asteragram/asteragram-ui/", "asteragram-ui/", "")
-LANGS = ("ar", "es", "in", "pt-rBR", "ru", "tr", "uk")
+LOCALE = re.compile(r"(?:[a-z]{2,3}(?:-r(?:[A-Z]{2}|[0-9]{3}))?|b\+[a-z]{2,3}(?:\+[A-Za-z0-9]{2,8}){1,3})")
+EMPTY_XML = b'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
 ARCHIVE_LIMIT = 10 * 1024 * 1024
 XML_LIMIT = 1024 * 1024
 STRING = re.compile(r'<string(?=\s)[^<>]*?\bname=(["\'])([A-Za-z0-9_.]+)\1[^<>]*>([^<]*)</string>')
@@ -151,7 +152,15 @@ def main():
         if base_data is None:
             raise SystemExit("Weblate export lacks the original AsteraGram source dictionary")
         _, exported_source = parse(base_data)
-        for locale in LANGS:
+        locales = set()
+        for name in z.namelist():
+            for prefix in PREFIXES:
+                start = prefix + RES.as_posix() + "/values-"
+                if name.startswith(start) and name.endswith("/asteragram.xml"):
+                    locale = name[len(start):-len("/asteragram.xml")]
+                    if LOCALE.fullmatch(locale):
+                        locales.add(locale)
+        for locale in sorted(locales):
             path = RES / ("values-" + locale) / "asteragram.xml"
             raw = archive_read(z, path)
             if raw is None:
@@ -159,7 +168,7 @@ def main():
                 continue
             downloaded.add(locale)
             local = args.root / path
-            new, count, skipped = merge(local.read_bytes(), raw, upstream, exported_source)
+            new, count, skipped = merge(local.read_bytes() if local.exists() else EMPTY_XML, raw, upstream, exported_source)
             print(f"{locale}: {count} update(s), {skipped} incompatible string(s) skipped")
             if count:
                 updates[local] = new
@@ -167,6 +176,7 @@ def main():
         raise SystemExit("No supported AsteraGram dictionaries in this Weblate export")
     if not args.dry_run:
         for file, data in updates.items():
+            file.parent.mkdir(parents=True, exist_ok=True)
             file.write_bytes(data)
     print(f"{len(updates)} dictionary file(s) {'would change' if args.dry_run else 'updated'}")
 

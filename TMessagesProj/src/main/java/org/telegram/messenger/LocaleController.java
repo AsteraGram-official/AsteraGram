@@ -1331,40 +1331,52 @@ public class LocaleController {
     }
 
     private void mergeAsteraGramLocaleValues(HashMap<String, String> values, LocaleInfo localeInfo) {
-        // Only AsteraGram strings are restricted to the Crowdin language list.
-        // Telegram language packs still use their full qualifier and fallback chain.
-        final Locale fallbackLocale = currentLocale != null ? currentLocale : systemDefaultLocale;
-        final String localeCode = localeInfo != null ? localeInfo.shortName
-                : fallbackLocale == null ? null : fallbackLocale.toLanguageTag();
-        final String qualifier = getAsteraGramTranslationQualifier(localeCode);
+        final Locale fallback = currentLocale != null ? currentLocale : systemDefaultLocale;
+        final LinkedHashSet<String> qualifiers = new LinkedHashSet<>();
+        if (localeInfo != null) {
+            addAsteraGramTranslationQualifiers(qualifiers, localeInfo.baseLangCode);
+            addAsteraGramTranslationQualifiers(qualifiers, localeInfo.shortName);
+        } else if (fallback != null) {
+            addAsteraGramTranslationQualifiers(qualifiers, fallback.toLanguageTag());
+        }
         values.putAll(getLocaleAssetStrings("asteragram_locales/values/asteragram.xml"));
-        if (qualifier != null) {
+        for (String qualifier : qualifiers) {
             values.putAll(getLocaleAssetStrings("asteragram_locales/values-" + qualifier + "/asteragram.xml"));
         }
     }
 
-    private static String getAsteraGramTranslationQualifier(String localeCode) {
-        if (localeCode == null || localeCode.isEmpty()) {
-            return null;
+    private static void addAsteraGramTranslationQualifiers(LinkedHashSet<String> qualifiers, String localeCode) {
+        if (localeCode == null || !localeCode.matches("(?i)[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*")) {
+            return;
         }
-        final String[] parts = localeCode.replace('-', '_').toLowerCase(Locale.US).split("_");
-        if (parts.length == 0) {
-            return null;
+        final Locale locale = Locale.forLanguageTag(localeCode.replace('_', '-'));
+        String language = locale.getLanguage();
+        if (language.equals("id")) language = "in";
+        if (language.equals("he")) language = "iw";
+        if (language.equals("yi")) language = "ji";
+        if (language.equals("no")) language = "nb";
+        if (language.isEmpty() || language.equals("en")) {
+            return;
         }
-        switch (parts[0]) {
-            case "ru":
-            case "uk":
-            case "ar":
-            case "es":
-            case "tr":
-                return parts[0];
-            case "id":
-            case "in":
-                return "in";
-            case "pt":
-                return parts.length == 1 || "br".equals(parts[1]) ? "pt-rBR" : null;
-            default:
-                return null;
+        final String script = locale.getScript();
+        final String region = locale.getCountry();
+        if (language.equals("pt") && region.isEmpty()) {
+            qualifiers.add("pt-rBR");
+        }
+        if (language.equals("zh")) {
+            final boolean traditional = script.equals("Hant") || (script.isEmpty()
+                    && (region.equals("TW") || region.equals("HK") || region.equals("MO")));
+            qualifiers.add(traditional ? "zh-rTW" : "zh-rCN");
+        }
+        qualifiers.add(language);
+        if (!region.isEmpty()) {
+            qualifiers.add(language + "-r" + region);
+        }
+        if (!script.isEmpty()) {
+            qualifiers.add("b+" + language + "+" + script);
+            if (!region.isEmpty()) {
+                qualifiers.add("b+" + language + "+" + script + "+" + region);
+            }
         }
     }
 
