@@ -76,6 +76,7 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.asteragram.messenger.ExteraFileHandler;
 import com.asteragram.messenger.profilecolor.ProfileColorTheme;
 import com.asteragram.messenger.utils.chats.ForwardContext;
 import com.asteragram.messenger.utils.AppUtils;
@@ -7809,6 +7810,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     SharedDocumentCell cell = (SharedDocumentCell) view;
                     TLRPC.Document document = message.getDocument();
                     if (cell.isLoaded()) {
+                        if (ExteraFileHandler.openChatPlugin(profileActivity, message)) {
+                            return;
+                        }
                         if (message.canPreviewDocument()) {
                             PhotoViewer.getInstance().setParentActivity(profileActivity);
                             index = sharedMediaData[selectedMode].messages.indexOf(message);

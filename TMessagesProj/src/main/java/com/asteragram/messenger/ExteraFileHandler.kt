@@ -14,7 +14,9 @@
 package com.asteragram.messenger
 
 import com.asteragram.messenger.backup.PreferencesUtils
+import com.asteragram.messenger.plugins.PluginsConstants
 import com.asteragram.messenger.plugins.PluginsController
+import com.asteragram.messenger.utils.chats.ChatUtils
 import org.telegram.messenger.MessageObject
 import org.telegram.ui.Components.MediaActionDrawable
 import org.telegram.ui.ActionBar.BaseFragment
@@ -35,7 +37,25 @@ object ExteraFileHandler {
         }
     }
 
-    // Keep the previous public entry points for binary plugins; attachments follow Telegram's normal path.
+    // Only the explicit tap handler for downloaded plugin documents uses the installer.
+    @JvmStatic
+    fun openChatPlugin(fragment: BaseFragment, messageObject: MessageObject): Boolean {
+        if (messageObject.document == null ||
+            messageObject.documentName?.endsWith(PluginsConstants.PLUGINS_EXT, ignoreCase = true) != true ||
+            !PluginsController.isPluginEngineSupported()
+        ) return false
+
+        val path = ChatUtils.getInstance().getPathToMessage(messageObject)
+        if (path.isNullOrEmpty()) return false
+        val file = File(path)
+        if (!file.isFile || !PluginsController.isPlugin(file, messageObject)) return false
+
+        // Preserve message provenance and the existing unknown-source checks.
+        PluginsController.getInstance().showInstallDialog(fragment, messageObject, file.absolutePath)
+        return true
+    }
+
+    // Keep the previous public entry points for binary plugins.
     @JvmStatic
     @Suppress("UNUSED_PARAMETER")
     fun open(fragment: BaseFragment, messageObject: MessageObject?): Boolean = false

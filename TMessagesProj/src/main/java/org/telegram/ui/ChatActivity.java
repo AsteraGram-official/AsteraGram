@@ -149,6 +149,7 @@ import com.asteragram.messenger.messageexport.MessageExport;
 import com.asteragram.messenger.messageexport.ui.MessageExportSheet;
 import com.asteragram.messenger.utils.chats.MessageEmojiPacks;
 import com.asteragram.messenger.utils.chats.WidePosts;
+import com.asteragram.messenger.ExteraFileHandler;
 import com.asteragram.messenger.ai.AiController;
 import com.asteragram.messenger.ai.ui.GenerateFromMessageBottomSheet;
 import com.asteragram.messenger.ai.ui.AiResponseAlert;
@@ -45478,6 +45479,9 @@ public class ChatActivity extends BaseFragment implements
                     presentFragment(fragment);
                 }
             } else if (message.type == MessageObject.TYPE_FILE || message.type == MessageObject.TYPE_TEXT) {
+                if (ExteraFileHandler.openChatPlugin(ChatActivity.this, message)) {
+                    return;
+                }
                 if (MarkdownUtils.isTheme(message)) {
                     final String themePath = ChatUtils.getInstance().getPathToMessage(message);
                     final Theme.ThemeInfo themeInfo = TextUtils.isEmpty(themePath) ? null : Theme.applyThemeFile(new File(themePath), message.getDocumentName(), null, true);
