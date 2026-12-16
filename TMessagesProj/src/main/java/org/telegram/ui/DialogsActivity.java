@@ -99,7 +99,6 @@ import org.telegram.ui.recyclerview.LinearSmoothScrollerCustom;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 
-import com.asteragram.messenger.guilds.GuildsActivity;
 import com.asteragram.messenger.AvatarCornerType;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.export.ui.ExportPanelCell;
@@ -531,7 +530,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private float contactsAlpha = 1f;
     private ValueAnimator contactsAlphaAnimator;
     private ViewPage[] viewPages;
-    private ActionBarMenuItem guildsItem;
     private ActionBarMenuItem passcodeItem;
     private ActionBarMenuItem downloadsItem;
     private DownloadProgressIcon downloadProgressIcon;
@@ -3664,16 +3662,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
-        guildsItem = null;
-        if (!onlySelect && isMainDialogList() && folderId == 0 && communityId == 0 &&
-                initialDialogsType == DIALOGS_TYPE_DEFAULT) {
-            guildsItem = menu.addItem(-191, getString(R.string.AsteraGuilds));
-            guildsItem.setOnClickListener(v -> {
-                if (!searching && !actionBar.isActionModeShowed()) {
-                    presentFragment(new GuildsActivity(currentAccount, null));
-                }
-            });
-        }
         searchItem = menu.addItem(0, R.drawable.outline_header_search).setIsSearchField(true, false);
         searchItem.setOnClickListener(v -> {
             showSearch(true, false, true);
@@ -14781,10 +14769,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float drawerFactor = ExteraConfig.getNavigationDrawer() ? 0f : 1f;
         final float factor = factor1 * factor2 * factor3 * drawerFactor;
         FragmentFloatingButton.setAnimatedVisibility(optionsItem, factor);
-        if (guildsItem != null) {
-            FragmentFloatingButton.setAnimatedVisibility(guildsItem,
-                    factor1 * factor2 * factor3 * (1f - progressToActionMode));
-        }
     }
 
     private void checkUi_itemPasscodeVisibility() {
