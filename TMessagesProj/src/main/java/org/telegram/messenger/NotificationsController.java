@@ -1206,14 +1206,7 @@ public class NotificationsController extends BaseController implements Notificat
                 } else {
                     isChannel = false;
                 }
-                long did;
-                if (messageObject.isStoryReactionPush) {
-                    did = messageObject.getDialogId();
-                } else if (messageObject.messageOwner.peer_id.channel_id != 0) {
-                    did = -messageObject.messageOwner.peer_id.channel_id;
-                } else {
-                    did = 0;
-                }
+                long did = notificationMessageBucket(messageObject);
                 SparseArray<MessageObject> sparseArray = pushMessagesDict.get(did);
                 MessageObject oldMessageObject = sparseArray != null ? sparseArray.get(mid) : null;
                 if (oldMessageObject == null && messageObject.messageOwner.random_id != 0) {
@@ -1588,8 +1581,16 @@ public class NotificationsController extends BaseController implements Notificat
         return queuedUnreadSnapshot.incrementAndGet();
     }
 
+    private static long notificationMessageBucket(MessageObject message) {
+        if (message.isStoryReactionPush) {
+            return message.getDialogId();
+        }
+        return message.messageOwner.peer_id != null ? -message.messageOwner.peer_id.channel_id : 0;
+    }
+
     private static boolean isSamePushMessage(MessageObject a, MessageObject b) {
-        return a.getDialogId() == b.getDialogId() && (a.getId() != 0 ? a.getId() == b.getId() : a.messageOwner.random_id == b.messageOwner.random_id);
+        return a.getDialogId() == b.getDialogId() && (a.getId() != 0 ? a.getId() == b.getId()
+                : a.messageOwner.random_id != 0 && a.messageOwner.random_id == b.messageOwner.random_id);
     }
 
     public void processLoadedUnreadMessages(LongSparseArray<Integer> dialogs, ArrayList<TLRPC.Message> messages, ArrayList<MessageObject> push, ArrayList<TLRPC.User> users, ArrayList<TLRPC.Chat> chats, ArrayList<TLRPC.EncryptedChat> encryptedChats, Collection<StoryNotification> storyPushes, int unreadSnapshot) {
@@ -1613,6 +1614,7 @@ public class NotificationsController extends BaseController implements Notificat
             pushDialogs.clear();
             pushMessages.clear();
             pushMessagesDict.clear();
+            fcmRandomMessagesDict.clear();
             storyPushMessages.clear();
             storyPushMessagesDict.clear();
             total_unread_count = 0;
@@ -1728,16 +1730,16 @@ public class NotificationsController extends BaseController implements Notificat
                 for (int a = 0; a < pushes.size(); a++) {
                     MessageObject messageObject = pushes.get(a);
                     int mid = messageObject.getId();
-                    if (pushMessagesDict.indexOfKey(mid) >= 0) {
+                    long randomId = messageObject.messageOwner.random_id;
+                    long did = notificationMessageBucket(messageObject);
+                    SparseArray<MessageObject> sparseArray = pushMessagesDict.get(did);
+                    if (mid != 0 ? sparseArray != null && sparseArray.indexOfKey(mid) >= 0
+                            : randomId != 0 && fcmRandomMessagesDict.indexOfKey(randomId) >= 0) {
                         continue;
-                    }
-                    if (isPersonalMessage(messageObject)) {
-                        personalCount++;
                     }
                     long dialogId = messageObject.getDialogId();
                     long originalDialogId = dialogId;
                     long topicId = MessageObject.getTopicId(currentAccount, messageObject.messageOwner, getMessagesController().isForum(messageObject));
-                    long randomId = messageObject.messageOwner.random_id;
                     if (messageObject.messageOwner.mentioned) {
                         dialogId = messageObject.getFromChatId();
                     }
@@ -1757,16 +1759,10 @@ public class NotificationsController extends BaseController implements Notificat
                     if (!value || dialogId == openedDialogId && ApplicationLoader.isScreenOn) {
                         continue;
                     }
+                    if (isPersonalMessage(messageObject)) {
+                        personalCount++;
+                    }
                     if (mid != 0) {
-                        long did;
-                        if (messageObject.isStoryReactionPush) {
-                            did = messageObject.getDialogId();
-                        } else if (messageObject.messageOwner.peer_id.channel_id != 0) {
-                            did = -messageObject.messageOwner.peer_id.channel_id;
-                        } else {
-                            did = 0;
-                        }
-                        SparseArray<MessageObject> sparseArray = pushMessagesDict.get(did);
                         if (sparseArray == null) {
                             sparseArray = new SparseArray<>();
                             pushMessagesDict.put(did, sparseArray);
@@ -1824,7 +1820,9 @@ public class NotificationsController extends BaseController implements Notificat
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.notificationsCountUpdated, currentAccount);
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsUnreadCounterChanged, pushDialogsCount);
             });
-            showOrUpdateNotification(SystemClock.elapsedRealtime() / 1000 < 60);
+            // Restored unread items are a snapshot, not a new delivery.
+            // Live FCM and new Telegram messages have their own alert path.
+            showOrUpdateNotification(false);
 
             if (showBadgeNumber) {
                 setBadge(getTotalAllUnreadCount());
@@ -3347,15 +3345,23 @@ public class NotificationsController extends BaseController implements Notificat
         return msg;
     }
 
+    public static int getNotificationRepeatMinutes(SharedPreferences preferences) {
+        return preferences.getInt("repeat_messages", 0);
+    }
+
+    public void onNotificationRepeatSettingChanged() {
+        notificationsQueue.postRunnable(this::scheduleNotificationRepeat);
+    }
+
     private void scheduleNotificationRepeat() {
         try {
             Intent intent = new Intent(ApplicationLoader.applicationContext, NotificationRepeat.class);
             intent.putExtra("currentAccount", currentAccount);
-            PendingIntent pintent = PendingIntent.getService(ApplicationLoader.applicationContext, 0, intent, PendingIntent.FLAG_MUTABLE);
-            SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
-            int minutes = preferences.getInt("repeat_messages", 60);
+            PendingIntent pintent = PendingIntent.getService(ApplicationLoader.applicationContext, currentAccount, intent,
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            int minutes = getNotificationRepeatMinutes(getAccountInstance().getNotificationsSettings());
             if (minutes > 0 && personalCount > 0) {
-                alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + minutes * 60 * 1000, pintent);
+                alarmManager.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + minutes * 60_000L, pintent);
             } else {
                 alarmManager.cancel(pintent);
             }
@@ -3517,6 +3523,9 @@ public class NotificationsController extends BaseController implements Notificat
 
     protected void repeatNotificationMaybe() {
         notificationsQueue.postRunnable(() -> {
+            if (personalCount <= 0 || getNotificationRepeatMinutes(getAccountInstance().getNotificationsSettings()) <= 0) {
+                return;
+            }
             int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
             if (hour >= 11 && hour <= 22) {
                 notificationManager.cancel(notificationId);
@@ -4527,7 +4536,7 @@ public class NotificationsController extends BaseController implements Notificat
                 lastMessageObject = new MessageObject(currentAccount, msg, msg.message, name, name, false, false, false, false);
                 lastMessageObject.isStoryPush = true;
             } else {
-                lastMessageObject = pushMessages.get(0);
+                lastMessageObject = (MessageObject) lastNotification;
             }
             SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
             int dismissDate = preferences.getInt("dismissDate", 0);
@@ -5052,7 +5061,7 @@ public class NotificationsController extends BaseController implements Notificat
         if (Build.VERSION.SDK_INT >= 26) {
             notificationBuilder.setChannelId(validateChannelId(lastDialogId, lastTopicId, chatName, vibrationPattern, ledColor, sound, importance, isDefault, isInApp, isSilent, chatType));
         }
-        notificationBuilder.setOnlyAlertOnce(isSilent);
+        notificationBuilder.setOnlyAlertOnce(isSilent).setSilent(isSilent);
         Notification mainNotification = notificationBuilder.build();
 
         SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
@@ -5817,6 +5826,7 @@ public class NotificationsController extends BaseController implements Notificat
                     .extend(wearableExtender)
                     .setSortKey(String.valueOf(Long.MAX_VALUE - date))
                     .setOnlyAlertOnce(isSilent || dialogId != lastDialogId || topicId != lastTopicId)
+                    .setSilent(isSilent)
                     .setCategory(NotificationCompat.CATEGORY_MESSAGE);
 
             if (Build.VERSION.SDK_INT < 31)

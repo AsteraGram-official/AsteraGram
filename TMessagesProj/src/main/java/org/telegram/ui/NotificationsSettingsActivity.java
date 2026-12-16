@@ -803,6 +803,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                     }
                     SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
                     preferences.edit().putInt("repeat_messages", minutes).apply();
+                    getNotificationsController().onNotificationRepeatSettingChanged();
                     updateRepeatNotifications = true;
                     adapter.notifyItemChanged(position);
                 });
@@ -1180,7 +1181,7 @@ public class NotificationsSettingsActivity extends BaseFragment implements Notif
                         }
                         updateVibrate = false;
                     } else if (position == repeatRow) {
-                        int minutes = preferences.getInt("repeat_messages", 60);
+                        int minutes = NotificationsController.getNotificationRepeatMinutes(preferences);
                         String value;
                         if (minutes == 0) {
                             value = getString("RepeatNotificationsNever", R.string.RepeatNotificationsNever);

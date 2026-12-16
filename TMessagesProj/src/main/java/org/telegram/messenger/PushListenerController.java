@@ -204,7 +204,7 @@ public class PushListenerController {
                         } else if (userIdObject instanceof Integer) {
                             accountUserId = (Integer) userIdObject;
                         } else if (userIdObject instanceof String) {
-                            accountUserId = Utilities.parseInt((String) userIdObject);
+                            accountUserId = Utilities.parseLong((String) userIdObject);
                         } else {
                             accountUserId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
                         }
