@@ -78,9 +78,9 @@ object BadgesController {
     }
 
     fun onProfilesSynced(profiles: List<ProfileDTO>) {
-        apiBadgeSource.applySync(profiles)
+        val changed = apiBadgeSource.applySync(profiles)
         AndroidUtilities.runOnUIThread {
-            notifyBadgesChanged()
+            if (changed) notifyBadgesChanged()
             SupporterWelcomeController.check()
         }
     }

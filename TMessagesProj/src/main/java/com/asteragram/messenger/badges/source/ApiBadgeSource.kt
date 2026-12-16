@@ -64,14 +64,18 @@ class ApiBadgeSource(private val profileDao: ProfileDao) : BadgeSource {
         }
     }
 
-    fun applySync(profiles: List<ProfileDTO>) {
+    fun applySync(profiles: List<ProfileDTO>): Boolean {
+        var changed = false
         for (profile in profiles) {
-            if (profile.deleted == true) {
-                cache.remove(profile.id)
+            val entryChanged = if (profile.deleted == true) {
+                cache.remove(profile.id) != null
             } else {
-                cache[profile.id] = profile.toBadgeInfo()
+                val info = profile.toBadgeInfo()
+                cache.put(profile.id, info) != info
             }
+            changed = changed || entryChanged
         }
+        return changed
     }
 
     private fun ProfileDTO.toBadgeInfo() = BadgeInfo(badge, status, canChangeBadge == true, number)

@@ -2513,6 +2513,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
+        stopBadgeRefresh();
         if (viewPositionWatcher != null) {
             viewPositionWatcher.shutdown();
             viewPositionWatcher = null;
@@ -10170,9 +10171,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private kotlinx.coroutines.Job badgeRefresh;
+
+    private void stopBadgeRefresh() {
+        if (badgeRefresh != null) {
+            badgeRefresh.cancel((java.util.concurrent.CancellationException) null);
+            badgeRefresh = null;
+        }
+    }
+
     @Override
     public void onResume() {
         super.onResume();
+        if (badgeRefresh == null && (userId != 0 || chatId != 0)) {
+            badgeRefresh = ApiController.watchVisibleProfileBadges();
+        }
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();
         updateMainTabsVisibility();
@@ -10226,6 +10239,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onPause() {
+        stopBadgeRefresh();
         super.onPause();
         if (undoView != null) {
             undoView.hide(true, 0);

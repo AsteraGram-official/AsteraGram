@@ -18080,9 +18080,9 @@ public class ChatActivity extends BaseFragment implements
         updateFloatingTopicView();
         invalidateChatListViewTopPadding();
         if (!firstLoading && !paused && !inPreviewMode && (chatMode == 0 || chatMode == MODE_SUGGESTIONS)
-                && !getMessagesController().ignoreSetOnline
-                && !(chatMode == 0 && threadId == 0 && DialogObject.isUserDialog(dialog_id)
-                && com.asteragram.messenger.preferences.ChatPrivacySettings.hideAutomaticRead(currentAccount))) {
+                && !getMessagesController().ignoreSetOnline) {
+            final boolean localReadOnly = chatMode == 0 && threadId == 0 && DialogObject.isUserDialog(dialog_id)
+                    && com.asteragram.messenger.preferences.ChatPrivacySettings.hideAutomaticRead(currentAccount);
             int scheduledRead = 0;
             if ((maxPositiveUnreadId != Integer.MIN_VALUE || maxNegativeUnreadId != Integer.MAX_VALUE)) {
                 int counterDecrement = 0;
@@ -18119,7 +18119,7 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     inlineUpdate1();
                 }
-                getMessagesController().markDialogAsRead(dialog_id, maxPositiveUnreadId, maxNegativeUnreadId, maxUnreadDate, false, threadId, counterDecrement, maxPositiveUnreadId == minMessageId[0] || maxNegativeUnreadId == minMessageId[0], scheduledRead);
+                getMessagesController().markDialogAsRead(dialog_id, maxPositiveUnreadId, maxNegativeUnreadId, maxUnreadDate, false, threadId, counterDecrement, maxPositiveUnreadId == minMessageId[0] || maxNegativeUnreadId == minMessageId[0], scheduledRead, localReadOnly);
                 firstUnreadSent = true;
             } else if (!firstUnreadSent && currentEncryptedChat == null) {
                 if (chatLayoutManager.findFirstVisibleItemPosition() == 0) {
@@ -18129,7 +18129,7 @@ public class ChatActivity extends BaseFragment implements
                     } else {
                         inlineUpdate2();
                     }
-                    getMessagesController().markDialogAsRead(dialog_id, minMessageId[0], minMessageId[0], maxDate[0], false, threadId, 0, true, scheduledRead);
+                    getMessagesController().markDialogAsRead(dialog_id, minMessageId[0], minMessageId[0], maxDate[0], false, threadId, 0, true, scheduledRead, localReadOnly);
                     if (isTopic && replyOriginalChat != null) {
                         getMessagesStorage().updateRepliesMaxReadId(replyOriginalChat.id, replyOriginalMessageId, Math.max(maxPositiveUnreadId, replyMaxReadId), 0, true);
                     }

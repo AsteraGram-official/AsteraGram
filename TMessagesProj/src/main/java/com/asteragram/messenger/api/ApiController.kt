@@ -34,12 +34,14 @@ import com.asteragram.messenger.api.worker.SyncWorker
 import com.asteragram.messenger.badges.BadgesController
 import com.asteragram.messenger.utils.backgroundScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLog
@@ -67,13 +69,16 @@ object ApiController {
 
     private const val PROFILES_SYNC_TIME_KEY = "lastProfilesSyncTime"
     private const val SYNC_FAILURE_TIME_KEY = "lastSyncFailureTime"
+    private const val SYNC_RETRY_DELAY_KEY = "profilesSyncRetryDelay"
     private const val PROFILES_SCHEMA_KEY = "profilesSchema"
     // Reload once so profiles skipped by an older sync cursor are recovered.
     private const val PROFILES_SCHEMA = 2
     private const val UPDATES_LOOKBACK_SECONDS = 5L
 
-    private val PROFILES_SYNC_INTERVAL = Duration.ofSeconds(45).toMillis()
-    private val FOREGROUND_SYNC_JITTER = Duration.ofSeconds(15).toMillis()
+    private const val PROFILES_SYNC_INTERVAL = 25_000L
+    private const val FOREGROUND_SYNC_JITTER = 5_000L
+    private const val VISIBLE_PROFILE_SYNC_INTERVAL = 5_000L
+    private const val FIRST_RETRY_DELAY = 15_000L
     private val FAILURE_BACKOFF = Duration.ofMinutes(5).toMillis()
     private val DONATION_WATCH_INTERVAL = Duration.ofSeconds(10).toMillis()
     private val DONATION_WATCH_DURATION = Duration.ofMinutes(15).toMillis()
@@ -120,6 +125,21 @@ object ApiController {
                 delay(PROFILES_SYNC_INTERVAL + Random.nextLong(FOREGROUND_SYNC_JITTER + 1))
                 performSync()
             }
+        }
+    }
+
+    // A visible profile gets a fresh badge lookup immediately and on a short cadence.
+    // Use the incremental feed for users, bots and negative group/channel IDs alike.
+    @JvmStatic
+    fun watchVisibleProfileBadges(): Job = scope.launch {
+        while (isActive && ApiClient.requestsEnabled) {
+            val isForeground = withContext(Dispatchers.Main.immediate) {
+                ForegroundDetector.getInstance()?.isForeground() == true
+            }
+            if (isForeground) {
+                performSync(minInterval = VISIBLE_PROFILE_SYNC_INTERVAL)
+            }
+            delay(VISIBLE_PROFILE_SYNC_INTERVAL)
         }
     }
 
@@ -177,7 +197,7 @@ object ApiController {
 
         if (!force) {
             val now = System.currentTimeMillis()
-            if (elapsedSince(now, prefs.getLong(SYNC_FAILURE_TIME_KEY, 0L)) < FAILURE_BACKOFF) return
+            if (isRetryDelayed(prefs, now)) return
             val profilesDue = isProfilesSchemaStale(prefs) || elapsedSince(now, prefs.getLong(PROFILES_SYNC_TIME_KEY, 0L)) >= PROFILES_SYNC_INTERVAL
             if (!profilesDue) return
         }
@@ -192,22 +212,27 @@ object ApiController {
         return prefs.getInt(PROFILES_SCHEMA_KEY, 0) != PROFILES_SCHEMA
     }
 
-    suspend fun performSync(prefs: SharedPreferences = preferences, force: Boolean = false): Boolean = syncMutex.withLock {
+    suspend fun performSync(
+        prefs: SharedPreferences = preferences,
+        force: Boolean = false,
+        minInterval: Long = PROFILES_SYNC_INTERVAL
+    ): Boolean = syncMutex.withLock {
         if (!ApiClient.requestsEnabled) return@withLock true
 
         val now = System.currentTimeMillis()
-        if (!force && elapsedSince(now, prefs.getLong(SYNC_FAILURE_TIME_KEY, 0L)) < FAILURE_BACKOFF) {
+        if (!force && isRetryDelayed(prefs, now)) {
             return@withLock false
         }
 
         val fullProfilesSync = isProfilesSchemaStale(prefs)
-        val profilesDue = force || fullProfilesSync || elapsedSince(now, prefs.getLong(PROFILES_SYNC_TIME_KEY, 0L)) >= PROFILES_SYNC_INTERVAL
+        val profilesDue = force || fullProfilesSync || elapsedSince(now, prefs.getLong(PROFILES_SYNC_TIME_KEY, 0L)) >= minInterval
         if (!profilesDue) {
             return@withLock true
         }
 
         var success = true
         var attempted = false
+        var rateLimited = false
 
         // sync profiles
         if (profilesDue) {
@@ -232,6 +257,7 @@ object ApiController {
                     apiService.getUpdates(updatesSince)
                 }
 
+                rateLimited = response.code() == 429
                 if (response.code() == 304) {
                     prefs.edit {
                         putString("lastSyncTimestamp", syncWatermark(response))
@@ -264,11 +290,17 @@ object ApiController {
         if (!ApiClient.requestsEnabled) return@withLock true
 
         if (attempted) {
+            val lastDelay = prefs.getLong(SYNC_RETRY_DELAY_KEY, 0L).coerceIn(0L, FAILURE_BACKOFF)
+            val retryDelay = if (rateLimited) FAILURE_BACKOFF else {
+                (lastDelay * 2).coerceIn(FIRST_RETRY_DELAY, FAILURE_BACKOFF)
+            }
             prefs.edit {
                 if (success) {
                     remove(SYNC_FAILURE_TIME_KEY)
+                    remove(SYNC_RETRY_DELAY_KEY)
                 } else {
-                    putLong(SYNC_FAILURE_TIME_KEY, now)
+                    putLong(SYNC_FAILURE_TIME_KEY, System.currentTimeMillis())
+                    putLong(SYNC_RETRY_DELAY_KEY, retryDelay)
                 }
             }
         }
@@ -362,6 +394,11 @@ object ApiController {
         return Instant.now().toString()
     }
 
+    private fun isRetryDelayed(prefs: SharedPreferences, now: Long): Boolean {
+        val retryDelay = prefs.getLong(SYNC_RETRY_DELAY_KEY, FIRST_RETRY_DELAY)
+        return elapsedSince(now, prefs.getLong(SYNC_FAILURE_TIME_KEY, 0L)) < retryDelay
+    }
+
     private fun elapsedSince(now: Long, timestamp: Long): Long {
         return if (timestamp <= 0L || timestamp > now) Long.MAX_VALUE else now - timestamp
     }
@@ -374,6 +411,7 @@ object ApiController {
             remove("profilesEtag")
             remove(PROFILES_SYNC_TIME_KEY)
             remove(SYNC_FAILURE_TIME_KEY)
+            remove(SYNC_RETRY_DELAY_KEY)
         }
     }
 
