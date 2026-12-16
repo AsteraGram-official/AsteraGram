@@ -24,6 +24,7 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.appearance.components.AvatarCornersPreviewCell
 import com.asteragram.messenger.preferences.appearance.components.ChatListPreviewCell
 import com.asteragram.messenger.utils.addIf
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
