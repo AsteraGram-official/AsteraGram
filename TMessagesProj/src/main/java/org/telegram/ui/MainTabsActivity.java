@@ -309,6 +309,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private boolean tabletLayout;
+    private View fallingSnowView;
     public void updateLayout() {
 //        if (tabletLayout == AndroidUtilities.isTablet()) return;
 //        tabletLayout = AndroidUtilities.isTablet();
@@ -343,6 +344,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         super.onResume();
         if (tabsView != null) {
             tabsView.invalidate();
+        }
+        if (fallingSnowView != null) {
+            fallingSnowView.invalidate();
         }
         blur3_updateColors();
         checkUi_tabsPosition();
@@ -401,61 +405,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView = new MainTabsLayout(context, resourceProvider) {
             private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Path snowPath = new Path();
-            private final Paint fallingSnowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            @Override
-            public void onWindowFocusChanged(boolean hasWindowFocus) {
-                super.onWindowFocusChanged(hasWindowFocus);
-                if (hasWindowFocus) invalidate();
-            }
-
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
-                final boolean capsule = !MainTabsUiHelper.isMaterial3NavigationBar();
-                if (capsule) {
+                if (!MainTabsUiHelper.isMaterial3NavigationBar()) {
                     drawCapsuleSnow(canvas);
                 }
                 super.dispatchDraw(canvas);
-                if (capsule && ExteraConfig.getShowFallingCapsuleSnow()) {
-                    drawFallingSnow(canvas);
-                }
-            }
-
-            private void drawFallingSnow(Canvas canvas) {
-                if (!isShown() || getWindowVisibility() != View.VISIBLE) {
-                    return;
-                }
-                final float inset = MainTabsUiHelper.getBackgroundInset();
-                final float top = Math.max(dpf2(2f), inset - dpf2(5f));
-                final float bottom = Math.min(getHeight(), inset + dpf2(9f));
-                final float depth = bottom - top;
-                final float left = inset + dpf2(10f);
-                final float right = getWidth() - left;
-                if (right - left < dpf2(36f) || depth < dpf2(4f)) {
-                    return;
-                }
-                final boolean animate = Build.VERSION.SDK_INT < 26
-                        || android.animation.ValueAnimator.areAnimatorsEnabled();
-                final long now = animate ? android.os.SystemClock.uptimeMillis() : 0L;
-                final int count = Math.max(6, Math.min(16, Math.round((right - left) / dpf2(23f))));
-                final int save = canvas.save();
-                canvas.clipRect(left, top, right, bottom);
-                for (int i = 0; i < count; i++) {
-                    final int cycle = 1400 + (i % 4) * 230;
-                    final float phase = ((now + i * 371L) % cycle) / (float) cycle;
-                    final float x = left + (right - left) * (i + .5f) / count + dpf2((phase - .5f) * 4f);
-                    final float y = top + depth * phase;
-                    final float radius = dpf2(.9f + (i % 3) * .16f);
-                    // Keep the white dots readable over both clear glass and light backgrounds.
-                    fallingSnowPaint.setColor(0xA6556880);
-                    canvas.drawCircle(x, y, radius + dpf2(.38f), fallingSnowPaint);
-                    fallingSnowPaint.setColor(0xFFFFFFFF);
-                    canvas.drawCircle(x, y, radius, fallingSnowPaint);
-                }
-                canvas.restoreToCount(save);
-                if (animate) {
-                    postInvalidateDelayed(45L);
-                }
             }
 
             private void drawCapsuleSnow(Canvas canvas) {
@@ -662,6 +617,54 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (updateLayout != null) {
             updateLayout.updateAppUpdateViews(currentAccount, false);
         }
+
+        fallingSnowView = new View(context) {
+            private final Paint flakePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+            @Override
+            public void onWindowFocusChanged(boolean hasWindowFocus) {
+                super.onWindowFocusChanged(hasWindowFocus);
+                if (hasWindowFocus) invalidate();
+            }
+
+            @Override
+            protected void onDraw(@NonNull Canvas canvas) {
+                if (MainTabsActivity.this.isPaused()
+                        || !ExteraConfig.getShowFallingCapsuleSnow()
+                        || getWindowVisibility() != View.VISIBLE || !isShown()
+                        || getWidth() < dpf2(36f) || getHeight() == 0) {
+                    return;
+                }
+
+                final boolean animate = Build.VERSION.SDK_INT < 26
+                        || android.animation.ValueAnimator.areAnimatorsEnabled();
+                final long now = animate ? android.os.SystemClock.uptimeMillis() : 0L;
+                final float offscreen = dpf2(2f);
+                final float distance = getHeight() + 2f * offscreen;
+                final int count = Math.max(14, Math.min(36, Math.round(getWidth() / dpf2(17f))));
+                for (int i = 0; i < count; i++) {
+                    final int cycle = Math.round(distance * 1000f / dpf2(27f + (i % 7) * 4f));
+                    final long offset = (long) cycle * ((i * 73) % 101) / 101L;
+                    final float phase = ((now + offset) % cycle) / (float) cycle;
+                    final float x = getWidth() * (i + .5f) / count
+                            + dpf2((float) Math.sin(phase * 12f + i * 2.4f) * 2.8f);
+                    final float y = distance * phase - offscreen;
+                    final float radius = dpf2(.75f + (i % 4) * .19f);
+                    // A subtle edge keeps the tiny white dots visible over light themes.
+                    flakePaint.setColor(0x88556880);
+                    canvas.drawCircle(x, y, radius + dpf2(.36f), flakePaint);
+                    flakePaint.setColor(0xFFFFFFFF);
+                    canvas.drawCircle(x, y, radius, flakePaint);
+                }
+                if (animate && hasWindowFocus()) {
+                    postInvalidateDelayed(40L);
+                }
+            }
+        };
+        fallingSnowView.setClickable(false);
+        fallingSnowView.setFocusable(false);
+        fallingSnowView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        contentView.addView(fallingSnowView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         updateLayout();
         checkUnreadCount(false);
