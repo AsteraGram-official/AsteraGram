@@ -144,6 +144,8 @@ jobs:
           echo "Keystore restored at: $ANDROID_KEYSTORE_PATH"
 
       - name: Build signed release APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: ./gradlew --no-daemon --stacktrace --max-workers=2 assembleLiteAndFullAfatRelease
 
       - name: Rename APK files to AsteraGram
