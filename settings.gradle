@@ -3,6 +3,12 @@ pluginManagement {
         maven {
             url = uri("./Tools/maven")
         }
+        // Prefer the documented Central mirror for Kotlin when the main endpoint rate-limits CI.
+        maven {
+            name = 'GoogleMavenCentralKotlinMirror'
+            url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+            content { includeGroup('org.jetbrains.kotlin') }
+        }
         gradlePluginPortal()
         google()
         mavenCentral()

@@ -1,6 +1,12 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 buildscript {
     repositories {
+        // Prefer the documented Central mirror for Kotlin when the main endpoint rate-limits CI.
+        maven {
+            name = 'GoogleMavenCentralKotlinMirror'
+            url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+            content { includeGroup('org.jetbrains.kotlin') }
+        }
         mavenCentral()
         google()
     }
