@@ -51,6 +51,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheetTabs;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.BubbleActivity;
+import com.asteragram.messenger.guilds.GuildsActivity;
 import org.telegram.ui.LaunchActivity;
 
 import java.lang.ref.WeakReference;
@@ -369,6 +370,9 @@ public class Browser {
         if (context == null || uri == null) {
             return;
         }
+        if (browser == null && !forceNotInternalForApps && openAsteraGuildInvite(uri, inCaseLoading)) {
+            return;
+        }
         if (!keepWebAuthTokens) {
             uri = withoutWebAuthTokens(uri);
         }
@@ -550,6 +554,24 @@ public class Browser {
         intent.putExtra(LaunchActivity.EXTRA_FORCE_NOT_INTERNAL_APPS, forceNotInternalForApps);
         intent.putExtra(LaunchActivity.EXTRA_FORCE_REQUEST, forceRequest);
         activity.onNewIntent(intent, progress);
+        return true;
+    }
+
+    private static boolean openAsteraGuildInvite(Uri uri, Progress progress) {
+        if (!"https".equalsIgnoreCase(uri.getScheme()) ||
+                !"guilds.asteragram-admin.workers.dev".equalsIgnoreCase(uri.getHost()) ||
+                uri.getUserInfo() != null || (uri.getPort() != -1 && uri.getPort() != 443)) {
+            return false;
+        }
+        final List<String> parts = uri.getPathSegments();
+        if (parts.size() != 3 || !"invite".equals(parts.get(0))) return false;
+        final String guildId = parts.get(1), inviteCode = parts.get(2);
+        if (!guildId.matches("[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}") ||
+                !inviteCode.matches("[a-f0-9]{32}")) return false;
+        final BaseFragment fragment = LaunchActivity.getSafeLastFragment();
+        if (fragment == null) return false;
+        if (!fragment.presentFragment(new GuildsActivity(fragment.getCurrentAccount(), guildId, inviteCode))) return false;
+        if (progress != null) progress.end();
         return true;
     }
 

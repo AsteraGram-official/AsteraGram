@@ -69,6 +69,7 @@ import android.os.SystemClock;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.style.ReplacementSpan;
 import android.text.TextPaint;
 import android.text.TextUtils;
 import android.text.style.CharacterStyle;
@@ -131,6 +132,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
+import com.asteragram.messenger.guilds.GuildsActivity;
+import com.asteragram.messenger.guilds.GuildApi;
+import com.asteragram.messenger.guilds.ui.GuildPixelView;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.player.PlayerLauncher;
 import com.asteragram.messenger.config.BottomNavigationBar;
@@ -448,6 +452,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ProfileActionsView actionsView;
     private MessagesController.SavedMusicList savedMusicList;
     private ProfileMusicView musicView;
+    private GuildApi.Profile profileGuild;
+    private ReplacementSpan guildNameSpan;
+    private int guildProfileRequest;
     private ProfileBalanceView balanceView;
     private AnimatedStatusView animatedStatusView;
     private AvatarImageView avatarImage;
@@ -2513,6 +2520,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
+        guildProfileRequest++;
         if (viewPositionWatcher != null) {
             viewPositionWatcher.shutdown();
             viewPositionWatcher = null;
@@ -5713,6 +5721,45 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         frameLayout.addView(actionBar);
 
         nameTextView = new SimpleTextView(context) {
+            private boolean pressedGuildTag;
+            private float guildDownX, guildDownY;
+
+            @Override
+            public boolean onTouchEvent(MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        pressedGuildTag = hitGuildTag(this, event.getX(), event.getY());
+                        if (pressedGuildTag) {
+                            guildDownX = event.getX();
+                            guildDownY = event.getY();
+                            return true;
+                        }
+                        break;
+                    case MotionEvent.ACTION_MOVE:
+                        if (pressedGuildTag) return true;
+                        break;
+                    case MotionEvent.ACTION_UP:
+                        if (pressedGuildTag) {
+                            pressedGuildTag = false;
+                            final GuildApi.Profile guild = profileGuild;
+                            if (guild != null && Math.abs(event.getX() - guildDownX) < dp(12)
+                                    && Math.abs(event.getY() - guildDownY) < dp(12)
+                                    && hitGuildTag(this, event.getX(), event.getY())) {
+                                presentFragment(new GuildsActivity(currentAccount, guild.getId()));
+                            }
+                            return true;
+                        }
+                        break;
+                    case MotionEvent.ACTION_CANCEL:
+                        if (pressedGuildTag) {
+                            pressedGuildTag = false;
+                            return true;
+                        }
+                        break;
+                }
+                return super.onTouchEvent(event);
+            }
+
             @Override
             public void setTextColor(int color) {
                 // the color of the header's state; over the glass of the hidden avatar the simple screens' title
@@ -5760,8 +5807,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         .forceBelowScrim(true)
                         .setDrawScrim(false);
 
+                if (profileGuild != null) {
+                    final String guildId = profileGuild.getId();
+                    itemOptions.add(R.drawable.msg_groups, getString(R.string.AsteraGuildOpenProfile), () ->
+                            presentFragment(new GuildsActivity(currentAccount, guildId)));
+                }
                 itemOptions.add(R.drawable.msg_copy, getString(R.string.Copy), () -> {
-                    if (AndroidUtilities.addToClipboard(getText())) {
+                    final TLRPC.User profileUser = profileGuild != null ? getMessagesController().getUser(userId) : null;
+                    if (AndroidUtilities.addToClipboard(profileUser == null ? getText() : UserObject.getUserName(profileUser))) {
                         BulletinFactory.of(ProfileActivity.this).createCopyBulletin(formatString(R.string.TextCopied)).show();
                     }
                 });
@@ -10173,6 +10226,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        refreshGuildProfile();
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();
         updateMainTabsVisibility();
@@ -12037,6 +12091,52 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private MessagesController.PeerColor peerColor;
 
+    private void refreshGuildProfile() {
+        if (userId <= 0 || currentEncryptedChat != null || isSettings()) return;
+        final TLRPC.User profileUser = getMessagesController().getUser(userId);
+        if (profileUser == null || profileUser.bot || profileUser.deleted) return;
+
+        final int request = ++guildProfileRequest;
+        final long requestedUser = userId;
+        GuildApi.getProfile(currentAccount, requestedUser, result -> AndroidUtilities.runOnUIThread(() -> {
+            if (request != guildProfileRequest || userId != requestedUser || fragmentView == null || getParentActivity() == null) return;
+            if (Objects.equals(profileGuild, result)) return;
+            profileGuild = result;
+            guildNameSpan = null;
+            if (nameTextView != null) updateProfileData(false);
+        }));
+    }
+
+    private boolean hitGuildTag(SimpleTextView view, float x, float y) {
+        final android.text.Layout layout = view.getLayout();
+        if (guildNameSpan == null || layout == null || !(layout.getText() instanceof Spanned text)) return false;
+        final int start = text.getSpanStart(guildNameSpan);
+        final int end = text.getSpanEnd(guildNameSpan);
+        if (start < 0 || end <= start) return false;
+        final int line = layout.getLineForOffset(start);
+        final int ellipsisCount = layout.getEllipsisCount(line);
+        if (ellipsisCount > 0 && end > layout.getLineStart(line) + layout.getEllipsisStart(line)) return false;
+        final float a = view.getLayoutX() + layout.getPrimaryHorizontal(start);
+        final float b = view.getLayoutX() + layout.getPrimaryHorizontal(end);
+        final float top = view.getLayoutY() + layout.getLineTop(line);
+        final float bottom = view.getLayoutY() + layout.getLineBottom(line);
+        return x >= Math.min(a, b) && x <= Math.max(a, b) && y >= top && y <= bottom;
+    }
+
+    private CharSequence appendGuildTag(CharSequence name) {
+        if (profileGuild == null) return name;
+        final String tag = profileGuild.getTag();
+        if (tag == null || !tag.matches("[A-Z0-9]{3,5}")) return name;
+
+        final SpannableStringBuilder display = new SpannableStringBuilder(name);
+        display.append("  ");
+        final int start = display.length();
+        display.append('[').append(tag).append(']');
+        if (guildNameSpan == null) guildNameSpan = GuildPixelView.createSpan(profileGuild.getEmblem(), tag);
+        display.setSpan(guildNameSpan, start, display.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return display;
+    }
+
     private void updateProfileData(boolean reload) {
         if (avatarContainer == null || nameTextView == null || getParentActivity() == null) {
             return;
@@ -12185,8 +12285,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarImage.setAnimateFromImageReceiver(fromAvatarImage.getImageReceiver());
             }
             {
-                if (!nameTextView.getText().equals(newString)) {
-                    nameTextView.setText(newString);
+                final CharSequence nameWithGuild = appendGuildTag(newString);
+                if (!nameTextView.getText().equals(nameWithGuild)) {
+                    nameTextView.setText(nameWithGuild);
                 }
                 if (simpleActionBar != null) {
                     simpleActionBar.setTitle(newString);
