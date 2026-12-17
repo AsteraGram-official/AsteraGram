@@ -109,6 +109,7 @@ import com.asteragram.messenger.TabIconsMode;
 import com.asteragram.messenger.drawer.DrawerContainer;
 import com.asteragram.messenger.utils.folders.FolderCounters;
 import com.asteragram.messenger.drawer.MainMenuHelper;
+import com.asteragram.messenger.preferences.GhostPreferencesActivity;
 import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.AppUtils;
 import com.asteragram.messenger.utils.ui.AccountsUiHelper;
@@ -14403,6 +14404,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
             });
         });
+        if (folderId == 0 && !onlySelect && searchString == null) {
+            io.add(R.drawable.msg_secret, getString(R.string.AsteraGhostMode), () -> {
+                GhostPreferencesActivity ghostSettings = new GhostPreferencesActivity();
+                ghostSettings.setCurrentAccount(currentAccount);
+                presentFragment(ghostSettings);
+            });
+        }
         io.addGap();
         MainMenuHelper.addConfiguredItemOptions(io, mainMenuContext);
 
