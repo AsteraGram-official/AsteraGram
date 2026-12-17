@@ -26,6 +26,7 @@ import org.telegram.SQLite.SQLiteDatabase;
 import org.telegram.SQLite.SQLiteException;
 import org.telegram.SQLite.SQLitePreparedStatement;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.Emoji;
@@ -38,6 +39,7 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
@@ -468,6 +470,14 @@ public class AnimatedEmojiDrawable extends Drawable {
         this.cacheType = cacheType;
         updateSize();
         this.documentId = documentId;
+        final Drawable badgePreview = getAsteraBadgePreview();
+        if (badgePreview != null) {
+            // Show the bundled badge even if Telegram never returns its emoji document.
+            createImageReceiver();
+            imageReceiverEmojiThumb = true;
+            imageReceiver.setAspectFit(true);
+            imageReceiver.setImageBitmap(badgePreview);
+        }
         getDocumentFetcher(currentAccount).fetchDocument(documentId, document -> {
             this.document = document;
             this.initDocument(false);
@@ -591,6 +601,28 @@ public class AnimatedEmojiDrawable extends Drawable {
         initDocument(false);
     }
 
+    @Nullable
+    private Drawable getAsteraBadgePreview() {
+        final long id = getDocumentId();
+        final int resource;
+        if (id == 5253648561047910389L) {
+            resource = R.drawable.astera_badge_tester;
+        } else if (id == 5255911776884664742L) {
+            resource = R.drawable.astera_badge_moderator;
+        } else if (id == 5253746061100492865L) {
+            resource = R.drawable.astera_badge_technical_support;
+        } else if (id == 5253879175021898470L) {
+            resource = R.drawable.astera_badge_supporter;
+        } else if (id == 5255861147810181680L) {
+            resource = R.drawable.astera_badge_official;
+        } else if (id == 5254000177135534807L) {
+            resource = R.drawable.astera_badge_developer;
+        } else {
+            return null;
+        }
+        return ApplicationLoader.applicationContext.getDrawable(resource);
+    }
+
     private void initDocument(boolean force) {
         if (document == null || (imageReceiver != null && !imageReceiverEmojiThumb && !force) || (cacheType == CACHE_TYPE_STANDARD_EMOJI || cacheType == CACHE_TYPE_ALERT_STANDARD_EMOJI) && document instanceof TLRPC.TL_documentEmpty) {
             return;
@@ -664,6 +696,12 @@ public class AnimatedEmojiDrawable extends Drawable {
             if (emojiDrawable != null) {
                 thumbDrawable = emojiDrawable;
             }
+        }
+
+        // Keep the same artwork as the placeholder while the animation downloads.
+        final Drawable badgePreview = getAsteraBadgePreview();
+        if (badgePreview != null) {
+            thumbDrawable = badgePreview;
         }
 
         if (absolutePath != null) {

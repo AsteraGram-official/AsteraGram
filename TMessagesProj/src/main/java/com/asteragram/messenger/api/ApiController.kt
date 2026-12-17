@@ -72,7 +72,7 @@ object ApiController {
     private const val SYNC_RETRY_DELAY_KEY = "profilesSyncRetryDelay"
     private const val PROFILES_SCHEMA_KEY = "profilesSchema"
     // Reload once so profiles skipped by an older sync cursor are recovered.
-    private const val PROFILES_SCHEMA = 3
+    private const val PROFILES_SCHEMA = 4
     private const val UPDATES_LOOKBACK_SECONDS = 5L
 
     private const val PROFILES_SYNC_INTERVAL = 25_000L
