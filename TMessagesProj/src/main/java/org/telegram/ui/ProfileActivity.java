@@ -10184,7 +10184,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onResume() {
         super.onResume();
         if (badgeRefresh == null && (userId != 0 || chatId != 0)) {
-            badgeRefresh = ApiController.watchVisibleProfileBadges(userId);
+            TLRPC.Chat badgeChat = chatId != 0 ? getMessagesController().getChat(chatId) : null;
+            long badgeProfileId = userId != 0 ? userId : BadgesController.getApiProfileId(badgeChat);
+            badgeRefresh = ApiController.watchVisibleProfileBadges(badgeProfileId);
         }
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();
@@ -12237,7 +12239,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 }
                 if (badge != null) {
-                    if (hasStatus && !statusIcons.isEmpty()) {
+                    if (hasStatus && !user.scam && !user.fake && !statusIcons.isEmpty()) {
                         statusIcons.remove(statusIcons.size() - 1);
                     }
                     statusIcons.add(getBadgeDrawable(badge, true));
@@ -12274,6 +12276,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
 
+                if (badge != null && (user.scam || user.fake)) {
+                    rightDrawable1 = statusIcons.get(0);
+                    rightDrawable2 = getBadgeDrawable(badge, true);
+                    nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
+                    nameTextViewRightDrawable2ContentDescription = null;
+                }
                 nameTextView.setRightDrawable(rightDrawable1);
                 nameTextView.setRightDrawable2(rightDrawable2);
 
@@ -12562,7 +12570,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 }
                 if (badge != null) {
-                    if (hasStatus && !statusIcons.isEmpty()) {
+                    if (hasStatus && !chat.scam && !chat.fake && !statusIcons.isEmpty()) {
                         statusIcons.remove(statusIcons.size() - 1);
                     }
                     statusIcons.add(getBadgeDrawable(badge, true));
@@ -12584,6 +12592,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
 
+                if (badge != null && (chat.scam || chat.fake)) {
+                    rightDrawable1 = statusIcons.get(0);
+                    rightDrawable2 = getBadgeDrawable(badge, true);
+                    nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
+                    nameTextViewRightDrawable2ContentDescription = null;
+                }
                 nameTextView.setRightDrawable(rightDrawable1);
                 nameTextView.setRightDrawable2(rightDrawable2);
 

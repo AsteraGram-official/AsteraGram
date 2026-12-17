@@ -55,7 +55,7 @@ function profileResponse(row, status = 200, headers = {}) {
 
 async function getProfiles(db, where = "", binds = []) {
   const query = `
-    SELECT id, type, status, badge_document_id, badge_text,
+    SELECT CAST(id AS TEXT) AS id, type, status, CAST(badge_document_id AS TEXT) AS badge_document_id, badge_text,
            now_playing_service_type, now_playing_username,
            deleted, can_change_badge, number, updated_at
     FROM profiles ${where}
@@ -161,7 +161,7 @@ export default {
         if (!validInt64String(botId)) return errorResponse(400, "Invalid bot id");
 
         const badge = await env.DB.prepare(
-          "SELECT badge_id, document_id FROM badges WHERE badge_id = ?"
+          "SELECT badge_id, CAST(document_id AS TEXT) AS document_id FROM badges WHERE badge_id = ?"
         ).bind(badgeId).first();
         if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
 
@@ -205,7 +205,7 @@ export default {
         }
 
         const badge = await env.DB.prepare(
-          "SELECT badge_id, document_id FROM badges WHERE badge_id = ?"
+          "SELECT badge_id, CAST(document_id AS TEXT) AS document_id FROM badges WHERE badge_id = ?"
         ).bind(badgeId).first();
         if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
 
@@ -300,13 +300,14 @@ export default {
         return profilesResponse(rows, 200, headers);
       }
 
-      const profileMatch = path.match(/^\/profiles\/(\d+)$/);
+      const profileMatch = path.match(/^\/profiles\/(-?\d+)$/);
       if (method === "GET" && profileMatch) {
         const id = profileMatch[1];
-        if (!validInt64String(id)) return errorResponse(400, "Invalid profile id");
+        if (!validInt64String(id.replace(/^-/, ""))) return errorResponse(400, "Invalid profile id");
         const rows = await getProfiles(env.DB, "WHERE id = ?", [id]);
-        if (!rows.length || rows[0].deleted) return errorResponse(404, "Profile not found");
-        return profileResponse(rows[0]);
+        const headers = { "x-asteragram-profile-lookup": "1" };
+        if (!rows.length || rows[0].deleted) return responseJson({ error: "Profile not found" }, 404, headers);
+        return profileResponse(rows[0], 200, headers);
       }
 
       const trackMatch = path.match(/^\/profiles\/(\d+)\/now-playing$/);
@@ -416,7 +417,7 @@ export default {
         if (!validInt64String(telegramId)) return errorResponse(400, "Invalid Telegram id");
 
         const badge = await env.DB.prepare(
-          "SELECT badge_id, name, document_id FROM badges WHERE badge_id = ?"
+          "SELECT badge_id, name, CAST(document_id AS TEXT) AS document_id FROM badges WHERE badge_id = ?"
         ).bind(badgeId).first();
         if (!badge || badge.document_id == null) return errorResponse(404, "Badge not found");
 
@@ -446,24 +447,22 @@ export default {
           return responseJson({ ok: true, telegramId, badgeId, documentId: String(badge.document_id) });
         }
 
-        await env.DB.prepare(
-          "DELETE FROM user_badges WHERE telegram_id = ? AND badge_id = ?"
-        ).bind(telegramId, badgeId).run();
-
-        const remaining = await env.DB.prepare(`
-          SELECT b.document_id
-          FROM user_badges ub
-          JOIN badges b ON b.badge_id = ub.badge_id
-          WHERE ub.telegram_id = ? AND b.document_id IS NOT NULL
-          ORDER BY ub.issued_at DESC
-          LIMIT 1
-        `).bind(telegramId).first();
-
-        await env.DB.prepare(`
-          UPDATE profiles
-          SET badge_document_id = ?, badge_text = NULL, updated_at = unixepoch()
-          WHERE id = ?
-        `).bind(remaining?.document_id == null ? null : String(remaining.document_id), telegramId).run();
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM user_badges WHERE telegram_id = ? AND badge_id = ?")
+            .bind(telegramId, badgeId),
+          env.DB.prepare(`
+            UPDATE profiles
+            SET badge_document_id = (
+              SELECT b.document_id
+              FROM user_badges ub
+              JOIN badges b ON b.badge_id = ub.badge_id
+              WHERE ub.telegram_id = ? AND b.document_id IS NOT NULL
+              ORDER BY ub.issued_at DESC, ub.badge_id ASC
+              LIMIT 1
+            ), badge_text = NULL, updated_at = unixepoch()
+            WHERE id = ? AND badge_document_id = ?
+          `).bind(telegramId, telegramId, String(badge.document_id)),
+        ]);
 
         return responseJson({ ok: true, telegramId, badgeId, revoked: true });
       }

@@ -1066,7 +1066,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             emojiStatusDrawable2.set(badge.getDocumentId(), animated);
             emojiStatusDrawable2.setParticles(true, false);
             emojiStatusDrawable2.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
-            if (hasStatus && !statusIcons.isEmpty()) {
+            if (hasStatus && !rightDrawableIsScam && !statusIcons.isEmpty()) {
                 statusIcons.remove(statusIcons.size() - 1);
             }
             statusIcons.add(emojiStatusDrawable2);
@@ -1111,6 +1111,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (!rightDrawableIsScamOrVerified && mutedIcon != null) {
             drawable2 = mutedIcon;
             rightDrawable2ContentDescription = getString(R.string.NotificationsMuted);
+        }
+        if (badge != null && rightDrawableIsScam) {
+            drawable1 = statusIcons.get(0);
+            drawable2 = emojiStatusDrawable2;
+            rightDrawableContentDescription = getString(R.string.ScamMessage);
+            rightDrawable2ContentDescription = null;
         }
         titleTextView.setRightDrawable(drawable1);
         titleTextView.setRightDrawable2(drawable2);

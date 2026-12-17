@@ -1568,79 +1568,55 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (currentDialogFolderId == 0 && !isTopic) {
                     long dialogBotVerificationIcon = 0;
                     boolean dialogBotVerificationIsBadge = false;
-                    if (chat != null) {
-                        dialogBotVerificationIcon = DialogObject.getBotVerificationIcon(chat);
-                        var badge = BadgesController.INSTANCE.getBadge(chat);
-                        if (chat.scam) {
-                            drawScam = 1;
-                            Theme.dialogs_scamDrawable.checkText();
-                        } else if (chat.fake) {
-                            drawScam = 2;
-                            Theme.dialogs_fakeDrawable.checkText();
-                        } else if (DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {
-                            drawPremium = true;
-                            nameLayoutEllipsizeByGradient = true;
-                            emojiStatus.center = LocaleController.isRTL;
-                            emojiStatus.set(DialogObject.getEmojiStatusDocumentId(chat.emoji_status), false);
-                            emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(chat.emoji_status), false);
-                        } else if (badge != null && !isTopic) {
-                            drawBadge = true;
-                            nameLayoutEllipsizeByGradient = true;
-                            emojiStatus.center = LocaleController.isRTL;
-                            emojiStatus.set(badge.getDocumentId(), false);
-                            emojiStatus.setParticles(true, false);
-                        } else {
-                            drawVerified = !forbidVerified && chat.verified;
-                            drawBotVerified = !forbidVerified && chat.bot_verification_icon != 0;
-                        }
-                    } else if (user != null) {
-                        dialogBotVerificationIcon = DialogObject.getBotVerificationIcon(user);
-                        if (user.scam) {
-                            drawScam = 1;
-                            Theme.dialogs_scamDrawable.checkText();
-                        } else if (user.fake) {
-                            drawScam = 2;
-                            Theme.dialogs_fakeDrawable.checkText();
-                        } else {
-                            drawVerified = !forbidVerified && user.verified;
-                            drawBotVerified = !forbidVerified && !UserObject.isUserSelf(user) && user.bot_verification_icon != 0;
-                        }
-                        var badge = BadgesController.INSTANCE.getBadge(user);
-                        var secondaryBadge = BadgesController.INSTANCE.getSecondaryBadge(user);
-                        boolean canShowBadge = badge != null && user != null && !UserObject.isUserSelf(user);
-                        boolean rightStatusOccupied = drawScam != 0 || drawVerified;
-                        drawBadge = false;
-                        drawPremium = MessagesController.getInstance(currentAccount).isPremiumUser(user) && UserConfig.getInstance(currentAccount).clientUserId != user.id && user.id != 0;
-                        if (drawPremium) {
-                            Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
-                            emojiStatus.center = LocaleController.isRTL;
-                            if (emojiStatusId != null) {
-                                rightStatusOccupied = true;
-                                nameLayoutEllipsizeByGradient = true;
-                                emojiStatus.set(emojiStatusId, false);
-                                emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(user.emoji_status), false);
-                            } else {
-                                if (canShowBadge) {
-                                    drawBadge = true;
-                                    emojiStatus.set(badge.getDocumentId(), false);
-                                    emojiStatus.setParticles(true, false);
-                                } else {
-                                    nameLayoutEllipsizeByGradient = true;
-                                    emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, false);
-                                    emojiStatus.setParticles(false, false);
-                                }
-                            }
-                        } else if (canShowBadge) {
-                            drawBadge = true;
-                            emojiStatus.set(badge.getDocumentId(), false);
-                            emojiStatus.setParticles(true, false);
-                        }
-                        if (secondaryBadge != null && canShowBadge && rightStatusOccupied) {
-                            dialogBotVerificationIcon = secondaryBadge.getDocumentId();
-                            dialogBotVerificationIsBadge = true;
-                            drawBotVerified = true;
+                    final var badge = BadgesController.INSTANCE.getBadge(user != null ? user : chat);
+                    final boolean scam = user != null ? user.scam : chat != null && chat.scam;
+                    final boolean fake = user != null ? user.fake : chat != null && chat.fake;
+                    final boolean verified = user != null ? user.verified : chat != null && chat.verified;
+                    final long emojiId = user != null ? DialogObject.getEmojiStatusDocumentId(user.emoji_status)
+                            : chat != null ? DialogObject.getEmojiStatusDocumentId(chat.emoji_status) : 0;
+                    if (scam || fake) {
+                        drawScam = scam ? 1 : 2;
+                        Theme.dialogs_scamDrawable.checkText();
+                    } else {
+                        drawVerified = !forbidVerified && verified;
+                        if (!forbidVerified) {
+                            dialogBotVerificationIcon = user != null && !UserObject.isUserSelf(user)
+                                    ? DialogObject.getBotVerificationIcon(user)
+                                    : chat != null ? DialogObject.getBotVerificationIcon(chat) : 0;
                         }
                     }
+                    // Telegram safety labels and verified checks retain their slot.
+                    // Ordinary Premium/status emoji must not hide a granted AsteraGram badge.
+                    if (badge != null && drawScam == 0 && !drawVerified && (emojiId == 0 || dialogBotVerificationIcon != 0)) {
+                        drawBadge = true;
+                        nameLayoutEllipsizeByGradient = true;
+                        emojiStatus.center = LocaleController.isRTL;
+                        emojiStatus.set(badge.getDocumentId(), false);
+                        emojiStatus.setParticles(true, false);
+                    } else {
+                        if (badge != null && dialogBotVerificationIcon == 0) {
+                            dialogBotVerificationIcon = badge.getDocumentId();
+                            dialogBotVerificationIsBadge = true;
+                        }
+                        if (drawScam == 0 && !drawVerified) {
+                            if (emojiId != 0) {
+                                drawPremium = true;
+                                nameLayoutEllipsizeByGradient = true;
+                                emojiStatus.center = LocaleController.isRTL;
+                                emojiStatus.set(emojiId, false);
+                                emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(
+                                        user != null ? user.emoji_status : chat.emoji_status), false);
+                            } else if (user != null && !UserObject.isUserSelf(user) &&
+                                    MessagesController.getInstance(currentAccount).isPremiumUser(user)) {
+                                drawPremium = true;
+                                nameLayoutEllipsizeByGradient = true;
+                                emojiStatus.center = LocaleController.isRTL;
+                                emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, false);
+                                emojiStatus.setParticles(false, false);
+                            }
+                        }
+                    }
+                    drawBotVerified = dialogBotVerificationIcon != 0;
                     botVerification.setParticles(dialogBotVerificationIsBadge, false, 5);
                     if (dialogBotVerificationIcon != 0 && drawBotVerified) {
                         botVerification.set(dialogBotVerificationIcon, false);
@@ -3618,68 +3594,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     }
                 }
                 if ((mask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0) {
-                    long dialogBotVerificationIcon = 0;
-                    boolean dialogBotVerificationIsBadge = false;
-                    if (user != null) {
-                        user = MessagesController.getInstance(currentAccount).getUser(user.id);
-                        if (user != null) {
-                            nameLayoutEllipsizeByGradient = true;
-                            var badge = BadgesController.INSTANCE.getBadge(user);
-                            var secondaryBadge = BadgesController.INSTANCE.getSecondaryBadge(user);
-                            boolean canShowBadge = badge != null && user != null && !UserObject.isUserSelf(user);
-                            boolean rightStatusOccupied = !forbidVerified && user.verified || user.scam || user.fake;
-                            if (DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
-                                emojiStatus.set(DialogObject.getEmojiStatusDocumentId(user.emoji_status), animated);
-                                emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(user.emoji_status), animated);
-                                rightStatusOccupied = true;
-                            } else if (badge != null && canShowBadge) {
-                                emojiStatus.set(badge.getDocumentId(), animated);
-                                emojiStatus.setParticles(true, animated);
-                            }
-                            if (secondaryBadge != null && canShowBadge && rightStatusOccupied) {
-                                dialogBotVerificationIcon = secondaryBadge.getDocumentId();
-                                dialogBotVerificationIsBadge = true;
-                            } else {
-                                dialogBotVerificationIcon = DialogObject.getBotVerificationIcon(user);
-                            }
-                        } else {
-                            nameLayoutEllipsizeByGradient = true;
-                            emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
-                            emojiStatus.setParticles(false, animated);
-                        }
-                        invalidate = true;
-                    }
-                    if (chat != null) {
-                        chat = MessagesController.getInstance(currentAccount).getChat(chat.id);
-                        var badge = chat != null ? BadgesController.INSTANCE.getBadge(chat) : null;
-                        if (chat != null && DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0)  {
-                            nameLayoutEllipsizeByGradient = true;
-                            emojiStatus.set(DialogObject.getEmojiStatusDocumentId(chat.emoji_status), animated);
-                            emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(chat.emoji_status), animated);
-                        } else if (badge != null && !isTopic) {
-                            nameLayoutEllipsizeByGradient = true;
-                            emojiStatus.set(badge.getDocumentId(), animated);
-                            emojiStatus.setParticles(true, animated);
-                        } else {
-                            nameLayoutEllipsizeByGradient = true;
-                            emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
-                            emojiStatus.setParticles(false, animated);
-                        }
-                        dialogBotVerificationIcon = DialogObject.getBotVerificationIcon(chat);
-                        invalidate = true;
-                    }
-                    botVerification.setParticles(dialogBotVerificationIsBadge, animated, 5);
-                    if (dialogBotVerificationIcon != 0) {
-                        if (!drawBotVerified) {
-                            continueUpdate = true;
-                        }
-                        botVerification.set(dialogBotVerificationIcon, animated);
-                    } else {
-                        if (drawBotVerified) {
-                            continueUpdate = true;
-                        }
-                        botVerification.set((Drawable) null, animated);
-                    }
+                    // A grant/revoke can add/remove an icon slot; redraw alone leaves stale layout flags.
+                    continueUpdate = true;
                 }
                 if (isDialogCell || isTopic) {
                     if ((mask & MessagesController.UPDATE_MASK_USER_PRINT) != 0) {

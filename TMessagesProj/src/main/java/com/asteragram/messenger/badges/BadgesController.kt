@@ -77,7 +77,7 @@ object BadgesController {
         }
     }
 
-    fun onProfilesSynced(profiles: List<ProfileDTO>) {
+    suspend fun onProfilesSynced(profiles: List<ProfileDTO>) {
         val changed = apiBadgeSource.applySync(profiles)
         AndroidUtilities.runOnUIThread {
             if (changed) notifyBadgesChanged()
@@ -96,17 +96,9 @@ object BadgesController {
     @JvmOverloads
     fun getBadge(obj: TLObject? = UserConfig.getInstance(UserConfig.selectedAccount).currentUser): BadgeDTO? {
         try {
-            val (id, isUser) = when (obj) {
-                is TLRPC.User -> obj.id to true
-                is TLRPC.Chat -> obj.id to false
-                else -> return null
-            }
-            // Worker profiles use Bot API dialog IDs, not the positive MTProto chat ID.
-            val profileId = when {
-                isUser -> id
-                obj is TLRPC.Chat && ChatObject.isChannel(obj) -> -(BOT_API_CHANNEL_ID_OFFSET + id)
-                else -> -id
-            }
+            val profileId = getApiProfileId(obj)
+            if (profileId == 0L) return null
+            val isUser = obj is TLRPC.User
             val apiBadge = apiBadgeSource.getBadge(profileId, isUser)
             if (apiBadge != null) {
                 return apiBadge
@@ -116,6 +108,13 @@ object BadgesController {
         }
 
         return null
+    }
+
+    @JvmStatic
+    fun getApiProfileId(peer: TLObject?): Long = when (peer) {
+        is TLRPC.User -> peer.id
+        is TLRPC.Chat -> if (ChatObject.isChannel(peer)) -(BOT_API_CHANNEL_ID_OFFSET + peer.id) else -peer.id
+        else -> 0L
     }
 
     @JvmOverloads

@@ -574,7 +574,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         }
 
         if (mask != 0) {
-            boolean continueUpdate = false;
+            boolean continueUpdate = (mask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0;
             if ((mask & MessagesController.UPDATE_MASK_AVATAR) != 0) {
                 if (lastAvatar != null && photo == null || lastAvatar == null && photo != null || lastAvatar != null && (lastAvatar.volume_id != photo.volume_id || lastAvatar.local_id != photo.local_id)) {
                     continueUpdate = true;
@@ -720,7 +720,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         }
 
         ArrayList<Drawable> rightIcons = new ArrayList<>();
-        var badge = BadgesController.INSTANCE.getBadge(currentUser);
+        var badge = BadgesController.INSTANCE.getBadge(currentUser != null ? currentUser : currentChat);
 
         if (badge != null) {
             emojiStatus2.set(badge.getDocumentId(), false);

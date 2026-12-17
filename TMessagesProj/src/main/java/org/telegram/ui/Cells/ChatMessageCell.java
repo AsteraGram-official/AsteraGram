@@ -17154,7 +17154,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentNameString = getAuthorName();
                 currentNameStatus = getAuthorStatus();
                 BadgeDTO secondaryBadge = getAuthorSecondaryBadge();
-                if (secondaryBadge != null && currentNameStatus != null && !(currentNameStatus instanceof BadgeDTO)) {
+                if (secondaryBadge != null && currentNameStatus != null && !(currentNameStatus instanceof BadgeDTO)
+                        && getAuthorBotVerificationId() == 0) {
                     currentNameBotVerificationId = secondaryBadge.getDocumentId();
                     currentNameBotVerificationIsBadge = true;
                 } else {
@@ -18310,37 +18311,53 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         TLRPC.User authorUser = getOnlineStatusUser();
         if (authorUser != null) {
             Long emojiStatusId = UserObject.getEmojiStatusDocumentId(authorUser);
-            var badge = BadgesController.INSTANCE.getBadge(authorUser);
+            BadgeDTO badge = BadgesController.INSTANCE.getBadge(authorUser);
+            if (badge != null && (emojiStatusId == null || getAuthorBotVerificationId() != 0)) {
+                return badge;
+            }
             if (emojiStatusId != null) {
                 if (authorUser.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
                     nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) authorUser.emoji_status).slug;
                 }
                 return emojiStatusId;
-            } else if (badge != null) {
-                return badge;
-            } else if ((authorUser == currentUser || widePostsEmbeddedProfileAvatar) && authorUser.premium) {
+            }
+            if ((authorUser == currentUser || widePostsEmbeddedProfileAvatar) && authorUser.premium) {
                 return ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
             }
-        } else if (feedDisplayChannel != null) {
-            if (feedDisplayChannel.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
-                nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) feedDisplayChannel.emoji_status).slug;
+        } else {
+            TLRPC.Chat authorChat = getBadgeAuthorChat();
+            if (authorChat != null) {
+                BadgeDTO badge = BadgesController.INSTANCE.getBadge(authorChat);
+                if (badge != null) {
+                    return badge;
+                }
+                if (authorChat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
+                    nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) authorChat.emoji_status).slug;
+                }
+                return UserObject.getEmojiStatusDocumentId(authorChat.emoji_status);
             }
-            return UserObject.getEmojiStatusDocumentId(feedDisplayChannel.emoji_status);
-        } else if (widePostsEmbeddedProfileAvatar && getWidePostsProfileChat() != null) {
-            TLRPC.Chat chat = getWidePostsProfileChat();
-            if (chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
-                nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) chat.emoji_status).slug;
-            }
-            return UserObject.getEmojiStatusDocumentId(chat.emoji_status);
-        } else if (currentChat != null && currentMessageObject != null && (currentMessageObject.getDialogId() != UserObject.REPLY_BOT) && currentChat.signature_profiles) {
-            long did = DialogObject.getPeerDialogId(currentMessageObject.getSignatureProfileAuthorPeer());
+        }
+        return null;
+    }
+
+    private TLRPC.Chat getBadgeAuthorChat() {
+        if (feedDisplayChannel != null) {
+            return feedDisplayChannel;
+        }
+        if (widePostsEmbeddedProfileAvatar && getWidePostsProfileChat() != null) {
+            return getWidePostsProfileChat();
+        }
+        if (currentMessageObject != null) {
+            long did = currentChat != null && currentChat.signature_profiles
+                    ? DialogObject.getPeerDialogId(currentMessageObject.getSignatureProfileAuthorPeer())
+                    : 0;
             if (did < 0) {
-                TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-did);
-                if (chat != null) {
-                    if (chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
-                        nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) chat.emoji_status).slug;
-                    }
-                    return DialogObject.getEmojiStatusDocumentId(chat.emoji_status);
+                return MessagesController.getInstance(currentAccount).getChat(-did);
+            }
+            if (did == 0 && currentMessageObject.messageOwner.from_id != null) {
+                long fromId = DialogObject.getPeerDialogId(currentMessageObject.messageOwner.from_id);
+                if (fromId < 0) {
+                    return MessagesController.getInstance(currentAccount).getChat(-fromId);
                 }
             }
         }
@@ -18348,7 +18365,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private BadgeDTO getAuthorSecondaryBadge() {
-        return BadgesController.INSTANCE.getSecondaryBadge(getOnlineStatusUser());
+        return BadgesController.INSTANCE.getBadge(getOnlineStatusUser());
     }
 
     private long getAuthorBotVerificationId() {

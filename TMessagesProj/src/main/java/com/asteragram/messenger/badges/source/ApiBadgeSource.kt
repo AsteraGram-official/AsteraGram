@@ -18,6 +18,8 @@ import com.asteragram.messenger.api.dto.BadgeDTO
 import com.asteragram.messenger.api.dto.ProfileDTO
 import com.asteragram.messenger.api.model.ProfileStatus
 import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 private data class BadgeInfo(
     val badge: BadgeDTO?,
@@ -29,6 +31,7 @@ private data class BadgeInfo(
 class ApiBadgeSource(private val profileDao: ProfileDao) : BadgeSource {
 
     private val cache = ConcurrentHashMap<Long, BadgeInfo>()
+    private val hydrateMutex = Mutex()
 
     override fun getBadge(id: Long, isUser: Boolean): BadgeDTO? {
         return cache[id]?.badge
@@ -57,14 +60,16 @@ class ApiBadgeSource(private val profileDao: ProfileDao) : BadgeSource {
         profileDao.updateBadge(id, badge)
     }
 
-    suspend fun loadToCache() {
+    suspend fun loadToCache() = hydrateMutex.withLock {
         val profiles = profileDao.getAll()
         for (profile in profiles) {
-            cache.putIfAbsent(profile.id, profile.toBadgeInfo())
+            if (profile.deleted != true) {
+                cache.putIfAbsent(profile.id, profile.toBadgeInfo())
+            }
         }
     }
 
-    fun applySync(profiles: List<ProfileDTO>): Boolean {
+    suspend fun applySync(profiles: List<ProfileDTO>): Boolean = hydrateMutex.withLock {
         var changed = false
         for (profile in profiles) {
             val entryChanged = if (profile.deleted == true) {
@@ -75,7 +80,7 @@ class ApiBadgeSource(private val profileDao: ProfileDao) : BadgeSource {
             }
             changed = changed || entryChanged
         }
-        return changed
+        changed
     }
 
     private fun ProfileDTO.toBadgeInfo() = BadgeInfo(badge, status, canChangeBadge == true, number)

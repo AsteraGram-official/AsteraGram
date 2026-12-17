@@ -796,8 +796,18 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
     public void updateStatus(boolean verified, BadgeDTO badge, TLRPC.User user, TLRPC.Chat chat, boolean animated) {
         statusDrawable.center = LocaleController.isRTL;
+        final long nativeVerification = user != null ? DialogObject.getBotVerificationIcon(user)
+                : chat != null ? DialogObject.getBotVerificationIcon(chat) : 0;
+        final boolean badgeInLeftSlot = badge != null && !savedMessages && allowEmojiStatus && verified && nativeVerification == 0;
+        final boolean badgeInRightSlot = badge != null && !savedMessages && !badgeInLeftSlot && !(allowEmojiStatus && verified);
 
-        if (allowEmojiStatus && user != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
+        if (badgeInRightSlot) {
+            statusDrawable.set(badge.getDocumentId(), animated);
+            statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+        } else if (allowEmojiStatus && verified && badge != null) {
+            statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
+            statusDrawable.setColor(null);
+        } else if (allowEmojiStatus && user != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
             statusDrawable.set(DialogObject.getEmojiStatusDocumentId(user.emoji_status), animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         } else if (allowEmojiStatus && chat != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {
@@ -806,10 +816,6 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         } else if (allowEmojiStatus && verified) {
             statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
             statusDrawable.setColor(null);
-        } else if (badge != null && !savedMessages) {
-            statusDrawable.set(badge.getDocumentId(), animated);
-            statusDrawable.setParticles(true, false);
-            statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         } else if (allowEmojiStatus && user != null && !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user)) {
             statusDrawable.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
@@ -817,15 +823,8 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         }
-        if (badge == null || savedMessages) {
-            statusDrawable.setParticles(false, false);
-        }
-        long botVerificationIcon = 0;
-        if (user != null) {
-            botVerificationIcon = DialogObject.getBotVerificationIcon(user);
-        } else if (chat != null) {
-            botVerificationIcon = DialogObject.getBotVerificationIcon(chat);
-        }
+        statusDrawable.setParticles(badgeInRightSlot, false);
+        final long botVerificationIcon = badgeInLeftSlot ? badge.getDocumentId() : nativeVerification;
         if (botVerificationIcon == 0 || savedMessages) {
             botVerificationDrawable.set((Drawable) null, animated);
         } else {
@@ -907,7 +906,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
                 }
             }
             if (!continueUpdate && (mask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0 && (user != null || chat != null)) {
-                updateStatus(user != null ? user.verified : chat.verified, BadgesController.INSTANCE.getBadge(user != null ? user : chat), user, chat, true);
+                continueUpdate = true; // Badge slots change the measured name width.
             }
             if (!continueUpdate && ((mask & MessagesController.UPDATE_MASK_NAME) != 0 && user != null) || (mask & MessagesController.UPDATE_MASK_CHAT_NAME) != 0 && chat != null) {
                 String newName;

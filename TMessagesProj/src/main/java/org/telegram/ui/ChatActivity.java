@@ -155,6 +155,7 @@ import com.asteragram.messenger.ai.ui.GenerateFromMessageBottomSheet;
 import com.asteragram.messenger.ai.ui.AiResponseAlert;
 import com.asteragram.messenger.api.dto.BadgeDTO;
 import com.asteragram.messenger.badges.BadgesController;
+import com.asteragram.messenger.api.ApiController;
 import com.asteragram.messenger.camera.InstantCameraZoomSlider;
 import com.asteragram.messenger.components.ActionRow;
 import com.asteragram.messenger.components.MessageDetailsPopupWrapper;
@@ -24403,6 +24404,10 @@ public class ChatActivity extends BaseFragment implements
                 }
                 updateTitle(true);
             }
+            if ((updateMask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0 &&
+                    (updateMask & (MessagesController.UPDATE_MASK_AVATAR | MessagesController.UPDATE_MASK_CHAT_AVATAR | MessagesController.UPDATE_MASK_NAME)) == 0) {
+                updateVisibleRows(message -> message != null);
+            }
             boolean updateSubtitle = false;
             if (!isThreadChat() && ((updateMask & MessagesController.UPDATE_MASK_CHAT_MEMBERS) != 0 || (updateMask & MessagesController.UPDATE_MASK_STATUS) != 0)) {
                 if (currentChat != null && avatarContainer != null) {
@@ -32470,10 +32475,16 @@ public class ChatActivity extends BaseFragment implements
         return bulletinDelegate != null ? bulletinDelegate.getBottomOffset(0) : 0;
     }
 
+    private kotlinx.coroutines.Job visibleBadgeRefresh;
+
     @Override
     public void onResume() {
         super.onResume();
         ChatScreenshotExportBridge.onChatResumed(this);
+        if (visibleBadgeRefresh == null && (currentUser != null || currentChat != null)) {
+            visibleBadgeRefresh = ApiController.watchVisibleProfileBadges(
+                    BadgesController.getApiProfileId(currentUser != null ? currentUser : currentChat));
+        }
         if (quickAttachOnResume != null) {
             Runnable action = quickAttachOnResume;
             quickAttachOnResume = null;
@@ -32702,6 +32713,10 @@ public class ChatActivity extends BaseFragment implements
         if (quickTilesMenu != null) quickTilesMenu.dismiss(false);
         super.onPause();
         ChatScreenshotExportBridge.onChatPaused(this);
+        if (visibleBadgeRefresh != null) {
+            visibleBadgeRefresh.cancel((java.util.concurrent.CancellationException) null);
+            visibleBadgeRefresh = null;
+        }
         scrolling = false;
         if (scrimPopupWindow != null) {
             scrimPopupWindow.setPauseNotifications(false);

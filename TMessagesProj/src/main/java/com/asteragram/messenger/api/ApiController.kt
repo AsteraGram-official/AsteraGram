@@ -72,7 +72,7 @@ object ApiController {
     private const val SYNC_RETRY_DELAY_KEY = "profilesSyncRetryDelay"
     private const val PROFILES_SCHEMA_KEY = "profilesSchema"
     // Reload once so profiles skipped by an older sync cursor are recovered.
-    private const val PROFILES_SCHEMA = 2
+    private const val PROFILES_SCHEMA = 3
     private const val UPDATES_LOOKBACK_SECONDS = 5L
 
     private const val PROFILES_SYNC_INTERVAL = 25_000L
@@ -128,21 +128,23 @@ object ApiController {
         }
     }
 
-    // A positive profile ID can be read directly even if the global sync cursor missed a change.
-    // Group/channel IDs are served by the incremental feed until the Worker supports direct reads.
+    // Positive IDs work with all server versions; chat IDs can fall back to the global feed.
     @JvmStatic
-    fun watchVisibleProfileBadges(userId: Long): Job = scope.launch {
+    fun watchVisibleProfileBadges(profileId: Long): Job = scope.launch {
         var retryDelay = VISIBLE_PROFILE_SYNC_INTERVAL
+        var directLookup = profileId != 0L
         while (isActive && ApiClient.requestsEnabled) {
             val isForeground = withContext(Dispatchers.Main.immediate) {
                 ForegroundDetector.getInstance()?.isForeground() == true
             }
             if (isForeground) {
-                if (userId > 0) {
-                    val refreshed = syncMutex.withLock { refreshVisibleUserBadge(userId) }
-                    retryDelay = if (refreshed) VISIBLE_PROFILE_SYNC_INTERVAL
+                if (directLookup) {
+                    val refreshed = syncMutex.withLock { refreshVisibleUserBadge(profileId) }
+                    if (refreshed == null) directLookup = false
+                    retryDelay = if (refreshed != false) VISIBLE_PROFILE_SYNC_INTERVAL
                         else (retryDelay * 2).coerceIn(FIRST_RETRY_DELAY, FAILURE_BACKOFF)
-                } else {
+                }
+                if (!directLookup) {
                     performSync(minInterval = VISIBLE_PROFILE_SYNC_INTERVAL)
                 }
             }
@@ -150,12 +152,15 @@ object ApiController {
         }
     }
 
-    private suspend fun refreshVisibleUserBadge(userId: Long): Boolean {
+    private suspend fun refreshVisibleUserBadge(userId: Long): Boolean? {
         if (!ApiClient.requestsEnabled) return false
         return try {
             val response = ApiClient.apiService.getProfile(userId)
             if (!response.isSuccessful && response.code() != 404) {
                 return false
+            }
+            if (userId < 0 && response.headers()["X-AsteraGram-Profile-Lookup"] != "1") {
+                return null // Older Workers return 404 for all negative IDs.
             }
             val previous = ExteraDatabase.getInstance().profileDao().getById(userId)
             if (response.code() == 404) {
@@ -290,17 +295,17 @@ object ApiController {
                 rateLimited = response.code() == 429
                 if (response.code() == 304) {
                     prefs.edit {
-                        putString("lastSyncTimestamp", syncWatermark(response))
-                        putLong(PROFILES_SYNC_TIME_KEY, now)
+                        putString("lastSyncTimestamp", syncWatermark(response, updatesSince))
+                        putLong(PROFILES_SYNC_TIME_KEY, System.currentTimeMillis())
                     }
                 } else if (response.isSuccessful && response.body() != null) {
                     val profiles = response.body()!!
                     val stored = profiles.isEmpty() || storeProfiles(profiles)
                     if (stored) {
                         prefs.edit {
-                            putString("lastSyncTimestamp", syncWatermark(response))
+                            putString("lastSyncTimestamp", syncWatermark(response, updatesSince))
                             remove("profilesEtag")
-                            putLong(PROFILES_SYNC_TIME_KEY, now)
+                            putLong(PROFILES_SYNC_TIME_KEY, System.currentTimeMillis())
                             putInt(PROFILES_SCHEMA_KEY, PROFILES_SCHEMA)
                         }
                     } else {
@@ -413,7 +418,7 @@ object ApiController {
         }
     }
 
-    private fun syncWatermark(response: Response<*>): String {
+    private fun syncWatermark(response: Response<*>, previousSince: String?): String? {
         response.headers()[SYNC_TIMESTAMP_HEADER]?.let {
             try {
                 return Instant.parse(it).toString()
@@ -421,7 +426,7 @@ object ApiController {
                 FileLog.e(e)
             }
         }
-        return Instant.now().toString()
+        return previousSince?.let { Instant.parse(it).plusSeconds(UPDATES_LOOKBACK_SECONDS).toString() }
     }
 
     private fun isRetryDelayed(prefs: SharedPreferences, now: Long): Boolean {
