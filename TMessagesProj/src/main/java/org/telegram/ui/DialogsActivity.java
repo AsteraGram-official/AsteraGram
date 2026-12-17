@@ -1005,12 +1005,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             super.onAttachedToWindow();
             ExteraConfig.getPreferences().registerOnSharedPreferenceChangeListener(garlandPreferenceListener);
             post(this::refreshGarlandLayout);
+            if (statusDrawable != null) {
+                statusDrawable.attach();
+            }
         }
 
         @Override
         protected void onDetachedFromWindow() {
             ExteraConfig.getPreferences().unregisterOnSharedPreferenceChangeListener(garlandPreferenceListener);
             super.onDetachedFromWindow();
+            if (statusDrawable != null) {
+                statusDrawable.detach();
+            }
         }
 
         private void refreshGarlandLayout() {
@@ -1944,22 +1950,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 if (searchViewPager != null && searchViewPager.getVisibility() == View.VISIBLE) {
                     searchViewPager.drawForBlur(blurCanvas);
                 }
-            }
-        }
-
-        @Override
-        protected void onAttachedToWindow() {
-            super.onAttachedToWindow();
-            if (statusDrawable != null) {
-                statusDrawable.attach();
-            }
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            super.onDetachedFromWindow();
-            if (statusDrawable != null) {
-                statusDrawable.detach();
             }
         }
     }
