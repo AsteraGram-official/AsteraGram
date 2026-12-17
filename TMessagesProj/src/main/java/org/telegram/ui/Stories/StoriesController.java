@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.collection.LongSparseArray;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.preferences.ChatPrivacySettings;
 
 import org.telegram.SQLite.SQLiteCursor;
 import org.telegram.SQLite.SQLiteDatabase;
@@ -1347,6 +1348,11 @@ public class StoriesController {
             return false;
         }
         final long dialogId = DialogObject.getPeerDialogId(userStories.peer);
+        if (dialogId != UserConfig.getInstance(currentAccount).getClientUserId()
+                && !(storyItem.media instanceof TLRPC.TL_messageMediaVideoStream)
+                && ChatPrivacySettings.hideStoryViews(currentAccount)) {
+            return false;
+        }
         if (storyItem.justUploaded) {
             storyItem.justUploaded = false;
         }
