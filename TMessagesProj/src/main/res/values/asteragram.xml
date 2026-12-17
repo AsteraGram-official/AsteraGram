@@ -1512,6 +1512,8 @@
     <string name="AsteraGhostOnlineLocalSummary">Stops automatic online updates from this device.</string>
     <string name="AsteraGhostStories">Hide story views</string>
     <string name="AsteraGhostStoriesSummary">This app won’t report views of regular stories.</string>
+    <string name="AsteraGhostKeepDeleted">View deleted messages</string>
+    <string name="AsteraGhostKeepDeletedSummary">Keep eligible incoming messages already loaded in private chats on this device. Off by default.</string>
     <string name="AsteraFallingCapsuleSnow">Falling snow</string>
     <string name="AsteraThemeAccent">Accent color</string>
     <string name="AsteraAccentOriginal">Original theme color</string>

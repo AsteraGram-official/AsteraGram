@@ -8,6 +8,7 @@ object ChatPrivacySettings {
     private const val HIDE_AUTOMATIC_READ = "asteragram_hide_automatic_read"
     private const val HIDE_ONLINE = "asteragram_hide_online"
     private const val HIDE_STORY_VIEWS = "asteragram_hide_story_views"
+    private const val KEEP_DELETED_MESSAGES = "asteragram_keep_deleted_messages"
 
     @JvmStatic
     fun hideTyping(account: Int): Boolean =
@@ -39,6 +40,14 @@ object ChatPrivacySettings {
 
     fun setHideStoryViews(account: Int, enabled: Boolean) {
         MessagesController.getMainSettings(account).edit().putBoolean(HIDE_STORY_VIEWS, enabled).apply()
+    }
+
+    @JvmStatic
+    fun keepDeletedMessages(account: Int): Boolean =
+        MessagesController.getMainSettings(account).getBoolean(KEEP_DELETED_MESSAGES, false)
+
+    fun setKeepDeletedMessages(account: Int, enabled: Boolean) {
+        MessagesController.getMainSettings(account).edit().putBoolean(KEEP_DELETED_MESSAGES, enabled).apply()
     }
 
     fun allEnabled(account: Int): Boolean =

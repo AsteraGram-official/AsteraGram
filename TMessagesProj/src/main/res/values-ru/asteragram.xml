@@ -1466,6 +1466,8 @@
     <string name="AsteraGhostOnlineLocalSummary">Не отправляет автоматические обновления «в сети» с этого устройства.</string>
     <string name="AsteraGhostStories">Скрывать просмотр историй</string>
     <string name="AsteraGhostStoriesSummary">Приложение не отправляет отметки о просмотре обычных историй.</string>
+    <string name="AsteraGhostKeepDeleted">Просмотр удалённых сообщений</string>
+    <string name="AsteraGhostKeepDeletedSummary">Оставляет уже загруженные входящие сообщения в личном чате на этом устройстве. Не действует на исчезающие сообщения.</string>
     <string name="AsteraFallingCapsuleSnow">Падающий снег</string>
     <string name="AsteraThemeAccent">Цвет акцента</string>
     <string name="AsteraAccentOriginal">Исходный цвет темы</string>

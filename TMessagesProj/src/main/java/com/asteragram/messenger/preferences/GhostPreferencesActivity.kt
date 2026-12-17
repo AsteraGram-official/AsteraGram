@@ -11,7 +11,7 @@ import java.util.ArrayList
 
 class GhostPreferencesActivity : BasePreferencesActivity() {
     private enum class Item {
-        ALL, GHOST_ONLINE_PRIVACY, GHOST_HIDE_TYPING, GHOST_HIDE_AUTOMATIC_READ, STORIES
+        ALL, GHOST_ONLINE_PRIVACY, GHOST_HIDE_TYPING, GHOST_HIDE_AUTOMATIC_READ, STORIES, KEEP_DELETED
     }
 
     override fun getTitle(): String = getString(R.string.AsteraGhostMode)
@@ -37,6 +37,8 @@ class GhostPreferencesActivity : BasePreferencesActivity() {
             ChatPrivacySettings.hideAutomaticRead(currentAccount), "hideAutomaticRead")
         addSwitch(Item.STORIES, R.string.AsteraGhostStories, R.string.AsteraGhostStoriesSummary,
             ChatPrivacySettings.hideStoryViews(currentAccount), "hideStoryViews")
+        addSwitch(Item.KEEP_DELETED, R.string.AsteraGhostKeepDeleted, R.string.AsteraGhostKeepDeletedSummary,
+            ChatPrivacySettings.keepDeletedMessages(currentAccount), "keepDeletedMessages")
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -47,6 +49,7 @@ class GhostPreferencesActivity : BasePreferencesActivity() {
             Item.GHOST_HIDE_TYPING -> ChatPrivacySettings.setHideTyping(currentAccount, !ChatPrivacySettings.hideTyping(currentAccount))
             Item.GHOST_HIDE_AUTOMATIC_READ -> ChatPrivacySettings.setHideAutomaticRead(currentAccount, !ChatPrivacySettings.hideAutomaticRead(currentAccount))
             Item.STORIES -> ChatPrivacySettings.setHideStoryViews(currentAccount, !ChatPrivacySettings.hideStoryViews(currentAccount))
+            Item.KEEP_DELETED -> ChatPrivacySettings.setKeepDeletedMessages(currentAccount, !ChatPrivacySettings.keepDeletedMessages(currentAccount))
         }
         listView.adapter?.update(true)
     }

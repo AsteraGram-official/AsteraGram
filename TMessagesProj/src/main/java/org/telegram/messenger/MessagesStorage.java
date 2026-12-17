@@ -15624,6 +15624,65 @@ public class MessagesStorage extends BaseController {
         executeInStorageQueue(() -> updateDialogsWithDeletedMessagesInternal(dialogId, channelId, messages, additionalDialogsToUpdate));
     }
 
+    // Called on the storage queue before an ordinary server deletion reaches either the UI or the database.
+    // Keep the existing row only; no separate copy of the message or its attachments is written.
+    void retainCachedIncomingMessages(ArrayList<Integer> ids) {
+        if (ids == null || ids.isEmpty() || database == null) {
+            return;
+        }
+        final long selfId = getUserConfig().getClientUserId();
+        final HashSet<Integer> retained = new HashSet<>();
+        try {
+            for (int start = 0; start < ids.size(); start += 200) {
+                SQLiteCursor cursor = database.queryFinalized(
+                        "SELECT mid, uid, data FROM messages_v2 WHERE is_channel = 0 AND uid > 0 AND out = 0 AND ttl = 0 AND mid IN (" +
+                                TextUtils.join(",", ids.subList(start, Math.min(start + 200, ids.size()))) + ")");
+                try {
+                    while (cursor.next()) {
+                        final int mid = cursor.intValue(0);
+                        final long dialogId = cursor.longValue(1);
+                        if (mid <= 0 || dialogId == selfId || !DialogObject.isUserDialog(dialogId)) {
+                            continue;
+                        }
+                        NativeByteBuffer data = cursor.byteBufferValue(2);
+                        if (data == null) {
+                            continue;
+                        }
+                        try {
+                            TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                            if (canRetainIncomingMessage(message)) {
+                                retained.add(mid);
+                            }
+                        } finally {
+                            data.reuse();
+                        }
+                    }
+                } finally {
+                    cursor.dispose();
+                }
+            }
+        } catch (Exception e) {
+            // If the cache cannot verify a row, apply the normal server deletion.
+            checkSQLException(e);
+            return;
+        }
+        ids.removeIf(retained::contains);
+    }
+
+    private static boolean canRetainIncomingMessage(TLRPC.Message message) {
+        if (!(message instanceof TLRPC.TL_message) || message.out || message.noforwards
+                || !(message.peer_id instanceof TLRPC.TL_peerUser)
+                || message.ttl_period != 0) {
+            return false;
+        }
+        TLRPC.MessageMedia media = message.media;
+        return media == null || media.ttl_seconds == 0
+                && (media instanceof TLRPC.TL_messageMediaEmpty
+                    || media instanceof TLRPC.TL_messageMediaWebPage
+                    || media instanceof TLRPC.TL_messageMediaPhoto
+                    || media instanceof TLRPC.TL_messageMediaDocument);
+    }
+
     public ArrayList<Long> markMessagesAsDeleted(long dialogId, ArrayList<Integer> messages, boolean useQueue, boolean deleteFiles, int mode, int topicId) {
         if (messages.isEmpty()) {
             return null;
