@@ -53,6 +53,10 @@
 }
 
 -keepattributes Signature,InnerClasses,EnclosingMethod
+# Both Full and Lite deserialize the AsteraGram API via Gson reflection.
+-keep class com.asteragram.messenger.api.dto.** { *; }
+-keep enum com.asteragram.messenger.api.model.** { *; }
+
 -keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
 -keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
 -keepclasseswithmembers,allowobfuscation class * {
