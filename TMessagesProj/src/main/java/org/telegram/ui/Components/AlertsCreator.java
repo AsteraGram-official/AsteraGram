@@ -79,6 +79,7 @@ import androidx.annotation.RequiresApi;
 import androidx.core.util.Consumer;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.chats.TelegramConversationLink;
 import com.asteragram.messenger.utils.system.VibratorUtils;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
@@ -1887,7 +1888,11 @@ public class AlertsCreator {
         if (TextUtils.isEmpty(url)) {
             return false;
         }
-        final String scheme = Uri.parse(url).getScheme();
+        final Uri uri = Uri.parse(url);
+        if (TelegramConversationLink.isConversation(url) && Browser.isInternalUri(uri, null)) {
+            return false;
+        }
+        final String scheme = uri.getScheme();
         return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)
                 || "tg".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme)
                 || scheme == null && android.util.Patterns.WEB_URL.matcher(url).matches();
