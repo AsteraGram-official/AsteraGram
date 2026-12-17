@@ -309,7 +309,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private boolean tabletLayout;
-    private View fallingSnowView;
     public void updateLayout() {
 //        if (tabletLayout == AndroidUtilities.isTablet()) return;
 //        tabletLayout = AndroidUtilities.isTablet();
@@ -344,9 +343,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         super.onResume();
         if (tabsView != null) {
             tabsView.invalidate();
-        }
-        if (fallingSnowView != null) {
-            fallingSnowView.invalidate();
         }
         blur3_updateColors();
         checkUi_tabsPosition();
@@ -617,54 +613,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (updateLayout != null) {
             updateLayout.updateAppUpdateViews(currentAccount, false);
         }
-
-        fallingSnowView = new View(context) {
-            private final Paint flakePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
-            @Override
-            public void onWindowFocusChanged(boolean hasWindowFocus) {
-                super.onWindowFocusChanged(hasWindowFocus);
-                if (hasWindowFocus) invalidate();
-            }
-
-            @Override
-            protected void onDraw(@NonNull Canvas canvas) {
-                if (MainTabsActivity.this.isPaused()
-                        || !ExteraConfig.getShowFallingCapsuleSnow()
-                        || getWindowVisibility() != View.VISIBLE || !isShown()
-                        || getWidth() < dpf2(36f) || getHeight() == 0) {
-                    return;
-                }
-
-                final boolean animate = Build.VERSION.SDK_INT < 26
-                        || android.animation.ValueAnimator.areAnimatorsEnabled();
-                final long now = animate ? android.os.SystemClock.uptimeMillis() : 0L;
-                final float offscreen = dpf2(2f);
-                final float distance = getHeight() + 2f * offscreen;
-                final int count = Math.max(14, Math.min(36, Math.round(getWidth() / dpf2(17f))));
-                for (int i = 0; i < count; i++) {
-                    final int cycle = Math.round(distance * 1000f / dpf2(27f + (i % 7) * 4f));
-                    final long offset = (long) cycle * ((i * 73) % 101) / 101L;
-                    final float phase = ((now + offset) % cycle) / (float) cycle;
-                    final float x = getWidth() * (i + .5f) / count
-                            + dpf2((float) Math.sin(phase * 12f + i * 2.4f) * 2.8f);
-                    final float y = distance * phase - offscreen;
-                    final float radius = dpf2(.75f + (i % 4) * .19f);
-                    // A subtle edge keeps the tiny white dots visible over light themes.
-                    flakePaint.setColor(0x88556880);
-                    canvas.drawCircle(x, y, radius + dpf2(.36f), flakePaint);
-                    flakePaint.setColor(0xFFFFFFFF);
-                    canvas.drawCircle(x, y, radius, flakePaint);
-                }
-                if (animate && hasWindowFocus()) {
-                    postInvalidateDelayed(40L);
-                }
-            }
-        };
-        fallingSnowView.setClickable(false);
-        fallingSnowView.setFocusable(false);
-        fallingSnowView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        contentView.addView(fallingSnowView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         updateLayout();
         checkUnreadCount(false);

@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import org.telegram.ui.Components.AsteraSnowOverlay;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -10050,6 +10052,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             isVisibleOrAnimating = true;
             WindowManager wm = (WindowManager) parentActivity.getSystemService(Context.WINDOW_SERVICE);
             wm.addView(windowView, windowLayoutParams);
+            AsteraSnowOverlay.installRoot(windowView);
             onShowView();
             if (currentPlaceObject != null && !currentPlaceObject.keepImageReceiverVisible) {
                 currentPlaceObject.imageReceiver.setVisible(false, false);
@@ -18723,6 +18726,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             windowView.setFocusable(false);
             containerView.setFocusable(false);
             wm.addView(windowView, windowLayoutParams);
+            AsteraSnowOverlay.installRoot(windowView);
             onShowView();
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -25265,6 +25269,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (windowView != null && windowView.getParent() == null) {
                     WindowManager wm = (WindowManager) parentActivity.getSystemService(Context.WINDOW_SERVICE);
                     wm.addView(windowView, windowLayoutParams);
+                    AsteraSnowOverlay.installRoot(windowView);
                 }
             } catch (Exception e) {
                 FileLog.e(e);
@@ -25301,6 +25306,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         if (windowView != null && windowView.getParent() == null) {
                             WindowManager wm = (WindowManager) parentActivity.getSystemService(Context.WINDOW_SERVICE);
                             wm.addView(windowView, windowLayoutParams);
+                            AsteraSnowOverlay.installRoot(windowView);
                         }
                     } catch (Exception e) {
                         FileLog.e(e);

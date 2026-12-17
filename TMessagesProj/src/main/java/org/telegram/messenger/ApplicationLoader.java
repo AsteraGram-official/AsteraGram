@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import org.telegram.ui.Components.AsteraSnowOverlay;
+
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.Application;
@@ -315,6 +317,8 @@ public class ApplicationLoader extends Application implements Provider {
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
             return;
         }
+
+        AsteraSnowOverlay.installActivityHooks(this);
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();

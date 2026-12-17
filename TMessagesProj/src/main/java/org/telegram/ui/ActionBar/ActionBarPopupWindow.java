@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.AsteraSnowOverlay;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -951,6 +953,7 @@ public class ActionBarPopupWindow extends PopupWindow {
     public void showAsDropDown(View anchor, int xoff, int yoff) {
         try {
             super.showAsDropDown(anchor, xoff, yoff);
+            installSnowInPopup();
             registerListener(anchor);
         } catch (Exception e) {
             FileLog.e(e);
@@ -1126,7 +1129,19 @@ public class ActionBarPopupWindow extends PopupWindow {
     @Override
     public void showAtLocation(View parent, int gravity, int x, int y) {
         super.showAtLocation(parent, gravity, x, y);
+        installSnowInPopup();
         unregisterListener();
+    }
+
+    private void installSnowInPopup() {
+        View content = getContentView();
+        if (content != null) {
+            content.post(() -> {
+                if (isShowing() && content.isAttachedToWindow()) {
+                    AsteraSnowOverlay.installRoot(content.getRootView());
+                }
+            });
+        }
     }
 
     @Override

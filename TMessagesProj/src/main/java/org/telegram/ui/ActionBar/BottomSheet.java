@@ -8,6 +8,8 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.Components.AsteraSnowOverlay;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.animation.Animator;
@@ -1837,6 +1839,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     @Override
     protected void onStart() {
         super.onStart();
+        AsteraSnowOverlay.install(getWindow());
     }
 
     public void setUseLightStatusBar(boolean value) {
