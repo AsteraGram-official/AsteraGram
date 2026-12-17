@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Ուրվականի ռեժիմ</string>
+    <string name="AsteraGhostCardSummary">Զրույցների և պատմությունների գաղտնիություն</string>
+    <string name="AsteraGhostOnlinePrivacy">Թաքցնել առցանց կարգավիճակը</string>
+    <string name="AsteraGhostOnlineLocalSummary">Այս սարքն ավտոմատ չի թարմացնում առցանց կարգավիճակը։</string>
+    <string name="AsteraHideTypingIndicator">Թաքցնել մուտքագրման ցուցիչը</string>
+    <string name="AsteraHideTypingIndicatorSummary">Զրուցակիցը չի տեսնում, որ գրում եք։</string>
+    <string name="AsteraGhostHideAutomaticRead">Չնշել որպես կարդացված</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Անձնական զրույց բացելիս հաղորդագրությունները չեն նշվում որպես կարդացված։</string>
+    <string name="AsteraGhostStories">Թաքցնել պատմությունների դիտումները</string>
+    <string name="AsteraGhostStoriesSummary">Հավելվածը չի հայտնում սովորական պատմությունների դիտումների մասին։</string>
+    <string name="AsteraGhostKeepDeleted">Դիտել ջնջված հաղորդագրությունները</string>
+    <string name="AsteraGhostKeepDeletedSummary">Անձնական զրույցում արդեն բեռնված մուտքային հաղորդագրությունները տեսանելի են մնում, երբ զրուցակիցը ջնջում է դրանք։ Չի վերաբերում անհետացող հաղորդագրություններին։</string>
+    <string name="AsteraGhostDeletedMarker">Հաղորդագրությունը ջնջված է</string>
+    <string name="AsteraGhostMasterSummary">Միացնում կամ անջատում է ներքևի բոլոր ընտրանքները։</string>
+</resources>

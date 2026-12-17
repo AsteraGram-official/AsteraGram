@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">ಗೋಸ್ಟ್ ಮೋಡ್</string>
+    <string name="AsteraGhostCardSummary">ಚಾಟ್‌ಗಳು ಮತ್ತು ಸ್ಟೋರಿಗಳ ಗೌಪ್ಯತೆ</string>
+    <string name="AsteraGhostOnlinePrivacy">ಆನ್‌ಲೈನ್ ಸ್ಥಿತಿ ಮರೆಮಾಡಿ</string>
+    <string name="AsteraGhostOnlineLocalSummary">ಈ ಸಾಧನವು ನಿಮ್ಮ ಆನ್‌ಲೈನ್ ಸ್ಥಿತಿಯನ್ನು ಸ್ವಯಂಚಾಲಿತವಾಗಿ ನವೀಕರಿಸುವುದಿಲ್ಲ.</string>
+    <string name="AsteraHideTypingIndicator">ಟೈಪ್ ಮಾಡುವ ಸೂಚಕ ಮರೆಮಾಡಿ</string>
+    <string name="AsteraHideTypingIndicatorSummary">ನೀವು ಟೈಪ್ ಮಾಡುತ್ತಿರುವುದು ಇನ್ನೊಬ್ಬರಿಗೆ ಕಾಣಿಸುವುದಿಲ್ಲ.</string>
+    <string name="AsteraGhostHideAutomaticRead">ಓದಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸಬೇಡಿ</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">ಖಾಸಗಿ ಚಾಟ್ ತೆರೆದಾಗ ಸಂದೇಶಗಳನ್ನು ಓದಲಾಗಿದೆ ಎಂದು ಗುರುತಿಸುವುದಿಲ್ಲ.</string>
+    <string name="AsteraGhostStories">ಸ್ಟೋರಿ ವೀಕ್ಷಣೆಗಳನ್ನು ಮರೆಮಾಡಿ</string>
+    <string name="AsteraGhostStoriesSummary">ಸಾಮಾನ್ಯ ಸ್ಟೋರಿಗಳನ್ನು ವೀಕ್ಷಿಸಿರುವುದನ್ನು ಆ್ಯಪ್ ವರದಿ ಮಾಡುವುದಿಲ್ಲ.</string>
+    <string name="AsteraGhostKeepDeleted">ಅಳಿಸಿದ ಸಂದೇಶಗಳನ್ನು ನೋಡಿ</string>
+    <string name="AsteraGhostKeepDeletedSummary">ಖಾಸಗಿ ಚಾಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಲೋಡ್ ಆದ ಸ್ವೀಕರಿಸಿದ ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಿದವರು ಅಳಿಸಿದರೂ ಕಾಣಬಹುದು. ಇದು ತಾನಾಗಿಯೇ ಮರೆಯಾಗುವ ಸಂದೇಶಗಳಿಗೆ ಅನ್ವಯಿಸುವುದಿಲ್ಲ.</string>
+    <string name="AsteraGhostDeletedMarker">ಸಂದೇಶವನ್ನು ಅಳಿಸಲಾಗಿದೆ</string>
+    <string name="AsteraGhostMasterSummary">ಕೆಳಗಿನ ಎಲ್ಲಾ ಆಯ್ಕೆಗಳನ್ನು ಆನ್ ಅಥವಾ ಆಫ್ ಮಾಡುತ್ತದೆ.</string>
+</resources>

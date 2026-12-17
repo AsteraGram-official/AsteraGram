@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Λειτουργία φάντασμα</string>
+    <string name="AsteraGhostCardSummary">Απόρρητο συνομιλιών και ιστοριών</string>
+    <string name="AsteraGhostOnlinePrivacy">Απόκρυψη κατάστασης σύνδεσης</string>
+    <string name="AsteraGhostOnlineLocalSummary">Αυτή η συσκευή δεν ενημερώνει αυτόματα την κατάσταση σύνδεσής σου.</string>
+    <string name="AsteraHideTypingIndicator">Απόκρυψη ένδειξης πληκτρολόγησης</string>
+    <string name="AsteraHideTypingIndicatorSummary">Ο συνομιλητής δεν βλέπει ότι πληκτρολογείς.</string>
+    <string name="AsteraGhostHideAutomaticRead">Χωρίς σήμανση ως αναγνωσμένα</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Το άνοιγμα ιδιωτικής συνομιλίας δεν επισημαίνει τα μηνύματα ως αναγνωσμένα.</string>
+    <string name="AsteraGhostStories">Απόκρυψη προβολών ιστοριών</string>
+    <string name="AsteraGhostStoriesSummary">Η εφαρμογή δεν αναφέρει προβολές συνηθισμένων ιστοριών.</string>
+    <string name="AsteraGhostKeepDeleted">Προβολή διαγραμμένων μηνυμάτων</string>
+    <string name="AsteraGhostKeepDeletedSummary">Τα ήδη φορτωμένα εισερχόμενα μηνύματα σε ιδιωτική συνομιλία παραμένουν ορατά αν τα διαγράψει ο αποστολέας. Δεν ισχύει για μηνύματα που εξαφανίζονται.</string>
+    <string name="AsteraGhostDeletedMarker">Το μήνυμα διαγράφηκε</string>
+    <string name="AsteraGhostMasterSummary">Ενεργοποιεί ή απενεργοποιεί όλες τις παρακάτω επιλογές.</string>
+</resources>

@@ -585,4 +585,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Om någon raderar ett meddelande som de skickat till dig i en privat chatt kan du fortfarande se det om det redan har lästs in. Detta gäller inte försvinnande meddelanden.</string>
     <string name="AsteraGhostDeletedMarker">Meddelandet raderades</string>
     <string name="AsteraGhostMasterSummary">Slår på eller av alla alternativ nedan.</string>
+    <string name="AsteraGhostMode">Spökläge</string>
+    <string name="AsteraGhostCardSummary">Integritet för chattar och händelser</string>
+    <string name="AsteraGhostOnlinePrivacy">Dölj onlinestatus</string>
+    <string name="AsteraGhostOnlineLocalSummary">Den här enheten uppdaterar inte din onlinestatus automatiskt.</string>
+    <string name="AsteraHideTypingIndicator">Dölj skrivindikatorn</string>
+    <string name="AsteraHideTypingIndicatorSummary">Andra ser inte när du skriver.</string>
+    <string name="AsteraGhostHideAutomaticRead">Markera inte som läst</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Om du öppnar en privat chatt markeras inte meddelanden som lästa.</string>
+    <string name="AsteraGhostStories">Dölj visningar av händelser</string>
+    <string name="AsteraGhostStoriesSummary">Appen rapporterar inte visningar av vanliga händelser.</string>
 </resources>

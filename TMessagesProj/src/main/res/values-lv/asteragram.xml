@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Spoku režīms</string>
+    <string name="AsteraGhostCardSummary">Sarunu un stāstu privātums</string>
+    <string name="AsteraGhostOnlinePrivacy">Paslēpt tiešsaistes statusu</string>
+    <string name="AsteraGhostOnlineLocalSummary">Šī ierīce automātiski neatjaunina tavu tiešsaistes statusu.</string>
+    <string name="AsteraHideTypingIndicator">Paslēpt rakstīšanas indikatoru</string>
+    <string name="AsteraHideTypingIndicatorSummary">Sarunas biedrs neredz, ka tu raksti.</string>
+    <string name="AsteraGhostHideAutomaticRead">Neatzīmēt kā izlasītu</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Atverot privātu sarunu, ziņojumi netiek atzīmēti kā izlasīti.</string>
+    <string name="AsteraGhostStories">Paslēpt stāstu skatījumus</string>
+    <string name="AsteraGhostStoriesSummary">Lietotne neziņo par parastu stāstu skatījumiem.</string>
+    <string name="AsteraGhostKeepDeleted">Skatīt dzēstos ziņojumus</string>
+    <string name="AsteraGhostKeepDeletedSummary">Privātā sarunā iepriekš ielādētie saņemtie ziņojumi paliek redzami, ja sūtītājs tos izdzēš. Tas neattiecas uz izzūdošiem ziņojumiem.</string>
+    <string name="AsteraGhostDeletedMarker">Ziņojums dzēsts</string>
+    <string name="AsteraGhostMasterSummary">Ieslēdz vai izslēdz visas tālāk norādītās opcijas.</string>
+</resources>

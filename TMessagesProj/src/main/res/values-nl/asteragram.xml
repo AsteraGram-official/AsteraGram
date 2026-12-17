@@ -577,4 +577,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Als iemand een bericht verwijdert dat diegene je in een privéchat heeft gestuurd, kun je het nog zien als het al was geladen. Dit geldt niet voor verdwijnende berichten.</string>
     <string name="AsteraGhostDeletedMarker">Bericht verwijderd</string>
     <string name="AsteraGhostMasterSummary">Zet alle opties hieronder aan of uit.</string>
+    <string name="AsteraGhostMode">Spookmodus</string>
+    <string name="AsteraGhostCardSummary">Privacy voor chats en verhalen</string>
+    <string name="AsteraGhostOnlinePrivacy">Onlinestatus verbergen</string>
+    <string name="AsteraGhostOnlineLocalSummary">Dit apparaat werkt je onlinestatus niet automatisch bij.</string>
+    <string name="AsteraHideTypingIndicator">Typindicator verbergen</string>
+    <string name="AsteraHideTypingIndicatorSummary">De ander ziet niet dat je typt.</string>
+    <string name="AsteraGhostHideAutomaticRead">Niet als gelezen markeren</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Bij het openen van een privéchat worden berichten niet als gelezen gemarkeerd.</string>
+    <string name="AsteraGhostStories">Weergaven van verhalen verbergen</string>
+    <string name="AsteraGhostStoriesSummary">De app meldt niet dat je gewone verhalen hebt bekeken.</string>
 </resources>

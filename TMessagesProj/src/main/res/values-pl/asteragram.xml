@@ -708,4 +708,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Jeśli rozmówca usunie wiadomość wysłaną do Ciebie w prywatnym czacie, nadal ją zobaczysz, jeśli została już wczytana. Nie dotyczy to znikających wiadomości.</string>
     <string name="AsteraGhostDeletedMarker">Wiadomość usunięta</string>
     <string name="AsteraGhostMasterSummary">Włącza lub wyłącza wszystkie opcje poniżej.</string>
+    <string name="AsteraGhostMode">Tryb ducha</string>
+    <string name="AsteraGhostCardSummary">Prywatność czatów i relacji</string>
+    <string name="AsteraGhostOnlinePrivacy">Ukryj status online</string>
+    <string name="AsteraGhostOnlineLocalSummary">To urządzenie nie aktualizuje automatycznie Twojego statusu online.</string>
+    <string name="AsteraHideTypingIndicator">Ukryj wskaźnik pisania</string>
+    <string name="AsteraHideTypingIndicatorSummary">Rozmówca nie widzi, że piszesz.</string>
+    <string name="AsteraGhostHideAutomaticRead">Nie oznaczaj jako przeczytane</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Otwarcie prywatnego czatu nie oznacza wiadomości jako przeczytanych.</string>
+    <string name="AsteraGhostStories">Ukryj wyświetlenia relacji</string>
+    <string name="AsteraGhostStoriesSummary">Aplikacja nie zgłasza wyświetleń zwykłych relacji.</string>
 </resources>

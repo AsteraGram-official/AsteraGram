@@ -601,4 +601,14 @@
     <string name="AsteraGhostKeepDeletedSummary">個人チャットで相手が送ったメッセージを削除しても、読み込み済みであれば引き続き表示できます。消えるメッセージには適用されません。</string>
     <string name="AsteraGhostDeletedMarker">メッセージが削除されました</string>
     <string name="AsteraGhostMasterSummary">下のすべての設定を一括でオンまたはオフにします。</string>
+    <string name="AsteraGhostMode">ゴーストモード</string>
+    <string name="AsteraGhostCardSummary">チャットとストーリーのプライバシー</string>
+    <string name="AsteraGhostOnlinePrivacy">オンライン状態を隠す</string>
+    <string name="AsteraGhostOnlineLocalSummary">この端末はオンライン状態を自動更新しません。</string>
+    <string name="AsteraHideTypingIndicator">入力中の表示を隠す</string>
+    <string name="AsteraHideTypingIndicatorSummary">相手には入力中と表示されません。</string>
+    <string name="AsteraGhostHideAutomaticRead">自動で既読にしない</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">個人チャットを開いてもメッセージは既読になりません。</string>
+    <string name="AsteraGhostStories">ストーリーの閲覧を隠す</string>
+    <string name="AsteraGhostStoriesSummary">通常のストーリーを閲覧しても相手に通知されません。</string>
 </resources>

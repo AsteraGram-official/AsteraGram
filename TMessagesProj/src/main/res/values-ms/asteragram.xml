@@ -588,4 +588,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Jika seseorang memadam mesej yang dihantar kepada anda dalam sembang peribadi, anda masih boleh melihatnya jika mesej itu sudah dimuatkan. Ini tidak terpakai pada mesej yang hilang secara automatik.</string>
     <string name="AsteraGhostDeletedMarker">Mesej dipadam</string>
     <string name="AsteraGhostMasterSummary">Menghidupkan atau mematikan semua pilihan di bawah.</string>
+    <string name="AsteraGhostMode">Mod hantu</string>
+    <string name="AsteraGhostCardSummary">Privasi sembang dan cerita</string>
+    <string name="AsteraGhostOnlinePrivacy">Sembunyikan status dalam talian</string>
+    <string name="AsteraGhostOnlineLocalSummary">Peranti ini tidak mengemas kini status dalam talian secara automatik.</string>
+    <string name="AsteraHideTypingIndicator">Sembunyikan penunjuk menaip</string>
+    <string name="AsteraHideTypingIndicatorSummary">Orang lain tidak dapat melihat apabila anda sedang menaip.</string>
+    <string name="AsteraGhostHideAutomaticRead">Jangan tandakan sebagai dibaca</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Membuka sembang peribadi tidak menandakan mesej sebagai dibaca.</string>
+    <string name="AsteraGhostStories">Sembunyikan tontonan cerita</string>
+    <string name="AsteraGhostStoriesSummary">Aplikasi tidak melaporkan tontonan cerita biasa.</string>
 </resources>

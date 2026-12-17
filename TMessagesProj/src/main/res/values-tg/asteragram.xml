@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Ҳолати шабаҳ</string>
+    <string name="AsteraGhostCardSummary">Махфияти чатҳо ва ҳикояҳо</string>
+    <string name="AsteraGhostOnlinePrivacy">Пинҳон кардани ҳолати онлайн</string>
+    <string name="AsteraGhostOnlineLocalSummary">Ин дастгоҳ ҳолати онлайни шуморо худкор нав намекунад.</string>
+    <string name="AsteraHideTypingIndicator">Пинҳон кардани нишондиҳандаи навиштан</string>
+    <string name="AsteraHideTypingIndicatorSummary">Ҳамсуҳбат намебинад, ки шумо менависед.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ҳамчун хондашуда қайд накунед</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Кушодани чати шахсӣ паёмҳоро ҳамчун хондашуда қайд намекунад.</string>
+    <string name="AsteraGhostStories">Пинҳон кардани тамошои ҳикояҳо</string>
+    <string name="AsteraGhostStoriesSummary">Барнома тамошои ҳикояҳои одиро хабар намедиҳад.</string>
+    <string name="AsteraGhostKeepDeleted">Дидани паёмҳои ҳазфшуда</string>
+    <string name="AsteraGhostKeepDeletedSummary">Паёмҳои қаблан боршуда дар чати шахсӣ баъд аз ҳазфи фиристанда намоён мемонанд. Ин ба паёмҳои нопадидшаванда дахл надорад.</string>
+    <string name="AsteraGhostDeletedMarker">Паём ҳазф шуд</string>
+    <string name="AsteraGhostMasterSummary">Ҳамаи имконоти зерро фаъол ё ғайрифаъол мекунад.</string>
+</resources>

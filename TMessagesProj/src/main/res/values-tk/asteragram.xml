@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Arwah tertibi</string>
+    <string name="AsteraGhostCardSummary">Söhbetleriň we hekaýalaryň gizlinligi</string>
+    <string name="AsteraGhostOnlinePrivacy">Onlaýn ýagdaýyny gizle</string>
+    <string name="AsteraGhostOnlineLocalSummary">Bu enjam onlaýn ýagdaýyňy awtomatiki täzelemeýär.</string>
+    <string name="AsteraHideTypingIndicator">Ýazýanlygyňy gizle</string>
+    <string name="AsteraHideTypingIndicatorSummary">Söhbetdeşiň ýazýandygyňy görmeýär.</string>
+    <string name="AsteraGhostHideAutomaticRead">Okaldy diýip bellemä</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Şahsy söhbeti açmak habarlary okaldy diýip bellemeýär.</string>
+    <string name="AsteraGhostStories">Hekaýalara seredilendigini gizle</string>
+    <string name="AsteraGhostStoriesSummary">Programma adaty hekaýalara seredilendigini habar bermeýär.</string>
+    <string name="AsteraGhostKeepDeleted">Pozulan habarlary gör</string>
+    <string name="AsteraGhostKeepDeletedSummary">Şahsy söhbetde öň ýüklenen gelen habarlary iberiji pozsa-da görüp bolýar. Ýitip gidýän habarlara degişli däl.</string>
+    <string name="AsteraGhostDeletedMarker">Habar pozuldy</string>
+    <string name="AsteraGhostMasterSummary">Aşakdaky ähli opsiýalary açýar ýa-da öçürýär.</string>
+</resources>

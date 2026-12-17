@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Modo fantasma</string>
+    <string name="AsteraGhostCardSummary">Privacidade das conversas e histórias</string>
+    <string name="AsteraGhostOnlinePrivacy">Ocultar estado online</string>
+    <string name="AsteraGhostOnlineLocalSummary">Este dispositivo não atualiza automaticamente o teu estado online.</string>
+    <string name="AsteraHideTypingIndicator">Ocultar indicador de escrita</string>
+    <string name="AsteraHideTypingIndicatorSummary">A outra pessoa não vê que estás a escrever.</string>
+    <string name="AsteraGhostHideAutomaticRead">Não marcar como lidas</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Abrir uma conversa privada não marca as mensagens como lidas.</string>
+    <string name="AsteraGhostStories">Ocultar visualizações de histórias</string>
+    <string name="AsteraGhostStoriesSummary">A aplicação não comunica as visualizações de histórias normais.</string>
+    <string name="AsteraGhostKeepDeleted">Ver mensagens eliminadas</string>
+    <string name="AsteraGhostKeepDeletedSummary">As mensagens recebidas e já carregadas numa conversa privada continuam visíveis se o remetente as eliminar. Não se aplica a mensagens que desaparecem.</string>
+    <string name="AsteraGhostDeletedMarker">Mensagem eliminada</string>
+    <string name="AsteraGhostMasterSummary">Ativa ou desativa todas as opções abaixo.</string>
+</resources>

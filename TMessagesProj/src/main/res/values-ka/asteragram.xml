@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">მოჩვენების რეჟიმი</string>
+    <string name="AsteraGhostCardSummary">ჩატებისა და ისტორიების კონფიდენციალურობა</string>
+    <string name="AsteraGhostOnlinePrivacy">ონლაინ სტატუსის დამალვა</string>
+    <string name="AsteraGhostOnlineLocalSummary">ეს მოწყობილობა ონლაინ სტატუსს ავტომატურად არ განაახლებს.</string>
+    <string name="AsteraHideTypingIndicator">აკრეფის ინდიკატორის დამალვა</string>
+    <string name="AsteraHideTypingIndicatorSummary">მოსაუბრე ვერ ხედავს, რომ ტექსტს კრეფთ.</string>
+    <string name="AsteraGhostHideAutomaticRead">წაკითხულად არ მონიშნო</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">პირადი ჩატის გახსნა შეტყობინებებს წაკითხულად არ მონიშნავს.</string>
+    <string name="AsteraGhostStories">ისტორიის ნახვების დამალვა</string>
+    <string name="AsteraGhostStoriesSummary">აპი არ აგზავნის ინფორმაციას ჩვეულებრივი ისტორიების ნახვის შესახებ.</string>
+    <string name="AsteraGhostKeepDeleted">წაშლილი შეტყობინებების ნახვა</string>
+    <string name="AsteraGhostKeepDeletedSummary">პირად ჩატში უკვე ჩატვირთული შემომავალი შეტყობინებები ხილული რჩება, თუ გამომგზავნი მათ წაშლის. ეს არ ეხება გაქრობად შეტყობინებებს.</string>
+    <string name="AsteraGhostDeletedMarker">შეტყობინება წაშლილია</string>
+    <string name="AsteraGhostMasterSummary">რთავს ან თიშავს ქვემოთ მოცემულ ყველა პარამეტრს.</string>
+</resources>

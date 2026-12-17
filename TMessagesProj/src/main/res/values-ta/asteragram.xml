@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">கோஸ்ட் பயன்முறை</string>
+    <string name="AsteraGhostCardSummary">அரட்டைகள் மற்றும் ஸ்டோரிகளின் தனியுரிமை</string>
+    <string name="AsteraGhostOnlinePrivacy">ஆன்லைன் நிலையை மறை</string>
+    <string name="AsteraGhostOnlineLocalSummary">இந்தச் சாதனம் உங்கள் ஆன்லைன் நிலையைத் தானாகப் புதுப்பிக்காது.</string>
+    <string name="AsteraHideTypingIndicator">தட்டச்சு செய்வதை மறை</string>
+    <string name="AsteraHideTypingIndicatorSummary">நீங்கள் தட்டச்சு செய்வது மற்றவருக்குத் தெரியாது.</string>
+    <string name="AsteraGhostHideAutomaticRead">படித்ததாகக் குறிக்க வேண்டாம்</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">தனிப்பட்ட அரட்டையைத் திறந்தால் செய்திகள் படித்ததாகக் குறிக்கப்படாது.</string>
+    <string name="AsteraGhostStories">ஸ்டோரி பார்வைகளை மறை</string>
+    <string name="AsteraGhostStoriesSummary">வழக்கமான ஸ்டோரிகளைப் பார்த்ததை இந்தச் செயலி தெரிவிக்காது.</string>
+    <string name="AsteraGhostKeepDeleted">நீக்கப்பட்ட செய்திகளைக் காண்க</string>
+    <string name="AsteraGhostKeepDeletedSummary">தனிப்பட்ட அரட்டையில் முன்பே ஏற்றப்பட்ட பெறப்பட்ட செய்திகளை அனுப்பியவர் நீக்கினாலும் காணலாம். தானாக மறையும் செய்திகளுக்கு இது பொருந்தாது.</string>
+    <string name="AsteraGhostDeletedMarker">செய்தி நீக்கப்பட்டது</string>
+    <string name="AsteraGhostMasterSummary">கீழுள்ள அனைத்து விருப்பங்களையும் இயக்கும் அல்லது முடக்கும்.</string>
+</resources>

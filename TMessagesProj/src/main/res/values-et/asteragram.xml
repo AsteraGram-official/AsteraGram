@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Kummitusrežiim</string>
+    <string name="AsteraGhostCardSummary">Vestluste ja lugude privaatsus</string>
+    <string name="AsteraGhostOnlinePrivacy">Peida võrgusolek</string>
+    <string name="AsteraGhostOnlineLocalSummary">See seade ei uuenda võrgusolekut automaatselt.</string>
+    <string name="AsteraHideTypingIndicator">Peida kirjutamise märguanne</string>
+    <string name="AsteraHideTypingIndicatorSummary">Teine osapool ei näe, et kirjutad.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ära märgi loetuks</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Privaatvestluse avamisel ei märgita sõnumeid loetuks.</string>
+    <string name="AsteraGhostStories">Peida lugude vaatamised</string>
+    <string name="AsteraGhostStoriesSummary">Rakendus ei teata tavaliste lugude vaatamisest.</string>
+    <string name="AsteraGhostKeepDeleted">Kuva kustutatud sõnumeid</string>
+    <string name="AsteraGhostKeepDeletedSummary">Privaatvestluses jäävad juba laaditud saabunud sõnumid pärast saatja kustutamist nähtavaks. See ei kehti kaduvate sõnumite kohta.</string>
+    <string name="AsteraGhostDeletedMarker">Sõnum kustutatud</string>
+    <string name="AsteraGhostMasterSummary">Lülitab kõik allolevad valikud sisse või välja.</string>
+</resources>

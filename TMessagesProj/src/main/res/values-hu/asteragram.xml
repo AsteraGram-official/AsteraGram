@@ -595,4 +595,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Ha valaki törli a privát csevegésben neked küldött üzenetét, továbbra is láthatod, ha már betöltődött. Ez nem vonatkozik az eltűnő üzenetekre.</string>
     <string name="AsteraGhostDeletedMarker">Üzenet törölve</string>
     <string name="AsteraGhostMasterSummary">Az alábbi beállításokat egyszerre kapcsolja be vagy ki.</string>
+    <string name="AsteraGhostMode">Szellem mód</string>
+    <string name="AsteraGhostCardSummary">Csevegések és történetek adatvédelme</string>
+    <string name="AsteraGhostOnlinePrivacy">Online állapot elrejtése</string>
+    <string name="AsteraGhostOnlineLocalSummary">Ez az eszköz nem frissíti automatikusan az online állapotodat.</string>
+    <string name="AsteraHideTypingIndicator">Gépelésjelző elrejtése</string>
+    <string name="AsteraHideTypingIndicatorSummary">A másik fél nem látja, hogy gépelsz.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ne jelölje olvasottként</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">A privát csevegés megnyitása nem jelöli az üzeneteket olvasottként.</string>
+    <string name="AsteraGhostStories">Történetmegtekintések elrejtése</string>
+    <string name="AsteraGhostStoriesSummary">Az alkalmazás nem jelenti a normál történetek megtekintését.</string>
 </resources>

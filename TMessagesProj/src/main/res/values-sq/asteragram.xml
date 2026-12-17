@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Modaliteti fantazmë</string>
+    <string name="AsteraGhostCardSummary">Privatësia e bisedave dhe historive</string>
+    <string name="AsteraGhostOnlinePrivacy">Fshih statusin në linjë</string>
+    <string name="AsteraGhostOnlineLocalSummary">Kjo pajisje nuk e përditëson automatikisht statusin në linjë.</string>
+    <string name="AsteraHideTypingIndicator">Fshih treguesin e shkrimit</string>
+    <string name="AsteraHideTypingIndicatorSummary">Bashkëbiseduesi nuk e sheh kur po shkruan.</string>
+    <string name="AsteraGhostHideAutomaticRead">Mos shëno si të lexuara</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Hapja e bisedës private nuk i shënon mesazhet si të lexuara.</string>
+    <string name="AsteraGhostStories">Fshih shikimet e historive</string>
+    <string name="AsteraGhostStoriesSummary">Aplikacioni nuk raporton shikimet e historive të zakonshme.</string>
+    <string name="AsteraGhostKeepDeleted">Shiko mesazhet e fshira</string>
+    <string name="AsteraGhostKeepDeletedSummary">Mesazhet e ngarkuara më parë që bashkëbiseduesi fshin në bisedë private mbeten të dukshme. Nuk vlen për mesazhet që zhduken.</string>
+    <string name="AsteraGhostDeletedMarker">Mesazhi u fshi</string>
+    <string name="AsteraGhostMasterSummary">Aktivizon ose çaktivizon të gjitha opsionet më poshtë.</string>
+</resources>

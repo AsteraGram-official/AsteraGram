@@ -597,4 +597,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Jos toinen osapuoli poistaa yksityiskeskustelussa lähettämänsä viestin, näet sen edelleen, jos se oli jo ladattu. Tämä ei koske katoavia viestejä.</string>
     <string name="AsteraGhostDeletedMarker">Viesti poistettu</string>
     <string name="AsteraGhostMasterSummary">Ottaa kaikki alla olevat asetukset käyttöön tai poistaa ne käytöstä.</string>
+    <string name="AsteraGhostMode">Haamutila</string>
+    <string name="AsteraGhostCardSummary">Keskustelujen ja tarinoiden yksityisyys</string>
+    <string name="AsteraGhostOnlinePrivacy">Piilota online-tila</string>
+    <string name="AsteraGhostOnlineLocalSummary">Tämä laite ei päivitä online-tilaasi automaattisesti.</string>
+    <string name="AsteraHideTypingIndicator">Piilota kirjoitusilmaisin</string>
+    <string name="AsteraHideTypingIndicatorSummary">Muut eivät näe, kun kirjoitat.</string>
+    <string name="AsteraGhostHideAutomaticRead">Älä merkitse luetuksi</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Yksityiskeskustelun avaaminen ei merkitse viestejä luetuiksi.</string>
+    <string name="AsteraGhostStories">Piilota tarinoiden katselut</string>
+    <string name="AsteraGhostStoriesSummary">Sovellus ei ilmoita tavallisten tarinoiden katselusta.</string>
 </resources>

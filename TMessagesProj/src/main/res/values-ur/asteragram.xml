@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">گھوسٹ موڈ</string>
+    <string name="AsteraGhostCardSummary">چیٹس اور اسٹوریز کی رازداری</string>
+    <string name="AsteraGhostOnlinePrivacy">آن لائن حیثیت چھپائیں</string>
+    <string name="AsteraGhostOnlineLocalSummary">یہ آلہ آپ کی آن لائن حیثیت خودکار طور پر اپ ڈیٹ نہیں کرتا۔</string>
+    <string name="AsteraHideTypingIndicator">ٹائپنگ کا اشارہ چھپائیں</string>
+    <string name="AsteraHideTypingIndicatorSummary">دوسرے شخص کو نہیں دکھے گا کہ آپ ٹائپ کر رہے ہیں۔</string>
+    <string name="AsteraGhostHideAutomaticRead">پڑھا ہوا نشان زد نہ کریں</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">نجی چیٹ کھولنے پر پیغامات پڑھے ہوئے نشان زد نہیں ہوتے۔</string>
+    <string name="AsteraGhostStories">اسٹوری دیکھنے کی معلومات چھپائیں</string>
+    <string name="AsteraGhostStoriesSummary">ایپ عام اسٹوریز دیکھنے کی اطلاع نہیں بھیجتی۔</string>
+    <string name="AsteraGhostKeepDeleted">حذف کیے گئے پیغامات دیکھیں</string>
+    <string name="AsteraGhostKeepDeletedSummary">نجی چیٹ میں پہلے سے لوڈ شدہ موصولہ پیغامات بھیجنے والے کے حذف کرنے کے بعد بھی نظر آئیں گے۔ یہ غائب ہونے والے پیغامات پر لاگو نہیں ہوتا۔</string>
+    <string name="AsteraGhostDeletedMarker">پیغام حذف کر دیا گیا</string>
+    <string name="AsteraGhostMasterSummary">نیچے کے تمام اختیارات کو آن یا آف کرتا ہے۔</string>
+</resources>

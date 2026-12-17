@@ -588,4 +588,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Hvis noen sletter en melding de har sendt deg i en privat chat, kan du fortsatt se den hvis den allerede var lastet inn. Dette gjelder ikke forsvinnende meldinger.</string>
     <string name="AsteraGhostDeletedMarker">Melding slettet</string>
     <string name="AsteraGhostMasterSummary">Slår alle innstillingene nedenfor av eller på.</string>
+    <string name="AsteraGhostMode">Spøkelsesmodus</string>
+    <string name="AsteraGhostCardSummary">Personvern for chatter og historier</string>
+    <string name="AsteraGhostOnlinePrivacy">Skjul nettstatus</string>
+    <string name="AsteraGhostOnlineLocalSummary">Denne enheten oppdaterer ikke nettstatusen automatisk.</string>
+    <string name="AsteraHideTypingIndicator">Skjul skriveindikatoren</string>
+    <string name="AsteraHideTypingIndicatorSummary">Andre ser ikke at du skriver.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ikke merk som lest</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Å åpne en privat chat merker ikke meldingene som lest.</string>
+    <string name="AsteraGhostStories">Skjul visninger av historier</string>
+    <string name="AsteraGhostStoriesSummary">Appen melder ikke fra om visninger av vanlige historier.</string>
 </resources>

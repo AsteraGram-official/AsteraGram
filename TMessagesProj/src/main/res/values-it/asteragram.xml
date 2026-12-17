@@ -587,4 +587,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Se qualcuno elimina un messaggio che ti ha inviato in una chat privata, potrai continuare a vederlo se era già stato caricato. Non vale per i messaggi effimeri.</string>
     <string name="AsteraGhostDeletedMarker">Messaggio eliminato</string>
     <string name="AsteraGhostMasterSummary">Attiva o disattiva tutte le opzioni qui sotto.</string>
+    <string name="AsteraGhostMode">Modalità fantasma</string>
+    <string name="AsteraGhostCardSummary">Privacy di chat e storie</string>
+    <string name="AsteraGhostOnlinePrivacy">Nascondi lo stato online</string>
+    <string name="AsteraGhostOnlineLocalSummary">Questo dispositivo non aggiorna automaticamente il tuo stato online.</string>
+    <string name="AsteraHideTypingIndicator">Nascondi l’indicatore di digitazione</string>
+    <string name="AsteraHideTypingIndicatorSummary">L’altra persona non vede che stai scrivendo.</string>
+    <string name="AsteraGhostHideAutomaticRead">Non segnare come letto</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Aprire una chat privata non segna i messaggi come letti.</string>
+    <string name="AsteraGhostStories">Nascondi le visualizzazioni delle storie</string>
+    <string name="AsteraGhostStoriesSummary">L’app non segnala la visualizzazione delle storie normali.</string>
 </resources>

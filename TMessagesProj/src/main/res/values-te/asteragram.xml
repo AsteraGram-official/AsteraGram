@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">ఘోస్ట్ మోడ్</string>
+    <string name="AsteraGhostCardSummary">చాట్‌లు, స్టోరీల గోప్యత</string>
+    <string name="AsteraGhostOnlinePrivacy">ఆన్‌లైన్ స్థితిని దాచండి</string>
+    <string name="AsteraGhostOnlineLocalSummary">ఈ పరికరం మీ ఆన్‌లైన్ స్థితిని స్వయంచాలకంగా నవీకరించదు.</string>
+    <string name="AsteraHideTypingIndicator">టైపింగ్ సూచికను దాచండి</string>
+    <string name="AsteraHideTypingIndicatorSummary">మీరు టైప్ చేస్తున్నట్లు ఎదుటి వారికి కనిపించదు.</string>
+    <string name="AsteraGhostHideAutomaticRead">చదివినట్లు గుర్తించవద్దు</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">వ్యక్తిగత చాట్‌ని తెరిచినప్పుడు సందేశాలను చదివినట్లు గుర్తించదు.</string>
+    <string name="AsteraGhostStories">స్టోరీ వీక్షణలను దాచండి</string>
+    <string name="AsteraGhostStoriesSummary">సాధారణ స్టోరీలను చూసినట్లు యాప్ నివేదించదు.</string>
+    <string name="AsteraGhostKeepDeleted">తొలగించిన సందేశాలను చూడండి</string>
+    <string name="AsteraGhostKeepDeletedSummary">వ్యక్తిగత చాట్‌లో ముందే లోడ్ అయిన అందిన సందేశాలను పంపినవారు తొలగించినా చూడవచ్చు. అదృశ్యమయ్యే సందేశాలకు ఇది వర్తించదు.</string>
+    <string name="AsteraGhostDeletedMarker">సందేశం తొలగించబడింది</string>
+    <string name="AsteraGhostMasterSummary">కింద ఉన్న ఎంపికలన్నింటినీ ఆన్ లేదా ఆఫ్ చేస్తుంది.</string>
+</resources>

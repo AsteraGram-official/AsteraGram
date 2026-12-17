@@ -1334,6 +1334,7 @@ public class LocaleController {
         final Locale fallback = currentLocale != null ? currentLocale : systemDefaultLocale;
         final LinkedHashSet<String> qualifiers = new LinkedHashSet<>();
         if (localeInfo != null) {
+            addAsteraGramTranslationQualifiers(qualifiers, localeInfo.pluralLangCode);
             addAsteraGramTranslationQualifiers(qualifiers, localeInfo.baseLangCode);
             addAsteraGramTranslationQualifiers(qualifiers, localeInfo.shortName);
         } else if (fallback != null) {
@@ -1355,6 +1356,7 @@ public class LocaleController {
         if (language.equals("he")) language = "iw";
         if (language.equals("yi")) language = "ji";
         if (language.equals("no")) language = "nb";
+        if (language.equals("tl")) language = "fil";
         if (language.isEmpty() || language.equals("en")) {
             return;
         }
@@ -1369,6 +1371,7 @@ public class LocaleController {
             qualifiers.add(traditional ? "zh-rTW" : "zh-rCN");
         }
         qualifiers.add(language);
+        if (language.equals("fil")) qualifiers.add("b+fil");
         if (!region.isEmpty()) {
             qualifiers.add(language + "-r" + region);
         }

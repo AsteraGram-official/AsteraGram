@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Mód taibhse</string>
+    <string name="AsteraGhostCardSummary">Príobháideachas comhráite agus scéalta</string>
+    <string name="AsteraGhostOnlinePrivacy">Folaigh an stádas ar líne</string>
+    <string name="AsteraGhostOnlineLocalSummary">Ní nuashonraíonn an gléas seo do stádas ar líne go huathoibríoch.</string>
+    <string name="AsteraHideTypingIndicator">Folaigh an táscaire clóscríofa</string>
+    <string name="AsteraHideTypingIndicatorSummary">Ní fheiceann an duine eile go bhfuil tú ag clóscríobh.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ná marcáil mar léite</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Ní mharcáiltear teachtaireachtaí mar léite nuair a osclaítear comhrá príobháideach.</string>
+    <string name="AsteraGhostStories">Folaigh amhairc ar scéalta</string>
+    <string name="AsteraGhostStoriesSummary">Ní thuairiscíonn an aip gur bhreathnaigh tú ar ghnáthscéalta.</string>
+    <string name="AsteraGhostKeepDeleted">Féach ar theachtaireachtaí scriosta</string>
+    <string name="AsteraGhostKeepDeletedSummary">Fanann teachtaireachtaí faighte a bhí luchtaithe cheana le feiceáil i gcomhrá príobháideach má scriosann an seoltóir iad. Ní bhaineann sé seo le teachtaireachtaí a imíonn as radharc.</string>
+    <string name="AsteraGhostDeletedMarker">Scriosadh an teachtaireacht</string>
+    <string name="AsteraGhostMasterSummary">Cuireann sé na roghanna uile thíos ar siúl nó as.</string>
+</resources>

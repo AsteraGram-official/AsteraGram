@@ -637,4 +637,14 @@
     <string name="AsteraGhostKeepDeletedSummary">اگر طرف مقابل پیامی را که در گفت‌وگوی خصوصی برایتان فرستاده حذف کند، در صورتی که پیام قبلاً بارگیری شده باشد، همچنان آن را می‌بینید. این قابلیت شامل پیام‌های ناپدیدشونده نمی‌شود.</string>
     <string name="AsteraGhostDeletedMarker">پیام حذف شد</string>
     <string name="AsteraGhostMasterSummary">همهٔ گزینه‌های زیر را روشن یا خاموش می‌کند.</string>
+    <string name="AsteraGhostMode">حالت روح</string>
+    <string name="AsteraGhostCardSummary">حریم خصوصی گفتگوها و استوری‌ها</string>
+    <string name="AsteraGhostOnlinePrivacy">پنهان کردن وضعیت آنلاین</string>
+    <string name="AsteraGhostOnlineLocalSummary">وضعیت آنلاین از این دستگاه به‌طور خودکار به‌روز نمی‌شود.</string>
+    <string name="AsteraHideTypingIndicator">پنهان کردن نشانگر تایپ</string>
+    <string name="AsteraHideTypingIndicatorSummary">طرف مقابل نمی‌بیند که در حال تایپ هستید.</string>
+    <string name="AsteraGhostHideAutomaticRead">خوانده‌شده علامت نزن</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">باز کردن گفت‌وگوی خصوصی پیام‌ها را خوانده‌شده علامت نمی‌زند.</string>
+    <string name="AsteraGhostStories">پنهان کردن بازدید استوری</string>
+    <string name="AsteraGhostStoriesSummary">برنامه بازدید استوری‌های عادی را گزارش نمی‌کند.</string>
 </resources>

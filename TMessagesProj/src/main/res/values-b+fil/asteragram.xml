@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Modong multo</string>
+    <string name="AsteraGhostCardSummary">Privacy ng mga chat at story</string>
+    <string name="AsteraGhostOnlinePrivacy">Itago ang online na katayuan</string>
+    <string name="AsteraGhostOnlineLocalSummary">Hindi awtomatikong ina-update ng device na ito ang iyong online na katayuan.</string>
+    <string name="AsteraHideTypingIndicator">Itago ang indikasyon ng pagta-type</string>
+    <string name="AsteraHideTypingIndicatorSummary">Hindi makikita ng kausap mo na nagta-type ka.</string>
+    <string name="AsteraGhostHideAutomaticRead">Huwag markahang nabasa</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Hindi mamarkahang nabasa ang mga mensahe kapag binuksan ang pribadong chat.</string>
+    <string name="AsteraGhostStories">Itago ang pagtingin sa mga story</string>
+    <string name="AsteraGhostStoriesSummary">Hindi inuulat ng app ang pagtingin sa mga karaniwang story.</string>
+    <string name="AsteraGhostKeepDeleted">Tingnan ang mga tinanggal na mensahe</string>
+    <string name="AsteraGhostKeepDeletedSummary">Makikita pa rin sa pribadong chat ang natanggap na mensaheng na-load na, kahit tinanggal ito ng nagpadala. Hindi kasama ang mga mensaheng awtomatikong nawawala.</string>
+    <string name="AsteraGhostDeletedMarker">Tinanggal ang mensahe</string>
+    <string name="AsteraGhostMasterSummary">Sabay na ino-on o ino-off ang lahat ng opsyon sa ibaba.</string>
+</resources>

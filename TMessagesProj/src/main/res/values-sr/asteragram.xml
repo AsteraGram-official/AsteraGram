@@ -590,4 +590,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Ако саговорник обрише поруку коју вам је послао у приватном разговору, и даље ћете је видети ако је већ учитана. Ово не важи за нестајуће поруке.</string>
     <string name="AsteraGhostDeletedMarker">Порука је обрисана</string>
     <string name="AsteraGhostMasterSummary">Укључује или искључује све опције испод.</string>
+    <string name="AsteraGhostMode">Режим духа</string>
+    <string name="AsteraGhostCardSummary">Приватност разговора и прича</string>
+    <string name="AsteraGhostOnlinePrivacy">Сакриј статус на мрежи</string>
+    <string name="AsteraGhostOnlineLocalSummary">Овај уређај не ажурира аутоматски статус на мрежи.</string>
+    <string name="AsteraHideTypingIndicator">Сакриј индикатор куцања</string>
+    <string name="AsteraHideTypingIndicatorSummary">Саговорник не види да куцаш.</string>
+    <string name="AsteraGhostHideAutomaticRead">Не означавај као прочитано</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Отварање приватног разговора не означава поруке као прочитане.</string>
+    <string name="AsteraGhostStories">Сакриј прегледе прича</string>
+    <string name="AsteraGhostStoriesSummary">Апликација не пријављује прегледе обичних прича.</string>
 </resources>

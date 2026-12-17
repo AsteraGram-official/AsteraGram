@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Призрачен режим</string>
+    <string name="AsteraGhostCardSummary">Поверителност на чатове и истории</string>
+    <string name="AsteraGhostOnlinePrivacy">Скриване на онлайн статуса</string>
+    <string name="AsteraGhostOnlineLocalSummary">Това устройство не обновява автоматично онлайн статуса.</string>
+    <string name="AsteraHideTypingIndicator">Скриване на индикатора за писане</string>
+    <string name="AsteraHideTypingIndicatorSummary">Отсрещната страна не вижда, че пишете.</string>
+    <string name="AsteraGhostHideAutomaticRead">Без отбелязване като прочетено</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Отварянето на личен чат не отбелязва съобщенията като прочетени.</string>
+    <string name="AsteraGhostStories">Скриване на прегледите на истории</string>
+    <string name="AsteraGhostStoriesSummary">Приложението не отчита прегледите на обикновени истории.</string>
+    <string name="AsteraGhostKeepDeleted">Преглед на изтрити съобщения</string>
+    <string name="AsteraGhostKeepDeletedSummary">Вече заредените входящи съобщения в личен чат остават видими, ако подателят ги изтрие. Не важи за изчезващи съобщения.</string>
+    <string name="AsteraGhostDeletedMarker">Съобщението е изтрито</string>
+    <string name="AsteraGhostMasterSummary">Включва или изключва всички настройки по-долу.</string>
+</resources>

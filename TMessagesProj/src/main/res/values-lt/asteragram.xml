@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Vaiduoklio režimas</string>
+    <string name="AsteraGhostCardSummary">Pokalbių ir istorijų privatumas</string>
+    <string name="AsteraGhostOnlinePrivacy">Slėpti prisijungimo būseną</string>
+    <string name="AsteraGhostOnlineLocalSummary">Šis įrenginys automatiškai neatnaujina prisijungimo būsenos.</string>
+    <string name="AsteraHideTypingIndicator">Slėpti rašymo indikatorių</string>
+    <string name="AsteraHideTypingIndicatorSummary">Pašnekovas nemato, kad rašote.</string>
+    <string name="AsteraGhostHideAutomaticRead">Nežymėti kaip perskaitytų</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Atidarius privatų pokalbį žinutės nepažymimos kaip perskaitytos.</string>
+    <string name="AsteraGhostStories">Slėpti istorijų peržiūras</string>
+    <string name="AsteraGhostStoriesSummary">Programėlė nepraneša apie įprastų istorijų peržiūras.</string>
+    <string name="AsteraGhostKeepDeleted">Rodyti ištrintas žinutes</string>
+    <string name="AsteraGhostKeepDeletedSummary">Privačiame pokalbyje jau įkeltos gautos žinutės lieka matomos, jei siuntėjas jas ištrina. Tai netaikoma pranykstančioms žinutėms.</string>
+    <string name="AsteraGhostDeletedMarker">Žinutė ištrinta</string>
+    <string name="AsteraGhostMasterSummary">Įjungia arba išjungia visas parinktis žemiau.</string>
+</resources>

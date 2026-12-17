@@ -706,4 +706,14 @@
     <string name="AsteraGhostKeepDeletedSummary">אם הצד השני מוחק הודעה ששלח לך בצ׳אט פרטי, ההודעה תישאר גלויה אם כבר נטענה. האפשרות אינה חלה על הודעות נעלמות.</string>
     <string name="AsteraGhostDeletedMarker">ההודעה נמחקה</string>
     <string name="AsteraGhostMasterSummary">מפעיל או מכבה את כל האפשרויות שלמטה.</string>
+    <string name="AsteraGhostMode">מצב רוח רפאים</string>
+    <string name="AsteraGhostCardSummary">פרטיות בצ׳אטים ובסטוריז</string>
+    <string name="AsteraGhostOnlinePrivacy">הסתרת מצב מקוון</string>
+    <string name="AsteraGhostOnlineLocalSummary">המכשיר הזה לא מעדכן אוטומטית את המצב המקוון שלך.</string>
+    <string name="AsteraHideTypingIndicator">הסתרת חיווי הקלדה</string>
+    <string name="AsteraHideTypingIndicatorSummary">הצד השני לא יראה שההודעה נכתבת.</string>
+    <string name="AsteraGhostHideAutomaticRead">לא לסמן כנקרא</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">פתיחת צ׳אט פרטי לא מסמנת הודעות כנקראו.</string>
+    <string name="AsteraGhostStories">הסתרת צפיות בסטוריז</string>
+    <string name="AsteraGhostStoriesSummary">האפליקציה לא מדווחת על צפייה בסטוריז רגילים.</string>
 </resources>

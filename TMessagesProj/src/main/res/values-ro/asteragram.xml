@@ -588,4 +588,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Dacă interlocutorul șterge un mesaj pe care ți l-a trimis într-o conversație privată, îl vei putea vedea în continuare dacă a fost deja încărcat. Nu se aplică mesajelor care dispar.</string>
     <string name="AsteraGhostDeletedMarker">Mesaj șters</string>
     <string name="AsteraGhostMasterSummary">Activează sau dezactivează toate opțiunile de mai jos.</string>
+    <string name="AsteraGhostMode">Mod fantomă</string>
+    <string name="AsteraGhostCardSummary">Confidențialitatea conversațiilor și a poveștilor</string>
+    <string name="AsteraGhostOnlinePrivacy">Ascunde starea online</string>
+    <string name="AsteraGhostOnlineLocalSummary">Acest dispozitiv nu îți actualizează automat starea online.</string>
+    <string name="AsteraHideTypingIndicator">Ascunde indicatorul de tastare</string>
+    <string name="AsteraHideTypingIndicatorSummary">Interlocutorul nu vede când tastezi.</string>
+    <string name="AsteraGhostHideAutomaticRead">Nu marca drept citit</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Deschiderea unei conversații private nu marchează mesajele drept citite.</string>
+    <string name="AsteraGhostStories">Ascunde vizualizările poveștilor</string>
+    <string name="AsteraGhostStoriesSummary">Aplicația nu raportează vizualizările poveștilor obișnuite.</string>
 </resources>

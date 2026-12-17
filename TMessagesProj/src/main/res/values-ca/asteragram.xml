@@ -589,4 +589,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Si algú suprimeix un missatge que us ha enviat en un xat privat, el podreu continuar veient si ja s’ha carregat. Això no afecta els missatges temporals.</string>
     <string name="AsteraGhostDeletedMarker">Missatge suprimit</string>
     <string name="AsteraGhostMasterSummary">Activa o desactiva totes les opcions de sota.</string>
+    <string name="AsteraGhostMode">Mode fantasma</string>
+    <string name="AsteraGhostCardSummary">Privadesa de xats i històries</string>
+    <string name="AsteraGhostOnlinePrivacy">Amaga l’estat en línia</string>
+    <string name="AsteraGhostOnlineLocalSummary">Aquest dispositiu no actualitza automàticament l’estat en línia.</string>
+    <string name="AsteraHideTypingIndicator">Amaga l’indicador d’escriptura</string>
+    <string name="AsteraHideTypingIndicatorSummary">L’altra persona no veu que esteu escrivint.</string>
+    <string name="AsteraGhostHideAutomaticRead">No marquis com a llegit</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Obrir un xat privat no en marca els missatges com a llegits.</string>
+    <string name="AsteraGhostStories">Amaga les visualitzacions d’històries</string>
+    <string name="AsteraGhostStoriesSummary">L’aplicació no notifica les visualitzacions d’històries normals.</string>
 </resources>

@@ -10184,7 +10184,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public void onResume() {
         super.onResume();
         if (badgeRefresh == null && (userId != 0 || chatId != 0)) {
-            badgeRefresh = ApiController.watchVisibleProfileBadges();
+            badgeRefresh = ApiController.watchVisibleProfileBadges(userId);
         }
         mainTabsHiddenByScroll = false;
         hideOnScrollTracker.reset();

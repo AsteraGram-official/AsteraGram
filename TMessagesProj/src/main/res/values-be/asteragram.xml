@@ -1173,4 +1173,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Калі суразмоўца выдаліць сваё паведамленне ў асабістым чаце, вы па-ранейшаму ўбачыце яго, калі яно ўжо загрузілася. Гэта не датычыцца знікальных паведамленняў.</string>
     <string name="AsteraGhostDeletedMarker">Паведамленне выдалена</string>
     <string name="AsteraGhostMasterSummary">Уключае або выключае ўсе налады ніжэй.</string>
+    <string name="AsteraGhostMode">Рэжым прывіда</string>
+    <string name="AsteraGhostCardSummary">Прыватнасць чатаў і гісторый</string>
+    <string name="AsteraGhostOnlinePrivacy">Хаваць статус «у сетцы»</string>
+    <string name="AsteraGhostOnlineLocalSummary">Прылада не абнаўляе статус «у сетцы» аўтаматычна.</string>
+    <string name="AsteraHideTypingIndicator">Хаваць «піша»</string>
+    <string name="AsteraHideTypingIndicatorSummary">Суразмоўца не бачыць, што вы пішаце.</string>
+    <string name="AsteraGhostHideAutomaticRead">Не пазначаць як прачытанае</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Адкрыццё асабістага чата не пазначае паведамленні як прачытаныя.</string>
+    <string name="AsteraGhostStories">Хаваць прагляды гісторый</string>
+    <string name="AsteraGhostStoriesSummary">Праграма не паведамляе пра прагляд звычайных гісторый.</string>
 </resources>

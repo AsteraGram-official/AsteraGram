@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">โหมดผี</string>
+    <string name="AsteraGhostCardSummary">ความเป็นส่วนตัวของแชตและสตอรี่</string>
+    <string name="AsteraGhostOnlinePrivacy">ซ่อนสถานะออนไลน์</string>
+    <string name="AsteraGhostOnlineLocalSummary">อุปกรณ์นี้จะไม่อัปเดตสถานะออนไลน์ของคุณโดยอัตโนมัติ</string>
+    <string name="AsteraHideTypingIndicator">ซ่อนสถานะกำลังพิมพ์</string>
+    <string name="AsteraHideTypingIndicatorSummary">อีกฝ่ายจะไม่เห็นว่าคุณกำลังพิมพ์</string>
+    <string name="AsteraGhostHideAutomaticRead">ไม่ทำเครื่องหมายว่าอ่านแล้ว</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">การเปิดแชตส่วนตัวจะไม่ทำเครื่องหมายข้อความว่าอ่านแล้ว</string>
+    <string name="AsteraGhostStories">ซ่อนการดูสตอรี่</string>
+    <string name="AsteraGhostStoriesSummary">แอปจะไม่รายงานการดูสตอรี่ทั่วไป</string>
+    <string name="AsteraGhostKeepDeleted">ดูข้อความที่ถูกลบ</string>
+    <string name="AsteraGhostKeepDeletedSummary">ข้อความที่ได้รับและโหลดไว้แล้วในแชตส่วนตัวยังคงดูได้แม้ผู้ส่งจะลบ ไม่รวมข้อความที่หายไปเอง</string>
+    <string name="AsteraGhostDeletedMarker">ลบข้อความแล้ว</string>
+    <string name="AsteraGhostMasterSummary">เปิดหรือปิดตัวเลือกด้านล่างทั้งหมด</string>
+</resources>

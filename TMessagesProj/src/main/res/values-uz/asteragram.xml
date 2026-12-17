@@ -658,4 +658,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Suhbatdosh shaxsiy chatda sizga yuborgan xabarini o‘chirsa, xabar avval yuklangan bo‘lsa, uni ko‘rishda davom etasiz. Bu yo‘qoladigan xabarlarga tatbiq etilmaydi.</string>
     <string name="AsteraGhostDeletedMarker">Xabar o‘chirildi</string>
     <string name="AsteraGhostMasterSummary">Quyidagi barcha sozlamalarni yoqadi yoki o‘chiradi.</string>
+    <string name="AsteraGhostMode">Arvoh rejimi</string>
+    <string name="AsteraGhostCardSummary">Chat va hikoyalar maxfiyligi</string>
+    <string name="AsteraGhostOnlinePrivacy">Onlayn holatni yashirish</string>
+    <string name="AsteraGhostOnlineLocalSummary">Bu qurilma onlayn holatingizni avtomatik yangilamaydi.</string>
+    <string name="AsteraHideTypingIndicator">Yozish indikatorini yashirish</string>
+    <string name="AsteraHideTypingIndicatorSummary">Suhbatdosh yozayotganingizni ko‘rmaydi.</string>
+    <string name="AsteraGhostHideAutomaticRead">O‘qilgan deb belgilamaslik</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Shaxsiy chatni ochish xabarlarni o‘qilgan deb belgilamaydi.</string>
+    <string name="AsteraGhostStories">Hikoya ko‘rishlarini yashirish</string>
+    <string name="AsteraGhostStoriesSummary">Ilova odatiy hikoyalarni ko‘rganingizni bildirmaydi.</string>
 </resources>

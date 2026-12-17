@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Chế độ bóng ma</string>
+    <string name="AsteraGhostCardSummary">Quyền riêng tư cho đoạn chat và tin</string>
+    <string name="AsteraGhostOnlinePrivacy">Ẩn trạng thái trực tuyến</string>
+    <string name="AsteraGhostOnlineLocalSummary">Thiết bị này không tự động cập nhật trạng thái trực tuyến của bạn.</string>
+    <string name="AsteraHideTypingIndicator">Ẩn trạng thái đang nhập</string>
+    <string name="AsteraHideTypingIndicatorSummary">Người đối thoại không thấy bạn đang nhập.</string>
+    <string name="AsteraGhostHideAutomaticRead">Không đánh dấu đã đọc</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Mở cuộc trò chuyện riêng tư sẽ không đánh dấu tin nhắn là đã đọc.</string>
+    <string name="AsteraGhostStories">Ẩn lượt xem tin</string>
+    <string name="AsteraGhostStoriesSummary">Ứng dụng không gửi thông tin về lượt xem tin thông thường.</string>
+    <string name="AsteraGhostKeepDeleted">Xem tin nhắn đã xóa</string>
+    <string name="AsteraGhostKeepDeletedSummary">Tin nhắn nhận được và đã tải trong cuộc trò chuyện riêng tư vẫn xem được nếu người gửi xóa. Không áp dụng cho tin nhắn tự biến mất.</string>
+    <string name="AsteraGhostDeletedMarker">Tin nhắn đã bị xóa</string>
+    <string name="AsteraGhostMasterSummary">Bật hoặc tắt tất cả tùy chọn bên dưới.</string>
+</resources>

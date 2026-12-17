@@ -602,4 +602,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Жеке чатта сұхбаттасушы өз хабарын жойса, ол бұрын жүктелген болса, сізде көрініп тұрады. Бұл жоғалатын хабарларға қолданылмайды.</string>
     <string name="AsteraGhostDeletedMarker">Хабар жойылды</string>
     <string name="AsteraGhostMasterSummary">Төмендегі барлық баптауды қосады немесе өшіреді.</string>
+    <string name="AsteraGhostMode">Елес режимі</string>
+    <string name="AsteraGhostCardSummary">Чаттар мен хикаялардың құпиялығы</string>
+    <string name="AsteraGhostOnlinePrivacy">Онлайн күйін жасыру</string>
+    <string name="AsteraGhostOnlineLocalSummary">Бұл құрылғы онлайн күйіңізді автоматты түрде жаңартпайды.</string>
+    <string name="AsteraHideTypingIndicator">Теру белгісін жасыру</string>
+    <string name="AsteraHideTypingIndicatorSummary">Сұхбаттасушы теріп жатқаныңызды көрмейді.</string>
+    <string name="AsteraGhostHideAutomaticRead">Оқылды деп белгілемеу</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Жеке чатты ашу хабарларды оқылды деп белгілемейді.</string>
+    <string name="AsteraGhostStories">Хикая қарағаныңызды жасыру</string>
+    <string name="AsteraGhostStoriesSummary">Қолданба әдеттегі хикаяларды қарағаныңызды хабарламайды.</string>
 </resources>

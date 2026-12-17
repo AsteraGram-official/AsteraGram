@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">တစ္ဆေမုဒ်</string>
+    <string name="AsteraGhostCardSummary">ချတ်များနှင့် စတိုရီများ၏ ကိုယ်ရေးလုံခြုံမှု</string>
+    <string name="AsteraGhostOnlinePrivacy">အွန်လိုင်းအခြေအနေကို ဖျောက်ရန်</string>
+    <string name="AsteraGhostOnlineLocalSummary">ဤစက်မှ အွန်လိုင်းအခြေအနေကို အလိုအလျောက် မအပ်ဒိတ်လုပ်ပါ။</string>
+    <string name="AsteraHideTypingIndicator">စာရိုက်နေကြောင်း ဖျောက်ရန်</string>
+    <string name="AsteraHideTypingIndicatorSummary">တစ်ဖက်လူက သင်စာရိုက်နေကြောင်း မမြင်ရပါ။</string>
+    <string name="AsteraGhostHideAutomaticRead">ဖတ်ပြီးဟု မမှတ်ရန်</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">ကိုယ်ပိုင်ချတ်ကို ဖွင့်ရုံဖြင့် စာများကို ဖတ်ပြီးဟု မမှတ်ပါ။</string>
+    <string name="AsteraGhostStories">စတိုရီကြည့်ရှုမှုကို ဖျောက်ရန်</string>
+    <string name="AsteraGhostStoriesSummary">သာမန်စတိုရီများကို ကြည့်ရှုကြောင်း အက်ပ်က မပို့ပါ။</string>
+    <string name="AsteraGhostKeepDeleted">ဖျက်ထားသော စာများကို ကြည့်ရန်</string>
+    <string name="AsteraGhostKeepDeletedSummary">ကိုယ်ပိုင်ချတ်တွင် အရင်ဖွင့်ထားသော အဝင်စာကို ပို့သူက ဖျက်လျှင်လည်း မြင်ရပါမည်။ အလိုအလျောက် ပျောက်သည့်စာများ မပါဝင်ပါ။</string>
+    <string name="AsteraGhostDeletedMarker">စာကို ဖျက်ထားသည်</string>
+    <string name="AsteraGhostMasterSummary">အောက်ပါ ရွေးချယ်မှုအားလုံးကို ဖွင့်ရန် သို့မဟုတ် ပိတ်ရန်။</string>
+</resources>

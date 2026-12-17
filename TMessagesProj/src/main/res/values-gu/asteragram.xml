@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">ભૂત મોડ</string>
+    <string name="AsteraGhostCardSummary">ચેટ અને સ્ટોરીની ગોપનીયતા</string>
+    <string name="AsteraGhostOnlinePrivacy">ઑનલાઇન સ્થિતિ છુપાવો</string>
+    <string name="AsteraGhostOnlineLocalSummary">આ ઉપકરણ તમારી ઑનલાઇન સ્થિતિ આપમેળે અપડેટ કરતું નથી.</string>
+    <string name="AsteraHideTypingIndicator">ટાઇપિંગ સૂચક છુપાવો</string>
+    <string name="AsteraHideTypingIndicatorSummary">સામેની વ્યક્તિને તમે ટાઇપ કરી રહ્યા છો તે દેખાશે નહીં.</string>
+    <string name="AsteraGhostHideAutomaticRead">વાંચ્યું તરીકે ચિહ્નિત ન કરો</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">ખાનગી ચેટ ખોલવાથી સંદેશા વાંચેલા તરીકે ચિહ્નિત થતા નથી.</string>
+    <string name="AsteraGhostStories">સ્ટોરી વ્યૂ છુપાવો</string>
+    <string name="AsteraGhostStoriesSummary">એપ સામાન્ય સ્ટોરી જોઈ હોવાની જાણ કરતી નથી.</string>
+    <string name="AsteraGhostKeepDeleted">કાઢી નાખેલા સંદેશા જુઓ</string>
+    <string name="AsteraGhostKeepDeletedSummary">ખાનગી ચેટમાં પહેલેથી લોડ થયેલો આવેલો સંદેશ મોકલનાર કાઢે તો પણ દેખાશે. આ આપમેળે અદૃશ્ય થતા સંદેશાઓને લાગુ પડતું નથી.</string>
+    <string name="AsteraGhostDeletedMarker">સંદેશ કાઢી નાખ્યો છે</string>
+    <string name="AsteraGhostMasterSummary">નીચેના બધા વિકલ્પો ચાલુ કે બંધ કરે છે.</string>
+</resources>

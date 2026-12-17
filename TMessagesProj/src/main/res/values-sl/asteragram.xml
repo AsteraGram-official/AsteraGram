@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Način duha</string>
+    <string name="AsteraGhostCardSummary">Zasebnost klepetov in zgodb</string>
+    <string name="AsteraGhostOnlinePrivacy">Skrij stanje na spletu</string>
+    <string name="AsteraGhostOnlineLocalSummary">Ta naprava ne posodablja samodejno stanja na spletu.</string>
+    <string name="AsteraHideTypingIndicator">Skrij indikator tipkanja</string>
+    <string name="AsteraHideTypingIndicatorSummary">Sogovornik ne vidi, da tipkaš.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ne označi kot prebrano</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Ko odpreš zasebni klepet, se sporočila ne označijo kot prebrana.</string>
+    <string name="AsteraGhostStories">Skrij oglede zgodb</string>
+    <string name="AsteraGhostStoriesSummary">Aplikacija ne poroča o ogledih običajnih zgodb.</string>
+    <string name="AsteraGhostKeepDeleted">Prikaži izbrisana sporočila</string>
+    <string name="AsteraGhostKeepDeletedSummary">Že naložena prejeta sporočila v zasebnem klepetu ostanejo vidna, če jih pošiljatelj izbriše. To ne velja za izginjajoča sporočila.</string>
+    <string name="AsteraGhostDeletedMarker">Sporočilo je izbrisano</string>
+    <string name="AsteraGhostMasterSummary">Vklopi ali izklopi vse spodnje možnosti.</string>
+</resources>

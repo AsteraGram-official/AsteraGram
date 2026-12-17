@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Fantoma reĝimo</string>
+    <string name="AsteraGhostCardSummary">Privateco de babilejoj kaj rakontoj</string>
+    <string name="AsteraGhostOnlinePrivacy">Kaŝi retstaton</string>
+    <string name="AsteraGhostOnlineLocalSummary">Ĉi tiu aparato ne aŭtomate ĝisdatigas vian retstaton.</string>
+    <string name="AsteraHideTypingIndicator">Kaŝi tajpindikilon</string>
+    <string name="AsteraHideTypingIndicatorSummary">La alia persono ne vidas, ke vi tajpas.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ne marki kiel legita</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Malfermi privatan babilejon ne markas mesaĝojn kiel legitajn.</string>
+    <string name="AsteraGhostStories">Kaŝi vidojn de rakontoj</string>
+    <string name="AsteraGhostStoriesSummary">La programo ne raportas vidojn de ordinaraj rakontoj.</string>
+    <string name="AsteraGhostKeepDeleted">Montri forigitajn mesaĝojn</string>
+    <string name="AsteraGhostKeepDeletedSummary">Jam ŝargitaj ricevitaj mesaĝoj restas videblaj en privata babilejo post forigo fare de la sendinto. Ne validas por malaperantaj mesaĝoj.</string>
+    <string name="AsteraGhostDeletedMarker">Mesaĝo forigita</string>
+    <string name="AsteraGhostMasterSummary">Ŝaltas aŭ malŝaltas ĉiujn opciojn sube.</string>
+</resources>

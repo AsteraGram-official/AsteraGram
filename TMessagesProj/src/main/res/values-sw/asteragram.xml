@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Hali ya mzimu</string>
+    <string name="AsteraGhostCardSummary">Faragha ya mazungumzo na hadithi</string>
+    <string name="AsteraGhostOnlinePrivacy">Ficha hali ya kuwa mtandaoni</string>
+    <string name="AsteraGhostOnlineLocalSummary">Kifaa hiki hakisasishi kiotomatiki hali yako ya kuwa mtandaoni.</string>
+    <string name="AsteraHideTypingIndicator">Ficha kiashirio cha kuandika</string>
+    <string name="AsteraHideTypingIndicatorSummary">Mtu mwingine hataona kuwa unaandika.</string>
+    <string name="AsteraGhostHideAutomaticRead">Usiweke alama ya kusomwa</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Kufungua mazungumzo ya faragha hakuweki alama ya kusomwa kwenye ujumbe.</string>
+    <string name="AsteraGhostStories">Ficha utazamaji wa hadithi</string>
+    <string name="AsteraGhostStoriesSummary">Programu haitoi taarifa unapotazama hadithi za kawaida.</string>
+    <string name="AsteraGhostKeepDeleted">Tazama ujumbe uliofutwa</string>
+    <string name="AsteraGhostKeepDeletedSummary">Ujumbe uliopokea ambao tayari ulipakiwa kwenye mazungumzo ya faragha utaendelea kuonekana ukifutwa na mtumaji. Haihusu ujumbe unaotoweka.</string>
+    <string name="AsteraGhostDeletedMarker">Ujumbe umefutwa</string>
+    <string name="AsteraGhostMasterSummary">Huwasha au huzima chaguo zote zilizo hapa chini.</string>
+</resources>

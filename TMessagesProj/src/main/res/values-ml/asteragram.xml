@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">ഗോസ്റ്റ് മോഡ്</string>
+    <string name="AsteraGhostCardSummary">ചാറ്റുകളുടെയും സ്റ്റോറികളുടെയും സ്വകാര്യത</string>
+    <string name="AsteraGhostOnlinePrivacy">ഓൺലൈൻ നില മറയ്ക്കുക</string>
+    <string name="AsteraGhostOnlineLocalSummary">ഈ ഉപകരണം നിങ്ങളുടെ ഓൺലൈൻ നില സ്വയം പുതുക്കില്ല.</string>
+    <string name="AsteraHideTypingIndicator">ടൈപ്പ് ചെയ്യുന്ന സൂചന മറയ്ക്കുക</string>
+    <string name="AsteraHideTypingIndicatorSummary">നിങ്ങൾ ടൈപ്പ് ചെയ്യുന്നത് മറുവശത്തുള്ളയാൾ കാണില്ല.</string>
+    <string name="AsteraGhostHideAutomaticRead">വായിച്ചതായി അടയാളപ്പെടുത്തരുത്</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">സ്വകാര്യ ചാറ്റ് തുറക്കുമ്പോൾ സന്ദേശങ്ങൾ വായിച്ചതായി അടയാളപ്പെടുത്തില്ല.</string>
+    <string name="AsteraGhostStories">സ്റ്റോറി കണ്ടത് മറയ്ക്കുക</string>
+    <string name="AsteraGhostStoriesSummary">സാധാരണ സ്റ്റോറികൾ കണ്ട വിവരം ആപ്പ് അയയ്ക്കില്ല.</string>
+    <string name="AsteraGhostKeepDeleted">ഇല്ലാതാക്കിയ സന്ദേശങ്ങൾ കാണുക</string>
+    <string name="AsteraGhostKeepDeletedSummary">സ്വകാര്യ ചാറ്റിൽ നേരത്തേ ലോഡ് ചെയ്ത ലഭിച്ച സന്ദേശങ്ങൾ അയച്ചയാൾ ഇല്ലാതാക്കിയാലും കാണാം. സ്വയം അപ്രത്യക്ഷമാകുന്ന സന്ദേശങ്ങൾക്ക് ബാധകമല്ല.</string>
+    <string name="AsteraGhostDeletedMarker">സന്ദേശം ഇല്ലാതാക്കി</string>
+    <string name="AsteraGhostMasterSummary">താഴെയുള്ള എല്ലാ ഓപ്ഷനുകളും ഒരുമിച്ച് ഓൺ അല്ലെങ്കിൽ ഓഫ് ചെയ്യുന്നു.</string>
+</resources>

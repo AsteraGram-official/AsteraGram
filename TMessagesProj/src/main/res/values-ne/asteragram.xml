@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">गोस्ट मोड</string>
+    <string name="AsteraGhostCardSummary">च्याट र स्टोरीको गोपनीयता</string>
+    <string name="AsteraGhostOnlinePrivacy">अनलाइन अवस्था लुकाउनुहोस्</string>
+    <string name="AsteraGhostOnlineLocalSummary">यो उपकरणले तपाईंको अनलाइन अवस्था स्वतः अद्यावधिक गर्दैन।</string>
+    <string name="AsteraHideTypingIndicator">टाइप गर्दै गरेको सङ्केत लुकाउनुहोस्</string>
+    <string name="AsteraHideTypingIndicatorSummary">अर्को व्यक्तिले तपाईं टाइप गर्दै हुनुहुन्छ भनेर देख्दैन।</string>
+    <string name="AsteraGhostHideAutomaticRead">पढिएको भनेर चिनो नलगाउनुहोस्</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">निजी च्याट खोल्दा सन्देशमा पढिएको चिनो लाग्दैन।</string>
+    <string name="AsteraGhostStories">स्टोरी हेरेको लुकाउनुहोस्</string>
+    <string name="AsteraGhostStoriesSummary">एपले सामान्य स्टोरी हेरेको जानकारी पठाउँदैन।</string>
+    <string name="AsteraGhostKeepDeleted">मेटाइएका सन्देश हेर्नुहोस्</string>
+    <string name="AsteraGhostKeepDeletedSummary">निजी च्याटमा पहिल्यै लोड भएका प्राप्त सन्देश प्रेषकले मेटाए पनि देखिन्छन्। यो आफैँ हराउने सन्देशमा लागू हुँदैन।</string>
+    <string name="AsteraGhostDeletedMarker">सन्देश मेटाइयो</string>
+    <string name="AsteraGhostMasterSummary">तलका सबै विकल्प खोल्छ वा बन्द गर्छ।</string>
+</resources>

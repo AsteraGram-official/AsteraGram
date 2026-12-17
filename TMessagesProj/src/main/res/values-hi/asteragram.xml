@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">घोस्ट मोड</string>
+    <string name="AsteraGhostCardSummary">चैट और स्टोरी की गोपनीयता</string>
+    <string name="AsteraGhostOnlinePrivacy">ऑनलाइन स्थिति छिपाएँ</string>
+    <string name="AsteraGhostOnlineLocalSummary">यह डिवाइस आपकी ऑनलाइन स्थिति अपने आप अपडेट नहीं करता।</string>
+    <string name="AsteraHideTypingIndicator">टाइपिंग संकेत छिपाएँ</string>
+    <string name="AsteraHideTypingIndicatorSummary">सामने वाले को नहीं दिखेगा कि आप टाइप कर रहे हैं।</string>
+    <string name="AsteraGhostHideAutomaticRead">पढ़ा हुआ न दिखाएँ</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">निजी चैट खोलने पर संदेश पढ़े हुए के रूप में चिह्नित नहीं होते।</string>
+    <string name="AsteraGhostStories">स्टोरी देखने की जानकारी छिपाएँ</string>
+    <string name="AsteraGhostStoriesSummary">ऐप सामान्य स्टोरी देखने की सूचना नहीं भेजता।</string>
+    <string name="AsteraGhostKeepDeleted">हटाए गए संदेश देखें</string>
+    <string name="AsteraGhostKeepDeletedSummary">निजी चैट में पहले से लोड किए गए संदेश भेजने वाले के हटाने के बाद भी दिखेंगे। यह गायब होने वाले संदेशों पर लागू नहीं होता।</string>
+    <string name="AsteraGhostDeletedMarker">संदेश हटा दिया गया</string>
+    <string name="AsteraGhostMasterSummary">नीचे के सभी विकल्प चालू या बंद करता है।</string>
+</resources>

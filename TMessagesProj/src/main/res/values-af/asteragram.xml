@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Spookmodus</string>
+    <string name="AsteraGhostCardSummary">Privaatheid vir kletse en stories</string>
+    <string name="AsteraGhostOnlinePrivacy">Versteek aanlynstatus</string>
+    <string name="AsteraGhostOnlineLocalSummary">Hierdie toestel werk jou aanlynstatus nie outomaties by nie.</string>
+    <string name="AsteraHideTypingIndicator">Versteek tikaanwyser</string>
+    <string name="AsteraHideTypingIndicatorSummary">Die ander persoon sien nie dat jy tik nie.</string>
+    <string name="AsteraGhostHideAutomaticRead">Moenie as gelees merk nie</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">As jy ’n privaat klets oopmaak, word boodskappe nie as gelees gemerk nie.</string>
+    <string name="AsteraGhostStories">Versteek storiebesigtigings</string>
+    <string name="AsteraGhostStoriesSummary">Die toepassing rapporteer nie besigtigings van gewone stories nie.</string>
+    <string name="AsteraGhostKeepDeleted">Wys geskrapte boodskappe</string>
+    <string name="AsteraGhostKeepDeletedSummary">Reeds gelaaide boodskappe wat die ander persoon in ’n privaat klets skrap, bly sigbaar. Verdwynende boodskappe word nie bewaar nie.</string>
+    <string name="AsteraGhostDeletedMarker">Boodskap geskrap</string>
+    <string name="AsteraGhostMasterSummary">Skakel al die opsies hieronder aan of af.</string>
+</resources>

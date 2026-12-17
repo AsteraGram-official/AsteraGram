@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Mamu modua</string>
+    <string name="AsteraGhostCardSummary">Txaten eta istorioen pribatutasuna</string>
+    <string name="AsteraGhostOnlinePrivacy">Ezkutatu lineako egoera</string>
+    <string name="AsteraGhostOnlineLocalSummary">Gailu honek ez du lineako egoera automatikoki eguneratzen.</string>
+    <string name="AsteraHideTypingIndicator">Ezkutatu idazten ari zarela</string>
+    <string name="AsteraHideTypingIndicatorSummary">Solaskideak ez du ikusiko idazten ari zarela.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ez markatu irakurrita gisa</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Txat pribatua irekitzeak ez ditu mezuak irakurrita gisa markatzen.</string>
+    <string name="AsteraGhostStories">Ezkutatu istorioen ikustaldiak</string>
+    <string name="AsteraGhostStoriesSummary">Aplikazioak ez du ohiko istorioen ikustaldien berri ematen.</string>
+    <string name="AsteraGhostKeepDeleted">Ikusi ezabatutako mezuak</string>
+    <string name="AsteraGhostKeepDeletedSummary">Txat pribatuan aurrez kargatutako jasotako mezuak ikusgai geratzen dira bidaltzaileak ezabatzen baditu. Ez zaie desagertzen diren mezuei aplikatzen.</string>
+    <string name="AsteraGhostDeletedMarker">Mezua ezabatu da</string>
+    <string name="AsteraGhostMasterSummary">Azpiko aukera guztiak aktibatzen edo desaktibatzen ditu.</string>
+</resources>

@@ -570,4 +570,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Löscht jemand eine Nachricht, die er dir in einem privaten Chat geschickt hat, bleibt sie für dich sichtbar, sofern sie bereits geladen war. Das gilt nicht für selbstlöschende Nachrichten.</string>
     <string name="AsteraGhostDeletedMarker">Nachricht gelöscht</string>
     <string name="AsteraGhostMasterSummary">Schaltet alle unten aufgeführten Optionen ein oder aus.</string>
+    <string name="AsteraGhostMode">Geistermodus</string>
+    <string name="AsteraGhostCardSummary">Privatsphäre für Chats und Storys</string>
+    <string name="AsteraGhostOnlinePrivacy">Online-Status verbergen</string>
+    <string name="AsteraGhostOnlineLocalSummary">Dieses Gerät aktualisiert deinen Online-Status nicht automatisch.</string>
+    <string name="AsteraHideTypingIndicator">Tippanzeige verbergen</string>
+    <string name="AsteraHideTypingIndicatorSummary">Andere sehen nicht, dass du gerade schreibst.</string>
+    <string name="AsteraGhostHideAutomaticRead">Nicht als gelesen markieren</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Beim Öffnen eines privaten Chats werden Nachrichten nicht als gelesen markiert.</string>
+    <string name="AsteraGhostStories">Story-Aufrufe verbergen</string>
+    <string name="AsteraGhostStoriesSummary">Die App meldet keine Aufrufe normaler Storys.</string>
 </resources>

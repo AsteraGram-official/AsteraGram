@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">ଘୋଷ୍ଟ ମୋଡ୍</string>
+    <string name="AsteraGhostCardSummary">ଚାଟ୍ ଓ ଷ୍ଟୋରିର ଗୋପନୀୟତା</string>
+    <string name="AsteraGhostOnlinePrivacy">ଅନଲାଇନ୍ ସ୍ଥିତି ଲୁଚାନ୍ତୁ</string>
+    <string name="AsteraGhostOnlineLocalSummary">ଏହି ଡିଭାଇସ୍ ଆପଣଙ୍କ ଅନଲାଇନ୍ ସ୍ଥିତିକୁ ସ୍ୱୟଂଚାଳିତ ଭାବେ ଅପଡେଟ୍ କରେ ନାହିଁ।</string>
+    <string name="AsteraHideTypingIndicator">ଟାଇପ୍ କରିବା ସୂଚକ ଲୁଚାନ୍ତୁ</string>
+    <string name="AsteraHideTypingIndicatorSummary">ଅନ୍ୟ ବ୍ୟକ୍ତି ଆପଣ ଟାଇପ୍ କରୁଥିବା ଦେଖିବେ ନାହିଁ।</string>
+    <string name="AsteraGhostHideAutomaticRead">ପଢ଼ାଯାଇଛି ବୋଲି ଚିହ୍ନିତ କରନ୍ତୁ ନାହିଁ</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">ବ୍ୟକ୍ତିଗତ ଚାଟ୍ ଖୋଲିଲେ ବାର୍ତ୍ତାଗୁଡ଼ିକ ପଢ଼ାଯାଇଛି ବୋଲି ଚିହ୍ନିତ ହୁଏ ନାହିଁ।</string>
+    <string name="AsteraGhostStories">ଷ୍ଟୋରି ଦେଖିଥିବା ଲୁଚାନ୍ତୁ</string>
+    <string name="AsteraGhostStoriesSummary">ସାଧାରଣ ଷ୍ଟୋରି ଦେଖିଥିବା ସୂଚନା ଆପ୍ ପଠାଏ ନାହିଁ।</string>
+    <string name="AsteraGhostKeepDeleted">ଡିଲିଟ୍ ହୋଇଥିବା ବାର୍ତ୍ତା ଦେଖନ୍ତୁ</string>
+    <string name="AsteraGhostKeepDeletedSummary">ବ୍ୟକ୍ତିଗତ ଚାଟ୍‌ରେ ଆଗରୁ ଲୋଡ୍ ହୋଇଥିବା ପ୍ରାପ୍ତ ବାର୍ତ୍ତା ପ୍ରେରକ ଡିଲିଟ୍ କଲେ ମଧ୍ୟ ଦେଖାଯିବ। ଆପେ ଅଦୃଶ୍ୟ ହେଉଥିବା ବାର୍ତ୍ତା ପାଇଁ ଏହା ପ୍ରଯୁଜ୍ୟ ନୁହେଁ।</string>
+    <string name="AsteraGhostDeletedMarker">ବାର୍ତ୍ତା ଡିଲିଟ୍ ହୋଇଛି</string>
+    <string name="AsteraGhostMasterSummary">ନିମ୍ନର ସମସ୍ତ ବିକଳ୍ପ ଚାଲୁ କିମ୍ବା ବନ୍ଦ କରେ।</string>
+</resources>

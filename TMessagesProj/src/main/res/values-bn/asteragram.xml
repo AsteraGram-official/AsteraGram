@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">ঘোস্ট মোড</string>
+    <string name="AsteraGhostCardSummary">চ্যাট ও স্টোরির গোপনীয়তা</string>
+    <string name="AsteraGhostOnlinePrivacy">অনলাইন স্ট্যাটাস লুকান</string>
+    <string name="AsteraGhostOnlineLocalSummary">এই ডিভাইস থেকে অনলাইন স্ট্যাটাস স্বয়ংক্রিয়ভাবে আপডেট হয় না।</string>
+    <string name="AsteraHideTypingIndicator">টাইপ করার সংকেত লুকান</string>
+    <string name="AsteraHideTypingIndicatorSummary">অপর পক্ষ দেখতে পাবে না যে আপনি টাইপ করছেন।</string>
+    <string name="AsteraGhostHideAutomaticRead">পড়া হয়েছে বলে চিহ্নিত করবেন না</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">ব্যক্তিগত চ্যাট খুললে মেসেজ পড়া হয়েছে বলে চিহ্নিত হয় না।</string>
+    <string name="AsteraGhostStories">স্টোরি দেখার তথ্য লুকান</string>
+    <string name="AsteraGhostStoriesSummary">সাধারণ স্টোরি দেখার তথ্য অ্যাপটি পাঠায় না।</string>
+    <string name="AsteraGhostKeepDeleted">মুছে দেওয়া মেসেজ দেখুন</string>
+    <string name="AsteraGhostKeepDeletedSummary">ব্যক্তিগত চ্যাটে আগে লোড হওয়া প্রাপ্ত মেসেজ প্রেরক মুছলেও দেখা যাবে। নিজে থেকে মুছে যায় এমন মেসেজের ক্ষেত্রে এটি প্রযোজ্য নয়।</string>
+    <string name="AsteraGhostDeletedMarker">মেসেজ মুছে দেওয়া হয়েছে</string>
+    <string name="AsteraGhostMasterSummary">নিচের সব বিকল্প একসঙ্গে চালু বা বন্ধ করে।</string>
+</resources>

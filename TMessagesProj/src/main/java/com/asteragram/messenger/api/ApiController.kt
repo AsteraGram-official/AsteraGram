@@ -128,18 +128,48 @@ object ApiController {
         }
     }
 
-    // A visible profile gets a fresh badge lookup immediately and on a short cadence.
-    // Use the incremental feed for users, bots and negative group/channel IDs alike.
+    // A positive profile ID can be read directly even if the global sync cursor missed a change.
+    // Group/channel IDs are served by the incremental feed until the Worker supports direct reads.
     @JvmStatic
-    fun watchVisibleProfileBadges(): Job = scope.launch {
+    fun watchVisibleProfileBadges(userId: Long): Job = scope.launch {
+        var retryDelay = VISIBLE_PROFILE_SYNC_INTERVAL
         while (isActive && ApiClient.requestsEnabled) {
             val isForeground = withContext(Dispatchers.Main.immediate) {
                 ForegroundDetector.getInstance()?.isForeground() == true
             }
             if (isForeground) {
-                performSync(minInterval = VISIBLE_PROFILE_SYNC_INTERVAL)
+                if (userId > 0) {
+                    val refreshed = syncMutex.withLock { refreshVisibleUserBadge(userId) }
+                    retryDelay = if (refreshed) VISIBLE_PROFILE_SYNC_INTERVAL
+                        else (retryDelay * 2).coerceIn(FIRST_RETRY_DELAY, FAILURE_BACKOFF)
+                } else {
+                    performSync(minInterval = VISIBLE_PROFILE_SYNC_INTERVAL)
+                }
             }
-            delay(VISIBLE_PROFILE_SYNC_INTERVAL)
+            delay(retryDelay)
+        }
+    }
+
+    private suspend fun refreshVisibleUserBadge(userId: Long): Boolean {
+        if (!ApiClient.requestsEnabled) return false
+        return try {
+            val response = ApiClient.apiService.getProfile(userId)
+            if (!response.isSuccessful && response.code() != 404) {
+                return false
+            }
+            val previous = ExteraDatabase.getInstance().profileDao().getById(userId)
+            if (response.code() == 404) {
+                previous == null || storeProfiles(listOf(previous.copy(deleted = true)))
+            } else {
+                val profile = response.body()
+                profile != null && profile.id == userId &&
+                    (profile == previous || storeProfiles(listOf(profile)))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            FileLog.e(t)
+            false
         }
     }
 

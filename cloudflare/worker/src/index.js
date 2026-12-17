@@ -426,21 +426,23 @@ export default {
         if (!user) return errorResponse(404, "User is not registered yet");
 
         if (method === "POST") {
-          await env.DB.prepare(`
-            INSERT INTO user_badges (telegram_id, badge_id, issued_by)
-            VALUES (?, ?, 'admin-api')
-            ON CONFLICT(telegram_id, badge_id) DO NOTHING
-          `).bind(telegramId, badgeId).run();
-
-          await env.DB.prepare(`
-            INSERT INTO profiles (id, type, status, badge_document_id, badge_text, updated_at)
-            VALUES (?, 'USER', 'DEFAULT', ?, NULL, unixepoch())
-            ON CONFLICT(id) DO UPDATE SET
-              badge_document_id = excluded.badge_document_id,
-              badge_text = NULL,
-              updated_at = unixepoch()
-          `).bind(telegramId, String(badge.document_id)).run();
-
+          // Both writes must succeed before the bot can report a successful assignment.
+          await env.DB.batch([
+            env.DB.prepare(`
+              INSERT INTO user_badges (telegram_id, badge_id, issued_by)
+              VALUES (?, ?, 'admin-api')
+              ON CONFLICT(telegram_id, badge_id) DO NOTHING
+            `).bind(telegramId, badgeId),
+            env.DB.prepare(`
+              INSERT INTO profiles (id, type, status, badge_document_id, badge_text, deleted, updated_at)
+              VALUES (?, 'USER', 'DEFAULT', ?, NULL, 0, unixepoch())
+              ON CONFLICT(id) DO UPDATE SET
+                badge_document_id = excluded.badge_document_id,
+                badge_text = NULL,
+                deleted = 0,
+                updated_at = unixepoch()
+            `).bind(telegramId, String(badge.document_id)),
+          ]);
           return responseJson({ ok: true, telegramId, badgeId, documentId: String(badge.document_id) });
         }
 

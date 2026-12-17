@@ -591,4 +591,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Ak niekto v súkromnom chate odstráni správu, ktorú vám poslal, uvidíte ju aj naďalej, ak už bola načítaná. Neplatí to pre miznúce správy.</string>
     <string name="AsteraGhostDeletedMarker">Správa odstránená</string>
     <string name="AsteraGhostMasterSummary">Zapne alebo vypne všetky možnosti nižšie.</string>
+    <string name="AsteraGhostMode">Režim ducha</string>
+    <string name="AsteraGhostCardSummary">Súkromie četov a príbehov</string>
+    <string name="AsteraGhostOnlinePrivacy">Skryť stav online</string>
+    <string name="AsteraGhostOnlineLocalSummary">Toto zariadenie automaticky neaktualizuje stav online.</string>
+    <string name="AsteraHideTypingIndicator">Skryť indikátor písania</string>
+    <string name="AsteraHideTypingIndicatorSummary">Druhá strana neuvidí, že píšete.</string>
+    <string name="AsteraGhostHideAutomaticRead">Neoznačovať ako prečítané</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Otvorenie súkromného četu neoznačí správy ako prečítané.</string>
+    <string name="AsteraGhostStories">Skryť zobrazenia príbehov</string>
+    <string name="AsteraGhostStoriesSummary">Aplikácia nehlási zobrazenia bežných príbehov.</string>
 </resources>

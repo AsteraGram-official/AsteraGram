@@ -1166,4 +1166,14 @@
     <string name="AsteraGhostKeepDeletedSummary">如果对方删除了私聊中发给你的消息，只要消息已加载，你仍可查看。此功能不适用于阅后即焚或自动消失的消息。</string>
     <string name="AsteraGhostDeletedMarker">消息已删除</string>
     <string name="AsteraGhostMasterSummary">开启或关闭下方的所有选项。</string>
+    <string name="AsteraGhostMode">隐身模式</string>
+    <string name="AsteraGhostCardSummary">聊天与动态隐私</string>
+    <string name="AsteraGhostOnlinePrivacy">隐藏在线状态</string>
+    <string name="AsteraGhostOnlineLocalSummary">此设备不会自动更新你的在线状态。</string>
+    <string name="AsteraHideTypingIndicator">隐藏输入状态</string>
+    <string name="AsteraHideTypingIndicatorSummary">对方看不到你正在输入。</string>
+    <string name="AsteraGhostHideAutomaticRead">不自动标记为已读</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">打开私聊不会将消息标记为已读。</string>
+    <string name="AsteraGhostStories">隐藏动态浏览记录</string>
+    <string name="AsteraGhostStoriesSummary">应用不会发送普通动态的浏览回执。</string>
 </resources>

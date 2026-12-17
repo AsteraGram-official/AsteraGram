@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Modo pantasma</string>
+    <string name="AsteraGhostCardSummary">Privacidade de conversas e historias</string>
+    <string name="AsteraGhostOnlinePrivacy">Agochar o estado en liña</string>
+    <string name="AsteraGhostOnlineLocalSummary">Este dispositivo non actualiza automaticamente o teu estado en liña.</string>
+    <string name="AsteraHideTypingIndicator">Agochar o indicador de escritura</string>
+    <string name="AsteraHideTypingIndicatorSummary">A outra persoa non ve que estás a escribir.</string>
+    <string name="AsteraGhostHideAutomaticRead">Non marcar como lidas</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Abrir unha conversa privada non marca as mensaxes como lidas.</string>
+    <string name="AsteraGhostStories">Agochar as visualizacións de historias</string>
+    <string name="AsteraGhostStoriesSummary">A aplicación non informa das visualizacións de historias normais.</string>
+    <string name="AsteraGhostKeepDeleted">Ver as mensaxes eliminadas</string>
+    <string name="AsteraGhostKeepDeletedSummary">Nunha conversa privada, as mensaxes recibidas que xa se cargaron seguen visibles se o remitente as elimina. Non se aplica ás mensaxes que desaparecen.</string>
+    <string name="AsteraGhostDeletedMarker">Mensaxe eliminada</string>
+    <string name="AsteraGhostMasterSummary">Activa ou desactiva todas as opcións de abaixo.</string>
+</resources>

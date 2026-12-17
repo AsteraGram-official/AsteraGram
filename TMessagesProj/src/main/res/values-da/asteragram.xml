@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">Spøgelsestilstand</string>
+    <string name="AsteraGhostCardSummary">Privatliv for chats og historier</string>
+    <string name="AsteraGhostOnlinePrivacy">Skjul onlinestatus</string>
+    <string name="AsteraGhostOnlineLocalSummary">Denne enhed opdaterer ikke automatisk din onlinestatus.</string>
+    <string name="AsteraHideTypingIndicator">Skjul skriveindikator</string>
+    <string name="AsteraHideTypingIndicatorSummary">Andre kan ikke se, når du skriver.</string>
+    <string name="AsteraGhostHideAutomaticRead">Markér ikke som læst</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Når du åbner en privat chat, markeres beskederne ikke som læst.</string>
+    <string name="AsteraGhostStories">Skjul visninger af historier</string>
+    <string name="AsteraGhostStoriesSummary">Appen rapporterer ikke visninger af almindelige historier.</string>
+    <string name="AsteraGhostKeepDeleted">Vis slettede beskeder</string>
+    <string name="AsteraGhostKeepDeletedSummary">Allerede indlæste beskeder i private chats er stadig synlige, hvis afsenderen sletter dem. Det gælder ikke forsvindende beskeder.</string>
+    <string name="AsteraGhostDeletedMarker">Besked slettet</string>
+    <string name="AsteraGhostMasterSummary">Slår alle indstillinger nedenfor til eller fra.</string>
+</resources>

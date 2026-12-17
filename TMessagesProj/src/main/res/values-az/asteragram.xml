@@ -160,4 +160,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Qarşı tərəf şəxsi söhbətdə sizə göndərdiyi mesajı silsə, mesaj əvvəlcədən yüklənibsə, onu yenə görə bilərsiniz. Bu, yox olan mesajlara aid deyil.</string>
     <string name="AsteraGhostDeletedMarker">Mesaj silindi</string>
     <string name="AsteraGhostMasterSummary">Aşağıdakı bütün seçimləri aktiv və ya deaktiv edir.</string>
+    <string name="AsteraGhostMode">Kabus rejimi</string>
+    <string name="AsteraGhostCardSummary">Söhbət və hekayə məxfiliyi</string>
+    <string name="AsteraGhostOnlinePrivacy">Onlayn statusu gizlət</string>
+    <string name="AsteraGhostOnlineLocalSummary">Bu cihazdan onlayn status yenilənmir.</string>
+    <string name="AsteraHideTypingIndicator">Yazdığımı gizlət</string>
+    <string name="AsteraHideTypingIndicatorSummary">Qarşı tərəf yazdığınızı görmür.</string>
+    <string name="AsteraGhostHideAutomaticRead">Oxundu bildirişi göndərmə</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Şəxsi söhbəti açmaq mesajları oxunmuş etmir.</string>
+    <string name="AsteraGhostStories">Hekayə baxışlarını gizlət</string>
+    <string name="AsteraGhostStoriesSummary">Adi hekayələrə baxdığınız bildirilməz.</string>
 </resources>

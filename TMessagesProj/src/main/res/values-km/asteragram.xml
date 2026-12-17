@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="AsteraGhostMode">របៀបខ្មោច</string>
+    <string name="AsteraGhostCardSummary">ភាពឯកជននៃការជជែក និងស្តូរី</string>
+    <string name="AsteraGhostOnlinePrivacy">លាក់ស្ថានភាពអនឡាញ</string>
+    <string name="AsteraGhostOnlineLocalSummary">ឧបករណ៍នេះមិនធ្វើបច្ចុប្បន្នភាពស្ថានភាពអនឡាញដោយស្វ័យប្រវត្តិទេ។</string>
+    <string name="AsteraHideTypingIndicator">លាក់សញ្ញាកំពុងវាយ</string>
+    <string name="AsteraHideTypingIndicatorSummary">អ្នកម្ខាងទៀតមិនឃើញថាអ្នកកំពុងវាយទេ។</string>
+    <string name="AsteraGhostHideAutomaticRead">កុំសម្គាល់ថាបានអាន</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">ពេលបើកការជជែកឯកជន សារមិនត្រូវបានសម្គាល់ថាអានរួចទេ។</string>
+    <string name="AsteraGhostStories">លាក់ការមើលស្តូរី</string>
+    <string name="AsteraGhostStoriesSummary">កម្មវិធីមិនរាយការណ៍ពីការមើលស្តូរីធម្មតាទេ។</string>
+    <string name="AsteraGhostKeepDeleted">មើលសារដែលបានលុប</string>
+    <string name="AsteraGhostKeepDeletedSummary">សារទទួលក្នុងការជជែកឯកជន ដែលបានផ្ទុករួច នឹងនៅតែអាចមើលបានបើអ្នកផ្ញើលុបវា។ មិនអនុវត្តចំពោះសារដែលបាត់ដោយស្វ័យប្រវត្តិទេ។</string>
+    <string name="AsteraGhostDeletedMarker">បានលុបសារ</string>
+    <string name="AsteraGhostMasterSummary">បើក ឬបិទជម្រើសទាំងអស់ខាងក្រោម។</string>
+</resources>

@@ -578,4 +578,14 @@
     <string name="AsteraGhostKeepDeletedSummary">Si votre interlocuteur supprime un message qu’il vous a envoyé dans une discussion privée, vous pourrez toujours le voir s’il était déjà chargé. Cela ne concerne pas les messages éphémères.</string>
     <string name="AsteraGhostDeletedMarker">Message supprimé</string>
     <string name="AsteraGhostMasterSummary">Active ou désactive toutes les options ci-dessous.</string>
+    <string name="AsteraGhostMode">Mode fantôme</string>
+    <string name="AsteraGhostCardSummary">Confidentialité des discussions et des stories</string>
+    <string name="AsteraGhostOnlinePrivacy">Masquer le statut en ligne</string>
+    <string name="AsteraGhostOnlineLocalSummary">Cet appareil ne met pas automatiquement à jour votre statut en ligne.</string>
+    <string name="AsteraHideTypingIndicator">Masquer l’indicateur de saisie</string>
+    <string name="AsteraHideTypingIndicatorSummary">L’autre personne ne voit pas que vous écrivez.</string>
+    <string name="AsteraGhostHideAutomaticRead">Ne pas marquer comme lu</string>
+    <string name="AsteraGhostHideAutomaticReadSummary">Ouvrir une discussion privée ne marque pas ses messages comme lus.</string>
+    <string name="AsteraGhostStories">Masquer les vues des stories</string>
+    <string name="AsteraGhostStoriesSummary">L’application ne signale pas la consultation des stories ordinaires.</string>
 </resources>
