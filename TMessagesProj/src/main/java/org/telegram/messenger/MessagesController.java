@@ -415,6 +415,7 @@ public class MessagesController extends BaseController implements NotificationCe
     private Runnable passwordCheckRunnable = () -> getUserConfig().checkSavedPassword();
 
     private long lastStatusUpdateTime;
+    private long retryStatusAfter;
     private int statusRequest;
     private int statusSettingState;
     private boolean offlineSent;
@@ -6732,6 +6733,7 @@ public class MessagesController extends BaseController implements NotificationCe
         updatingState = false;
         resetingDialogs = false;
         lastStatusUpdateTime = 0;
+        retryStatusAfter = 0;
         offlineSent = false;
         registeringForPush = false;
         getDifferenceFirstSync = true;
@@ -10658,7 +10660,7 @@ public class MessagesController extends BaseController implements NotificationCe
         if (getUserConfig().isClientActivated()) {
             if (!ignoreSetOnline && !ChatPrivacySettings.hideOnline(currentAccount) && getConnectionsManager().getPauseTime() == 0 && ApplicationLoader.isScreenOn && !ApplicationLoader.mainInterfacePausedStageQueue) {
                 if (ApplicationLoader.mainInterfacePausedStageQueueTime != 0 && Math.abs(ApplicationLoader.mainInterfacePausedStageQueueTime - System.currentTimeMillis()) > 1000) {
-                    if (statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
+                    if (currentTime >= retryStatusAfter && statusSettingState != 1 && (lastStatusUpdateTime == 0 || Math.abs(System.currentTimeMillis() - lastStatusUpdateTime) >= 55000 || offlineSent)) {
                         statusSettingState = 1;
 
                         if (statusRequest != 0) {
@@ -10671,17 +10673,15 @@ public class MessagesController extends BaseController implements NotificationCe
                             if (error == null) {
                                 lastStatusUpdateTime = System.currentTimeMillis();
                                 offlineSent = false;
-                                statusSettingState = 0;
                             } else {
-                                if (lastStatusUpdateTime != 0) {
-                                    lastStatusUpdateTime += 5000;
-                                }
+                                retryStatusAfter = System.currentTimeMillis() + 5000;
                             }
+                            statusSettingState = 0;
                             statusRequest = 0;
                         });
                     }
                 }
-            } else if (statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
+            } else if (currentTime >= retryStatusAfter && statusSettingState != 2 && !offlineSent && Math.abs(System.currentTimeMillis() - getConnectionsManager().getPauseTime()) >= 2000) {
                 statusSettingState = 2;
                 if (statusRequest != 0) {
                     getConnectionsManager().cancelRequest(statusRequest, true);
@@ -10692,10 +10692,9 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (error == null) {
                         offlineSent = true;
                     } else {
-                        if (lastStatusUpdateTime != 0) {
-                            lastStatusUpdateTime += 5000;
-                        }
+                        retryStatusAfter = System.currentTimeMillis() + 5000;
                     }
+                    statusSettingState = 0;
                     statusRequest = 0;
                 });
             }
@@ -11536,6 +11535,9 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public boolean sendTyping(long dialogId, long threadMsgId, int action, String emojicon, int classGuid) {
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
+            return false;
+        }
+        if (action == 0 && ChatPrivacySettings.hideTyping(currentAccount)) {
             return false;
         }
         final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
