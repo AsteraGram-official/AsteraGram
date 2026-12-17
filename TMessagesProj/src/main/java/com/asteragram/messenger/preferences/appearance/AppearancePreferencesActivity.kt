@@ -79,7 +79,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_FAB_STYLE,
         NEW_PROFILE_ACTIONS_STYLE,
         NEW_PLAYER_STYLE,
-        FALLING_CAPSULE_SNOW;
+        FALLING_CAPSULE_SNOW,
+        CHAT_HEADER_GARLAND;
 
         val id: Int = ordinal + 1
     }
@@ -138,8 +139,10 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             linkAlias = "interfaceFont"
         ))
         items.add(uButton(AppearanceItem.CUSTOM_THEMES, getString(R.string.AsteraThemes), R.drawable.msg_theme, linkAlias = "themes"))
-        items.add(uCheck(AppearanceItem.FALLING_CAPSULE_SNOW, getString(R.string.AsteraFallingCapsuleSnow),
+        items.add(uCheck(AppearanceItem.FALLING_CAPSULE_SNOW, getString(R.string.AsteraWinterSnow),
             showFallingCapsuleSnow, linkAlias = "fallingCapsuleSnow"))
+        items.add(uCheck(AppearanceItem.CHAT_HEADER_GARLAND, getString(R.string.AsteraWinterGarland),
+            showChatHeaderGarland, linkAlias = "chatHeaderGarland"))
         items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
             .onBind { view ->
                 if (view !is TextCell) return@onBind
@@ -180,6 +183,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.CUSTOM_THEMES -> presentFragment(AsteraThemesActivity())
             AppearanceItem.FALLING_CAPSULE_SNOW ->
                 toggleBooleanSettingAndRefresh(item) { showFallingCapsuleSnow = it }
+            AppearanceItem.CHAT_HEADER_GARLAND ->
+                toggleBooleanSettingAndRefresh(item) { showChatHeaderGarland = it }
             else -> {}
         }
     }

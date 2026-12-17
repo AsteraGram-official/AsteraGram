@@ -994,6 +994,37 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             super(context);
         }
 
+        private final SharedPreferences.OnSharedPreferenceChangeListener garlandPreferenceListener = (prefs, key) -> {
+            if (key == null || "showChatHeaderGarland".equals(key)) {
+                post(this::refreshGarlandLayout);
+            }
+        };
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            ExteraConfig.getPreferences().registerOnSharedPreferenceChangeListener(garlandPreferenceListener);
+            post(this::refreshGarlandLayout);
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            ExteraConfig.getPreferences().unregisterOnSharedPreferenceChangeListener(garlandPreferenceListener);
+            super.onDetachedFromWindow();
+        }
+
+        private void refreshGarlandLayout() {
+            if (!isAttachedToWindow() || fragmentView != this) {
+                return;
+            }
+            final int minScroll = -getMaxScrollYOffset();
+            if (scrollYOffset < minScroll) {
+                setScrollY(minScroll);
+            }
+            requestLayout();
+            invalidate();
+        }
+
         private int startedTrackingPointerId;
         private int startedTrackingX;
         private int startedTrackingY;
@@ -3322,7 +3353,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean hasChatHeaderGarland() {
-        return !onlySelect && !inPreviewMode && !isDrawerAccountPreview()
+        return ExteraConfig.getShowChatHeaderGarland() && !onlySelect && !inPreviewMode && !isDrawerAccountPreview()
                 && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0
                 && communityId == 0 && searchString == null;
     }

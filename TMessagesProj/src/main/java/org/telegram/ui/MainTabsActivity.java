@@ -401,9 +401,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView = new MainTabsLayout(context, resourceProvider) {
             private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Path snowPath = new Path();
+            private final SharedPreferences.OnSharedPreferenceChangeListener snowPreferenceListener = (prefs, key) -> {
+                if (key == null || "showFallingCapsuleSnow".equals(key)) {
+                    postInvalidate();
+                }
+            };
+
+            @Override
+            protected void onAttachedToWindow() {
+                super.onAttachedToWindow();
+                ExteraConfig.getPreferences().registerOnSharedPreferenceChangeListener(snowPreferenceListener);
+                invalidate();
+            }
+
+            @Override
+            protected void onDetachedFromWindow() {
+                ExteraConfig.getPreferences().unregisterOnSharedPreferenceChangeListener(snowPreferenceListener);
+                super.onDetachedFromWindow();
+            }
+
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
-                if (!MainTabsUiHelper.isMaterial3NavigationBar()) {
+                if (ExteraConfig.getShowFallingCapsuleSnow() && !MainTabsUiHelper.isMaterial3NavigationBar()) {
                     drawCapsuleSnow(canvas);
                 }
                 super.dispatchDraw(canvas);
