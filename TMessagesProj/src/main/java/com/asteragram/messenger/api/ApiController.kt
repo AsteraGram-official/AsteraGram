@@ -162,13 +162,31 @@ object ApiController {
             if (userId < 0 && response.headers()["X-AsteraGram-Profile-Lookup"] != "1") {
                 return null // Older Workers return 404 for all negative IDs.
             }
-            val previous = ExteraDatabase.getInstance().profileDao().getById(userId)
-            if (response.code() == 404) {
-                previous == null || storeProfiles(listOf(previous.copy(deleted = true)))
+            val profile = if (response.code() == 404) {
+                // A Worker without this lookup must not clear a cached badge.
+                if (response.headers()["X-AsteraGram-Profile-Lookup"] != "1") {
+                    return null
+                }
+                ProfileDTO(userId, if (userId > 0) ProfileType.USER else ProfileType.CHAT,
+                    ProfileStatus.DEFAULT, null, null, true, false)
             } else {
-                val profile = response.body()
-                profile != null && profile.id == userId &&
-                    (profile == previous || storeProfiles(listOf(profile)))
+                response.body()?.takeIf { it.id == userId } ?: return false
+            }
+            val saved = try {
+                Result.success(ExteraDatabase.getInstance().profileDao().getById(userId))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                FileLog.e(t)
+                Result.failure(t)
+            }
+            val previous = saved.getOrNull()
+            if (saved.isSuccess && (previous == profile || (profile.deleted == true && previous == null))) {
+                // The database and the in-memory cache can have different state.
+                BadgesController.onProfilesSynced(listOf(profile))
+                true
+            } else {
+                storeProfiles(listOf(profile))
             }
         } catch (e: CancellationException) {
             throw e
@@ -351,9 +369,9 @@ object ApiController {
         if (profilesToInsert.isNotEmpty()) {
             stored = DatabaseHelper.insertProfiles(profilesToInsert) && stored
         }
-        if (stored) {
-            BadgesController.onProfilesSynced(profiles)
-        }
+        // Refresh the visible cache even if the local write fails. The caller
+        // still retries and does not advance the global cursor until persistence succeeds.
+        BadgesController.onProfilesSynced(profiles)
         return stored
     }
 
