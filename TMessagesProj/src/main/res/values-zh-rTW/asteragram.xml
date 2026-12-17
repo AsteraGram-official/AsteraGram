@@ -156,4 +156,8 @@
     <string name="AppIconOrbit">星軌</string>
     <string name="AppIconSus">內鬼</string>
     <string name="AppIconWinter">冬至</string>
+    <string name="AsteraGhostKeepDeleted">查看已刪除的訊息</string>
+    <string name="AsteraGhostKeepDeletedSummary">如果對方刪除了私聊中傳給你的訊息，只要訊息已載入，你仍可查看。此功能不適用於閱後即焚或自動消失的訊息。</string>
+    <string name="AsteraGhostDeletedMarker">訊息已刪除</string>
+    <string name="AsteraGhostMasterSummary">開啟或關閉下方的所有選項。</string>
 </resources>

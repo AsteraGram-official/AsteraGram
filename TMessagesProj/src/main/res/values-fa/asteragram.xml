@@ -633,4 +633,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">دیدن پیام‌های حذف‌شده</string>
+    <string name="AsteraGhostKeepDeletedSummary">اگر طرف مقابل پیامی را که در گفت‌وگوی خصوصی برایتان فرستاده حذف کند، در صورتی که پیام قبلاً بارگیری شده باشد، همچنان آن را می‌بینید. این قابلیت شامل پیام‌های ناپدیدشونده نمی‌شود.</string>
+    <string name="AsteraGhostDeletedMarker">پیام حذف شد</string>
+    <string name="AsteraGhostMasterSummary">همهٔ گزینه‌های زیر را روشن یا خاموش می‌کند.</string>
 </resources>

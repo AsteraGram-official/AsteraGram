@@ -591,4 +591,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Törölt üzenetek megtekintése</string>
+    <string name="AsteraGhostKeepDeletedSummary">Ha valaki törli a privát csevegésben neked küldött üzenetét, továbbra is láthatod, ha már betöltődött. Ez nem vonatkozik az eltűnő üzenetekre.</string>
+    <string name="AsteraGhostDeletedMarker">Üzenet törölve</string>
+    <string name="AsteraGhostMasterSummary">Az alábbi beállításokat egyszerre kapcsolja be vagy ki.</string>
 </resources>

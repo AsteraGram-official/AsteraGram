@@ -587,4 +587,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Zobraziť odstránené správy</string>
+    <string name="AsteraGhostKeepDeletedSummary">Ak niekto v súkromnom chate odstráni správu, ktorú vám poslal, uvidíte ju aj naďalej, ak už bola načítaná. Neplatí to pre miznúce správy.</string>
+    <string name="AsteraGhostDeletedMarker">Správa odstránená</string>
+    <string name="AsteraGhostMasterSummary">Zapne alebo vypne všetky možnosti nižšie.</string>
 </resources>

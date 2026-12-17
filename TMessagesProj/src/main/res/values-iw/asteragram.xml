@@ -702,4 +702,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">הצגת הודעות שנמחקו</string>
+    <string name="AsteraGhostKeepDeletedSummary">אם הצד השני מוחק הודעה ששלח לך בצ׳אט פרטי, ההודעה תישאר גלויה אם כבר נטענה. האפשרות אינה חלה על הודעות נעלמות.</string>
+    <string name="AsteraGhostDeletedMarker">ההודעה נמחקה</string>
+    <string name="AsteraGhostMasterSummary">מפעיל או מכבה את כל האפשרויות שלמטה.</string>
 </resources>

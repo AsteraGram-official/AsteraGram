@@ -566,4 +566,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Gelöschte Nachrichten anzeigen</string>
+    <string name="AsteraGhostKeepDeletedSummary">Löscht jemand eine Nachricht, die er dir in einem privaten Chat geschickt hat, bleibt sie für dich sichtbar, sofern sie bereits geladen war. Das gilt nicht für selbstlöschende Nachrichten.</string>
+    <string name="AsteraGhostDeletedMarker">Nachricht gelöscht</string>
+    <string name="AsteraGhostMasterSummary">Schaltet alle unten aufgeführten Optionen ein oder aus.</string>
 </resources>

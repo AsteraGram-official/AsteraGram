@@ -598,4 +598,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Жойылған хабарларды көрсету</string>
+    <string name="AsteraGhostKeepDeletedSummary">Жеке чатта сұхбаттасушы өз хабарын жойса, ол бұрын жүктелген болса, сізде көрініп тұрады. Бұл жоғалатын хабарларға қолданылмайды.</string>
+    <string name="AsteraGhostDeletedMarker">Хабар жойылды</string>
+    <string name="AsteraGhostMasterSummary">Төмендегі барлық баптауды қосады немесе өшіреді.</string>
 </resources>

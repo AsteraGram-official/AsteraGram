@@ -1162,4 +1162,8 @@
     <string name="FolderRolesAdmin">管理员</string>
     <string name="FolderRolesOwnerOnly">仅我是所有者的聊天</string>
     <string name="FolderRolesAdminOnly">仅我是管理员的聊天</string>
+    <string name="AsteraGhostKeepDeleted">查看已删除的消息</string>
+    <string name="AsteraGhostKeepDeletedSummary">如果对方删除了私聊中发给你的消息，只要消息已加载，你仍可查看。此功能不适用于阅后即焚或自动消失的消息。</string>
+    <string name="AsteraGhostDeletedMarker">消息已删除</string>
+    <string name="AsteraGhostMasterSummary">开启或关闭下方的所有选项。</string>
 </resources>

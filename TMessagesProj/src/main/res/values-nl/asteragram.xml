@@ -573,4 +573,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Verwijderde berichten tonen</string>
+    <string name="AsteraGhostKeepDeletedSummary">Als iemand een bericht verwijdert dat diegene je in een privéchat heeft gestuurd, kun je het nog zien als het al was geladen. Dit geldt niet voor verdwijnende berichten.</string>
+    <string name="AsteraGhostDeletedMarker">Bericht verwijderd</string>
+    <string name="AsteraGhostMasterSummary">Zet alle opties hieronder aan of uit.</string>
 </resources>

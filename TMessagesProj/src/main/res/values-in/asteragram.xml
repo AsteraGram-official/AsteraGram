@@ -595,10 +595,13 @@
     <string name="AsteraThemePineSummary">Hijau hutan tua dengan aksen mint</string>
     <string name="AsteraThemeDawnSummary">Gading hangat dengan aksen terakota</string>
     <string name="AsteraThemePreviewError">Pratinjau tema tidak dapat dibuka.</string>
-    <string name="AsteraGhostMasterSummary">Mengaktifkan atau menonaktifkan keempat opsi.</string>
     <string name="AsteraGhostOnlineLocalSummary">Menghentikan pembaruan status online otomatis dari perangkat ini.</string>
     <string name="AsteraGhostStories">Sembunyikan penayangan cerita</string>
     <string name="AsteraGhostStoriesSummary">Aplikasi tidak melaporkan penayangan cerita biasa.</string>
+    <string name="AsteraGhostKeepDeleted">Lihat pesan yang dihapus</string>
+    <string name="AsteraGhostKeepDeletedSummary">Jika lawan bicara menghapus pesan yang dikirimnya dalam chat pribadi, Anda tetap bisa melihatnya jika pesan sudah dimuat. Ini tidak berlaku untuk pesan yang hilang otomatis.</string>
+    <string name="AsteraGhostDeletedMarker">Pesan dihapus</string>
+    <string name="AsteraGhostMasterSummary">Mengaktifkan atau menonaktifkan semua opsi di bawah ini.</string>
     <string name="AsteraCardChatsSummary">Pesan dan reaksi</string>
     <string name="AsteraFallingCapsuleSnow">Salju turun</string>
     <string name="AsteraThemeAccent">Warna aksen</string>

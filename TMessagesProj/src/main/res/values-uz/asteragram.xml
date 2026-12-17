@@ -654,4 +654,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">O‘chirilgan xabarlarni ko‘rish</string>
+    <string name="AsteraGhostKeepDeletedSummary">Suhbatdosh shaxsiy chatda sizga yuborgan xabarini o‘chirsa, xabar avval yuklangan bo‘lsa, uni ko‘rishda davom etasiz. Bu yo‘qoladigan xabarlarga tatbiq etilmaydi.</string>
+    <string name="AsteraGhostDeletedMarker">Xabar o‘chirildi</string>
+    <string name="AsteraGhostMasterSummary">Quyidagi barcha sozlamalarni yoqadi yoki o‘chiradi.</string>
 </resources>

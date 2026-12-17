@@ -593,4 +593,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Näytä poistetut viestit</string>
+    <string name="AsteraGhostKeepDeletedSummary">Jos toinen osapuoli poistaa yksityiskeskustelussa lähettämänsä viestin, näet sen edelleen, jos se oli jo ladattu. Tämä ei koske katoavia viestejä.</string>
+    <string name="AsteraGhostDeletedMarker">Viesti poistettu</string>
+    <string name="AsteraGhostMasterSummary">Ottaa kaikki alla olevat asetukset käyttöön tai poistaa ne käytöstä.</string>
 </resources>

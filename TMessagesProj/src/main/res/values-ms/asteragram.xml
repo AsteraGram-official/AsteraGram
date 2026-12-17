@@ -584,4 +584,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Lihat mesej yang dipadam</string>
+    <string name="AsteraGhostKeepDeletedSummary">Jika seseorang memadam mesej yang dihantar kepada anda dalam sembang peribadi, anda masih boleh melihatnya jika mesej itu sudah dimuatkan. Ini tidak terpakai pada mesej yang hilang secara automatik.</string>
+    <string name="AsteraGhostDeletedMarker">Mesej dipadam</string>
+    <string name="AsteraGhostMasterSummary">Menghidupkan atau mematikan semua pilihan di bawah.</string>
 </resources>

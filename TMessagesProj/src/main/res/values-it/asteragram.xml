@@ -583,4 +583,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Mostra i messaggi eliminati</string>
+    <string name="AsteraGhostKeepDeletedSummary">Se qualcuno elimina un messaggio che ti ha inviato in una chat privata, potrai continuare a vederlo se era già stato caricato. Non vale per i messaggi effimeri.</string>
+    <string name="AsteraGhostDeletedMarker">Messaggio eliminato</string>
+    <string name="AsteraGhostMasterSummary">Attiva o disattiva tutte le opzioni qui sotto.</string>
 </resources>

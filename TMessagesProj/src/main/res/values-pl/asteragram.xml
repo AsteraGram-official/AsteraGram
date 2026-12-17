@@ -704,4 +704,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Pokaż usunięte wiadomości</string>
+    <string name="AsteraGhostKeepDeletedSummary">Jeśli rozmówca usunie wiadomość wysłaną do Ciebie w prywatnym czacie, nadal ją zobaczysz, jeśli została już wczytana. Nie dotyczy to znikających wiadomości.</string>
+    <string name="AsteraGhostDeletedMarker">Wiadomość usunięta</string>
+    <string name="AsteraGhostMasterSummary">Włącza lub wyłącza wszystkie opcje poniżej.</string>
 </resources>

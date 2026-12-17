@@ -586,4 +586,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Прикажи обрисане поруке</string>
+    <string name="AsteraGhostKeepDeletedSummary">Ако саговорник обрише поруку коју вам је послао у приватном разговору, и даље ћете је видети ако је већ учитана. Ово не важи за нестајуће поруке.</string>
+    <string name="AsteraGhostDeletedMarker">Порука је обрисана</string>
+    <string name="AsteraGhostMasterSummary">Укључује или искључује све опције испод.</string>
 </resources>

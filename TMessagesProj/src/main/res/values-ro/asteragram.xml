@@ -584,4 +584,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Afișează mesajele șterse</string>
+    <string name="AsteraGhostKeepDeletedSummary">Dacă interlocutorul șterge un mesaj pe care ți l-a trimis într-o conversație privată, îl vei putea vedea în continuare dacă a fost deja încărcat. Nu se aplică mesajelor care dispar.</string>
+    <string name="AsteraGhostDeletedMarker">Mesaj șters</string>
+    <string name="AsteraGhostMasterSummary">Activează sau dezactivează toate opțiunile de mai jos.</string>
 </resources>

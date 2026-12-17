@@ -59441,6 +59441,7 @@ public class TLRPC {
         public long errorNewPriceStars; //custom
         public boolean summarizedOpen; //custom
         public TL_textWithEntities summaryText; //custom
+        public boolean asteraDeletedLocally; // custom_params only, never sent to Telegram
         public String translatedSummaryLanguage; //custom
         public TL_textWithEntities translatedSummaryText; //custom
         public int ephemeralAnchorMsgId; // custom

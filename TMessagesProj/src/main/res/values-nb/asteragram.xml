@@ -584,4 +584,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Vis slettede meldinger</string>
+    <string name="AsteraGhostKeepDeletedSummary">Hvis noen sletter en melding de har sendt deg i en privat chat, kan du fortsatt se den hvis den allerede var lastet inn. Dette gjelder ikke forsvinnende meldinger.</string>
+    <string name="AsteraGhostDeletedMarker">Melding slettet</string>
+    <string name="AsteraGhostMasterSummary">Slår alle innstillingene nedenfor av eller på.</string>
 </resources>

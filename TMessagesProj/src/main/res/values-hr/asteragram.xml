@@ -587,4 +587,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Prikaži izbrisane poruke</string>
+    <string name="AsteraGhostKeepDeletedSummary">Ako sugovornik izbriše poruku koju vam je poslao u privatnom razgovoru, i dalje ćete je vidjeti ako je već učitana. To ne vrijedi za nestajuće poruke.</string>
+    <string name="AsteraGhostDeletedMarker">Poruka je izbrisana</string>
+    <string name="AsteraGhostMasterSummary">Uključuje ili isključuje sve opcije u nastavku.</string>
 </resources>

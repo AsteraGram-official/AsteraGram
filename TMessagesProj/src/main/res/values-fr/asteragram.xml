@@ -574,4 +574,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Voir les messages supprimés</string>
+    <string name="AsteraGhostKeepDeletedSummary">Si votre interlocuteur supprime un message qu’il vous a envoyé dans une discussion privée, vous pourrez toujours le voir s’il était déjà chargé. Cela ne concerne pas les messages éphémères.</string>
+    <string name="AsteraGhostDeletedMarker">Message supprimé</string>
+    <string name="AsteraGhostMasterSummary">Active ou désactive toutes les options ci-dessous.</string>
 </resources>

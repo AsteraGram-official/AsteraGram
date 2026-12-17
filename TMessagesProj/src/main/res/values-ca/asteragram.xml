@@ -585,4 +585,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Mostra els missatges suprimits</string>
+    <string name="AsteraGhostKeepDeletedSummary">Si algú suprimeix un missatge que us ha enviat en un xat privat, el podreu continuar veient si ja s’ha carregat. Això no afecta els missatges temporals.</string>
+    <string name="AsteraGhostDeletedMarker">Missatge suprimit</string>
+    <string name="AsteraGhostMasterSummary">Activa o desactiva totes les opcions de sota.</string>
 </resources>

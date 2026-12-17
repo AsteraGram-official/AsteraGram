@@ -587,4 +587,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Zobrazit smazané zprávy</string>
+    <string name="AsteraGhostKeepDeletedSummary">Když někdo v soukromém chatu smaže zprávu, kterou vám poslal, uvidíte ji dál, pokud už byla načtená. Neplatí to pro mizející zprávy.</string>
+    <string name="AsteraGhostDeletedMarker">Zpráva smazána</string>
+    <string name="AsteraGhostMasterSummary">Zapne nebo vypne všechny možnosti níže.</string>
 </resources>

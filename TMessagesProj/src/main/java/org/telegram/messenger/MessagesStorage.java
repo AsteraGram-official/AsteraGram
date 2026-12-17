@@ -15624,24 +15624,27 @@ public class MessagesStorage extends BaseController {
         executeInStorageQueue(() -> updateDialogsWithDeletedMessagesInternal(dialogId, channelId, messages, additionalDialogsToUpdate));
     }
 
-    // Called on the storage queue before an ordinary server deletion reaches either the UI or the database.
-    // Keep the existing row only; no separate copy of the message or its attachments is written.
-    void retainCachedIncomingMessages(ArrayList<Integer> ids) {
+    // Retain and flag the existing cache row; no second message or attachment is saved.
+    // Both a push and a subsequent update can carry the same deletion.
+    LongSparseArray<ArrayList<Integer>> retainCachedIncomingMessages(long onlyDialogId, ArrayList<Integer> ids) {
+        final LongSparseArray<ArrayList<Integer>> retained = new LongSparseArray<>();
         if (ids == null || ids.isEmpty() || database == null) {
-            return;
+            return retained;
         }
         final long selfId = getUserConfig().getClientUserId();
-        final HashSet<Integer> retained = new HashSet<>();
+        final HashSet<Integer> retainedIds = new HashSet<>();
+        final String dialogFilter = onlyDialogId == 0 ? "" : " AND uid = " + onlyDialogId;
         try {
             for (int start = 0; start < ids.size(); start += 200) {
                 SQLiteCursor cursor = database.queryFinalized(
-                        "SELECT mid, uid, data FROM messages_v2 WHERE is_channel = 0 AND uid > 0 AND out = 0 AND ttl = 0 AND mid IN (" +
+                        "SELECT mid, uid, data, custom_params FROM messages_v2 WHERE is_channel = 0 AND uid > 0 AND out = 0 AND ttl = 0"
+                                + dialogFilter + " AND mid IN (" +
                                 TextUtils.join(",", ids.subList(start, Math.min(start + 200, ids.size()))) + ")");
                 try {
                     while (cursor.next()) {
                         final int mid = cursor.intValue(0);
                         final long dialogId = cursor.longValue(1);
-                        if (mid <= 0 || dialogId == selfId || !DialogObject.isUserDialog(dialogId)) {
+                        if (mid <= 0 || dialogId == selfId || !DialogObject.isUserDialog(dialogId) || retainedIds.contains(mid)) {
                             continue;
                         }
                         NativeByteBuffer data = cursor.byteBufferValue(2);
@@ -15650,9 +15653,44 @@ public class MessagesStorage extends BaseController {
                         }
                         try {
                             TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
-                            if (canRetainIncomingMessage(message)) {
-                                retained.add(mid);
+                            if (!canRetainIncomingMessage(message)) {
+                                continue;
                             }
+                            NativeByteBuffer params = cursor.byteBufferValue(3);
+                            try {
+                                MessageCustomParamsHelper.readLocalParams(message, params);
+                            } finally {
+                                if (params != null) {
+                                    params.reuse();
+                                }
+                            }
+                            if (!message.asteraDeletedLocally) {
+                                message.asteraDeletedLocally = true;
+                                NativeByteBuffer markedParams = MessageCustomParamsHelper.writeLocalParams(message);
+                                if (markedParams == null) {
+                                    continue;
+                                }
+                                SQLitePreparedStatement statement = null;
+                                try {
+                                    statement = database.executeFast("UPDATE messages_v2 SET custom_params = ? WHERE mid = ? AND uid = ?");
+                                    statement.bindByteBuffer(1, markedParams);
+                                    statement.bindInteger(2, mid);
+                                    statement.bindLong(3, dialogId);
+                                    statement.step();
+                                } finally {
+                                    if (statement != null) {
+                                        statement.dispose();
+                                    }
+                                    markedParams.reuse();
+                                }
+                            }
+                            ArrayList<Integer> dialogMessages = retained.get(dialogId);
+                            if (dialogMessages == null) {
+                                dialogMessages = new ArrayList<>();
+                                retained.put(dialogId, dialogMessages);
+                            }
+                            dialogMessages.add(mid);
+                            retainedIds.add(mid);
                         } finally {
                             data.reuse();
                         }
@@ -15662,11 +15700,11 @@ public class MessagesStorage extends BaseController {
                 }
             }
         } catch (Exception e) {
-            // If the cache cannot verify a row, apply the normal server deletion.
+            // Apply normal deletion to rows we could not safely verify and mark.
             checkSQLException(e);
-            return;
         }
-        ids.removeIf(retained::contains);
+        ids.removeIf(retainedIds::contains);
+        return retained;
     }
 
     private static boolean canRetainIncomingMessage(TLRPC.Message message) {

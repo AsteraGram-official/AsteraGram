@@ -51,7 +51,8 @@ object ChatPrivacySettings {
     }
 
     fun allEnabled(account: Int): Boolean =
-        hideOnline(account) && hideTyping(account) && hideAutomaticRead(account) && hideStoryViews(account)
+        hideOnline(account) && hideTyping(account) && hideAutomaticRead(account) && hideStoryViews(account) &&
+                keepDeletedMessages(account)
 
     fun setAll(account: Int, enabled: Boolean) {
         MessagesController.getMainSettings(account).edit()
@@ -59,6 +60,7 @@ object ChatPrivacySettings {
             .putBoolean(HIDE_TYPING, enabled)
             .putBoolean(HIDE_AUTOMATIC_READ, enabled)
             .putBoolean(HIDE_STORY_VIEWS, enabled)
+            .putBoolean(KEEP_DELETED_MESSAGES, enabled)
             .apply()
     }
 }

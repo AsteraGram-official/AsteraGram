@@ -1508,12 +1508,13 @@
     <string name="AsteraThemePineSummary">Deep forest green with mint highlights</string>
     <string name="AsteraThemeDawnSummary">Warm ivory with terracotta accents</string>
     <string name="AsteraThemePreviewError">Could not open the theme preview.</string>
-    <string name="AsteraGhostMasterSummary">Turns all four switches on or off.</string>
     <string name="AsteraGhostOnlineLocalSummary">Stops automatic online updates from this device.</string>
     <string name="AsteraGhostStories">Hide story views</string>
     <string name="AsteraGhostStoriesSummary">This app won’t report views of regular stories.</string>
     <string name="AsteraGhostKeepDeleted">View deleted messages</string>
-    <string name="AsteraGhostKeepDeletedSummary">Keep eligible incoming messages already loaded in private chats on this device. Off by default.</string>
+    <string name="AsteraGhostKeepDeletedSummary">If someone deletes a message they sent you in a private chat, you can still see it here if it was already loaded. This doesn’t apply to disappearing messages.</string>
+    <string name="AsteraGhostDeletedMarker">Message deleted</string>
+    <string name="AsteraGhostMasterSummary">Turns all the options below on or off.</string>
     <string name="AsteraFallingCapsuleSnow">Falling snow</string>
     <string name="AsteraThemeAccent">Accent color</string>
     <string name="AsteraAccentOriginal">Original theme color</string>

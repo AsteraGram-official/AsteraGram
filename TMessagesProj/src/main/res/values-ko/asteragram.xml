@@ -593,4 +593,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">삭제된 메시지 보기</string>
+    <string name="AsteraGhostKeepDeletedSummary">개인 채팅에서 상대방이 보낸 메시지를 삭제해도 이미 불러온 메시지는 계속 볼 수 있습니다. 사라지는 메시지에는 적용되지 않습니다.</string>
+    <string name="AsteraGhostDeletedMarker">메시지가 삭제됨</string>
+    <string name="AsteraGhostMasterSummary">아래의 모든 옵션을 켜거나 끕니다.</string>
 </resources>

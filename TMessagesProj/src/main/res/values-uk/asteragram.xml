@@ -1104,10 +1104,13 @@
     <string name="AsteraThemePineSummary">Хвойний зелений із м’ятними акцентами</string>
     <string name="AsteraThemeDawnSummary">Теплий кремовий із теракотовими акцентами</string>
     <string name="AsteraThemePreviewError">Не вдалося відкрити попередній перегляд теми.</string>
-    <string name="AsteraGhostMasterSummary">Вмикає або вимикає всі чотири функції.</string>
     <string name="AsteraGhostOnlineLocalSummary">Вимикає автоматичне оновлення статусу з цього пристрою.</string>
     <string name="AsteraGhostStories">Приховувати перегляд історій</string>
     <string name="AsteraGhostStoriesSummary">Застосунок не надсилає позначки про перегляд звичайних історій.</string>
+    <string name="AsteraGhostKeepDeleted">Перегляд видалених повідомлень</string>
+    <string name="AsteraGhostKeepDeletedSummary">Якщо співрозмовник видалить своє повідомлення в приватному чаті, воно залишиться у вас, якщо вже завантажилося. Це не стосується зникаючих повідомлень.</string>
+    <string name="AsteraGhostDeletedMarker">Повідомлення видалено</string>
+    <string name="AsteraGhostMasterSummary">Вмикає або вимикає всі налаштування нижче.</string>
     <string name="AsteraCardChatsSummary">Повідомлення й реакції</string>
     <string name="AsteraFallingCapsuleSnow">Падаючий сніг</string>
     <string name="AsteraThemeAccent">Колір акценту</string>

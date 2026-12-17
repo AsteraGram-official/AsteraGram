@@ -3249,6 +3249,7 @@ public class ChatActivity extends BaseFragment implements
             .add(NotificationCenter.didLoadSendAsPeers)
             .add(NotificationCenter.closeChatActivity)
             .add(NotificationCenter.messagesDeleted)
+            .add(NotificationCenter.asteraMessagesRetained)
             .add(NotificationCenter.historyCleared)
             .add(NotificationCenter.messageReceivedByServer)
             .add(NotificationCenter.messageReceivedByAck)
@@ -24761,6 +24762,21 @@ public class ChatActivity extends BaseFragment implements
             removeUnreadPlane(true);
             if (updated && chatAdapter != null) {
                 chatAdapter.notifyDataSetChanged(false);
+            }
+        } else if (id == NotificationCenter.asteraMessagesRetained) {
+            if (chatMode != MODE_DEFAULT || dialog_id != (Long) args[0]) {
+                return;
+            }
+            HashSet<Integer> marked = new HashSet<>();
+            for (int messageId : (ArrayList<Integer>) args[1]) {
+                MessageObject object = messagesDict[0].get(messageId);
+                if (object != null) {
+                    object.messageOwner.asteraDeletedLocally = true;
+                    marked.add(messageId);
+                }
+            }
+            if (!marked.isEmpty()) {
+                updateVisibleRows(object -> object != null && object.getDialogId() == dialog_id && marked.contains(object.getId()));
             }
         } else if (id == NotificationCenter.messagesDeleted) {
             boolean scheduled = (Boolean) args[2];

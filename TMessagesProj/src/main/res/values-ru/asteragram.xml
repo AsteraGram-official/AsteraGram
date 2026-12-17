@@ -1462,12 +1462,13 @@
     <string name="AsteraThemePineSummary">Хвойный зелёный и мятные акценты</string>
     <string name="AsteraThemeDawnSummary">Тёплый кремовый и терракотовые акценты</string>
     <string name="AsteraThemePreviewError">Не удалось открыть предпросмотр темы.</string>
-    <string name="AsteraGhostMasterSummary">Включает или выключает все четыре функции.</string>
     <string name="AsteraGhostOnlineLocalSummary">Не отправляет автоматические обновления «в сети» с этого устройства.</string>
     <string name="AsteraGhostStories">Скрывать просмотр историй</string>
     <string name="AsteraGhostStoriesSummary">Приложение не отправляет отметки о просмотре обычных историй.</string>
     <string name="AsteraGhostKeepDeleted">Просмотр удалённых сообщений</string>
-    <string name="AsteraGhostKeepDeletedSummary">Оставляет уже загруженные входящие сообщения в личном чате на этом устройстве. Не действует на исчезающие сообщения.</string>
+    <string name="AsteraGhostKeepDeletedSummary">Если собеседник удалит своё сообщение в личном чате, оно останется у вас, если уже загрузилось. На исчезающие сообщения не действует.</string>
+    <string name="AsteraGhostDeletedMarker">Сообщение удалено</string>
+    <string name="AsteraGhostMasterSummary">Включает или выключает все настройки ниже.</string>
     <string name="AsteraFallingCapsuleSnow">Падающий снег</string>
     <string name="AsteraThemeAccent">Цвет акцента</string>
     <string name="AsteraAccentOriginal">Исходный цвет темы</string>

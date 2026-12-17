@@ -445,10 +445,13 @@
     <string name="AsteraThemePineSummary">أخضر غابي داكن بلمسات نعناعية</string>
     <string name="AsteraThemeDawnSummary">عاجي دافئ بلمسات طينية</string>
     <string name="AsteraThemePreviewError">تعذّر فتح معاينة السمة.</string>
-    <string name="AsteraGhostMasterSummary">يشغّل الخيارات الأربعة أو يوقفها.</string>
     <string name="AsteraGhostOnlineLocalSummary">يوقف تحديث حالة الاتصال تلقائيًا من هذا الجهاز.</string>
     <string name="AsteraGhostStories">إخفاء مشاهدات القصص</string>
     <string name="AsteraGhostStoriesSummary">لا يرسل التطبيق إشعارات مشاهدة القصص العادية.</string>
+    <string name="AsteraGhostKeepDeleted">عرض الرسائل المحذوفة</string>
+    <string name="AsteraGhostKeepDeletedSummary">إذا حذف الطرف الآخر رسالة أرسلها إليك في محادثة خاصة، فستظل تراها إذا سبق تحميلها. لا ينطبق هذا على الرسائل ذاتية الاختفاء.</string>
+    <string name="AsteraGhostDeletedMarker">حُذفت الرسالة</string>
+    <string name="AsteraGhostMasterSummary">يشغّل جميع الخيارات أدناه أو يوقفها.</string>
     <string name="AsteraCardChatsSummary">الرسائل والتفاعلات</string>
     <string name="AsteraFallingCapsuleSnow">تساقط الثلج</string>
     <string name="AsteraThemeAccent">لون التمييز</string>

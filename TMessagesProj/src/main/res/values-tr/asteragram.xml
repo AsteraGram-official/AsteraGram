@@ -715,10 +715,13 @@
     <string name="AsteraThemePineSummary">Nane yeşili vurgulu koyu orman yeşili</string>
     <string name="AsteraThemeDawnSummary">Terrakota vurgulu sıcak fildişi</string>
     <string name="AsteraThemePreviewError">Tema önizlemesi açılamadı.</string>
-    <string name="AsteraGhostMasterSummary">Dört seçeneği birlikte açar veya kapatır.</string>
     <string name="AsteraGhostOnlineLocalSummary">Bu cihazdan otomatik çevrimiçi durum güncellemelerini durdurur.</string>
     <string name="AsteraGhostStories">Hikâye görüntülemelerini gizle</string>
     <string name="AsteraGhostStoriesSummary">Uygulama normal hikâye görüntülemelerini bildirmez.</string>
+    <string name="AsteraGhostKeepDeleted">Silinen mesajları göster</string>
+    <string name="AsteraGhostKeepDeletedSummary">Birisi özel sohbette size gönderdiği bir mesajı silerse, mesaj önceden yüklenmişse onu görmeye devam edersiniz. Bu, kaybolan mesajlar için geçerli değildir.</string>
+    <string name="AsteraGhostDeletedMarker">Mesaj silindi</string>
+    <string name="AsteraGhostMasterSummary">Aşağıdaki tüm seçenekleri açar veya kapatır.</string>
     <string name="AsteraCardChatsSummary">Mesajlar ve tepkiler</string>
     <string name="AsteraFallingCapsuleSnow">Yağan kar</string>
     <string name="AsteraThemeAccent">Vurgu rengi</string>

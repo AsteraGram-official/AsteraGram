@@ -17860,13 +17860,45 @@ public class MessagesController extends BaseController implements NotificationCe
         });
     }
 
+    private void retainGhostDeletedMessages(long dialogId, ArrayList<Integer> ids) {
+        if (!ChatPrivacySettings.keepDeletedMessages(currentAccount)) {
+            return;
+        }
+        LongSparseArray<ArrayList<Integer>> retained = getMessagesStorage().retainCachedIncomingMessages(dialogId, ids);
+        if (retained.size() == 0) {
+            return;
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            for (int i = 0; i < retained.size(); i++) {
+                long peer = retained.keyAt(i);
+                ArrayList<Integer> messageIds = retained.valueAt(i);
+                for (int messageId : messageIds) {
+                    MessageObject object = dialogMessagesByIds.get(messageId);
+                    if (object != null && object.getDialogId() == peer) {
+                        object.messageOwner.asteraDeletedLocally = true;
+                    }
+                }
+                getNotificationCenter().postNotificationName(NotificationCenter.asteraMessagesRetained, peer, messageIds);
+            }
+        });
+    }
+
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
+            // Remove obsolete notification entries even when the chat keeps its cached row.
+            getMessagesStorage().deletePushMessages(dialogId, ids);
+            final ArrayList<Integer> toDelete = new ArrayList<>(ids);
+            if (channelId == 0 && DialogObject.isUserDialog(dialogId)) {
+                retainGhostDeletedMessages(dialogId, toDelete);
+            }
+            if (toDelete.isEmpty()) {
+                return;
+            }
             AndroidUtilities.runOnUIThread(() -> {
-                getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
+                getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, toDelete, channelId, false);
                 if (channelId == 0) {
-                    for (int b = 0, size2 = ids.size(); b < size2; b++) {
-                        Integer id = ids.get(b);
+                    for (int b = 0, size2 = toDelete.size(); b < size2; b++) {
+                        Integer id = toDelete.get(b);
                         MessageObject obj = dialogMessagesByIds.get(id);
                         if (obj != null) {
                             obj.deleted = true;
@@ -17877,8 +17909,8 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (objs != null) {
                         for (int i = 0; i < objs.size(); ++i) {
                             MessageObject obj = objs.get(i);
-                            for (int b = 0, size2 = ids.size(); b < size2; b++) {
-                                if (obj.getId() == ids.get(b)) {
+                            for (int b = 0, size2 = toDelete.size(); b < size2; b++) {
+                                if (obj.getId() == toDelete.get(b)) {
                                     obj.deleted = true;
                                     break;
                                 }
@@ -17887,9 +17919,8 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             });
-            getMessagesStorage().deletePushMessages(dialogId, ids);
-            ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, true, 0, 0);
-            getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, ids, dialogIds);
+            ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, toDelete, false, true, 0, 0);
+            getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, toDelete, dialogIds);
         });
     }
 
@@ -21377,12 +21408,9 @@ public class MessagesController extends BaseController implements NotificationCe
         LongSparseArray<ArrayList<Integer>> scheduledDeletedMessagesFinal = scheduledDeletedMessages;
         LongSparseArray<ArrayList<Integer>> scheduledDeletedMessagesSentFinal = scheduledDeletedMessagesSent;
         LongSparseIntArray clearHistoryMessagesFinal = clearHistoryMessages;
-        if (deletedMessagesFinal != null && deletedMessagesFinal.get(0) != null
-                && ChatPrivacySettings.keepDeletedMessages(currentAccount)) {
+        if (deletedMessagesFinal != null && deletedMessagesFinal.get(0) != null) {
             final ArrayList<Integer> ordinaryDeletions = deletedMessagesFinal.get(0);
-            getMessagesStorage().getStorageQueue().postRunnable(() -> {
-                getMessagesStorage().retainCachedIncomingMessages(ordinaryDeletions);
-            });
+            getMessagesStorage().getStorageQueue().postRunnable(() -> retainGhostDeletedMessages(0, ordinaryDeletions));
         }
         getMessagesStorage().getStorageQueue().postRunnable(() -> AndroidUtilities.runOnUIThread(() -> {
             int updateMask = 0;

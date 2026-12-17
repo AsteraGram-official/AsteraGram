@@ -597,4 +597,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">削除されたメッセージを表示</string>
+    <string name="AsteraGhostKeepDeletedSummary">個人チャットで相手が送ったメッセージを削除しても、読み込み済みであれば引き続き表示できます。消えるメッセージには適用されません。</string>
+    <string name="AsteraGhostDeletedMarker">メッセージが削除されました</string>
+    <string name="AsteraGhostMasterSummary">下のすべての設定を一括でオンまたはオフにします。</string>
 </resources>

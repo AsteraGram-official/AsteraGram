@@ -16688,7 +16688,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 }
             }
         }
+        final boolean retainedDeletion = currentMessageObject.messageOwner.asteraDeletedLocally;
+        if (retainedDeletion) {
+            edited = false;
+        }
         timeString = timeString(currentMessageObject, messageObject, edited, currentMessagesGroup != null ? currentMessagesGroup.getMaxEditDate() : messageObject.messageOwner.edit_date);
+        if (retainedDeletion && !TextUtils.isEmpty(timeString)) {
+            SpannableStringBuilder withIcon = new SpannableStringBuilder("\uFFFC ").append(timeString);
+            ColoredImageSpan trash = new ColoredImageSpan(R.drawable.astera_mini_deleted, ColoredImageSpan.ALIGN_CENTER);
+            trash.setSize(dp(12));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                trash.setContentDescription(getString(R.string.AsteraGhostDeletedMarker));
+            }
+            withIcon.setSpan(trash, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            timeString = withIcon;
+        }
         if (currentMessageObject.messageOwner.video_processing_pending) {
             timeString = formatString(R.string.ScheduledTimeApprox, timeString);
         }
@@ -16730,7 +16744,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             currentTimeString = SpannableStringBuilder.valueOf(repeatString);
         }
-        timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));
+        timeTextWidth = timeWidth = (int) Math.ceil(retainedDeletion
+                ? Layout.getDesiredWidth(currentTimeString, Theme.chat_timePaint)
+                : Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString.length()));
         if (additionalDrawableWidth != 0) {
             timeTextWidth = timeWidth += additionalDrawableWidth;
         }

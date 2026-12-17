@@ -17,6 +17,7 @@ public class MessageCustomParamsHelper {
     public static boolean isEmpty(TLRPC.Message message) {
         return (
             !isCommentEncryptionPreparing(message) &&
+            !message.asteraDeletedLocally &&
             message.voiceTranscription == null &&
             message.translatedVoiceTranscription == null &&
             !message.voiceTranscriptionOpen &&
@@ -40,6 +41,7 @@ public class MessageCustomParamsHelper {
     }
 
     public static void copyParams(TLRPC.Message fromMessage, TLRPC.Message toMessage) {
+        toMessage.asteraDeletedLocally = fromMessage.asteraDeletedLocally;
         toMessage.voiceTranscription = fromMessage.voiceTranscription;
         toMessage.voiceTranscriptionOpen = fromMessage.voiceTranscriptionOpen;
         toMessage.voiceTranscriptionFinal = fromMessage.voiceTranscriptionFinal;
@@ -95,6 +97,8 @@ public class MessageCustomParamsHelper {
 
     private static class Params_v1 extends TLObject {
 
+        private static final int FLAG_ASTERA_DELETED_LOCALLY = 1 << 15;
+
         private final static int VERSION = 1;
         final TLRPC.Message message;
         int flags = 0;
@@ -121,6 +125,7 @@ public class MessageCustomParamsHelper {
 
             flags = setFlag(flags, FLAG_13, message.translatedRichMessage != null);
             flags = setFlag(flags, FLAG_14, isCommentEncryptionPreparing(message));
+            flags = setFlag(flags, FLAG_ASTERA_DELETED_LOCALLY, message.asteraDeletedLocally);
         }
 
         @Override
@@ -178,6 +183,7 @@ public class MessageCustomParamsHelper {
         @Override
         public void readParams(InputSerializedData stream, boolean exception) {
             flags = stream.readInt32(true);
+            message.asteraDeletedLocally = hasFlag(flags, FLAG_ASTERA_DELETED_LOCALLY);
             if (message.action instanceof TLRPC.TL_messageActionGramTransfer) {
                 final TLRPC.TL_messageActionGramTransfer action = (TLRPC.TL_messageActionGramTransfer) message.action;
                 // An update may carry ciphertext while storage still has the old local params.

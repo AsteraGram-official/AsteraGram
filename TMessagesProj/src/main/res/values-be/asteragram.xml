@@ -1169,4 +1169,8 @@
     <string name="FolderRolesAdmin">Адміністратар</string>
     <string name="FolderRolesOwnerOnly">Толькі чаты, дзе я ўладальнік</string>
     <string name="FolderRolesAdminOnly">Толькі чаты, дзе я адміністратар</string>
+    <string name="AsteraGhostKeepDeleted">Прагляд выдаленых паведамленняў</string>
+    <string name="AsteraGhostKeepDeletedSummary">Калі суразмоўца выдаліць сваё паведамленне ў асабістым чаце, вы па-ранейшаму ўбачыце яго, калі яно ўжо загрузілася. Гэта не датычыцца знікальных паведамленняў.</string>
+    <string name="AsteraGhostDeletedMarker">Паведамленне выдалена</string>
+    <string name="AsteraGhostMasterSummary">Уключае або выключае ўсе налады ніжэй.</string>
 </resources>

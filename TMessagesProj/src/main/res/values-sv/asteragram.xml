@@ -581,4 +581,8 @@
     <!-- Player -->
     <!-- Reactions -->
     <!-- Non-translatable -->
+    <string name="AsteraGhostKeepDeleted">Visa raderade meddelanden</string>
+    <string name="AsteraGhostKeepDeletedSummary">Om någon raderar ett meddelande som de skickat till dig i en privat chatt kan du fortfarande se det om det redan har lästs in. Detta gäller inte försvinnande meddelanden.</string>
+    <string name="AsteraGhostDeletedMarker">Meddelandet raderades</string>
+    <string name="AsteraGhostMasterSummary">Slår på eller av alla alternativ nedan.</string>
 </resources>

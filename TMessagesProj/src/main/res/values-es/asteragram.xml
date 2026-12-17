@@ -598,10 +598,13 @@
     <string name="AsteraThemePineSummary">Verde bosque con toques menta</string>
     <string name="AsteraThemeDawnSummary">Marfil cálido con toques terracota</string>
     <string name="AsteraThemePreviewError">No se pudo abrir la vista previa del tema.</string>
-    <string name="AsteraGhostMasterSummary">Activa o desactiva las cuatro opciones.</string>
     <string name="AsteraGhostOnlineLocalSummary">Detiene las actualizaciones automáticas desde este dispositivo.</string>
     <string name="AsteraGhostStories">Ocultar vistas de historias</string>
     <string name="AsteraGhostStoriesSummary">La aplicación no envía avisos de visualización de historias normales.</string>
+    <string name="AsteraGhostKeepDeleted">Ver mensajes eliminados</string>
+    <string name="AsteraGhostKeepDeletedSummary">Si alguien elimina un mensaje que te envió en un chat privado, podrás seguir viéndolo si ya se había cargado. No se aplica a mensajes temporales.</string>
+    <string name="AsteraGhostDeletedMarker">Mensaje eliminado</string>
+    <string name="AsteraGhostMasterSummary">Activa o desactiva todas las opciones de abajo.</string>
     <string name="AsteraCardChatsSummary">Mensajes y reacciones</string>
     <string name="AsteraFallingCapsuleSnow">Nieve cayendo</string>
     <string name="AsteraThemeAccent">Color de acento</string>

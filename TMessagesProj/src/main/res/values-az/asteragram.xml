@@ -156,4 +156,8 @@
     <string name="AppIconOrbit">Orbit</string>
     <string name="AppIconSus">Fırıldaqçı</string>
     <string name="AppIconWinter">Qış</string>
+    <string name="AsteraGhostKeepDeleted">Silinmiş mesajlara bax</string>
+    <string name="AsteraGhostKeepDeletedSummary">Qarşı tərəf şəxsi söhbətdə sizə göndərdiyi mesajı silsə, mesaj əvvəlcədən yüklənibsə, onu yenə görə bilərsiniz. Bu, yox olan mesajlara aid deyil.</string>
+    <string name="AsteraGhostDeletedMarker">Mesaj silindi</string>
+    <string name="AsteraGhostMasterSummary">Aşağıdakı bütün seçimləri aktiv və ya deaktiv edir.</string>
 </resources>
