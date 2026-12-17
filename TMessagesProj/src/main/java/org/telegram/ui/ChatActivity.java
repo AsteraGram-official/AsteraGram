@@ -18084,8 +18084,6 @@ public class ChatActivity extends BaseFragment implements
         invalidateChatListViewTopPadding();
         if (!firstLoading && !paused && !inPreviewMode && (chatMode == 0 || chatMode == MODE_SUGGESTIONS)
                 && !getMessagesController().ignoreSetOnline) {
-            final boolean localReadOnly = chatMode == 0 && threadId == 0 && DialogObject.isUserDialog(dialog_id)
-                    && com.asteragram.messenger.preferences.ChatPrivacySettings.hideAutomaticRead(currentAccount);
             int scheduledRead = 0;
             if ((maxPositiveUnreadId != Integer.MIN_VALUE || maxNegativeUnreadId != Integer.MAX_VALUE)) {
                 int counterDecrement = 0;
@@ -18122,7 +18120,7 @@ public class ChatActivity extends BaseFragment implements
                 } else {
                     inlineUpdate1();
                 }
-                getMessagesController().markDialogAsRead(dialog_id, maxPositiveUnreadId, maxNegativeUnreadId, maxUnreadDate, false, threadId, counterDecrement, maxPositiveUnreadId == minMessageId[0] || maxNegativeUnreadId == minMessageId[0], scheduledRead, localReadOnly);
+                getMessagesController().markDialogAsReadAutomatically(dialog_id, maxPositiveUnreadId, maxNegativeUnreadId, maxUnreadDate, false, threadId, counterDecrement, maxPositiveUnreadId == minMessageId[0] || maxNegativeUnreadId == minMessageId[0], scheduledRead);
                 firstUnreadSent = true;
             } else if (!firstUnreadSent && currentEncryptedChat == null) {
                 if (chatLayoutManager.findFirstVisibleItemPosition() == 0) {
@@ -18132,7 +18130,7 @@ public class ChatActivity extends BaseFragment implements
                     } else {
                         inlineUpdate2();
                     }
-                    getMessagesController().markDialogAsRead(dialog_id, minMessageId[0], minMessageId[0], maxDate[0], false, threadId, 0, true, scheduledRead, localReadOnly);
+                    getMessagesController().markDialogAsReadAutomatically(dialog_id, minMessageId[0], minMessageId[0], maxDate[0], false, threadId, 0, true, scheduledRead);
                     if (isTopic && replyOriginalChat != null) {
                         getMessagesStorage().updateRepliesMaxReadId(replyOriginalChat.id, replyOriginalMessageId, Math.max(maxPositiveUnreadId, replyMaxReadId), 0, true);
                     }
@@ -23075,7 +23073,7 @@ public class ChatActivity extends BaseFragment implements
 
             resumeDelayedFragmentAnimation();
             MessageObject messageObject = messArr.get(0);
-            getMessagesController().markDialogAsRead(dialog_id, messageObject.getId(), messageObject.getId(), messageObject.messageOwner.date, false, 0, 0, true, 0);
+            getMessagesController().markDialogAsReadAutomatically(dialog_id, messageObject.getId(), messageObject.getId(), messageObject.messageOwner.date, false, 0, 0, true, 0);
             AndroidUtilities.cancelRunOnUIThread(fragmentTransitionRunnable);
             fragmentTransitionRunnable.run();
             return;

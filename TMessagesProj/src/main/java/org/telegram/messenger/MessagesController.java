@@ -1268,6 +1268,7 @@ public class MessagesController extends BaseController implements NotificationCe
         public int maxId;
         public int maxDate;
         public long sendRequestTime;
+        public boolean automatic;
     }
 
     public static class PrintingUser {
@@ -14785,6 +14786,10 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     private void completeReadTask(ReadTask task) {
+        // The setting may have changed while an automatic receipt was queued.
+        if (task.automatic && shouldHideAutomaticRead(task.dialogId, task.replyId)) {
+            return;
+        }
         if (task.replyId != 0 && task.monoForumPeerId == 0) {
             TLRPC.TL_messages_readDiscussion req = new TLRPC.TL_messages_readDiscussion();
             req.msg_id = (int) task.replyId;
@@ -14904,11 +14909,18 @@ public class MessagesController extends BaseController implements NotificationCe
         markDialogAsRead(dialogId, maxPositiveId, maxNegativeId, maxDate, popup, threadId, countDiff, readNow, scheduledCount, false);
     }
 
-    public void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount, boolean localOnly) {
-        if (localOnly && (threadId != 0 || !DialogObject.isUserDialog(dialogId))) {
-            return;
-        }
+    public void markDialogAsReadAutomatically(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount) {
+        markDialogAsRead(dialogId, maxPositiveId, maxNegativeId, maxDate, popup, threadId, countDiff, readNow, scheduledCount, true);
+    }
 
+    private boolean shouldHideAutomaticRead(long dialogId, long threadId) {
+        return threadId == 0 && DialogObject.isUserDialog(dialogId)
+                && dialogId != getUserConfig().getClientUserId()
+                && ChatPrivacySettings.hideAutomaticRead(currentAccount);
+    }
+
+    private void markDialogAsRead(long dialogId, int maxPositiveId, int maxNegativeId, int maxDate, boolean popup, long threadId, int countDiff, boolean readNow, int scheduledCount, boolean automatic) {
+        final boolean localOnly = automatic && shouldHideAutomaticRead(dialogId, threadId);
         boolean createReadTask;
 
         if (threadId != 0) {
@@ -14960,7 +14972,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (!popup) {
                         getNotificationsController().processReadMessages(null, dialogId, 0, maxPositiveId, false);
                         LongSparseIntArray dialogsToUpdate = new LongSparseIntArray(1);
-                        dialogsToUpdate.put(dialogId, 0);
+                        dialogsToUpdate.put(dialogId, localOnly && dialog != null ? dialog.unread_count : 0);
                         getNotificationsController().processDialogsUpdateRead(dialogsToUpdate);
                     } else {
                         getNotificationsController().processReadMessages(null, dialogId, 0, maxPositiveId, true);
@@ -15040,6 +15052,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 if (currentReadTask == null) {
                     currentReadTask = new ReadTask();
+                    currentReadTask.automatic = automatic;
                     currentReadTask.dialogId = dialogId;
                     currentReadTask.replyId = threadId;
                     currentReadTask.monoForumPeerId = monoForumPeerId;
@@ -15054,6 +15067,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         }
                     }
                 }
+                currentReadTask.automatic &= automatic;
                 currentReadTask.maxDate = maxDate;
                 currentReadTask.maxId = maxPositiveId;
                 if (readNow) {

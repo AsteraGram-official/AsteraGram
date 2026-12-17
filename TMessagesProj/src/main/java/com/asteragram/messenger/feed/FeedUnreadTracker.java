@@ -141,7 +141,7 @@ final class FeedUnreadTracker {
                 continue;
             }
             readInboxMaxByDialog.put(dialogId, maxRealId);
-            messagesController.markDialogAsRead(dialogId, maxRealId, 0, currentDate, false, 0, Math.max(countDiffs.get(dialogId, 0), 1), true, 0);
+            messagesController.markDialogAsReadAutomatically(dialogId, maxRealId, 0, currentDate, false, 0, Math.max(countDiffs.get(dialogId, 0), 1), true, 0);
         }
         pendingMaxReadId.clear();
     }
