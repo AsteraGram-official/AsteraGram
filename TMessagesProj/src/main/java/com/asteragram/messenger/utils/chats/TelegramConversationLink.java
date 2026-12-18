@@ -12,6 +12,9 @@ public final class TelegramConversationLink {
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]{3,31}");
     private static final Pattern ID = Pattern.compile("[1-9][0-9]{0,18}");
     private static final Pattern INVITE = Pattern.compile("[A-Za-z0-9_-]{4,128}");
+    private static final Pattern MINI_APP_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]{2,31}");
+    private static final Pattern MINI_APP_WEB = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{3,31})(?:/([A-Za-z][A-Za-z0-9_]{2,31}))?/?");
+    private static final Pattern MINI_APP_START = Pattern.compile("[A-Za-z0-9_-]{0,512}");
     private static final Pattern PHONE = Pattern.compile("[1-9][0-9]{5,14}");
     private static final Pattern SLUG = Pattern.compile("[A-Za-z0-9_-]{1,128}");
     private static final Pattern NATIVE_WEB = Pattern.compile("/(?:addlist|folder|addstickers|addemoji|addtheme|setlanguage|contact|boost|m|call|bg)/([A-Za-z0-9_-]{1,128})/?");
@@ -77,6 +80,9 @@ public final class TelegramConversationLink {
                         final String username = params.remove("domain");
                         final String post = params.remove("post");
                         final String phone = params.remove("phone");
+                        if (post == null && (phone == null && isUsername(username) || username == null && isPhone(phone))
+                                && (phone == null && isMiniApp(params.get("appname"), params, true)
+                                    || isAttachmentMiniApp(params, phone == null))) return true;
                         return (phone == null && isUsername(username) || username == null && isPhone(phone))
                                 && (post == null || matches(ID, post)) && navigationOnly(params);
                     case "privatepost":
@@ -124,11 +130,50 @@ public final class TelegramConversationLink {
                 return isUsername(item.group(1)) && (!"live".equals(item.group(3)) || "s".equals(item.group(2)))
                         && navigationOnly(params);
             }
+            final var miniApp = MINI_APP_WEB.matcher(path);
+            if (miniApp.matches() && isUsername(miniApp.group(1))
+                    && (isMiniApp(miniApp.group(2), params, false)
+                        || miniApp.group(2) == null && isAttachmentMiniApp(params, true))) return true;
             final var post = PUBLIC_POST.matcher(path);
             return (PRIVATE_POST.matcher(path).matches() || post.matches() && isUsername(post.group(1))) && navigationOnly(params);
         } catch (URISyntaxException e) {
             return false;
         }
+    }
+
+    // Only exempt Telegram's Mini App entry routes, not the app's external links or native permission prompts.
+    private static boolean isMiniApp(String appName, Map<String, String> params, boolean tg) {
+        if (appName != null && !matches(MINI_APP_NAME, appName)) return false;
+        if (appName == null && !params.containsKey("startapp")) return false;
+        for (Map.Entry<String, String> entry : params.entrySet()) {
+            switch (entry.getKey()) {
+                case "appname":
+                    if (!tg) return false;
+                    break;
+                case "startapp":
+                    if (!matches(MINI_APP_START, entry.getValue())) return false;
+                    break;
+                case "mode":
+                    if (!"compact".equals(entry.getValue()) && !"fullscreen".equals(entry.getValue())) return false;
+                    break;
+                case "ref":
+                    if (!matches(SLUG, entry.getValue())) return false;
+                    break;
+                default:
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean isAttachmentMiniApp(Map<String, String> params, boolean hasUsername) {
+        final String attach = params.get("attach");
+        final String start = params.get("startattach");
+        final String choose = params.get("choose");
+        if (attach == null && (!hasUsername || start == null) || attach != null && !isUsername(attach)) return false;
+        if (start != null && !matches(MINI_APP_START, start)) return false;
+        if (choose != null && (attach != null || !choose.matches("(?:users|bots|groups|channels)(?:(?:\\+|%2[Bb])(?:users|bots|groups|channels)){0,3}"))) return false;
+        return params.keySet().stream().allMatch(k -> "attach".equals(k) || "startattach".equals(k) || "choose".equals(k));
     }
 
     private static boolean isPhone(String phone) {
