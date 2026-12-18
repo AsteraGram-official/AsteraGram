@@ -1,0 +1,6 @@
+-d
+/tmp/jp
+-proc:none
+-Xmaxerrs
+3
+org/telegram/ui/ProfileActivity.java

@@ -133,6 +133,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.player.PlayerLauncher;
+import com.asteragram.messenger.profile.ProfileMusicCardView;
 import com.asteragram.messenger.config.BottomNavigationBar;
 import com.asteragram.messenger.debug.DebugConfig;
 import com.asteragram.messenger.IconPackType;
@@ -685,6 +686,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int setAvatarRow;
     private int setAvatarSectionRow;
     private int channelRow;
+    private int musicCardRow;
     private int channelDividerRow;
     private int numberSectionRow;
     private int numberRow;
@@ -793,6 +795,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int blockedUsersRow;
     private int membersSectionRow;
     private boolean hasMusic;
+    private boolean hasMusicCard;
     private boolean hasBalance;
 
     private int sharedMediaRow;
@@ -4029,37 +4032,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (userInfo != null && userInfo.saved_music != null) {
                 musicView.setMusicDocument(userInfo.saved_music);
             }
-            musicView.setOnClickListener(v -> {
-                if (savedMusicList == null) {
-                    if (
-                        MediaController.getInstance().currentSavedMusicList != null &&
-                        MediaController.getInstance().currentSavedMusicList.currentAccount == currentAccount &&
-                        MediaController.getInstance().currentSavedMusicList.dialogId == getDialogId()) {
-                        savedMusicList = MediaController.getInstance().currentSavedMusicList;
-                    } else {
-                        savedMusicList = new MessagesController.SavedMusicList(currentAccount, getDialogId());
-                        if (userInfo != null && userInfo.saved_music != null) {
-                            savedMusicList.setup(userInfo.saved_music);
-                        }
-                    }
-                }
-                if (!savedMusicList.list.isEmpty()) {
-                    boolean sameList = false;
-                    if (
-                        MediaController.getInstance().currentSavedMusicList != savedMusicList ||
-                        !MediaController.getInstance().isPlayingMessage(savedMusicList.list.get(0))
-                    ) {
-                        MediaController.getInstance().cleanup();
-                    } else {
-                        sameList = true;
-                    }
-                    MediaController.getInstance().currentSavedMusicList = savedMusicList;
-                    MediaController.getInstance().getPlaylist().clear();
-                    MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
-                    if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
-                    showDialog(PlayerLauncher.create(getContext(), getResourceProvider()));
-                }
-            });
+            musicView.setOnClickListener(v -> openProfileMusic());
 
             actionsView = new ProfileActionsView(context, ProfileUiHelper.getBandHeight(), resourcesProvider);
             actionsView.setKeepColorsOnPhoto(DebugConfig.getProfileColorDesign());
@@ -6685,6 +6658,38 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 getMessagesController().unblockPeer(userId, () -> getSendMessagesHelper().sendMessage(SendMessagesHelper.SendMessageParams.of("/start", userId, null, null, null, false, null, null, null, true, 0, 0, null, false)));
                 finishFragment();
             }
+        }
+    }
+
+    private void openProfileMusic() {
+        if (savedMusicList == null) {
+            if (
+                MediaController.getInstance().currentSavedMusicList != null &&
+                MediaController.getInstance().currentSavedMusicList.currentAccount == currentAccount &&
+                MediaController.getInstance().currentSavedMusicList.dialogId == getDialogId()) {
+                savedMusicList = MediaController.getInstance().currentSavedMusicList;
+            } else {
+                savedMusicList = new MessagesController.SavedMusicList(currentAccount, getDialogId());
+                if (userInfo != null && userInfo.saved_music != null) {
+                    savedMusicList.setup(userInfo.saved_music);
+                }
+            }
+        }
+        if (!savedMusicList.list.isEmpty()) {
+            boolean sameList = false;
+            if (
+                MediaController.getInstance().currentSavedMusicList != savedMusicList ||
+                !MediaController.getInstance().isPlayingMessage(savedMusicList.list.get(0))
+            ) {
+                MediaController.getInstance().cleanup();
+            } else {
+                sameList = true;
+            }
+            MediaController.getInstance().currentSavedMusicList = savedMusicList;
+            MediaController.getInstance().getPlaylist().clear();
+            MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
+            if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
+            showDialog(PlayerLauncher.create(getContext(), getResourceProvider()));
         }
     }
 
@@ -11233,6 +11238,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         setUsernameRow = -1;
         bioRow = -1;
         channelRow = -1;
+        musicCardRow = -1;
         channelDividerRow = -1;
         phoneSuggestionSectionRow = -1;
         phoneSuggestionRow = -1;
@@ -11332,6 +11338,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         channelBalanceRow = -1;
         balanceDividerRow = -1;
         hasMusic = false;
+        hasMusicCard = false;
         hasBalance = userId != 0 && userInfo != null && userInfo.wallet_card != null
                 && (imageUpdater == null || myProfile);
 
@@ -11380,7 +11387,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (userId != 0) {
             TLRPC.User user = getMessagesController().getUser(userId);
             if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile)) {
-                hasMusic = true;
+                // AsteraGram: music is shown as a big card under the header instead of the small pill
+                hasMusicCard = true;
             }
 
             if (emptyRow < 0 && emptyRow2 < 0) {
@@ -11469,6 +11477,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (!isBot && userInfo != null && userInfo.unofficial_security_risk) {
                     unofficialSecurityRiskRow = rowCount++;
                     unofficialSecurityRiskDividerRow = rowCount++;
+                }
+
+                if (hasMusicCard) {
+                    musicCardRow = rowCount++;
                 }
 
                 if (userInfo != null && (userInfo.flags2 & 64) != 0 && (profileChannelMessageFetcher == null || !profileChannelMessageFetcher.loaded || !profileChannelMessageFetcher.messageObjects.isEmpty())) {
@@ -13933,7 +13945,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_TEXT_DETAIL_MULTILINE_2 = 30,
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
-                VIEW_TYPE_LINKED_COMMUNITY = 33
+                VIEW_TYPE_LINKED_COMMUNITY = 33,
+                VIEW_TYPE_ASTERA_MUSIC_CARD = 60
                         ;
 
         private Context mContext;
@@ -13965,6 +13978,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_LINKED_COMMUNITY:
                     view = new CommunityLinkView(mContext, resourcesProvider);
                     break;
+                case VIEW_TYPE_ASTERA_MUSIC_CARD: {
+                    ProfileMusicCardView cardView = new ProfileMusicCardView(mContext, currentAccount);
+                    cardView.setOnClickListener(v -> openProfileMusic());
+                    view = cardView;
+                    break;
+                }
                 case VIEW_TYPE_TEXT2:
                     final TextView textView = new TextView2(mContext);
                     view = textView;
@@ -15015,6 +15034,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     break;
                 case VIEW_TYPE_MUSIC:
                     break;
+                case VIEW_TYPE_ASTERA_MUSIC_CARD: {
+                    ProfileMusicCardView cardView = (ProfileMusicCardView) holder.itemView;
+                    TLRPC.User cardUser = getMessagesController().getUser(userId);
+                    cardView.setBaseColor(peerColor != null ? peerColor.getBgColor1(Theme.isCurrentThemeDark()) : 0);
+                    cardView.setPatternEmoji(cardUser != null ? UserObject.getProfileEmojiId(cardUser) : 0);
+                    cardView.setMusicDocument(userInfo != null ? userInfo.saved_music : null);
+                    break;
+                }
             }
         }
 
@@ -15145,7 +15172,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             int type = holder.getItemViewType();
             return type != VIEW_TYPE_HEADER && type != VIEW_TYPE_DIVIDER && type != VIEW_TYPE_SHADOW && type != VIEW_TYPE_SHADOW_TEXT &&
                     type != VIEW_TYPE_EMPTY && type != VIEW_TYPE_EMPTY2 && type != VIEW_TYPE_HEADER_EMPTY && type != VIEW_TYPE_BOTTOM_PADDING && type != VIEW_TYPE_SHARED_MEDIA &&
-                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2; // These are legacy ones, left for compatibility
+                    type != 9 && type != 10 && type != VIEW_TYPE_BOT_APP && type != VIEW_TYPE_TEXT2 && type != VIEW_TYPE_ASTERA_MUSIC_CARD; // These are legacy ones, left for compatibility
         }
 
         @Override
@@ -15219,6 +15246,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return VIEW_TYPE_HOURS;
             } else if (position == channelRow) {
                 return VIEW_TYPE_CHANNEL;
+            } else if (position == musicCardRow) {
+                return VIEW_TYPE_ASTERA_MUSIC_CARD;
             } else if (position == botAppRow) {
                 return VIEW_TYPE_BOT_APP;
             } else if (position == infoSectionRow || position == infoAffiliateRow) {
@@ -16541,6 +16570,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, bizHoursRow, sparseIntArray);
             put(++pointer, bizLocationRow, sparseIntArray);
             put(++pointer, birthdayRow, sparseIntArray);
+            put(++pointer, musicCardRow, sparseIntArray);
             put(++pointer, channelRow, sparseIntArray);
             put(++pointer, botStarsBalanceRow, sparseIntArray);
             put(++pointer, botTonBalanceRow, sparseIntArray);

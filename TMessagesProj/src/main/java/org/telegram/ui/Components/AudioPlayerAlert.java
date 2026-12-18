@@ -72,6 +72,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.asteragram.messenger.utils.chats.ForwardContext;
 import com.asteragram.messenger.utils.chats.ChatUtils;
+import com.asteragram.messenger.player.ui.LyricsSheet;
 import com.google.android.gms.cast.framework.CastContext;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -159,6 +160,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
     private RLottieImageView nextButton;
     private ClippingTextViewSwitcher authorTextView;
     private ActionBarMenuItem optionsButton;
+    private ImageView lyricsButton;
     private ChooseQualityLayout.QualityIcon optionsIcon;
     private ActionBarMenuSubItem castItem;
     private CastMediaRouteButton castItemButton;
@@ -589,7 +591,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 return textView;
             }
         };
-        playerLayout.addView(titleTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 135, 20, 40, 0));
+        playerLayout.addView(titleTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 135, 20, 84, 0));
 
         authorTextView = new ClippingTextViewSwitcher(context) {
             @Override
@@ -625,7 +627,7 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 return textView;
             }
         };
-        playerLayout.addView(authorTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 129, 42, 20, 0));
+        playerLayout.addView(authorTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 129, 42, 84, 0));
 
         seekBarView = new SeekBarView(context, resourcesProvider) {
             @Override
@@ -1130,6 +1132,19 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
         optionsButton.setOnClickListener(this::showMenuOptions);
 
         playerLayout.addView(optionsButton, LayoutHelper.createFrame(48, 48, Gravity.RIGHT | Gravity.TOP, 0, 7, 0, 0));
+
+        lyricsButton = new ImageView(context);
+        lyricsButton.setScaleType(ImageView.ScaleType.CENTER);
+        lyricsButton.setImageResource(R.drawable.formatting_quote);
+        lyricsButton.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.SRC_IN));
+        lyricsButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), 1, dp(18)));
+        lyricsButton.setContentDescription(LocaleController.getString(R.string.PlayerLyrics));
+        lyricsButton.setOnClickListener(v -> {
+            if (MediaController.getInstance().getPlayingMessageObject() != null) {
+                new LyricsSheet(getContext(), resourcesProvider).show();
+            }
+        });
+        playerLayout.addView(lyricsButton, LayoutHelper.createFrame(44, 48, Gravity.RIGHT | Gravity.TOP, 0, 7, 40, 0));
 
         castItemButton = new CastMediaRouteButton(context) {
             @Override
@@ -2288,6 +2303,9 @@ public class AudioPlayerAlert extends BottomSheet implements NotificationCenter.
                 optionsButton.setVisibility(View.INVISIBLE);
             } else {
                 optionsButton.setVisibility(View.VISIBLE);
+            }
+            if (lyricsButton != null) {
+                lyricsButton.setVisibility(messageObject.isVoice() || messageObject.isRoundVideo() ? View.INVISIBLE : View.VISIBLE);
             }
             final long dialogId = messageObject.getDialogId();
             final long docId = messageObject.getDocument() != null ? messageObject.getDocument().id : 0L;
