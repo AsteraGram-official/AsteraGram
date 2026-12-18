@@ -148,6 +148,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: ./gradlew --no-daemon --stacktrace --max-workers=2 assembleLiteAndFullAfatRelease
 
+      - name: Verify translated AsteraGram controls in every APK
+        run: python3 tools/check_asteragram_locales.py --apk-dir TMessagesProj/build/outputs/apk
+
       - name: Rename APK files to AsteraGram
         shell: bash
         run: |

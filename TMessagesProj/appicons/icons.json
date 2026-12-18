@@ -12,6 +12,48 @@
       "author": "AsteraGram"
     },
     {
+      "id": "astera_luna",
+      "title": "Luna",
+      "foreground": "ic_launcher_foreground.png",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_prism",
+      "title": "Prism",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_dusk",
+      "title": "Dusk",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_aurora",
+      "title": "Aurora",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_orbit",
+      "title": "Orbit",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_ember",
+      "title": "Ember",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
       "id": "beta",
       "resource": "ic_launcher_beta",
       "monochrome": "@drawable/ic_monochrome_beta",

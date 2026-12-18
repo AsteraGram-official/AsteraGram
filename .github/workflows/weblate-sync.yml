@@ -19,6 +19,8 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - name: Import AsteraGram XML dictionaries
         run: python3 tools/sync_weblate.py
+      - name: Verify packaged AsteraGram translation sources
+        run: python3 tools/check_asteragram_locales.py
       - name: Validate modified Android resources and commit without a build
         shell: bash
         run: |

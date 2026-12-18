@@ -70,7 +70,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         USE_SYSTEM_FONTS,
         USE_SYSTEM_EMOJI,
         GOOEY_AVATAR_ANIMATION,
-        CUSTOM_THEMES,
         GLASS_OUTLINE_STYLE,
         HEADER_BLUR_STYLE,
         GLASS_MESSAGE_MENU,
@@ -138,7 +137,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             value = InterfaceFontsActivity.selectedTitle(),
             linkAlias = "interfaceFont"
         ))
-        items.add(uButton(AppearanceItem.CUSTOM_THEMES, getString(R.string.AsteraThemes), R.drawable.msg_theme, linkAlias = "themes"))
         items.add(uCheck(AppearanceItem.FALLING_CAPSULE_SNOW, getString(R.string.AsteraWinterSnow),
             showFallingCapsuleSnow, linkAlias = "fallingCapsuleSnow"))
         items.add(uCheck(AppearanceItem.CHAT_HEADER_GARLAND, getString(R.string.AsteraWinterGarland),
@@ -180,7 +178,6 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 toggleBooleanSettingAndRefresh(item) { senderMiniAvatars = it }
             AppearanceItem.APP_ICON -> presentFragment(AppIconsActivity())
             AppearanceItem.USE_SYSTEM_FONTS -> presentFragment(InterfaceFontsActivity())
-            AppearanceItem.CUSTOM_THEMES -> presentFragment(AsteraThemesActivity())
             AppearanceItem.FALLING_CAPSULE_SNOW ->
                 toggleBooleanSettingAndRefresh(item) { showFallingCapsuleSnow = it }
             AppearanceItem.CHAT_HEADER_GARLAND ->
