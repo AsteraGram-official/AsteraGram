@@ -1082,10 +1082,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         GlassTabView next = null;
         for (int a = 0; a < tabs.length; a++) {
             GlassTabView tab = tabs[a];
-            if (tab.isTabSelected()) {
+            // two tabs share a position (Settings/Calls, Contacts/News); only the visible one counts
+            final boolean visible = tab.getVisibility() == View.VISIBLE;
+            if (tab.isTabSelected() && (previous == null || visible)) {
                 previous = tab;
             }
-            if (indexToPosition(a) == position) {
+            if (indexToPosition(a) == position && (next == null || visible)) {
                 next = tab;
             }
         }
