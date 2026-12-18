@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Падащ сняг</string>
     <string name="AsteraWinterSnow">Сняг</string>
     <string name="AsteraWinterGarland">Светлинна гирлянда в заглавката на чатовете</string>
+    <string name="AsteraThemePicker">Тема</string>
+    <string name="AsteraThemePickerSummary">Черна, бяла или стандартната тема на Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Черна</string>
+    <string name="AsteraThemePickerCloud">Бяла</string>
+    <string name="AsteraThemePickerInfo">Докоснете тема, за да я приложите. Черната и бялата тема изключват автоматичния нощен режим.</string>
+    <string name="AsteraThemePickerError">Темата не можа да се приложи</string>
+    <string name="AsteraMainTabsNews">Новини</string>
 </resources>

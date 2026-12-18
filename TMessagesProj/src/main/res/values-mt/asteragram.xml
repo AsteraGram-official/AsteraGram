@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Borra nieżla</string>
     <string name="AsteraWinterSnow">Borra</string>
     <string name="AsteraWinterGarland">Girlanda tad-dwal fin-naħa ta’ fuq taċ-chats</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Tema sewda, bajda jew it-tema tas-soltu ta’ Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Sewda</string>
+    <string name="AsteraThemePickerCloud">Bajda</string>
+    <string name="AsteraThemePickerInfo">Agħfas fuq tema biex tapplikaha. L-għażla ta’ tema sewda jew bajda titfi l-modalità awtomatika ta’ billejl.</string>
+    <string name="AsteraThemePickerError">Ma setgħetx tiġi applikata t-tema</string>
+    <string name="AsteraMainTabsNews">Aħbarijiet</string>
 </resources>

@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Krintantis sniegas</string>
     <string name="AsteraWinterSnow">Sniegas</string>
     <string name="AsteraWinterGarland">Lempučių girlianda pokalbių antraštėje</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Juoda, balta arba įprasta Telegram tema</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Juoda</string>
+    <string name="AsteraThemePickerCloud">Balta</string>
+    <string name="AsteraThemePickerInfo">Palieskite temą, kad ją pritaikytumėte. Pasirinkus juodą arba baltą temą automatinis nakties režimas išjungiamas.</string>
+    <string name="AsteraThemePickerError">Nepavyko pritaikyti temos</string>
+    <string name="AsteraMainTabsNews">Naujienos</string>
 </resources>

@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Χιόνι που πέφτει</string>
     <string name="AsteraWinterSnow">Χιόνι</string>
     <string name="AsteraWinterGarland">Φωτάκια στην κεφαλίδα των συνομιλιών</string>
+    <string name="AsteraThemePicker">Θέμα</string>
+    <string name="AsteraThemePickerSummary">Μαύρο, λευκό ή το συνηθισμένο θέμα του Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Μαύρο</string>
+    <string name="AsteraThemePickerCloud">Λευκό</string>
+    <string name="AsteraThemePickerInfo">Πατήστε ένα θέμα για να το εφαρμόσετε. Το μαύρο ή το λευκό θέμα απενεργοποιεί την αυτόματη νυχτερινή λειτουργία.</string>
+    <string name="AsteraThemePickerError">Δεν ήταν δυνατή η εφαρμογή του θέματος</string>
+    <string name="AsteraMainTabsNews">Νέα</string>
 </resources>

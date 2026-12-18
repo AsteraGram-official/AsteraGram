@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Sneachta ag titim</string>
     <string name="AsteraWinterSnow">Sneachta</string>
     <string name="AsteraWinterGarland">Soilse maisiúla i gceanntásc na gcomhráite</string>
+    <string name="AsteraThemePicker">Téama</string>
+    <string name="AsteraThemePickerSummary">Téama dubh, bán nó gnáth-théama Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Dubh</string>
+    <string name="AsteraThemePickerCloud">Bán</string>
+    <string name="AsteraThemePickerInfo">Tapáil téama chun é a chur i bhfeidhm. Má roghnaíonn tú téama dubh nó bán, múchtar mód oíche uathoibríoch.</string>
+    <string name="AsteraThemePickerError">Níorbh fhéidir an téama a chur i bhfeidhm</string>
+    <string name="AsteraMainTabsNews">Nuacht</string>
 </resources>

@@ -719,4 +719,12 @@
     <string name="AsteraFallingCapsuleSnow">שלג יורד</string>
     <string name="AsteraWinterSnow">שלג</string>
     <string name="AsteraWinterGarland">שרשרת אורות בכותרת הצ׳אטים</string>
+    <string name="AsteraThemePicker">ערכת נושא</string>
+    <string name="AsteraThemePickerSummary">ערכת נושא שחורה, לבנה או ברירת המחדל של טלגרם</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">שחורה</string>
+    <string name="AsteraThemePickerCloud">לבנה</string>
+    <string name="AsteraThemePickerInfo">הקישו על ערכת נושא כדי להחיל אותה. בחירה בשחורה או בלבנה משביתה את מצב הלילה האוטומטי.</string>
+    <string name="AsteraThemePickerError">לא ניתן היה להחיל את ערכת הנושא</string>
+    <string name="AsteraMainTabsNews">חדשות</string>
 </resources>

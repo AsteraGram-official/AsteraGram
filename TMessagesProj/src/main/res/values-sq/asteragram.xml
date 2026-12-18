@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Borë që bie</string>
     <string name="AsteraWinterSnow">Borë</string>
     <string name="AsteraWinterGarland">Varg dritash në krye të bisedave</string>
+    <string name="AsteraThemePicker">Temë</string>
+    <string name="AsteraThemePickerSummary">Temë e zezë, e bardhë ose tema e zakonshme e Telegramit</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">E zezë</string>
+    <string name="AsteraThemePickerCloud">E bardhë</string>
+    <string name="AsteraThemePickerInfo">Prekni një temë për ta zbatuar. Zgjedhja e temës së zezë ose të bardhë çaktivizon modalitetin automatik të natës.</string>
+    <string name="AsteraThemePickerError">Tema nuk mund të zbatohej</string>
+    <string name="AsteraMainTabsNews">Lajme</string>
 </resources>

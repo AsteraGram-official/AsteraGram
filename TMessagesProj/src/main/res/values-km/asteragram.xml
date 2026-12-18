@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">ព្រិលធ្លាក់</string>
     <string name="AsteraWinterSnow">ព្រិល</string>
     <string name="AsteraWinterGarland">ខ្សែភ្លើងតុបតែងនៅក្បាលបញ្ជីជជែក</string>
+    <string name="AsteraThemePicker">រូបរាង</string>
+    <string name="AsteraThemePickerSummary">រូបរាងខ្មៅ ស ឬរូបរាងធម្មតារបស់ Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">ខ្មៅ</string>
+    <string name="AsteraThemePickerCloud">ស</string>
+    <string name="AsteraThemePickerInfo">ចុចលើរូបរាងដើម្បីអនុវត្ត។ ការជ្រើសរើសរូបរាងខ្មៅ ឬស នឹងបិទមុខងារពេលយប់ដោយស្វ័យប្រវត្តិ។</string>
+    <string name="AsteraThemePickerError">មិនអាចអនុវត្តរូបរាងបានទេ</string>
+    <string name="AsteraMainTabsNews">ព័ត៌មាន</string>
 </resources>

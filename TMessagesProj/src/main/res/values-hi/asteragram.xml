@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">गिरती बर्फ़</string>
     <string name="AsteraWinterSnow">बर्फ़</string>
     <string name="AsteraWinterGarland">चैट के शीर्ष पर रोशनी की झालर</string>
+    <string name="AsteraThemePicker">थीम</string>
+    <string name="AsteraThemePickerSummary">काली, सफ़ेद या Telegram की सामान्य थीम</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">काली</string>
+    <string name="AsteraThemePickerCloud">सफ़ेद</string>
+    <string name="AsteraThemePickerInfo">थीम लगाने के लिए उस पर टैप करें। काली या सफ़ेद थीम चुनने से स्वचालित नाइट मोड बंद हो जाता है।</string>
+    <string name="AsteraThemePickerError">थीम लागू नहीं हो सकी</string>
+    <string name="AsteraMainTabsNews">समाचार</string>
 </resources>

@@ -671,4 +671,12 @@
     <string name="AsteraFallingCapsuleSnow">Yog‘ayotgan qor</string>
     <string name="AsteraWinterSnow">Qor</string>
     <string name="AsteraWinterGarland">Chatlar tepasidagi bezak chiroqlari</string>
+    <string name="AsteraThemePicker">Mavzu</string>
+    <string name="AsteraThemePickerSummary">Qora, oq yoki odatiy Telegram mavzusi</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Qora</string>
+    <string name="AsteraThemePickerCloud">Oq</string>
+    <string name="AsteraThemePickerInfo">Mavzuni qo‘llash uchun uni bosing. Qora yoki oq mavzuni tanlash avtomatik tungi rejimni o‘chiradi.</string>
+    <string name="AsteraThemePickerError">Mavzuni qo‘llab bo‘lmadi</string>
+    <string name="AsteraMainTabsNews">Yangiliklar</string>
 </resources>

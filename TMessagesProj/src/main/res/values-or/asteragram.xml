@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">ତୁଷାରପାତ</string>
     <string name="AsteraWinterSnow">ତୁଷାର</string>
     <string name="AsteraWinterGarland">ଚାଟ୍‌ର ଶୀର୍ଷରେ ଆଲୋକମାଳା</string>
+    <string name="AsteraThemePicker">ଥିମ୍</string>
+    <string name="AsteraThemePickerSummary">କଳା, ଧଳା କିମ୍ବା Telegramର ସାଧାରଣ ଥିମ୍</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">କଳା</string>
+    <string name="AsteraThemePickerCloud">ଧଳା</string>
+    <string name="AsteraThemePickerInfo">ଥିମ୍ ଲାଗୁ କରିବାକୁ ତାହା ଉପରେ ଟ୍ୟାପ୍ କରନ୍ତୁ। କଳା କିମ୍ବା ଧଳା ଥିମ୍ ବାଛିଲେ ସ୍ୱୟଂଚାଳିତ ରାତି ମୋଡ୍ ବନ୍ଦ ହୁଏ।</string>
+    <string name="AsteraThemePickerError">ଥିମ୍ ଲାଗୁ କରିହେଲା ନାହିଁ</string>
+    <string name="AsteraMainTabsNews">ଖବର</string>
 </resources>

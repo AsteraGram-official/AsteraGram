@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">ಹಿಮಪಾತ</string>
     <string name="AsteraWinterSnow">ಹಿಮ</string>
     <string name="AsteraWinterGarland">ಚಾಟ್‌ಗಳ ಶೀರ್ಷಿಕೆಯಲ್ಲಿ ದೀಪಗಳ ಸರ</string>
+    <string name="AsteraThemePicker">ಥೀಮ್</string>
+    <string name="AsteraThemePickerSummary">ಕಪ್ಪು, ಬಿಳಿ ಅಥವಾ Telegram‌ನ ಸಾಮಾನ್ಯ ಥೀಮ್</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">ಕಪ್ಪು</string>
+    <string name="AsteraThemePickerCloud">ಬಿಳಿ</string>
+    <string name="AsteraThemePickerInfo">ಥೀಮ್ ಅನ್ವಯಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಕಪ್ಪು ಅಥವಾ ಬಿಳಿ ಥೀಮ್ ಆಯ್ದರೆ ಸ್ವಯಂಚಾಲಿತ ರಾತ್ರಿ ಮೋಡ್ ಆಫ್ ಆಗುತ್ತದೆ.</string>
+    <string name="AsteraThemePickerError">ಥೀಮ್ ಅನ್ವಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
+    <string name="AsteraMainTabsNews">ಸುದ್ದಿ</string>
 </resources>

@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Langev lumi</string>
     <string name="AsteraWinterSnow">Lumi</string>
     <string name="AsteraWinterGarland">Valguskett vestluste päises</string>
+    <string name="AsteraThemePicker">Teema</string>
+    <string name="AsteraThemePickerSummary">Must, valge või Telegrami tavateema</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Must</string>
+    <string name="AsteraThemePickerCloud">Valge</string>
+    <string name="AsteraThemePickerInfo">Teema rakendamiseks puuduta seda. Musta või valge teema valimine lülitab automaatse öörežiimi välja.</string>
+    <string name="AsteraThemePickerError">Teemat ei saanud rakendada</string>
+    <string name="AsteraMainTabsNews">Uudised</string>
 </resources>

@@ -650,4 +650,12 @@
     <string name="AsteraFallingCapsuleSnow">بارش برف</string>
     <string name="AsteraWinterSnow">برف</string>
     <string name="AsteraWinterGarland">ریسهٔ چراغ در سربرگ گفتگوها</string>
+    <string name="AsteraThemePicker">پوسته</string>
+    <string name="AsteraThemePickerSummary">پوستهٔ سیاه، سفید یا معمول تلگرام</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">سیاه</string>
+    <string name="AsteraThemePickerCloud">سفید</string>
+    <string name="AsteraThemePickerInfo">برای اعمال پوسته روی آن بزنید. انتخاب پوستهٔ سیاه یا سفید حالت شب خودکار را خاموش می‌کند.</string>
+    <string name="AsteraThemePickerError">اعمال پوسته ممکن نبود</string>
+    <string name="AsteraMainTabsNews">خبرها</string>
 </resources>

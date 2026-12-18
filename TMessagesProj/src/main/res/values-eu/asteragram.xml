@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Elur-jasa</string>
     <string name="AsteraWinterSnow">Elurra</string>
     <string name="AsteraWinterGarland">Argi-girlanda txaten goiburuan</string>
+    <string name="AsteraThemePicker">Gaia</string>
+    <string name="AsteraThemePickerSummary">Gai beltza, zuria edo Telegramen ohiko gaia</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Beltza</string>
+    <string name="AsteraThemePickerCloud">Zuria</string>
+    <string name="AsteraThemePickerInfo">Ukitu gai bat aplikatzeko. Gai beltza edo zuria aukeratzean gaueko modu automatikoa desaktibatzen da.</string>
+    <string name="AsteraThemePickerError">Ezin izan da gaia aplikatu</string>
+    <string name="AsteraMainTabsNews">Albisteak</string>
 </resources>

@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">የሚወርድ በረዶ</string>
     <string name="AsteraWinterSnow">በረዶ</string>
     <string name="AsteraWinterGarland">በውይይቶች ርዕስ ላይ የሚታዩ መብራቶች</string>
+    <string name="AsteraThemePicker">ገጽታ</string>
+    <string name="AsteraThemePickerSummary">ጥቁር፣ ነጭ ወይም የቴሌግራም ነባሪ ገጽታ</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">ጥቁር</string>
+    <string name="AsteraThemePickerCloud">ነጭ</string>
+    <string name="AsteraThemePickerInfo">ገጽታውን ለመተግበር ይንኩ። ጥቁር ወይም ነጭ መምረጥ ራስ-ሰር የምሽት ሁነታን ያጠፋል።</string>
+    <string name="AsteraThemePickerError">ገጽታውን መተግበር አልተቻለም</string>
+    <string name="AsteraMainTabsNews">ዜና</string>
 </resources>

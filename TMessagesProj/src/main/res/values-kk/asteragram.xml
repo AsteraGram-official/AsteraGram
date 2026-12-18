@@ -615,4 +615,12 @@
     <string name="AsteraFallingCapsuleSnow">Жауған қар</string>
     <string name="AsteraWinterSnow">Қар</string>
     <string name="AsteraWinterGarland">Чаттар тақырыбындағы шамдар тізбегі</string>
+    <string name="AsteraThemePicker">Тақырып</string>
+    <string name="AsteraThemePickerSummary">Қара, ақ немесе Telegram-ның әдепкі тақырыбы</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Қара</string>
+    <string name="AsteraThemePickerCloud">Ақ</string>
+    <string name="AsteraThemePickerInfo">Тақырыпты қолдану үшін оны түртіңіз. Қара немесе ақ тақырыпты таңдау автоматты түнгі режимді өшіреді.</string>
+    <string name="AsteraThemePickerError">Тақырыпты қолдану мүмкін болмады</string>
+    <string name="AsteraMainTabsNews">Жаңалықтар</string>
 </resources>

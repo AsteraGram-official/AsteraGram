@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Бориши барф</string>
     <string name="AsteraWinterSnow">Барф</string>
     <string name="AsteraWinterGarland">Чароғҳои ороишӣ дар болои чатҳо</string>
+    <string name="AsteraThemePicker">Мавзӯъ</string>
+    <string name="AsteraThemePickerSummary">Мавзӯи сиёҳ, сафед ё маъмулии Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Сиёҳ</string>
+    <string name="AsteraThemePickerCloud">Сафед</string>
+    <string name="AsteraThemePickerInfo">Барои татбиқ кардани мавзӯъ онро ламс кунед. Мавзӯи сиёҳ ё сафед реҷаи шабонаи худкорро хомӯш мекунад.</string>
+    <string name="AsteraThemePickerError">Татбиқи мавзӯъ муяссар нашуд</string>
+    <string name="AsteraMainTabsNews">Ахбор</string>
 </resources>

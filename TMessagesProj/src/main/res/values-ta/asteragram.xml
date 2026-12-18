@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">விழும் பனி</string>
     <string name="AsteraWinterSnow">பனி</string>
     <string name="AsteraWinterGarland">அரட்டைகளின் தலைப்பில் அலங்கார விளக்குகள்</string>
+    <string name="AsteraThemePicker">தோற்றம்</string>
+    <string name="AsteraThemePickerSummary">கருப்பு, வெள்ளை அல்லது Telegram-இன் வழக்கமான தோற்றம்</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">கருப்பு</string>
+    <string name="AsteraThemePickerCloud">வெள்ளை</string>
+    <string name="AsteraThemePickerInfo">ஒரு தோற்றத்தைப் பயன்படுத்த அதைத் தட்டவும். கருப்பு அல்லது வெள்ளையைத் தேர்ந்தெடுத்தால் தானியங்கி இரவுப் பயன்முறை முடக்கப்படும்.</string>
+    <string name="AsteraThemePickerError">தோற்றத்தைப் பயன்படுத்த முடியவில்லை</string>
+    <string name="AsteraMainTabsNews">செய்திகள்</string>
 </resources>

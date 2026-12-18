@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Ýagýan gar</string>
     <string name="AsteraWinterSnow">Gar</string>
     <string name="AsteraWinterGarland">Çatlaryň ýokarsyndaky bezeg çyralary</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Gara, ak ýa-da Telegram-yň adaty temasy</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Gara</string>
+    <string name="AsteraThemePickerCloud">Ak</string>
+    <string name="AsteraThemePickerInfo">Temany ulanmak üçin oňa basyň. Gara ýa-da ak temany saýlamak awtomatik gije tertibini öçürýär.</string>
+    <string name="AsteraThemePickerError">Temany ulanyp bolmady</string>
+    <string name="AsteraMainTabsNews">Habarlar</string>
 </resources>

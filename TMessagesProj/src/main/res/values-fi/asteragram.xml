@@ -610,4 +610,12 @@
     <string name="AsteraFallingCapsuleSnow">Satava lumi</string>
     <string name="AsteraWinterSnow">Lumi</string>
     <string name="AsteraWinterGarland">Valoketju keskustelujen yläpalkissa</string>
+    <string name="AsteraThemePicker">Teema</string>
+    <string name="AsteraThemePickerSummary">Musta, valkoinen tai Telegramin tavallinen teema</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Musta</string>
+    <string name="AsteraThemePickerCloud">Valkoinen</string>
+    <string name="AsteraThemePickerInfo">Ota teema käyttöön napauttamalla sitä. Musta tai valkoinen teema poistaa automaattisen yötilan käytöstä.</string>
+    <string name="AsteraThemePickerError">Teemaa ei voitu ottaa käyttöön</string>
+    <string name="AsteraMainTabsNews">Uutiset</string>
 </resources>

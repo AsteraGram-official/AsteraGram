@@ -602,4 +602,12 @@
     <string name="AsteraFallingCapsuleSnow">Neu caient</string>
     <string name="AsteraWinterSnow">Neu</string>
     <string name="AsteraWinterGarland">Garlanda de llums a la capçalera dels xats</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Tema negre, blanc o habitual del Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Negre</string>
+    <string name="AsteraThemePickerCloud">Blanc</string>
+    <string name="AsteraThemePickerInfo">Toqueu un tema per aplicar-lo. El tema negre o blanc desactiva el mode nocturn automàtic.</string>
+    <string name="AsteraThemePickerError">No s’ha pogut aplicar el tema</string>
+    <string name="AsteraMainTabsNews">Novetats</string>
 </resources>

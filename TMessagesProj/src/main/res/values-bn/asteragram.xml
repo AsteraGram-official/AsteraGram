@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">তুষারপাত</string>
     <string name="AsteraWinterSnow">তুষার</string>
     <string name="AsteraWinterGarland">চ্যাটের শিরোনামে আলোর মালা</string>
+    <string name="AsteraThemePicker">থিম</string>
+    <string name="AsteraThemePickerSummary">কালো, সাদা বা Telegram-এর সাধারণ থিম</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">কালো</string>
+    <string name="AsteraThemePickerCloud">সাদা</string>
+    <string name="AsteraThemePickerInfo">থিম প্রয়োগ করতে সেটিতে ট্যাপ করুন। কালো বা সাদা থিম বেছে নিলে স্বয়ংক্রিয় রাতের মোড বন্ধ হয়।</string>
+    <string name="AsteraThemePickerError">থিম প্রয়োগ করা যায়নি</string>
+    <string name="AsteraMainTabsNews">খবর</string>
 </resources>

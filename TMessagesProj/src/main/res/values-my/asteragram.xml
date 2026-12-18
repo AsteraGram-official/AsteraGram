@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">ကျနေသော နှင်း</string>
     <string name="AsteraWinterSnow">နှင်း</string>
     <string name="AsteraWinterGarland">ချတ်များ၏ ခေါင်းစီးရှိ အလှဆင်မီးများ</string>
+    <string name="AsteraThemePicker">အပြင်အဆင်</string>
+    <string name="AsteraThemePickerSummary">အနက်၊ အဖြူ သို့မဟုတ် Telegram ၏ မူလအပြင်အဆင်</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">အနက်</string>
+    <string name="AsteraThemePickerCloud">အဖြူ</string>
+    <string name="AsteraThemePickerInfo">အသုံးပြုရန် အပြင်အဆင်ကို နှိပ်ပါ။ အနက် သို့မဟုတ် အဖြူကို ရွေးလျှင် အလိုအလျောက် ညမုဒ် ပိတ်သွားပါမည်။</string>
+    <string name="AsteraThemePickerError">အပြင်အဆင်ကို အသုံးမပြုနိုင်ပါ</string>
+    <string name="AsteraMainTabsNews">သတင်း</string>
 </resources>

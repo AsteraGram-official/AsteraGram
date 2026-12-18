@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">కురిసే మంచు</string>
     <string name="AsteraWinterSnow">మంచు</string>
     <string name="AsteraWinterGarland">చాట్‌ల పైభాగంలో అలంకరణ దీపాలు</string>
+    <string name="AsteraThemePicker">థీమ్</string>
+    <string name="AsteraThemePickerSummary">నలుపు, తెలుపు లేదా Telegram సాధారణ థీమ్</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">నలుపు</string>
+    <string name="AsteraThemePickerCloud">తెలుపు</string>
+    <string name="AsteraThemePickerInfo">థీమ్‌ను వర్తింపజేయడానికి దానిపై ట్యాప్ చేయండి. నలుపు లేదా తెలుపు థీమ్‌ను ఎంచుకుంటే ఆటోమేటిక్ నైట్ మోడ్ ఆఫ్ అవుతుంది.</string>
+    <string name="AsteraThemePickerError">థీమ్‌ను వర్తింపజేయలేకపోయాము</string>
+    <string name="AsteraMainTabsNews">వార్తలు</string>
 </resources>

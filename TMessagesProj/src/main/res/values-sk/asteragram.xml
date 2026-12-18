@@ -604,4 +604,12 @@
     <string name="AsteraFallingCapsuleSnow">Padajúci sneh</string>
     <string name="AsteraWinterSnow">Sneh</string>
     <string name="AsteraWinterGarland">Svetelná reťaz v záhlaví četov</string>
+    <string name="AsteraThemePicker">Motív</string>
+    <string name="AsteraThemePickerSummary">Čierny, biely alebo bežný motív Telegramu</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Čierny</string>
+    <string name="AsteraThemePickerCloud">Biely</string>
+    <string name="AsteraThemePickerInfo">Klepnutím motív použijete. Čierny alebo biely motív vypne automatický nočný režim.</string>
+    <string name="AsteraThemePickerError">Motív sa nepodarilo použiť</string>
+    <string name="AsteraMainTabsNews">Novinky</string>
 </resources>

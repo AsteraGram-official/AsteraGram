@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Theluji inayoanguka</string>
     <string name="AsteraWinterSnow">Theluji</string>
     <string name="AsteraWinterGarland">Taa za mapambo juu ya gumzo</string>
+    <string name="AsteraThemePicker">Mandhari</string>
+    <string name="AsteraThemePickerSummary">Mandhari meusi, meupe au ya kawaida ya Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Meusi</string>
+    <string name="AsteraThemePickerCloud">Meupe</string>
+    <string name="AsteraThemePickerInfo">Gusa mandhari ili kuyatumia. Kuchagua mandhari meusi au meupe huzima hali otomatiki ya usiku.</string>
+    <string name="AsteraThemePickerError">Imeshindikana kutumia mandhari</string>
+    <string name="AsteraMainTabsNews">Habari</string>
 </resources>

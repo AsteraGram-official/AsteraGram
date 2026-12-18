@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">თოვლის ცვენა</string>
     <string name="AsteraWinterSnow">თოვლი</string>
     <string name="AsteraWinterGarland">განათების გირლანდა ჩატების სათაურში</string>
+    <string name="AsteraThemePicker">თემა</string>
+    <string name="AsteraThemePickerSummary">შავი, თეთრი ან Telegram-ის სტანდარტული თემა</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">შავი</string>
+    <string name="AsteraThemePickerCloud">თეთრი</string>
+    <string name="AsteraThemePickerInfo">თემის გამოსაყენებლად შეეხეთ მას. შავი ან თეთრი თემის არჩევა ავტომატურ ღამის რეჟიმს გამორთავს.</string>
+    <string name="AsteraThemePickerError">თემის გამოყენება ვერ მოხერხდა</string>
+    <string name="AsteraMainTabsNews">სიახლეები</string>
 </resources>

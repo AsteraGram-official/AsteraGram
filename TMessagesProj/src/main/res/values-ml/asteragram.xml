@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">പെയ്യുന്ന മഞ്ഞ്</string>
     <string name="AsteraWinterSnow">മഞ്ഞ്</string>
     <string name="AsteraWinterGarland">ചാറ്റുകളുടെ തലക്കെട്ടിൽ അലങ്കാര വിളക്കുകൾ</string>
+    <string name="AsteraThemePicker">തീം</string>
+    <string name="AsteraThemePickerSummary">കറുപ്പ്, വെള്ള അല്ലെങ്കിൽ Telegram-ന്റെ സാധാരണ തീം</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">കറുപ്പ്</string>
+    <string name="AsteraThemePickerCloud">വെള്ള</string>
+    <string name="AsteraThemePickerInfo">തീം പ്രയോഗിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക. കറുപ്പ് അല്ലെങ്കിൽ വെള്ള തീം തിരഞ്ഞെടുത്താൽ ഓട്ടോമാറ്റിക് രാത്രി മോഡ് ഓഫാകും.</string>
+    <string name="AsteraThemePickerError">തീം പ്രയോഗിക്കാനായില്ല</string>
+    <string name="AsteraMainTabsNews">വാർത്തകൾ</string>
 </resources>

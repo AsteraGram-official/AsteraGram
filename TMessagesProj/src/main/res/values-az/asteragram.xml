@@ -173,4 +173,12 @@
     <string name="AsteraFallingCapsuleSnow">Yağan qar</string>
     <string name="AsteraWinterSnow">Qar</string>
     <string name="AsteraWinterGarland">Çatların başlığında işıq çələngi</string>
+    <string name="AsteraThemePicker">Mövzu</string>
+    <string name="AsteraThemePickerSummary">Qara, ağ və ya adi Telegram mövzusu</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Qara</string>
+    <string name="AsteraThemePickerCloud">Ağ</string>
+    <string name="AsteraThemePickerInfo">Mövzunu tətbiq etmək üçün üzərinə toxunun. Qara və ya ağ mövzu avtomatik gecə rejimini söndürür.</string>
+    <string name="AsteraThemePickerError">Mövzunu tətbiq etmək olmadı</string>
+    <string name="AsteraMainTabsNews">Xəbərlər</string>
 </resources>

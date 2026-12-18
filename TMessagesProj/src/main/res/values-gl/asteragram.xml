@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Neve caendo</string>
     <string name="AsteraWinterSnow">Neve</string>
     <string name="AsteraWinterGarland">Grilanda de luces na cabeceira dos chats</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Tema negro, branco ou habitual de Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Negro</string>
+    <string name="AsteraThemePickerCloud">Branco</string>
+    <string name="AsteraThemePickerInfo">Toca un tema para aplicalo. Escoller o tema negro ou branco desactiva o modo nocturno automático.</string>
+    <string name="AsteraThemePickerError">Non se puido aplicar o tema</string>
+    <string name="AsteraMainTabsNews">Novidades</string>
 </resources>

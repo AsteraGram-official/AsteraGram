@@ -608,4 +608,12 @@
     <string name="AsteraFallingCapsuleSnow">Hulló hó</string>
     <string name="AsteraWinterSnow">Hó</string>
     <string name="AsteraWinterGarland">Fényfüzér a csevegések fejlécében</string>
+    <string name="AsteraThemePicker">Téma</string>
+    <string name="AsteraThemePickerSummary">Fekete, fehér vagy a Telegram alapértelmezett témája</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Fekete</string>
+    <string name="AsteraThemePickerCloud">Fehér</string>
+    <string name="AsteraThemePickerInfo">Koppints egy témára az alkalmazásához. A fekete vagy fehér téma kikapcsolja az automatikus éjszakai módot.</string>
+    <string name="AsteraThemePickerError">Nem sikerült alkalmazni a témát</string>
+    <string name="AsteraMainTabsNews">Hírek</string>
 </resources>

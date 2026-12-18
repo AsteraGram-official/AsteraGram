@@ -17,4 +17,12 @@
     <string name="AsteraFallingCapsuleSnow">Faldende sne</string>
     <string name="AsteraWinterSnow">Sne</string>
     <string name="AsteraWinterGarland">Lyskæde øverst i chats</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Sort, hvidt eller Telegrams almindelige tema</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Sort</string>
+    <string name="AsteraThemePickerCloud">Hvidt</string>
+    <string name="AsteraThemePickerInfo">Tryk på et tema for at anvende det. Sort eller hvidt deaktiverer automatisk nattilstand.</string>
+    <string name="AsteraThemePickerError">Temaet kunne ikke anvendes</string>
+    <string name="AsteraMainTabsNews">Nyheder</string>
 </resources>

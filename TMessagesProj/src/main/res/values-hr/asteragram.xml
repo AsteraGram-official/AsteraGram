@@ -604,4 +604,12 @@
     <string name="AsteraFallingCapsuleSnow">Padajući snijeg</string>
     <string name="AsteraWinterSnow">Snijeg</string>
     <string name="AsteraWinterGarland">Svjetleći vijenac u zaglavlju razgovora</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Crna, bijela ili uobičajena tema Telegrama</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Crna</string>
+    <string name="AsteraThemePickerCloud">Bijela</string>
+    <string name="AsteraThemePickerInfo">Dodirnite temu da biste je primijenili. Crna ili bijela tema isključuje automatski noćni način.</string>
+    <string name="AsteraThemePickerError">Temu nije bilo moguće primijeniti</string>
+    <string name="AsteraMainTabsNews">Novosti</string>
 </resources>
