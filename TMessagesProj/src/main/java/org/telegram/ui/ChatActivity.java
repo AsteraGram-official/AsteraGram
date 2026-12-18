@@ -4719,6 +4719,7 @@ public class ChatActivity extends BaseFragment implements
         if (chatMode == MODE_SAVED && isSavedMessagesSidebar()) {
             createTopicsPanelItem(menu);
         }
+        final boolean useNativeBroadcastMenu = chatMode == MODE_DEFAULT && ChatObject.isChannelAndNotMegaGroup(currentChat) && !ChatObject.isMonoForum(currentChat);
         if (!isFeedSearch() && (((chatMode == 0 && (threadMessageId == 0 || isTopic)) || chatMode == MODE_SUGGESTIONS) && !UserObject.isReplyUser(currentUser) && !isReport())) {
             TLRPC.UserFull userFull = null;
             if (currentUser != null) {
@@ -4853,10 +4854,12 @@ public class ChatActivity extends BaseFragment implements
             }
             translateItem = headerItem.lazilyAddSubItem(translate, R.drawable.msg_translate, LocaleController.getString(R.string.TranslateMessage));
             updateTranslateItemVisibility();
-            headerItem.lazilyAddSubItem(to_beginning, R.drawable.msg_to_beginning, LocaleController.getString(R.string.ToBeginning));
+            if (!useNativeBroadcastMenu) {
+                headerItem.lazilyAddSubItem(to_beginning, R.drawable.msg_to_beginning, LocaleController.getString(R.string.ToBeginning));
+            }
 
             boolean allowShowPinned = currentChat != null ? (ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_PIN) || ChatObject.isChannel(currentChat)) : (currentEncryptedChat == null ? (currentUser != null) : false);
-            if (allowShowPinned && !ChatObject.isMonoForum(currentChat)) {
+            if (!useNativeBroadcastMenu && allowShowPinned && !ChatObject.isMonoForum(currentChat)) {
                 headerItem.lazilyAddSubItem(show_pinned, R.drawable.msg_pin, LocaleController.getString(R.string.PinnedMessage));
             }
             if (currentChat != null && !currentChat.creator && !ChatObject.hasAdminRights(currentChat)) {
@@ -4983,7 +4986,7 @@ public class ChatActivity extends BaseFragment implements
             });
         }
 
-        if (ExteraConfig.getQuickAdminShortcuts() && headerItem != null && currentChat != null && (ChatObject.isChannel(currentChat) || currentChat.gigagroup || currentChat.megagroup) && (currentChat.creator || currentChat.admin_rights != null) && !ChatObject.isMonoForum(currentChat)) {
+        if (!useNativeBroadcastMenu && ExteraConfig.getQuickAdminShortcuts() && headerItem != null && currentChat != null && (ChatObject.isChannel(currentChat) || currentChat.gigagroup || currentChat.megagroup) && (currentChat.creator || currentChat.admin_rights != null) && !ChatObject.isMonoForum(currentChat)) {
             adminItemsGap = headerItem.lazilyAddColoredGap();
             List<ActionRow.ActionItem> actionItems = Arrays.asList(
                     new ActionRow.ActionItem(ChatObject.isChannel(currentChat) && !currentChat.megagroup || currentChat.gigagroup ? R.drawable.msg_user_remove : R.drawable.msg_permissions, true, v1 -> onAdminShortcutsClick(permissions)),
