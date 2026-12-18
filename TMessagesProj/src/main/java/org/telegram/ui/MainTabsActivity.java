@@ -534,16 +534,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                         ExteraConfig.setShowFeedTab(false);
                         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.feedTabVisibleToggled);
                     })
-                    .add(R.drawable.msg_markread, getString(R.string.MarkAllAsRead), () -> {
-                        final FragmentState feedState = fragmentsArr.get(getPositionContacts());
-                        if (feedState != null && feedState.fragment instanceof FeedActivity) {
-                            ((FeedActivity) feedState.fragment).markAllRead();
-                        } else {
-                            FeedController.getInstance(currentAccount).markAllRead();
-                        }
-                        checkUnreadCount(true);
-                    })
-                    .add(R.drawable.msg_settings, getString(R.string.FeedSettings), () -> presentFragment(new FeedChannelsActivity()))
+                    .add(R.drawable.msg_settings, getString(R.string.FeedSettings), this::openNewsSettings)
                     .setGravity(Gravity.CENTER_HORIZONTAL)
                     .translate(0, -dp(4))
                     .setScrimViewBackground(MainTabsUiHelper.createMainTabsScrimBackground(resourceProvider, false))
@@ -566,7 +557,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 }
 
                 if (index == INDEX_FEED && isFeedTabEnabled() && AndroidUtilities.isTablet()) {
-                    FeedActivity.presentFeed(this);
+                    presentFragment(new NewsActivity());
                     return;
                 }
 
@@ -664,8 +655,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabs[INDEX_CHATS].setCounter(null, false, animated);
         }
         if (tabs[INDEX_FEED] != null && isFeedTabEnabled()) {
-            final int feedUnreadCount = FeedController.getInstance(currentAccount).getUnreadCount();
-            tabs[INDEX_FEED].setCounter(feedUnreadCount > 0 ? LocaleController.formatNumber(feedUnreadCount, ',') : null, false, animated);
+            tabs[INDEX_FEED].setCounter(null, false, animated);
         }
     }
 
@@ -1035,11 +1025,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
         if (position == getPositionContacts() && isFeedTabEnabled()) {
-            Bundle args = new Bundle();
-            args.putBoolean("hasMainTabs", isBottomTabsEnabled());
-            FeedActivity activity = prepareTabFragment(new FeedActivity(args));
-            activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
-            return activity;
+            // AsteraGram: the News feed from Telegram 13.4 (For you / Added, search, interests).
+            return prepareTabFragment(new NewsActivity());
         } else if (position == getPositionContacts() && getUserConfig().showContactsTab) {
             Bundle args = new Bundle();
             args.putBoolean("needPhonebook", true);
@@ -1109,6 +1096,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             GlassTabView tab = tabs[a];
             tab.setSelected(indexToPosition(a) == position, animated);
         }
+        if (previous != next && next != null) {
+            final FragmentState state = fragmentsArr.get(position);
+            if (state != null && state.fragment instanceof TabFragmentDelegate) {
+                ((TabFragmentDelegate) state.fragment).onParentTabAppear();
+            }
+        }
+    }
+
+    /** The News feed hides the tab bar while its post preview stands over the blurred screen. */
+    public void setTabsVisibleByTab(boolean visible) {
+        animatorTabsVisible.setValue(visible, true);
+    }
+
+    private void openNewsSettings() {
+        for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
+            final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
+            if (fragment instanceof NewsActivity) {
+                ((NewsActivity) fragment).openNewsSettings();
+                return;
+            }
+        }
+        presentFragment(new NewsSettingsActivity(null));
     }
 
     public void setGestureSelectedOverride(float animatedPosition, boolean allow) {
@@ -1176,6 +1185,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         default void onParentBecomeFullyVisible() {
+
+        }
+
+        default void onParentTabAppear() {
 
         }
 

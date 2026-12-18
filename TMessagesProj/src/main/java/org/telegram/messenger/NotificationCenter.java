@@ -407,6 +407,9 @@ public class NotificationCenter {
     public static int pluginCatalogUpdated = totalEvents++;
     public static int playerColorsChanged = totalEvents++;
     public static int exportStateChanged = totalEvents++;
+    public static final int channelNewsUpdated = totalEvents++;
+    public static final int newsSettingsUpdated = totalEvents++;
+    public static final int newsFeedRead = totalEvents++;
 
     public static boolean alreadyLogged;
 

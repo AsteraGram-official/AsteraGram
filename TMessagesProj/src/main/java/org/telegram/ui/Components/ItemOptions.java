@@ -1358,6 +1358,56 @@ public class ItemOptions {
         return this;
     }
 
+    // AsteraGram: options used by the News feed (ported from Telegram 13.4).
+    private boolean forceBelow;
+    public ItemOptions forceBelow(boolean force) {
+        forceBelow = force;
+        return this;
+    }
+
+    private int menuGlassRadius;
+    public ItemOptions setMenuGlassRadius(int radius) {
+        this.menuGlassRadius = radius;
+        return this;
+    }
+
+    public ItemOptions setMoveScrimInsets(int top, int bottom) {
+        return this;
+    }
+
+    public ItemOptions setMoveScrimOpaque() {
+        return this;
+    }
+
+    public ItemOptions setMoveScrimScale(float scale) {
+        return this;
+    }
+
+    public ItemOptions setMoveScrimScrollable() {
+        return this;
+    }
+
+    public ItemOptions moveScrimNearPlace() {
+        return this;
+    }
+
+    public ItemOptions leaveScrimInPlace() {
+        return this;
+    }
+
+    public ItemOptions menuFollowsMovingScrim() {
+        return this;
+    }
+
+    /** A view drawn over its fragment's content (News feed); kept for API compatibility. */
+    public interface ScrimOccluder {
+        void getScrimOcclusions(Utilities.Callback<Path> shapes);
+    }
+
+    /** A view drawing a fade over its fragment's content (News feed); kept for API compatibility. */
+    public interface ScrimOverlay {
+    }
+
     private boolean forceTop;
     public ItemOptions forceTop(boolean force) {
         forceTop = force;
@@ -1764,7 +1814,7 @@ public class ItemOptions {
                 Y = (int) (Math.min(y + scrimHeight, bottomLimit) - layout.getMeasuredHeight() + container.getY());
             }
         } else if (scrimView != null) {
-            if (forceTop || y + scrimHeight + layout.getMeasuredHeight() + dp(16) > bottomLimit) {
+            if (forceTop || !forceBelow && y + scrimHeight + layout.getMeasuredHeight() + dp(16) > bottomLimit) {
                 above = true;
                 // put above scrimView
                 y -= scrimHeight;
@@ -1970,7 +2020,7 @@ public class ItemOptions {
         if (forceBottom) {
             Y = (int) (Math.min(y + scrimHeight, AndroidUtilities.displaySize.y) - layout.getMeasuredHeight() + container.getY());
         } else {
-            if (forceTop || y + scrimHeight + layout.getMeasuredHeight() + dp(16) > AndroidUtilities.displaySize.y - AndroidUtilities.navigationBarHeight) {
+            if (forceTop || !forceBelow && y + scrimHeight + layout.getMeasuredHeight() + dp(16) > AndroidUtilities.displaySize.y - AndroidUtilities.navigationBarHeight) {
                 y -= scrimHeight;
                 y -= layout.getMeasuredHeight();
                 if (allowCenter && Math.max(0, y + scrimHeight) + layout.getMeasuredHeight() > point[1] + scrimViewBounds.top && scrimViewBounds.height() == scrimView.getHeight()) {

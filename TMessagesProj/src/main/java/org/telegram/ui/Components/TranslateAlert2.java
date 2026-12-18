@@ -1797,6 +1797,22 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         }
     }
 
+    public static String appLanguageName(String locale) {
+        return languageName(locale, null, null);
+    }
+
+    public static String appLanguageName(String locale, boolean[] accusative) {
+        return languageName(locale, accusative, null);
+    }
+
+    public static String appLanguageName(String locale, boolean[] accusative, boolean[] genitive) {
+        return languageName(locale, accusative, genitive);
+    }
+
+    public static String appLanguageNameCapital(String locale) {
+        return capitalFirst(appLanguageName(locale));
+    }
+
     public static String languageNameCapital(String locale) {
         String lng = languageName(locale);
         if (lng == null) return null;
