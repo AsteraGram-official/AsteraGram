@@ -525,9 +525,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             .setStiffness(SpringForce.STIFFNESS_MEDIUM)
             .setDampingRatio(SpringForce.DAMPING_RATIO_LOW_BOUNCY));
         selectedTabPositionX.addEndListener((animation, canceled, value, velocity) -> {
-            if (selectorSlideInProgress && !canceled && !isInLongPress) {
-                selectorSlideInProgress = false;
-                AndroidUtilities.runOnUIThread(restoreDrawSelector, 60);
+            if (this.selectorSlideInProgress && !canceled && !this.isInLongPress) {
+                this.selectorSlideInProgress = false;
+                AndroidUtilities.runOnUIThread(this.restoreDrawSelector, 60);
             }
         });
     }
