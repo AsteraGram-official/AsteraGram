@@ -341,9 +341,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
-        if (tabsView != null) {
-            tabsView.invalidate();
-        }
+        refreshCapsuleSnow();
         blur3_updateColors();
         checkUi_tabsPosition();
         checkUi_fadeView();
@@ -357,9 +355,22 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onBecomeFullyVisible() {
         super.onBecomeFullyVisible();
+        refreshCapsuleSnow();
         BaseFragment fragment = getCurrentVisibleFragment();
         if (fragment instanceof TabFragmentDelegate t) {
             t.onParentBecomeFullyVisible();
+        }
+    }
+
+    private static final String CAPSULE_SNOW_PREFERENCE = "showFallingCapsuleSnow";
+
+    private void refreshCapsuleSnow() {
+        if (tabsView == null) {
+            return;
+        }
+        tabsView.invalidate();
+        if (tabsView.getParent() instanceof View parent) {
+            parent.invalidate();
         }
     }
 
@@ -402,8 +413,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final Path snowPath = new Path();
             private final SharedPreferences.OnSharedPreferenceChangeListener snowPreferenceListener = (prefs, key) -> {
-                if (key == null || "showFallingCapsuleSnow".equals(key)) {
-                    postInvalidate();
+                if (key == null || CAPSULE_SNOW_PREFERENCE.equals(key)) {
+                    post(MainTabsActivity.this::refreshCapsuleSnow);
                 }
             };
 
@@ -422,7 +433,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
-                if (ExteraConfig.getShowFallingCapsuleSnow() && !MainTabsUiHelper.isMaterial3NavigationBar()) {
+                // Read the saved value rather than the delegate cache on this render path.
+                if (ExteraConfig.getPreferences().getBoolean(CAPSULE_SNOW_PREFERENCE, true)
+                        && !MainTabsUiHelper.isMaterial3NavigationBar()) {
                     drawCapsuleSnow(canvas);
                 }
                 super.dispatchDraw(canvas);
