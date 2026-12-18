@@ -514,7 +514,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_PROFILE] = GlassTabView.createMainNavigationAvatar(context, resourceProvider, currentAccount, R.string.MainTabsProfile);
         tabs[INDEX_CALLS].setOnLongClickListener(this::openCallsSelector);
         tabs[INDEX_PROFILE].setOnLongClickListener(this::openAccountSelector);
-        tabs[INDEX_FEED] = GlassTabView.createMainNavigationTab(context, resourceProvider, GlassTabView.TabAnimation.FEED, R.string.Feed);
+        tabs[INDEX_FEED] = GlassTabView.createMainNavigationTab(context, resourceProvider, GlassTabView.TabAnimation.FEED, R.string.AsteraMainTabsNews);
         tabs[INDEX_FEED].setOnLongClickListener(v -> {
             ItemOptions.makeOptions(this, v)
                     .add(R.drawable.msg_archive_hide, getString(R.string.HideFeedTab), () -> {

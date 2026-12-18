@@ -315,7 +315,7 @@ var navigationDrawer by FixedModSetting(false)
 var immersiveDrawerAnimation by FixedModSetting(false)
 var hideNavigationBarLabels by FixedModSetting(false)
 
-var showFeedTab by FixedModSetting(false)
+var showFeedTab by BooleanPref(true)
 var showFeedUnreadCounter by BooleanPref(true)
 
 // Chats

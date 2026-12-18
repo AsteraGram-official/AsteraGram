@@ -22,6 +22,7 @@ import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.ui.PluginsActivity
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity
+import com.asteragram.messenger.preferences.appearance.AsteraThemePickerActivity
 import com.asteragram.messenger.preferences.chats.ChatsPreferencesActivity
 import com.asteragram.messenger.preferences.components.HeaderSettingsCell
 import com.asteragram.messenger.useSystemIconShape
@@ -53,7 +54,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         CHANNEL,
         FORUM,
         COMMUNITY,
-        GHOST_CATEGORY;
+        GHOST_CATEGORY,
+        THEME_CATEGORY;
 
         val id: Int = ordinal + 1
     }
@@ -108,6 +110,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             items.add(UItem.asShadow())
         }
 
+        addCard(PreferenceItem.THEME_CATEGORY, R.string.AsteraThemePicker, R.drawable.msg_theme, "asteraTheme", R.string.AsteraThemePickerSummary)
         addCard(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance", R.string.AsteraCardAppearanceSummary)
         addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
         addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
@@ -129,6 +132,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.GHOST_CATEGORY -> presentFragment(GhostPreferencesActivity())
+            PreferenceItem.THEME_CATEGORY -> presentFragment(AsteraThemePickerActivity())
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {

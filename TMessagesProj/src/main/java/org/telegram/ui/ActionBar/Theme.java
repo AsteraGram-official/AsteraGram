@@ -5803,6 +5803,38 @@ public class Theme {
         return null;
     }
 
+    /** AsteraGram: saves a bundled .attheme next to the user's themes without applying it. */
+    public static ThemeInfo installBundledThemeFile(File file, String themeName) {
+        try {
+            if (!themeName.toLowerCase().endsWith(".attheme")) {
+                themeName += ".attheme";
+            }
+            File finalFile = new File(ApplicationLoader.getFilesDirFixed(), themeName);
+            if (!AndroidUtilities.copyFile(file, finalFile)) {
+                return null;
+            }
+            ThemeInfo themeInfo = themesDict.get(themeName);
+            if (themeInfo == null) {
+                themeInfo = new ThemeInfo();
+                themeInfo.name = themeName;
+                themeInfo.account = UserConfig.selectedAccount;
+                themes.add(themeInfo);
+                otherThemes.add(themeInfo);
+                sortThemes();
+            } else {
+                themesDict.remove(themeName);
+            }
+            themeInfo.info = null;
+            themeInfo.pathToFile = finalFile.getAbsolutePath();
+            themesDict.put(themeInfo.getKey(), themeInfo);
+            saveOtherThemes(true);
+            return themeInfo;
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        return null;
+    }
+
     public static ThemeInfo getTheme(String key) {
         return themesDict.get(key);
     }

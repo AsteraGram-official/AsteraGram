@@ -1510,4 +1510,12 @@
     <string name="AsteraBannerErrorRejected">Сервер не принял баннер</string>
     <string name="AsteraBannerErrorVideoRejected">Фото опубликовано, но видео сервер не принял</string>
     <string name="AsteraBannerErrorVideoUpload">Фото опубликовано, но видео не загрузилось</string>
+    <string name="AsteraThemePicker">Тема</string>
+    <string name="AsteraThemePickerSummary">Чёрная, белая или обычная тема Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Чёрная</string>
+    <string name="AsteraThemePickerCloud">Белая</string>
+    <string name="AsteraThemePickerInfo">Нажмите на тему, чтобы включить её. Чёрная и белая темы выключают автоматический ночной режим.</string>
+    <string name="AsteraThemePickerError">Не получилось включить тему</string>
+    <string name="AsteraMainTabsNews">Новости</string>
 </resources>

@@ -1556,4 +1556,12 @@
     <string name="AsteraBannerErrorRejected">The server did not accept the banner</string>
     <string name="AsteraBannerErrorVideoRejected">The photo is published, but the server did not accept the video</string>
     <string name="AsteraBannerErrorVideoUpload">The photo is published, but the video did not upload</string>
+    <string name="AsteraThemePicker">Theme</string>
+    <string name="AsteraThemePickerSummary">Black, white or the usual Telegram theme</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Black</string>
+    <string name="AsteraThemePickerCloud">White</string>
+    <string name="AsteraThemePickerInfo">Tap a theme to apply it. Choosing the black or white theme turns off automatic night mode.</string>
+    <string name="AsteraThemePickerError">Could not apply the theme</string>
+    <string name="AsteraMainTabsNews">News</string>
 </resources>
