@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">សារទទួលក្នុងការជជែកឯកជន ដែលបានផ្ទុករួច នឹងនៅតែអាចមើលបានបើអ្នកផ្ញើលុបវា។ មិនអនុវត្តចំពោះសារដែលបាត់ដោយស្វ័យប្រវត្តិទេ។</string>
     <string name="AsteraGhostDeletedMarker">បានលុបសារ</string>
     <string name="AsteraGhostMasterSummary">បើក ឬបិទជម្រើសទាំងអស់ខាងក្រោម។</string>
+    <string name="AsteraFallingCapsuleSnow">ព្រិលធ្លាក់</string>
+    <string name="AsteraWinterSnow">ព្រិល</string>
+    <string name="AsteraWinterGarland">ខ្សែភ្លើងតុបតែងនៅក្បាលបញ្ជីជជែក</string>
 </resources>

@@ -14,4 +14,15 @@
     <string name="AsteraGhostKeepDeletedSummary">Makikita pa rin sa pribadong chat ang natanggap na mensaheng na-load na, kahit tinanggal ito ng nagpadala. Hindi kasama ang mga mensaheng awtomatikong nawawala.</string>
     <string name="AsteraGhostDeletedMarker">Tinanggal ang mensahe</string>
     <string name="AsteraGhostMasterSummary">Sabay na ino-on o ino-off ang lahat ng opsyon sa ibaba.</string>
+    <string name="AsteraFallingCapsuleSnow">Bumabagsak na niyebe</string>
+    <string name="AsteraWinterSnow">Niyebe</string>
+    <string name="AsteraWinterGarland">Mga ilaw sa itaas ng mga chat</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Itim, puti, o karaniwang tema ng Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Itim</string>
+    <string name="AsteraThemePickerCloud">Puti</string>
+    <string name="AsteraThemePickerInfo">I-tap ang tema para ilapat ito. Kapag pinili ang itim o puting tema, mao-off ang awtomatikong night mode.</string>
+    <string name="AsteraThemePickerError">Hindi mailapat ang tema</string>
+    <string name="AsteraMainTabsNews">Mga balita</string>
 </resources>

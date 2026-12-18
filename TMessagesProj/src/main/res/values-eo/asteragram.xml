@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Jam ŝargitaj ricevitaj mesaĝoj restas videblaj en privata babilejo post forigo fare de la sendinto. Ne validas por malaperantaj mesaĝoj.</string>
     <string name="AsteraGhostDeletedMarker">Mesaĝo forigita</string>
     <string name="AsteraGhostMasterSummary">Ŝaltas aŭ malŝaltas ĉiujn opciojn sube.</string>
+    <string name="AsteraFallingCapsuleSnow">Falanta neĝo</string>
+    <string name="AsteraWinterSnow">Neĝo</string>
+    <string name="AsteraWinterGarland">Lumĉeno en la kaplinio de la babilejoj</string>
 </resources>

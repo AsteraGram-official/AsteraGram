@@ -1176,4 +1176,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">打开私聊不会将消息标记为已读。</string>
     <string name="AsteraGhostStories">隐藏动态浏览记录</string>
     <string name="AsteraGhostStoriesSummary">应用不会发送普通动态的浏览回执。</string>
+    <string name="AsteraFallingCapsuleSnow">飘雪</string>
+    <string name="AsteraWinterSnow">雪花</string>
+    <string name="AsteraWinterGarland">聊天页顶部彩灯</string>
+    <string name="AsteraThemePicker">主题</string>
+    <string name="AsteraThemePickerSummary">黑色、白色或 Telegram 默认主题</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">黑色</string>
+    <string name="AsteraThemePickerCloud">白色</string>
+    <string name="AsteraThemePickerInfo">点按主题即可应用。选择黑色或白色主题会关闭自动夜间模式。</string>
+    <string name="AsteraThemePickerError">无法应用主题</string>
+    <string name="AsteraMainTabsNews">动态</string>
 </resources>

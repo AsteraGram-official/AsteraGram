@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Allerede indlæste beskeder i private chats er stadig synlige, hvis afsenderen sletter dem. Det gælder ikke forsvindende beskeder.</string>
     <string name="AsteraGhostDeletedMarker">Besked slettet</string>
     <string name="AsteraGhostMasterSummary">Slår alle indstillinger nedenfor til eller fra.</string>
+    <string name="AsteraFallingCapsuleSnow">Faldende sne</string>
+    <string name="AsteraWinterSnow">Sne</string>
+    <string name="AsteraWinterGarland">Lyskæde øverst i chats</string>
 </resources>

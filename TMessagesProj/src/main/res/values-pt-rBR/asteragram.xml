@@ -716,4 +716,14 @@
     <string name="AsteraFontRemove">Remover fonte</string>
     <string name="AsteraFontRemoveError">Não foi possível remover a fonte.</string>
     <string name="AsteraFontImported">Fontes importadas</string>
+    <string name="AsteraWinterSnow">Neve</string>
+    <string name="AsteraWinterGarland">Cordão de luzes no cabeçalho dos chats</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Tema preto, branco ou padrão do Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Preto</string>
+    <string name="AsteraThemePickerCloud">Branco</string>
+    <string name="AsteraThemePickerInfo">Toque em um tema para aplicá-lo. Os temas preto e branco desativam o modo noturno automático.</string>
+    <string name="AsteraThemePickerError">Não foi possível aplicar o tema</string>
+    <string name="AsteraMainTabsNews">Novidades</string>
 </resources>

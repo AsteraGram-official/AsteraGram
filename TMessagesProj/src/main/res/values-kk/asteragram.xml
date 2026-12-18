@@ -612,4 +612,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Жеке чатты ашу хабарларды оқылды деп белгілемейді.</string>
     <string name="AsteraGhostStories">Хикая қарағаныңызды жасыру</string>
     <string name="AsteraGhostStoriesSummary">Қолданба әдеттегі хикаяларды қарағаныңызды хабарламайды.</string>
+    <string name="AsteraFallingCapsuleSnow">Жауған қар</string>
+    <string name="AsteraWinterSnow">Қар</string>
+    <string name="AsteraWinterGarland">Чаттар тақырыбындағы шамдар тізбегі</string>
 </resources>

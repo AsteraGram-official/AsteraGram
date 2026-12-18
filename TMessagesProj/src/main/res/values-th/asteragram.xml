@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">ข้อความที่ได้รับและโหลดไว้แล้วในแชตส่วนตัวยังคงดูได้แม้ผู้ส่งจะลบ ไม่รวมข้อความที่หายไปเอง</string>
     <string name="AsteraGhostDeletedMarker">ลบข้อความแล้ว</string>
     <string name="AsteraGhostMasterSummary">เปิดหรือปิดตัวเลือกด้านล่างทั้งหมด</string>
+    <string name="AsteraFallingCapsuleSnow">หิมะโปรยปราย</string>
+    <string name="AsteraWinterSnow">หิมะ</string>
+    <string name="AsteraWinterGarland">ไฟประดับด้านบนของแชต</string>
 </resources>

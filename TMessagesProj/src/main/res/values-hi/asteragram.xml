@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">निजी चैट में पहले से लोड किए गए संदेश भेजने वाले के हटाने के बाद भी दिखेंगे। यह गायब होने वाले संदेशों पर लागू नहीं होता।</string>
     <string name="AsteraGhostDeletedMarker">संदेश हटा दिया गया</string>
     <string name="AsteraGhostMasterSummary">नीचे के सभी विकल्प चालू या बंद करता है।</string>
+    <string name="AsteraFallingCapsuleSnow">गिरती बर्फ़</string>
+    <string name="AsteraWinterSnow">बर्फ़</string>
+    <string name="AsteraWinterGarland">चैट के शीर्ष पर रोशनी की झालर</string>
 </resources>

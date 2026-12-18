@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Privaatvestluses jäävad juba laaditud saabunud sõnumid pärast saatja kustutamist nähtavaks. See ei kehti kaduvate sõnumite kohta.</string>
     <string name="AsteraGhostDeletedMarker">Sõnum kustutatud</string>
     <string name="AsteraGhostMasterSummary">Lülitab kõik allolevad valikud sisse või välja.</string>
+    <string name="AsteraFallingCapsuleSnow">Langev lumi</string>
+    <string name="AsteraWinterSnow">Lumi</string>
+    <string name="AsteraWinterGarland">Valguskett vestluste päises</string>
 </resources>

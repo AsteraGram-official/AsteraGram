@@ -1518,4 +1518,6 @@
     <string name="AsteraThemePickerInfo">Нажмите на тему, чтобы включить её. Чёрная и белая темы выключают автоматический ночной режим.</string>
     <string name="AsteraThemePickerError">Не получилось включить тему</string>
     <string name="AsteraMainTabsNews">Новости</string>
+    <string name="AsteraWinterSnow">Снег</string>
+    <string name="AsteraWinterGarland">Гирлянда в «Чатах»</string>
 </resources>

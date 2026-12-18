@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Mesazhet e ngarkuara më parë që bashkëbiseduesi fshin në bisedë private mbeten të dukshme. Nuk vlen për mesazhet që zhduken.</string>
     <string name="AsteraGhostDeletedMarker">Mesazhi u fshi</string>
     <string name="AsteraGhostMasterSummary">Aktivizon ose çaktivizon të gjitha opsionet më poshtë.</string>
+    <string name="AsteraFallingCapsuleSnow">Borë që bie</string>
+    <string name="AsteraWinterSnow">Borë</string>
+    <string name="AsteraWinterGarland">Varg dritash në krye të bisedave</string>
 </resources>

@@ -587,4 +587,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Bij het openen van een privéchat worden berichten niet als gelezen gemarkeerd.</string>
     <string name="AsteraGhostStories">Weergaven van verhalen verbergen</string>
     <string name="AsteraGhostStoriesSummary">De app meldt niet dat je gewone verhalen hebt bekeken.</string>
+    <string name="AsteraFallingCapsuleSnow">Vallende sneeuw</string>
+    <string name="AsteraWinterSnow">Sneeuw</string>
+    <string name="AsteraWinterGarland">Lichtslinger bovenaan de chats</string>
+    <string name="AsteraThemePicker">Thema</string>
+    <string name="AsteraThemePickerSummary">Zwart, wit of het standaardthema van Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Zwart</string>
+    <string name="AsteraThemePickerCloud">Wit</string>
+    <string name="AsteraThemePickerInfo">Tik op een thema om het toe te passen. Het zwarte of witte thema schakelt de automatische nachtmodus uit.</string>
+    <string name="AsteraThemePickerError">Het thema kon niet worden toegepast</string>
+    <string name="AsteraMainTabsNews">Nieuws</string>
 </resources>

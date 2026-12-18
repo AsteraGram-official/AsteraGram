@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Şahsy söhbetde öň ýüklenen gelen habarlary iberiji pozsa-da görüp bolýar. Ýitip gidýän habarlara degişli däl.</string>
     <string name="AsteraGhostDeletedMarker">Habar pozuldy</string>
     <string name="AsteraGhostMasterSummary">Aşakdaky ähli opsiýalary açýar ýa-da öçürýär.</string>
+    <string name="AsteraFallingCapsuleSnow">Ýagýan gar</string>
+    <string name="AsteraWinterSnow">Gar</string>
+    <string name="AsteraWinterGarland">Çatlaryň ýokarsyndaky bezeg çyralary</string>
 </resources>

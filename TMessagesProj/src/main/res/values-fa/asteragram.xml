@@ -647,4 +647,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">باز کردن گفت‌وگوی خصوصی پیام‌ها را خوانده‌شده علامت نمی‌زند.</string>
     <string name="AsteraGhostStories">پنهان کردن بازدید استوری</string>
     <string name="AsteraGhostStoriesSummary">برنامه بازدید استوری‌های عادی را گزارش نمی‌کند.</string>
+    <string name="AsteraFallingCapsuleSnow">بارش برف</string>
+    <string name="AsteraWinterSnow">برف</string>
+    <string name="AsteraWinterGarland">ریسهٔ چراغ در سربرگ گفتگوها</string>
 </resources>

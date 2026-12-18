@@ -14,4 +14,15 @@
     <string name="AsteraGhostKeepDeletedSummary">Tin nhắn nhận được và đã tải trong cuộc trò chuyện riêng tư vẫn xem được nếu người gửi xóa. Không áp dụng cho tin nhắn tự biến mất.</string>
     <string name="AsteraGhostDeletedMarker">Tin nhắn đã bị xóa</string>
     <string name="AsteraGhostMasterSummary">Bật hoặc tắt tất cả tùy chọn bên dưới.</string>
+    <string name="AsteraFallingCapsuleSnow">Tuyết rơi</string>
+    <string name="AsteraWinterSnow">Tuyết</string>
+    <string name="AsteraWinterGarland">Dây đèn trang trí ở đầu mục trò chuyện</string>
+    <string name="AsteraThemePicker">Chủ đề</string>
+    <string name="AsteraThemePickerSummary">Chủ đề đen, trắng hoặc mặc định của Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Đen</string>
+    <string name="AsteraThemePickerCloud">Trắng</string>
+    <string name="AsteraThemePickerInfo">Chạm vào một chủ đề để áp dụng. Chọn chủ đề đen hoặc trắng sẽ tắt chế độ ban đêm tự động.</string>
+    <string name="AsteraThemePickerError">Không thể áp dụng chủ đề</string>
+    <string name="AsteraMainTabsNews">Tin tức</string>
 </resources>

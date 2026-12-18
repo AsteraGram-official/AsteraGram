@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Ujumbe uliopokea ambao tayari ulipakiwa kwenye mazungumzo ya faragha utaendelea kuonekana ukifutwa na mtumaji. Haihusu ujumbe unaotoweka.</string>
     <string name="AsteraGhostDeletedMarker">Ujumbe umefutwa</string>
     <string name="AsteraGhostMasterSummary">Huwasha au huzima chaguo zote zilizo hapa chini.</string>
+    <string name="AsteraFallingCapsuleSnow">Theluji inayoanguka</string>
+    <string name="AsteraWinterSnow">Theluji</string>
+    <string name="AsteraWinterGarland">Taa za mapambo juu ya gumzo</string>
 </resources>

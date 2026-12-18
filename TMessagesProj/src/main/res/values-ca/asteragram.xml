@@ -599,4 +599,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Obrir un xat privat no en marca els missatges com a llegits.</string>
     <string name="AsteraGhostStories">Amaga les visualitzacions d’històries</string>
     <string name="AsteraGhostStoriesSummary">L’aplicació no notifica les visualitzacions d’històries normals.</string>
+    <string name="AsteraFallingCapsuleSnow">Neu caient</string>
+    <string name="AsteraWinterSnow">Neu</string>
+    <string name="AsteraWinterGarland">Garlanda de llums a la capçalera dels xats</string>
 </resources>

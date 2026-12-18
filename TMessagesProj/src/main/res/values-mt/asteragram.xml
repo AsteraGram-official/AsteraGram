@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Messaġġi riċevuti diġà mgħobbija f’chat privat jibqgħu jidhru jekk il-mittent iħassarhom. Ma japplikax għal messaġġi li jisparixxu.</string>
     <string name="AsteraGhostDeletedMarker">Il-messaġġ tħassar</string>
     <string name="AsteraGhostMasterSummary">Jixgħel jew jitfi l-għażliet kollha hawn taħt.</string>
+    <string name="AsteraFallingCapsuleSnow">Borra nieżla</string>
+    <string name="AsteraWinterSnow">Borra</string>
+    <string name="AsteraWinterGarland">Girlanda tad-dwal fin-naħa ta’ fuq taċ-chats</string>
 </resources>

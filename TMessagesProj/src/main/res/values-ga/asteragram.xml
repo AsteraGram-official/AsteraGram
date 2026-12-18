@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Fanann teachtaireachtaí faighte a bhí luchtaithe cheana le feiceáil i gcomhrá príobháideach má scriosann an seoltóir iad. Ní bhaineann sé seo le teachtaireachtaí a imíonn as radharc.</string>
     <string name="AsteraGhostDeletedMarker">Scriosadh an teachtaireacht</string>
     <string name="AsteraGhostMasterSummary">Cuireann sé na roghanna uile thíos ar siúl nó as.</string>
+    <string name="AsteraFallingCapsuleSnow">Sneachta ag titim</string>
+    <string name="AsteraWinterSnow">Sneachta</string>
+    <string name="AsteraWinterGarland">Soilse maisiúla i gceanntásc na gcomhráite</string>
 </resources>

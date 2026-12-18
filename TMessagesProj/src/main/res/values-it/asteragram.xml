@@ -597,4 +597,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Aprire una chat privata non segna i messaggi come letti.</string>
     <string name="AsteraGhostStories">Nascondi le visualizzazioni delle storie</string>
     <string name="AsteraGhostStoriesSummary">L’app non segnala la visualizzazione delle storie normali.</string>
+    <string name="AsteraFallingCapsuleSnow">Neve che cade</string>
+    <string name="AsteraWinterSnow">Neve</string>
+    <string name="AsteraWinterGarland">Ghirlanda luminosa nell’intestazione delle chat</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Tema nero, bianco o predefinito di Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Nero</string>
+    <string name="AsteraThemePickerCloud">Bianco</string>
+    <string name="AsteraThemePickerInfo">Tocca un tema per applicarlo. I temi nero e bianco disattivano la modalità notturna automatica.</string>
+    <string name="AsteraThemePickerError">Impossibile applicare il tema</string>
+    <string name="AsteraMainTabsNews">Novità</string>
 </resources>

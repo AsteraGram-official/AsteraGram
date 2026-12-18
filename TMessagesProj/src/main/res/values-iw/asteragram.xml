@@ -716,4 +716,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">פתיחת צ׳אט פרטי לא מסמנת הודעות כנקראו.</string>
     <string name="AsteraGhostStories">הסתרת צפיות בסטוריז</string>
     <string name="AsteraGhostStoriesSummary">האפליקציה לא מדווחת על צפייה בסטוריז רגילים.</string>
+    <string name="AsteraFallingCapsuleSnow">שלג יורד</string>
+    <string name="AsteraWinterSnow">שלג</string>
+    <string name="AsteraWinterGarland">שרשרת אורות בכותרת הצ׳אטים</string>
 </resources>

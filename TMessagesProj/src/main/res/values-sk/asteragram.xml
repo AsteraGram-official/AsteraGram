@@ -601,4 +601,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Otvorenie súkromného četu neoznačí správy ako prečítané.</string>
     <string name="AsteraGhostStories">Skryť zobrazenia príbehov</string>
     <string name="AsteraGhostStoriesSummary">Aplikácia nehlási zobrazenia bežných príbehov.</string>
+    <string name="AsteraFallingCapsuleSnow">Padajúci sneh</string>
+    <string name="AsteraWinterSnow">Sneh</string>
+    <string name="AsteraWinterGarland">Svetelná reťaz v záhlaví četov</string>
 </resources>

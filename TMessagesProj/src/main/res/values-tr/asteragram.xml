@@ -736,4 +736,14 @@
     <string name="AsteraFontRemove">Yazı tipini kaldır</string>
     <string name="AsteraFontRemoveError">Yazı tipi kaldırılamadı.</string>
     <string name="AsteraFontImported">İçe aktarılan yazı tipleri</string>
+    <string name="AsteraWinterSnow">Kar</string>
+    <string name="AsteraWinterGarland">Sohbet başlığında ışık zinciri</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Siyah, beyaz veya varsayılan Telegram teması</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Siyah</string>
+    <string name="AsteraThemePickerCloud">Beyaz</string>
+    <string name="AsteraThemePickerInfo">Uygulamak için bir temaya dokunun. Siyah veya beyaz temayı seçmek otomatik gece modunu kapatır.</string>
+    <string name="AsteraThemePickerError">Tema uygulanamadı</string>
+    <string name="AsteraMainTabsNews">Haberler</string>
 </resources>

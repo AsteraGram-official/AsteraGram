@@ -1125,4 +1125,14 @@
     <string name="AsteraFontRemove">Видалити шрифт</string>
     <string name="AsteraFontRemoveError">Не вдалося видалити шрифт.</string>
     <string name="AsteraFontImported">Завантажені шрифти</string>
+    <string name="AsteraWinterSnow">Сніг</string>
+    <string name="AsteraWinterGarland">Гірлянда в заголовку чатів</string>
+    <string name="AsteraThemePicker">Тема</string>
+    <string name="AsteraThemePickerSummary">Чорна, біла або звичайна тема Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Чорна</string>
+    <string name="AsteraThemePickerCloud">Біла</string>
+    <string name="AsteraThemePickerInfo">Натисніть тему, щоб застосувати її. Чорна або біла тема вимикає автоматичний нічний режим.</string>
+    <string name="AsteraThemePickerError">Не вдалося застосувати тему</string>
+    <string name="AsteraMainTabsNews">Новини</string>
 </resources>

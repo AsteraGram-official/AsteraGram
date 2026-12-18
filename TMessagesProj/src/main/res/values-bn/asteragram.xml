@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">ব্যক্তিগত চ্যাটে আগে লোড হওয়া প্রাপ্ত মেসেজ প্রেরক মুছলেও দেখা যাবে। নিজে থেকে মুছে যায় এমন মেসেজের ক্ষেত্রে এটি প্রযোজ্য নয়।</string>
     <string name="AsteraGhostDeletedMarker">মেসেজ মুছে দেওয়া হয়েছে</string>
     <string name="AsteraGhostMasterSummary">নিচের সব বিকল্প একসঙ্গে চালু বা বন্ধ করে।</string>
+    <string name="AsteraFallingCapsuleSnow">তুষারপাত</string>
+    <string name="AsteraWinterSnow">তুষার</string>
+    <string name="AsteraWinterGarland">চ্যাটের শিরোনামে আলোর মালা</string>
 </resources>

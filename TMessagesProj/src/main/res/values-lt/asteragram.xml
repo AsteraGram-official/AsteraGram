@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Privačiame pokalbyje jau įkeltos gautos žinutės lieka matomos, jei siuntėjas jas ištrina. Tai netaikoma pranykstančioms žinutėms.</string>
     <string name="AsteraGhostDeletedMarker">Žinutė ištrinta</string>
     <string name="AsteraGhostMasterSummary">Įjungia arba išjungia visas parinktis žemiau.</string>
+    <string name="AsteraFallingCapsuleSnow">Krintantis sniegas</string>
+    <string name="AsteraWinterSnow">Sniegas</string>
+    <string name="AsteraWinterGarland">Lempučių girlianda pokalbių antraštėje</string>
 </resources>

@@ -466,4 +466,14 @@
     <string name="AsteraFontRemove">حذف الخط</string>
     <string name="AsteraFontRemoveError">تعذّر حذف الخط.</string>
     <string name="AsteraFontImported">الخطوط المستوردة</string>
+    <string name="AsteraWinterSnow">الثلج</string>
+    <string name="AsteraWinterGarland">أضواء زينة في رأس الدردشات</string>
+    <string name="AsteraThemePicker">المظهر</string>
+    <string name="AsteraThemePickerSummary">المظهر الأسود أو الأبيض أو مظهر تيليجرام المعتاد</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">أسود</string>
+    <string name="AsteraThemePickerCloud">أبيض</string>
+    <string name="AsteraThemePickerInfo">اضغط على مظهر لتطبيقه. اختيار المظهر الأسود أو الأبيض يعطّل الوضع الليلي التلقائي.</string>
+    <string name="AsteraThemePickerError">تعذّر تطبيق المظهر</string>
+    <string name="AsteraMainTabsNews">الأخبار</string>
 </resources>

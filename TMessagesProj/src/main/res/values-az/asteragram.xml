@@ -170,4 +170,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Şəxsi söhbəti açmaq mesajları oxunmuş etmir.</string>
     <string name="AsteraGhostStories">Hekayə baxışlarını gizlət</string>
     <string name="AsteraGhostStoriesSummary">Adi hekayələrə baxdığınız bildirilməz.</string>
+    <string name="AsteraFallingCapsuleSnow">Yağan qar</string>
+    <string name="AsteraWinterSnow">Qar</string>
+    <string name="AsteraWinterGarland">Çatların başlığında işıq çələngi</string>
 </resources>

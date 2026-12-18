@@ -718,4 +718,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Otwarcie prywatnego czatu nie oznacza wiadomości jako przeczytanych.</string>
     <string name="AsteraGhostStories">Ukryj wyświetlenia relacji</string>
     <string name="AsteraGhostStoriesSummary">Aplikacja nie zgłasza wyświetleń zwykłych relacji.</string>
+    <string name="AsteraFallingCapsuleSnow">Padający śnieg</string>
+    <string name="AsteraWinterSnow">Śnieg</string>
+    <string name="AsteraWinterGarland">Girlanda świetlna w nagłówku czatów</string>
+    <string name="AsteraThemePicker">Motyw</string>
+    <string name="AsteraThemePickerSummary">Czarny, biały lub domyślny motyw Telegrama</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Czarny</string>
+    <string name="AsteraThemePickerCloud">Biały</string>
+    <string name="AsteraThemePickerInfo">Stuknij motyw, aby go zastosować. Czarny lub biały motyw wyłącza automatyczny tryb nocny.</string>
+    <string name="AsteraThemePickerError">Nie udało się zastosować motywu</string>
+    <string name="AsteraMainTabsNews">Aktualności</string>
 </resources>

@@ -611,4 +611,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">個人チャットを開いてもメッセージは既読になりません。</string>
     <string name="AsteraGhostStories">ストーリーの閲覧を隠す</string>
     <string name="AsteraGhostStoriesSummary">通常のストーリーを閲覧しても相手に通知されません。</string>
+    <string name="AsteraFallingCapsuleSnow">降る雪</string>
+    <string name="AsteraWinterSnow">雪</string>
+    <string name="AsteraWinterGarland">チャット画面上部のイルミネーション</string>
+    <string name="AsteraThemePicker">テーマ</string>
+    <string name="AsteraThemePickerSummary">黒、白、または標準のTelegramテーマ</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">黒</string>
+    <string name="AsteraThemePickerCloud">白</string>
+    <string name="AsteraThemePickerInfo">テーマをタップして適用します。黒または白を選ぶと、自動ナイトモードがオフになります。</string>
+    <string name="AsteraThemePickerError">テーマを適用できませんでした</string>
+    <string name="AsteraMainTabsNews">ニュース</string>
 </resources>

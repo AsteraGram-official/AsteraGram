@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Reeds gelaaide boodskappe wat die ander persoon in ’n privaat klets skrap, bly sigbaar. Verdwynende boodskappe word nie bewaar nie.</string>
     <string name="AsteraGhostDeletedMarker">Boodskap geskrap</string>
     <string name="AsteraGhostMasterSummary">Skakel al die opsies hieronder aan of af.</string>
+    <string name="AsteraFallingCapsuleSnow">Vallende sneeu</string>
+    <string name="AsteraWinterSnow">Sneeu</string>
+    <string name="AsteraWinterGarland">Liggies boaan kletse</string>
 </resources>

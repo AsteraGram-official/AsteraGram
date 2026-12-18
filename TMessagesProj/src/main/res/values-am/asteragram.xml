@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">በግል ውይይት ውስጥ ከዚህ በፊት የተጫኑ ገቢ መልዕክቶች ላኪው ቢሰርዛቸውም ይታያሉ። በራሳቸው የሚጠፉ መልዕክቶችን አይመለከትም።</string>
     <string name="AsteraGhostDeletedMarker">መልዕክቱ ተሰርዟል</string>
     <string name="AsteraGhostMasterSummary">ከታች ያሉትን አማራጮች በሙሉ ያበራል ወይም ያጠፋል።</string>
+    <string name="AsteraFallingCapsuleSnow">የሚወርድ በረዶ</string>
+    <string name="AsteraWinterSnow">በረዶ</string>
+    <string name="AsteraWinterGarland">በውይይቶች ርዕስ ላይ የሚታዩ መብራቶች</string>
 </resources>

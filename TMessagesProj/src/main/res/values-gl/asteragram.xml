@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Nunha conversa privada, as mensaxes recibidas que xa se cargaron seguen visibles se o remitente as elimina. Non se aplica ás mensaxes que desaparecen.</string>
     <string name="AsteraGhostDeletedMarker">Mensaxe eliminada</string>
     <string name="AsteraGhostMasterSummary">Activa ou desactiva todas as opcións de abaixo.</string>
+    <string name="AsteraFallingCapsuleSnow">Neve caendo</string>
+    <string name="AsteraWinterSnow">Neve</string>
+    <string name="AsteraWinterGarland">Grilanda de luces na cabeceira dos chats</string>
 </resources>

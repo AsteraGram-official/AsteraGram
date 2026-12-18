@@ -588,4 +588,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Ouvrir une discussion privée ne marque pas ses messages comme lus.</string>
     <string name="AsteraGhostStories">Masquer les vues des stories</string>
     <string name="AsteraGhostStoriesSummary">L’application ne signale pas la consultation des stories ordinaires.</string>
+    <string name="AsteraFallingCapsuleSnow">Neige qui tombe</string>
+    <string name="AsteraWinterSnow">Neige</string>
+    <string name="AsteraWinterGarland">Guirlande lumineuse dans l’en-tête des discussions</string>
+    <string name="AsteraThemePicker">Thème</string>
+    <string name="AsteraThemePickerSummary">Thème noir, blanc ou habituel de Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Noir</string>
+    <string name="AsteraThemePickerCloud">Blanc</string>
+    <string name="AsteraThemePickerInfo">Touchez un thème pour l’appliquer. Les thèmes noir et blanc désactivent le mode nuit automatique.</string>
+    <string name="AsteraThemePickerError">Impossible d’appliquer le thème</string>
+    <string name="AsteraMainTabsNews">Actualités</string>
 </resources>

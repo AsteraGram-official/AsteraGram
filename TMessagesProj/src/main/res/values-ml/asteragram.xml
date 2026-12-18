@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">സ്വകാര്യ ചാറ്റിൽ നേരത്തേ ലോഡ് ചെയ്ത ലഭിച്ച സന്ദേശങ്ങൾ അയച്ചയാൾ ഇല്ലാതാക്കിയാലും കാണാം. സ്വയം അപ്രത്യക്ഷമാകുന്ന സന്ദേശങ്ങൾക്ക് ബാധകമല്ല.</string>
     <string name="AsteraGhostDeletedMarker">സന്ദേശം ഇല്ലാതാക്കി</string>
     <string name="AsteraGhostMasterSummary">താഴെയുള്ള എല്ലാ ഓപ്ഷനുകളും ഒരുമിച്ച് ഓൺ അല്ലെങ്കിൽ ഓഫ് ചെയ്യുന്നു.</string>
+    <string name="AsteraFallingCapsuleSnow">പെയ്യുന്ന മഞ്ഞ്</string>
+    <string name="AsteraWinterSnow">മഞ്ഞ്</string>
+    <string name="AsteraWinterGarland">ചാറ്റുകളുടെ തലക്കെട്ടിൽ അലങ്കാര വിളക്കുകൾ</string>
 </resources>

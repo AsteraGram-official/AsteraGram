@@ -580,4 +580,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Beim Öffnen eines privaten Chats werden Nachrichten nicht als gelesen markiert.</string>
     <string name="AsteraGhostStories">Story-Aufrufe verbergen</string>
     <string name="AsteraGhostStoriesSummary">Die App meldet keine Aufrufe normaler Storys.</string>
+    <string name="AsteraFallingCapsuleSnow">Fallender Schnee</string>
+    <string name="AsteraWinterSnow">Schnee</string>
+    <string name="AsteraWinterGarland">Lichterkette im Chatkopf</string>
+    <string name="AsteraThemePicker">Design</string>
+    <string name="AsteraThemePickerSummary">Schwarzes, weißes oder Standarddesign von Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Schwarz</string>
+    <string name="AsteraThemePickerCloud">Weiß</string>
+    <string name="AsteraThemePickerInfo">Tippe auf ein Design, um es anzuwenden. Schwarz und Weiß deaktivieren den automatischen Nachtmodus.</string>
+    <string name="AsteraThemePickerError">Das Design konnte nicht angewendet werden</string>
+    <string name="AsteraMainTabsNews">Neuigkeiten</string>
 </resources>

@@ -607,4 +607,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">개인 채팅을 열어도 메시지를 읽음 처리하지 않습니다.</string>
     <string name="AsteraGhostStories">스토리 조회 숨기기</string>
     <string name="AsteraGhostStoriesSummary">일반 스토리를 조회해도 앱에서 조회 사실을 알리지 않습니다.</string>
+    <string name="AsteraFallingCapsuleSnow">내리는 눈</string>
+    <string name="AsteraWinterSnow">눈</string>
+    <string name="AsteraWinterGarland">채팅 화면 상단의 장식 조명</string>
+    <string name="AsteraThemePicker">테마</string>
+    <string name="AsteraThemePickerSummary">검정, 흰색 또는 기본 Telegram 테마</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">검정</string>
+    <string name="AsteraThemePickerCloud">흰색</string>
+    <string name="AsteraThemePickerInfo">테마를 탭하여 적용하세요. 검정 또는 흰색 테마를 선택하면 자동 야간 모드가 꺼집니다.</string>
+    <string name="AsteraThemePickerError">테마를 적용할 수 없습니다</string>
+    <string name="AsteraMainTabsNews">소식</string>
 </resources>

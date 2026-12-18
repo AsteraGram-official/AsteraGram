@@ -170,4 +170,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">開啟私聊不會將訊息標記為已讀。</string>
     <string name="AsteraGhostStories">隱藏限時動態觀看紀錄</string>
     <string name="AsteraGhostStoriesSummary">應用程式不會傳送一般限時動態的觀看回條。</string>
+    <string name="AsteraFallingCapsuleSnow">飄雪</string>
+    <string name="AsteraWinterSnow">雪花</string>
+    <string name="AsteraWinterGarland">聊天頁頂部彩燈</string>
+    <string name="AsteraThemePicker">主題</string>
+    <string name="AsteraThemePickerSummary">黑色、白色或 Telegram 預設主題</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">黑色</string>
+    <string name="AsteraThemePickerCloud">白色</string>
+    <string name="AsteraThemePickerInfo">點選主題即可套用。選擇黑色或白色主題會關閉自動夜間模式。</string>
+    <string name="AsteraThemePickerError">無法套用主題</string>
+    <string name="AsteraMainTabsNews">動態</string>
 </resources>

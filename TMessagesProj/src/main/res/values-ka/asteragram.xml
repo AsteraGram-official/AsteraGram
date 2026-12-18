@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">პირად ჩატში უკვე ჩატვირთული შემომავალი შეტყობინებები ხილული რჩება, თუ გამომგზავნი მათ წაშლის. ეს არ ეხება გაქრობად შეტყობინებებს.</string>
     <string name="AsteraGhostDeletedMarker">შეტყობინება წაშლილია</string>
     <string name="AsteraGhostMasterSummary">რთავს ან თიშავს ქვემოთ მოცემულ ყველა პარამეტრს.</string>
+    <string name="AsteraFallingCapsuleSnow">თოვლის ცვენა</string>
+    <string name="AsteraWinterSnow">თოვლი</string>
+    <string name="AsteraWinterGarland">განათების გირლანდა ჩატების სათაურში</string>
 </resources>

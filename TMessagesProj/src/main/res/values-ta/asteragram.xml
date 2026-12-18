@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">தனிப்பட்ட அரட்டையில் முன்பே ஏற்றப்பட்ட பெறப்பட்ட செய்திகளை அனுப்பியவர் நீக்கினாலும் காணலாம். தானாக மறையும் செய்திகளுக்கு இது பொருந்தாது.</string>
     <string name="AsteraGhostDeletedMarker">செய்தி நீக்கப்பட்டது</string>
     <string name="AsteraGhostMasterSummary">கீழுள்ள அனைத்து விருப்பங்களையும் இயக்கும் அல்லது முடக்கும்.</string>
+    <string name="AsteraFallingCapsuleSnow">விழும் பனி</string>
+    <string name="AsteraWinterSnow">பனி</string>
+    <string name="AsteraWinterGarland">அரட்டைகளின் தலைப்பில் அலங்கார விளக்குகள்</string>
 </resources>

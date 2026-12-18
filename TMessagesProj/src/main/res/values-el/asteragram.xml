@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Τα ήδη φορτωμένα εισερχόμενα μηνύματα σε ιδιωτική συνομιλία παραμένουν ορατά αν τα διαγράψει ο αποστολέας. Δεν ισχύει για μηνύματα που εξαφανίζονται.</string>
     <string name="AsteraGhostDeletedMarker">Το μήνυμα διαγράφηκε</string>
     <string name="AsteraGhostMasterSummary">Ενεργοποιεί ή απενεργοποιεί όλες τις παρακάτω επιλογές.</string>
+    <string name="AsteraFallingCapsuleSnow">Χιόνι που πέφτει</string>
+    <string name="AsteraWinterSnow">Χιόνι</string>
+    <string name="AsteraWinterGarland">Φωτάκια στην κεφαλίδα των συνομιλιών</string>
 </resources>

@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Անձնական զրույցում արդեն բեռնված մուտքային հաղորդագրությունները տեսանելի են մնում, երբ զրուցակիցը ջնջում է դրանք։ Չի վերաբերում անհետացող հաղորդագրություններին։</string>
     <string name="AsteraGhostDeletedMarker">Հաղորդագրությունը ջնջված է</string>
     <string name="AsteraGhostMasterSummary">Միացնում կամ անջատում է ներքևի բոլոր ընտրանքները։</string>
+    <string name="AsteraFallingCapsuleSnow">Թափվող ձյուն</string>
+    <string name="AsteraWinterSnow">Ձյուն</string>
+    <string name="AsteraWinterGarland">Լույսերի շղթա զրույցների վերնամասում</string>
 </resources>

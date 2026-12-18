@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">نجی چیٹ میں پہلے سے لوڈ شدہ موصولہ پیغامات بھیجنے والے کے حذف کرنے کے بعد بھی نظر آئیں گے۔ یہ غائب ہونے والے پیغامات پر لاگو نہیں ہوتا۔</string>
     <string name="AsteraGhostDeletedMarker">پیغام حذف کر دیا گیا</string>
     <string name="AsteraGhostMasterSummary">نیچے کے تمام اختیارات کو آن یا آف کرتا ہے۔</string>
+    <string name="AsteraFallingCapsuleSnow">برف باری</string>
+    <string name="AsteraWinterSnow">برف</string>
+    <string name="AsteraWinterGarland">چیٹس کے اوپر سجاوٹی روشنیاں</string>
 </resources>

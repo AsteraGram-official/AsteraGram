@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">ಖಾಸಗಿ ಚಾಟ್‌ನಲ್ಲಿ ಈಗಾಗಲೇ ಲೋಡ್ ಆದ ಸ್ವೀಕರಿಸಿದ ಸಂದೇಶಗಳನ್ನು ಕಳುಹಿಸಿದವರು ಅಳಿಸಿದರೂ ಕಾಣಬಹುದು. ಇದು ತಾನಾಗಿಯೇ ಮರೆಯಾಗುವ ಸಂದೇಶಗಳಿಗೆ ಅನ್ವಯಿಸುವುದಿಲ್ಲ.</string>
     <string name="AsteraGhostDeletedMarker">ಸಂದೇಶವನ್ನು ಅಳಿಸಲಾಗಿದೆ</string>
     <string name="AsteraGhostMasterSummary">ಕೆಳಗಿನ ಎಲ್ಲಾ ಆಯ್ಕೆಗಳನ್ನು ಆನ್ ಅಥವಾ ಆಫ್ ಮಾಡುತ್ತದೆ.</string>
+    <string name="AsteraFallingCapsuleSnow">ಹಿಮಪಾತ</string>
+    <string name="AsteraWinterSnow">ಹಿಮ</string>
+    <string name="AsteraWinterGarland">ಚಾಟ್‌ಗಳ ಶೀರ್ಷಿಕೆಯಲ್ಲಿ ದೀಪಗಳ ಸರ</string>
 </resources>

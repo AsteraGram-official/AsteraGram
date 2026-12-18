@@ -598,4 +598,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Membuka sembang peribadi tidak menandakan mesej sebagai dibaca.</string>
     <string name="AsteraGhostStories">Sembunyikan tontonan cerita</string>
     <string name="AsteraGhostStoriesSummary">Aplikasi tidak melaporkan tontonan cerita biasa.</string>
+    <string name="AsteraFallingCapsuleSnow">Salji turun</string>
+    <string name="AsteraWinterSnow">Salji</string>
+    <string name="AsteraWinterGarland">Rantaian lampu di bahagian atas sembang</string>
 </resources>

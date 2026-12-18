@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Privātā sarunā iepriekš ielādētie saņemtie ziņojumi paliek redzami, ja sūtītājs tos izdzēš. Tas neattiecas uz izzūdošiem ziņojumiem.</string>
     <string name="AsteraGhostDeletedMarker">Ziņojums dzēsts</string>
     <string name="AsteraGhostMasterSummary">Ieslēdz vai izslēdz visas tālāk norādītās opcijas.</string>
+    <string name="AsteraFallingCapsuleSnow">Krītošs sniegs</string>
+    <string name="AsteraWinterSnow">Sniegs</string>
+    <string name="AsteraWinterGarland">Gaismiņu virtene sarunu galvenē</string>
 </resources>

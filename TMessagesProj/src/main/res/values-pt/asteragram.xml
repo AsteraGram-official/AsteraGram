@@ -14,4 +14,15 @@
     <string name="AsteraGhostKeepDeletedSummary">As mensagens recebidas e já carregadas numa conversa privada continuam visíveis se o remetente as eliminar. Não se aplica a mensagens que desaparecem.</string>
     <string name="AsteraGhostDeletedMarker">Mensagem eliminada</string>
     <string name="AsteraGhostMasterSummary">Ativa ou desativa todas as opções abaixo.</string>
+    <string name="AsteraFallingCapsuleSnow">Neve a cair</string>
+    <string name="AsteraWinterSnow">Neve</string>
+    <string name="AsteraWinterGarland">Grinalda luminosa no cabeçalho das conversas</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Tema preto, branco ou habitual do Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Preto</string>
+    <string name="AsteraThemePickerCloud">Branco</string>
+    <string name="AsteraThemePickerInfo">Toque num tema para o aplicar. Os temas preto e branco desativam o modo noturno automático.</string>
+    <string name="AsteraThemePickerError">Não foi possível aplicar o tema</string>
+    <string name="AsteraMainTabsNews">Notícias</string>
 </resources>

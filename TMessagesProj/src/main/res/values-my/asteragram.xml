@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">ကိုယ်ပိုင်ချတ်တွင် အရင်ဖွင့်ထားသော အဝင်စာကို ပို့သူက ဖျက်လျှင်လည်း မြင်ရပါမည်။ အလိုအလျောက် ပျောက်သည့်စာများ မပါဝင်ပါ။</string>
     <string name="AsteraGhostDeletedMarker">စာကို ဖျက်ထားသည်</string>
     <string name="AsteraGhostMasterSummary">အောက်ပါ ရွေးချယ်မှုအားလုံးကို ဖွင့်ရန် သို့မဟုတ် ပိတ်ရန်။</string>
+    <string name="AsteraFallingCapsuleSnow">ကျနေသော နှင်း</string>
+    <string name="AsteraWinterSnow">နှင်း</string>
+    <string name="AsteraWinterGarland">ချတ်များ၏ ခေါင်းစီးရှိ အလှဆင်မီးများ</string>
 </resources>

@@ -605,4 +605,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">A privát csevegés megnyitása nem jelöli az üzeneteket olvasottként.</string>
     <string name="AsteraGhostStories">Történetmegtekintések elrejtése</string>
     <string name="AsteraGhostStoriesSummary">Az alkalmazás nem jelenti a normál történetek megtekintését.</string>
+    <string name="AsteraFallingCapsuleSnow">Hulló hó</string>
+    <string name="AsteraWinterSnow">Hó</string>
+    <string name="AsteraWinterGarland">Fényfüzér a csevegések fejlécében</string>
 </resources>

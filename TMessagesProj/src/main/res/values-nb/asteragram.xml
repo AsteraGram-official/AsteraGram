@@ -598,4 +598,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Å åpne en privat chat merker ikke meldingene som lest.</string>
     <string name="AsteraGhostStories">Skjul visninger av historier</string>
     <string name="AsteraGhostStoriesSummary">Appen melder ikke fra om visninger av vanlige historier.</string>
+    <string name="AsteraFallingCapsuleSnow">Fallende snø</string>
+    <string name="AsteraWinterSnow">Snø</string>
+    <string name="AsteraWinterGarland">Lyslenke øverst i samtalene</string>
 </resources>

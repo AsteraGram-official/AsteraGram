@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Паёмҳои қаблан боршуда дар чати шахсӣ баъд аз ҳазфи фиристанда намоён мемонанд. Ин ба паёмҳои нопадидшаванда дахл надорад.</string>
     <string name="AsteraGhostDeletedMarker">Паём ҳазф шуд</string>
     <string name="AsteraGhostMasterSummary">Ҳамаи имконоти зерро фаъол ё ғайрифаъол мекунад.</string>
+    <string name="AsteraFallingCapsuleSnow">Бориши барф</string>
+    <string name="AsteraWinterSnow">Барф</string>
+    <string name="AsteraWinterGarland">Чароғҳои ороишӣ дар болои чатҳо</string>
 </resources>

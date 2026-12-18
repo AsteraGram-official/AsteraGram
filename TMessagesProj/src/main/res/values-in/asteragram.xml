@@ -616,4 +616,14 @@
     <string name="AsteraFontRemove">Hapus font</string>
     <string name="AsteraFontRemoveError">Font tidak dapat dihapus.</string>
     <string name="AsteraFontImported">Font yang diimpor</string>
+    <string name="AsteraWinterSnow">Salju</string>
+    <string name="AsteraWinterGarland">Untaian lampu di bagian atas obrolan</string>
+    <string name="AsteraThemePicker">Tema</string>
+    <string name="AsteraThemePickerSummary">Tema hitam, putih, atau tema bawaan Telegram</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Hitam</string>
+    <string name="AsteraThemePickerCloud">Putih</string>
+    <string name="AsteraThemePickerInfo">Ketuk tema untuk menerapkannya. Memilih tema hitam atau putih akan menonaktifkan mode malam otomatis.</string>
+    <string name="AsteraThemePickerError">Tema tidak dapat diterapkan</string>
+    <string name="AsteraMainTabsNews">Berita</string>
 </resources>

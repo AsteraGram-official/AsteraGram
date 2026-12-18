@@ -598,4 +598,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Deschiderea unei conversații private nu marchează mesajele drept citite.</string>
     <string name="AsteraGhostStories">Ascunde vizualizările poveștilor</string>
     <string name="AsteraGhostStoriesSummary">Aplicația nu raportează vizualizările poveștilor obișnuite.</string>
+    <string name="AsteraFallingCapsuleSnow">Ninsoare</string>
+    <string name="AsteraWinterSnow">Zăpadă</string>
+    <string name="AsteraWinterGarland">Ghirlandă luminoasă în antetul conversațiilor</string>
 </resources>

@@ -595,4 +595,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Om du öppnar en privat chatt markeras inte meddelanden som lästa.</string>
     <string name="AsteraGhostStories">Dölj visningar av händelser</string>
     <string name="AsteraGhostStoriesSummary">Appen rapporterar inte visningar av vanliga händelser.</string>
+    <string name="AsteraFallingCapsuleSnow">Fallande snö</string>
+    <string name="AsteraWinterSnow">Snö</string>
+    <string name="AsteraWinterGarland">Ljusslinga överst i chattarna</string>
 </resources>

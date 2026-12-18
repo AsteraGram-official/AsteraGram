@@ -1564,4 +1564,6 @@
     <string name="AsteraThemePickerInfo">Tap a theme to apply it. Choosing the black or white theme turns off automatic night mode.</string>
     <string name="AsteraThemePickerError">Could not apply the theme</string>
     <string name="AsteraMainTabsNews">News</string>
+    <string name="AsteraWinterSnow">Snow</string>
+    <string name="AsteraWinterGarland">Chat header lights</string>
 </resources>

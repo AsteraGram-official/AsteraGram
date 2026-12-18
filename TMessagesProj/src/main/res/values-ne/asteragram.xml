@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">निजी च्याटमा पहिल्यै लोड भएका प्राप्त सन्देश प्रेषकले मेटाए पनि देखिन्छन्। यो आफैँ हराउने सन्देशमा लागू हुँदैन।</string>
     <string name="AsteraGhostDeletedMarker">सन्देश मेटाइयो</string>
     <string name="AsteraGhostMasterSummary">तलका सबै विकल्प खोल्छ वा बन्द गर्छ।</string>
+    <string name="AsteraFallingCapsuleSnow">हिमपात</string>
+    <string name="AsteraWinterSnow">हिउँ</string>
+    <string name="AsteraWinterGarland">च्याटको शीर्षमा झिलिमिली बत्ती</string>
 </resources>

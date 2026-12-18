@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">ખાનગી ચેટમાં પહેલેથી લોડ થયેલો આવેલો સંદેશ મોકલનાર કાઢે તો પણ દેખાશે. આ આપમેળે અદૃશ્ય થતા સંદેશાઓને લાગુ પડતું નથી.</string>
     <string name="AsteraGhostDeletedMarker">સંદેશ કાઢી નાખ્યો છે</string>
     <string name="AsteraGhostMasterSummary">નીચેના બધા વિકલ્પો ચાલુ કે બંધ કરે છે.</string>
+    <string name="AsteraFallingCapsuleSnow">હિમવર્ષા</string>
+    <string name="AsteraWinterSnow">હિમવર્ષા</string>
+    <string name="AsteraWinterGarland">ચેટના મથાળામાં ઝગમગતી લાઇટો</string>
 </resources>

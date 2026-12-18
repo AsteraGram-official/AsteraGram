@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Вече заредените входящи съобщения в личен чат остават видими, ако подателят ги изтрие. Не важи за изчезващи съобщения.</string>
     <string name="AsteraGhostDeletedMarker">Съобщението е изтрито</string>
     <string name="AsteraGhostMasterSummary">Включва или изключва всички настройки по-долу.</string>
+    <string name="AsteraFallingCapsuleSnow">Падащ сняг</string>
+    <string name="AsteraWinterSnow">Сняг</string>
+    <string name="AsteraWinterGarland">Светлинна гирлянда в заглавката на чатовете</string>
 </resources>

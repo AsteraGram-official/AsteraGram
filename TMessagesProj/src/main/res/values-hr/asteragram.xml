@@ -601,4 +601,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Otvaranje privatnog razgovora ne označava poruke kao pročitane.</string>
     <string name="AsteraGhostStories">Sakrij preglede priča</string>
     <string name="AsteraGhostStoriesSummary">Aplikacija ne prijavljuje preglede običnih priča.</string>
+    <string name="AsteraFallingCapsuleSnow">Padajući snijeg</string>
+    <string name="AsteraWinterSnow">Snijeg</string>
+    <string name="AsteraWinterGarland">Svjetleći vijenac u zaglavlju razgovora</string>
 </resources>

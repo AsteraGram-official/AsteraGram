@@ -668,4 +668,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Shaxsiy chatni ochish xabarlarni o‘qilgan deb belgilamaydi.</string>
     <string name="AsteraGhostStories">Hikoya ko‘rishlarini yashirish</string>
     <string name="AsteraGhostStoriesSummary">Ilova odatiy hikoyalarni ko‘rganingizni bildirmaydi.</string>
+    <string name="AsteraFallingCapsuleSnow">Yog‘ayotgan qor</string>
+    <string name="AsteraWinterSnow">Qor</string>
+    <string name="AsteraWinterGarland">Chatlar tepasidagi bezak chiroqlari</string>
 </resources>

@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">వ్యక్తిగత చాట్‌లో ముందే లోడ్ అయిన అందిన సందేశాలను పంపినవారు తొలగించినా చూడవచ్చు. అదృశ్యమయ్యే సందేశాలకు ఇది వర్తించదు.</string>
     <string name="AsteraGhostDeletedMarker">సందేశం తొలగించబడింది</string>
     <string name="AsteraGhostMasterSummary">కింద ఉన్న ఎంపికలన్నింటినీ ఆన్ లేదా ఆఫ్ చేస్తుంది.</string>
+    <string name="AsteraFallingCapsuleSnow">కురిసే మంచు</string>
+    <string name="AsteraWinterSnow">మంచు</string>
+    <string name="AsteraWinterGarland">చాట్‌ల పైభాగంలో అలంకరణ దీపాలు</string>
 </resources>

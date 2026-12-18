@@ -601,4 +601,15 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Otevření soukromého chatu neoznačí zprávy jako přečtené.</string>
     <string name="AsteraGhostStories">Skrýt zhlédnutí příběhů</string>
     <string name="AsteraGhostStoriesSummary">Aplikace nehlásí zhlédnutí běžných příběhů.</string>
+    <string name="AsteraFallingCapsuleSnow">Padající sníh</string>
+    <string name="AsteraWinterSnow">Sníh</string>
+    <string name="AsteraWinterGarland">Světelný řetěz v záhlaví chatů</string>
+    <string name="AsteraThemePicker">Motiv</string>
+    <string name="AsteraThemePickerSummary">Černý, bílý nebo výchozí motiv Telegramu</string>
+    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerNoir">Černý</string>
+    <string name="AsteraThemePickerCloud">Bílý</string>
+    <string name="AsteraThemePickerInfo">Klepnutím motiv použijete. Výběrem černého nebo bílého motivu vypnete automatický noční režim.</string>
+    <string name="AsteraThemePickerError">Motiv se nepodařilo použít</string>
+    <string name="AsteraMainTabsNews">Novinky</string>
 </resources>

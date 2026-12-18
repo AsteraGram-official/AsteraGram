@@ -14,4 +14,7 @@
     <string name="AsteraGhostKeepDeletedSummary">Txat pribatuan aurrez kargatutako jasotako mezuak ikusgai geratzen dira bidaltzaileak ezabatzen baditu. Ez zaie desagertzen diren mezuei aplikatzen.</string>
     <string name="AsteraGhostDeletedMarker">Mezua ezabatu da</string>
     <string name="AsteraGhostMasterSummary">Azpiko aukera guztiak aktibatzen edo desaktibatzen ditu.</string>
+    <string name="AsteraFallingCapsuleSnow">Elur-jasa</string>
+    <string name="AsteraWinterSnow">Elurra</string>
+    <string name="AsteraWinterGarland">Argi-girlanda txaten goiburuan</string>
 </resources>

@@ -607,4 +607,7 @@
     <string name="AsteraGhostHideAutomaticReadSummary">Yksityiskeskustelun avaaminen ei merkitse viestejä luetuiksi.</string>
     <string name="AsteraGhostStories">Piilota tarinoiden katselut</string>
     <string name="AsteraGhostStoriesSummary">Sovellus ei ilmoita tavallisten tarinoiden katselusta.</string>
+    <string name="AsteraFallingCapsuleSnow">Satava lumi</string>
+    <string name="AsteraWinterSnow">Lumi</string>
+    <string name="AsteraWinterGarland">Valoketju keskustelujen yläpalkissa</string>
 </resources>
