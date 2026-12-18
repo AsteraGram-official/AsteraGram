@@ -483,7 +483,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabs[INDEX_CHATS].setOnLongClickListener(v -> {
             int position = indexToPosition(INDEX_CHATS);
             if (viewPager.getCurrentPosition() != position) {
-                selectTab(position, true);
+                selectTab(position, true, true);
                 viewPager.scrollToPosition(position);
             }
 
@@ -579,7 +579,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     return;
                 }
 
-                selectTab(position, true);
+                selectTab(position, true, true);
                 viewPager.scrollToPosition(position);
             });
         }
@@ -1087,6 +1087,24 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     public GlassTabView[] tabs;
 
     public void selectTab(int position, boolean animated) {
+        selectTab(position, animated, false);
+    }
+
+    private void selectTab(int position, boolean animated, boolean slideBubble) {
+        GlassTabView previous = null;
+        GlassTabView next = null;
+        for (int a = 0; a < tabs.length; a++) {
+            GlassTabView tab = tabs[a];
+            if (tab.isTabSelected()) {
+                previous = tab;
+            }
+            if (indexToPosition(a) == position) {
+                next = tab;
+            }
+        }
+        if (animated && slideBubble && tabsView != null) {
+            tabsView.animateSelectorBetween(previous, next);
+        }
         for (int a = 0; a < tabs.length; a++) {
             GlassTabView tab = tabs[a];
             tab.setSelected(indexToPosition(a) == position, animated);

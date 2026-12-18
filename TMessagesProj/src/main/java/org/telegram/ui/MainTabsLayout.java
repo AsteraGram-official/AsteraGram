@@ -29,6 +29,9 @@ import org.telegram.ui.Components.AnimatedLinearLayout;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.glass.GlassTabView;
 
+import com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble;
+import com.asteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -391,10 +394,17 @@ public class MainTabsLayout extends AnimatedLinearLayout {
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
 
-            canvas.drawRoundRect(
-                    x - sWidth / 2f, (getHeight() - sHeight) / 2f,
-                    x + sWidth / 2f, (getHeight() + sHeight) / 2f,
-                    sHeight / 2f, sHeight / 2f, selectorPaint);
+            if (AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+                drawLiquidSelector(canvas, x, sWidth, sHeight);
+            } else {
+                canvas.drawRoundRect(
+                        x - sWidth / 2f, (getHeight() - sHeight) / 2f,
+                        x + sWidth / 2f, (getHeight() + sHeight) / 2f,
+                        sHeight / 2f, sHeight / 2f, selectorPaint);
+            }
+        } else {
+            liquidHasLastX = false;
+            liquidVelocity = 0;
         }
 
         super.dispatchDraw(canvas);
@@ -405,6 +415,71 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         }
     }
 
+
+    // AsteraGram: liquid glass selector
+    private final android.graphics.RectF liquidRect = new android.graphics.RectF();
+    private boolean liquidHasLastX;
+    private float liquidLastX;
+    private float liquidVelocity;
+    private float longMoveOvershootX;
+    private boolean selectorSlideInProgress;
+
+    private void drawLiquidSelector(Canvas canvas, float x, float sWidth, float sHeight) {
+        // follow the speed of the bubble: it stretches while moving and settles when it stops
+        final float dx = liquidHasLastX ? x - liquidLastX : 0;
+        liquidLastX = x;
+        liquidHasLastX = true;
+        liquidVelocity = lerp(liquidVelocity, dx, 0.35f);
+        final float stretch = Math.min(0.28f, Math.abs(liquidVelocity) / dp(48));
+
+        float width = sWidth * (1f + stretch);
+        float height = sHeight * (1f - stretch * 0.3f);
+        float left = x - width / 2f;
+        float right = x + width / 2f;
+        float top = (getHeight() - height) / 2f;
+        float bottom = (getHeight() + height) / 2f;
+
+        // when the finger goes past the first or last tab, the bubble reaches the edge of the panel
+        if (isInLongPress && longMoveOvershootX != 0) {
+            final float edgeGap = Math.max(0, getPaddingLeft() - MainTabsUiHelper.getBackgroundInset() - AndroidUtilities.dpf2(1));
+            final float pull = edgeGap * (1f - (float) Math.exp(-Math.abs(longMoveOvershootX) / dp(20)));
+            if (longMoveOvershootX < 0) {
+                left -= pull;
+            } else {
+                right += pull;
+            }
+            top -= pull;
+            bottom += pull;
+        }
+
+        liquidRect.set(left, top, right, bottom);
+        AsteraLiquidBubble.draw(canvas, liquidRect, 1f, resourcesProvider);
+
+        if (Math.abs(liquidVelocity) > 0.3f) {
+            invalidate();
+        }
+    }
+
+    /** Slides the bubble from one tab to another, used when a tab is tapped. */
+    public void animateSelectorBetween(View from, View to) {
+        if (!swipeSelectionEnabled || isInLongPress || from == null || to == null || from == to
+                || from.getVisibility() != View.VISIBLE || to.getVisibility() != View.VISIBLE
+                || !AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+            return;
+        }
+        AndroidUtilities.cancelRunOnUIThread(restoreDrawSelector);
+        final boolean continueFromCurrent = selectorSlideInProgress && drawCustomSelector;
+        selectedTabPositionOffsetX.cancel();
+        if (!continueFromCurrent) {
+            selectedTabPositionX.cancel();
+            animatedLongSelectedViewOffsetX = 0;
+            animatedLongSelectedViewCenterX = from.getX() + from.getWidth() / 2f;
+        }
+        longMoveOvershootX = 0;
+        selectorSlideInProgress = true;
+        setSkipDrawSelector(true);
+        selectedTabPositionX.animateToFinalPosition(to.getX() + to.getWidth() / 2f);
+    }
 
     final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     final Paint dividerPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -449,6 +524,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         selectedTabPositionX.setSpring(new SpringForce(1f)
             .setStiffness(SpringForce.STIFFNESS_MEDIUM)
             .setDampingRatio(SpringForce.DAMPING_RATIO_LOW_BOUNCY));
+        selectedTabPositionX.addEndListener((animation, canceled, value, velocity) -> {
+            if (selectorSlideInProgress && !canceled && !isInLongPress) {
+                selectorSlideInProgress = false;
+                AndroidUtilities.runOnUIThread(restoreDrawSelector, 60);
+            }
+        });
     }
 
     private float animatedLongSelectedViewCenterX;
@@ -484,7 +565,9 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private void checkLongMove(float x_, float y, boolean start, boolean end) {
         final float x = clampXToChildrenCenters(x_, this);
         final View found = findNearestVisibleChildByX(x, this);
+        longMoveOvershootX = end ? 0 : x_ - x;
         if (start) {
+            selectorSlideInProgress = false;
             View selected = findSelectedTab();
             if (selected != null) {
                 animatedLongSelectedViewCenterX = selected.getX() + selected.getWidth() / 2f;
