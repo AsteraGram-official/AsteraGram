@@ -3516,6 +3516,10 @@ public class Theme {
     public static final int key_wallet_comment = colorsCount++;
     public static final int key_wallet_out_commentBorder = colorsCount++;
     public static final int key_wallet_inputCurrency = colorsCount++;
+    // AsteraGram: optional fill and outline of the selected bottom tab bubble.
+    // 0 (not set in the theme) keeps the old look: tab color with low alpha and no outline.
+    public static final int key_glass_tabSelectedBackground = colorsCount++;
+    public static final int key_glass_tabSelectedStroke = colorsCount++;
 
     public static final String key_drawable_botInline = "drawableBotInline";
     public static final String key_drawable_botLink = "drawableBotLink";
@@ -3979,6 +3983,8 @@ public class Theme {
         themeAccentExclusionKeys.add(key_stories_circle_dialog2);
         themeAccentExclusionKeys.add(key_stories_circle_closeFriends1);
         themeAccentExclusionKeys.add(key_stories_circle_closeFriends2);
+        themeAccentExclusionKeys.add(key_glass_tabSelectedBackground);
+        themeAccentExclusionKeys.add(key_glass_tabSelectedStroke);
 
 
         themes = new ArrayList<>();

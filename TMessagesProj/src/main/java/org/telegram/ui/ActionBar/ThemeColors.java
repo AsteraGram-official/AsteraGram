@@ -1795,6 +1795,8 @@ public class ThemeColors {
         colorKeysMap.put(key_telegram_color, "telegram_color");
         colorKeysMap.put(key_telegram_color_text, "telegram_color_text");
         colorKeysMap.put(key_telegram_color_dialogsLogo, "telegram_color_dialogsLogo");
+        colorKeysMap.put(key_glass_tabSelectedBackground, "glass_tabSelectedBackground");
+        colorKeysMap.put(key_glass_tabSelectedStroke, "glass_tabSelectedStroke");
 
         return colorKeysMap;
     }

@@ -66,6 +66,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
     private final RLottieImageView imageView;
     private BackupImageView backupImageView;
     private Theme.ResourcesProvider resourcesProvider;
+    private final Paint bubbleStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG) {{ setStyle(Paint.Style.STROKE); }};
     private final Paint paintCounterBackground = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final AnimatedTextView.AnimatedTextDrawable counter;
 
@@ -198,13 +199,22 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         final float indicatorFactor = useMainTabSelectedIndicator ? indicatorSizeProgress : selectedFactor;
         if (indicatorFactor > 0 && !skipDrawSelector) {
             final float scale;
+            final int customFill = Theme.getColor(Theme.key_glass_tabSelectedBackground, resourcesProvider);
+            final int customStroke = Theme.getColor(Theme.key_glass_tabSelectedStroke, resourcesProvider);
+            final float bubbleAlpha;
             if (useMainTabSelectedIndicator) {
-                paintCounterBackground.setColor(MainTabsUiHelper.getMainTabSelectedIndicatorColor(colorSelected, MathUtils.clamp(indicatorFactor, 0, 1)));
+                bubbleAlpha = MathUtils.clamp(indicatorFactor, 0, 1);
+                paintCounterBackground.setColor(Color.alpha(customFill) != 0
+                        ? Theme.multAlpha(customFill, bubbleAlpha)
+                        : MainTabsUiHelper.getMainTabSelectedIndicatorColor(colorSelected, bubbleAlpha));
                 MainTabsUiHelper.setMainTabSelectedIndicatorBounds(tmpRectF, viewWidth, getHeight(), indicatorFactor);
                 scale = 1f;
             } else {
                 final float alpha = AnimatorUtils.DECELERATE_INTERPOLATOR.getInterpolation(selectedFactor);
-                paintCounterBackground.setColor(Theme.multAlpha(colorSelected, 0.09f * alpha));
+                bubbleAlpha = alpha;
+                paintCounterBackground.setColor(Color.alpha(customFill) != 0
+                        ? Theme.multAlpha(customFill, alpha)
+                        : Theme.multAlpha(colorSelected, 0.09f * alpha));
                 tmpRectF.set(0, 0, viewWidth, getHeight());
                 scale = MainTabsUiHelper.getSelectedBackgroundScale(selectedFactor);
             }
@@ -213,6 +223,14 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             canvas.save();
             canvas.scale(drawScale, drawScale, tmpRectF.centerX(), tmpRectF.centerY());
             canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);
+            if (Color.alpha(customStroke) != 0) {
+                final float strokeWidth = dpf2(1.33f);
+                bubbleStrokePaint.setStrokeWidth(strokeWidth);
+                bubbleStrokePaint.setColor(Theme.multAlpha(customStroke, bubbleAlpha));
+                tmpRectF.inset(strokeWidth / 2f, strokeWidth / 2f);
+                final float sr = Math.max(0, r - strokeWidth / 2f);
+                canvas.drawRoundRect(tmpRectF, sr, sr, bubbleStrokePaint);
+            }
             canvas.restore();
         }
 
