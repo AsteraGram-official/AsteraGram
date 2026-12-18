@@ -9258,7 +9258,9 @@ public class Theme {
             if (fallbackKey != -1) {
                 return getDefaultColor(fallbackKey);
             }
-            if (isMyMessagesBubbles(key) || key == key_chats_menuTopShadow || key == key_chats_menuTopBackground || key == key_chats_menuTopShadowCats || key == key_chat_wallpaper_gradient_to2 || key == key_chat_wallpaper_gradient_to3) {
+            if (isMyMessagesBubbles(key) || key == key_chats_menuTopShadow || key == key_chats_menuTopBackground || key == key_chats_menuTopShadowCats || key == key_chat_wallpaper_gradient_to2 || key == key_chat_wallpaper_gradient_to3
+                    // AsteraGram: no glass bubble unless the theme sets one (the Telegram theme keeps its own tab bar)
+                    || key == key_glass_tabSelectedBackground || key == key_glass_tabSelectedStroke) {
                 return 0;
             }
             return 0xffff0000;
