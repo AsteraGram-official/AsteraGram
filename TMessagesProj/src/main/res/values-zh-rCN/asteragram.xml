@@ -1187,4 +1187,13 @@
     <string name="AsteraThemePickerInfo">点按主题即可应用。选择黑色或白色主题会关闭自动夜间模式。</string>
     <string name="AsteraThemePickerError">无法应用主题</string>
     <string name="AsteraMainTabsNews">动态</string>
+    <string name="AsteraProfileBanner">个人资料横幅</string>
+    <string name="AsteraBannerPickPhoto">选择照片</string>
+    <string name="AsteraBannerPickOtherPhoto">选择其他照片</string>
+    <string name="AsteraBannerPickVideo">选择视频</string>
+    <string name="AsteraBannerPickOtherVideo">选择其他视频</string>
+    <string name="AsteraBannerRemove">移除横幅</string>
+    <string name="AsteraBannerPhotoConfirm">照片将上传到横幅服务器，所有使用 AsteraGram 或 Telegyou 的人都可以看到。服务器机器人将获得你的姓名、用户名和 ID。</string>
+    <string name="AsteraBannerVideoConfirm">视频（最长 %1$d 秒）将上传到横幅服务器，所有使用 AsteraGram 或 Telegyou 的人都可以看到。服务器机器人将获得你的姓名、用户名和 ID。</string>
+    <string name="AsteraBannerInfo">使用 AsteraGram 或 Telegyou 的人都能看到你的横幅。普通 Telegram 中不显示。</string>
 </resources>

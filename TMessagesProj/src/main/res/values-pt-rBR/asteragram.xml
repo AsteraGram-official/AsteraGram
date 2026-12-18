@@ -726,4 +726,13 @@
     <string name="AsteraThemePickerInfo">Toque em um tema para aplicá-lo. Os temas preto e branco desativam o modo noturno automático.</string>
     <string name="AsteraThemePickerError">Não foi possível aplicar o tema</string>
     <string name="AsteraMainTabsNews">Novidades</string>
+    <string name="AsteraProfileBanner">Banner do perfil</string>
+    <string name="AsteraBannerPickPhoto">Escolher foto</string>
+    <string name="AsteraBannerPickOtherPhoto">Escolher outra foto</string>
+    <string name="AsteraBannerPickVideo">Escolher vídeo</string>
+    <string name="AsteraBannerPickOtherVideo">Escolher outro vídeo</string>
+    <string name="AsteraBannerRemove">Remover banner</string>
+    <string name="AsteraBannerPhotoConfirm">A foto será enviada ao servidor de banners e poderá ser vista por qualquer pessoa que use AsteraGram ou Telegyou. O bot do servidor receberá seu nome, nome de usuário e ID.</string>
+    <string name="AsteraBannerVideoConfirm">O vídeo (de até %1$d segundos) será enviado ao servidor de banners e poderá ser visto por qualquer pessoa que use AsteraGram ou Telegyou. O bot do servidor receberá seu nome, nome de usuário e ID.</string>
+    <string name="AsteraBannerInfo">Quem usa AsteraGram ou Telegyou pode ver seu banner. Ele não aparece no Telegram normal.</string>
 </resources>

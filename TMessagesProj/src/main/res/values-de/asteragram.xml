@@ -591,4 +591,13 @@
     <string name="AsteraThemePickerInfo">Tippe auf ein Design, um es anzuwenden. Schwarz und Weiß deaktivieren den automatischen Nachtmodus.</string>
     <string name="AsteraThemePickerError">Das Design konnte nicht angewendet werden</string>
     <string name="AsteraMainTabsNews">Neuigkeiten</string>
+    <string name="AsteraProfileBanner">Profilbanner</string>
+    <string name="AsteraBannerPickPhoto">Foto auswählen</string>
+    <string name="AsteraBannerPickOtherPhoto">Anderes Foto auswählen</string>
+    <string name="AsteraBannerPickVideo">Video auswählen</string>
+    <string name="AsteraBannerPickOtherVideo">Anderes Video auswählen</string>
+    <string name="AsteraBannerRemove">Banner entfernen</string>
+    <string name="AsteraBannerPhotoConfirm">Das Foto wird auf den Banner-Server hochgeladen. Alle, die AsteraGram oder Telegyou verwenden, können es sehen. Der Server-Bot erhält deinen Namen, Benutzernamen und deine ID.</string>
+    <string name="AsteraBannerVideoConfirm">Das Video (bis zu %1$d Sekunden) wird auf den Banner-Server hochgeladen. Alle, die AsteraGram oder Telegyou verwenden, können es sehen. Der Server-Bot erhält deinen Namen, Benutzernamen und deine ID.</string>
+    <string name="AsteraBannerInfo">Dein Banner ist für alle sichtbar, die AsteraGram oder Telegyou verwenden. Im normalen Telegram ist es nicht sichtbar.</string>
 </resources>

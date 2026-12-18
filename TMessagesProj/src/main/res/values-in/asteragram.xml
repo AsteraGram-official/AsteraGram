@@ -626,4 +626,13 @@
     <string name="AsteraThemePickerInfo">Ketuk tema untuk menerapkannya. Memilih tema hitam atau putih akan menonaktifkan mode malam otomatis.</string>
     <string name="AsteraThemePickerError">Tema tidak dapat diterapkan</string>
     <string name="AsteraMainTabsNews">Berita</string>
+    <string name="AsteraProfileBanner">Banner profil</string>
+    <string name="AsteraBannerPickPhoto">Pilih foto</string>
+    <string name="AsteraBannerPickOtherPhoto">Pilih foto lain</string>
+    <string name="AsteraBannerPickVideo">Pilih video</string>
+    <string name="AsteraBannerPickOtherVideo">Pilih video lain</string>
+    <string name="AsteraBannerRemove">Hapus banner</string>
+    <string name="AsteraBannerPhotoConfirm">Foto akan diunggah ke server banner dan dapat dilihat oleh semua pengguna AsteraGram atau Telegyou. Bot server akan menerima nama, nama pengguna, dan ID Anda.</string>
+    <string name="AsteraBannerVideoConfirm">Video (hingga %1$d detik) akan diunggah ke server banner dan dapat dilihat oleh semua pengguna AsteraGram atau Telegyou. Bot server akan menerima nama, nama pengguna, dan ID Anda.</string>
+    <string name="AsteraBannerInfo">Banner Anda dapat dilihat oleh semua pengguna AsteraGram atau Telegyou. Banner tidak terlihat di Telegram biasa.</string>
 </resources>

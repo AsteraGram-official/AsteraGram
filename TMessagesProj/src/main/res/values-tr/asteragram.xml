@@ -746,4 +746,13 @@
     <string name="AsteraThemePickerInfo">Uygulamak için bir temaya dokunun. Siyah veya beyaz temayı seçmek otomatik gece modunu kapatır.</string>
     <string name="AsteraThemePickerError">Tema uygulanamadı</string>
     <string name="AsteraMainTabsNews">Haberler</string>
+    <string name="AsteraProfileBanner">Profil afişi</string>
+    <string name="AsteraBannerPickPhoto">Fotoğraf seç</string>
+    <string name="AsteraBannerPickOtherPhoto">Başka bir fotoğraf seç</string>
+    <string name="AsteraBannerPickVideo">Video seç</string>
+    <string name="AsteraBannerPickOtherVideo">Başka bir video seç</string>
+    <string name="AsteraBannerRemove">Afişi kaldır</string>
+    <string name="AsteraBannerPhotoConfirm">Fotoğraf afiş sunucusuna yüklenir ve AsteraGram veya Telegyou kullanan herkes tarafından görülebilir. Sunucu botu adını, kullanıcı adını ve kimliğini alır.</string>
+    <string name="AsteraBannerVideoConfirm">Video (en fazla %1$d saniye) afiş sunucusuna yüklenir ve AsteraGram veya Telegyou kullanan herkes tarafından görülebilir. Sunucu botu adını, kullanıcı adını ve kimliğini alır.</string>
+    <string name="AsteraBannerInfo">Afişini AsteraGram veya Telegyou kullanan herkes görebilir. Normal Telegram’da görünmez.</string>
 </resources>

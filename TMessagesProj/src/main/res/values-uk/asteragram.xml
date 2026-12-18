@@ -1135,4 +1135,13 @@
     <string name="AsteraThemePickerInfo">Натисніть тему, щоб застосувати її. Чорна або біла тема вимикає автоматичний нічний режим.</string>
     <string name="AsteraThemePickerError">Не вдалося застосувати тему</string>
     <string name="AsteraMainTabsNews">Новини</string>
+    <string name="AsteraProfileBanner">Банер профілю</string>
+    <string name="AsteraBannerPickPhoto">Вибрати фото</string>
+    <string name="AsteraBannerPickOtherPhoto">Вибрати інше фото</string>
+    <string name="AsteraBannerPickVideo">Вибрати відео</string>
+    <string name="AsteraBannerPickOtherVideo">Вибрати інше відео</string>
+    <string name="AsteraBannerRemove">Видалити банер</string>
+    <string name="AsteraBannerPhotoConfirm">Фото буде завантажено на сервер банерів. Його побачать усі користувачі AsteraGram і Telegyou. Бот сервера отримає ваше ім’я, ім’я користувача та ID.</string>
+    <string name="AsteraBannerVideoConfirm">Відео (до %1$d с) буде завантажено на сервер банерів. Його побачать усі користувачі AsteraGram і Telegyou. Бот сервера отримає ваше ім’я, ім’я користувача та ID.</string>
+    <string name="AsteraBannerInfo">Ваш банер бачать усі користувачі AsteraGram і Telegyou. У звичайному Telegram його не видно.</string>
 </resources>

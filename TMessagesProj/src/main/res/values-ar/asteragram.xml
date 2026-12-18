@@ -476,4 +476,13 @@
     <string name="AsteraThemePickerInfo">اضغط على مظهر لتطبيقه. اختيار المظهر الأسود أو الأبيض يعطّل الوضع الليلي التلقائي.</string>
     <string name="AsteraThemePickerError">تعذّر تطبيق المظهر</string>
     <string name="AsteraMainTabsNews">الأخبار</string>
+    <string name="AsteraProfileBanner">لافتة الملف الشخصي</string>
+    <string name="AsteraBannerPickPhoto">اختر صورة</string>
+    <string name="AsteraBannerPickOtherPhoto">اختر صورة أخرى</string>
+    <string name="AsteraBannerPickVideo">اختر فيديو</string>
+    <string name="AsteraBannerPickOtherVideo">اختر فيديو آخر</string>
+    <string name="AsteraBannerRemove">أزل اللافتة</string>
+    <string name="AsteraBannerPhotoConfirm">ستُرفع الصورة إلى خادم اللافتات وسيشاهدها كل من يستخدم AsteraGram أو Telegyou. سيحصل بوت الخادم على اسمك واسم المستخدم ومعرّفك.</string>
+    <string name="AsteraBannerVideoConfirm">سيُرفع الفيديو (حتى %1$d ثانية) إلى خادم اللافتات وسيشاهده كل من يستخدم AsteraGram أو Telegyou. سيحصل بوت الخادم على اسمك واسم المستخدم ومعرّفك.</string>
+    <string name="AsteraBannerInfo">يستطيع كل من يستخدم AsteraGram أو Telegyou رؤية لافتتك. ولا تظهر في تيليجرام العادي.</string>
 </resources>
