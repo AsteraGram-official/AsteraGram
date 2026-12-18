@@ -7,16 +7,21 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-/** Recognizes conservative, in-app conversation routes, not all Telegram links. */
+/** Recognizes in-app Telegram destinations, not browser pages or embedded web apps. */
 public final class TelegramConversationLink {
     private static final Pattern USERNAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]{3,31}");
     private static final Pattern ID = Pattern.compile("[1-9][0-9]{0,18}");
     private static final Pattern INVITE = Pattern.compile("[A-Za-z0-9_-]{4,128}");
+    private static final Pattern PHONE = Pattern.compile("[1-9][0-9]{5,14}");
+    private static final Pattern SLUG = Pattern.compile("[A-Za-z0-9_-]{1,128}");
+    private static final Pattern NATIVE_WEB = Pattern.compile("/(?:addlist|folder|addstickers|addemoji|addtheme|setlanguage|contact|boost|m|call|bg)/([A-Za-z0-9_-]{1,128})/?");
+    private static final Pattern PROFILE_ITEM = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{3,31})/(s|a|c)/([1-9][0-9]{0,18}|live)/?");
+    private static final Pattern NATIVE_SETTINGS = Pattern.compile("settings(?:/(?:themes?|devices|folders|language|privacy|phone_privacy|auto_delete))?/?");
     private static final Pattern RESERVED = Pattern.compile(
             "addemoji|addlist|addstickers|addtheme|apps|auction|auth|bg|blog|boost|call|confirmphone|contact"
             + "|faq|folder|giftcode|invoice|iv|joinchat|login|msg|nft|passport|premium_offer|privacy"
             + "|oauth|proxy|redirect|resolve|secureid|setlanguage|settings|share|socks|stars|stargift_auction|stargift_preview"
-            + "|telegrampassport|tos|web", Pattern.CASE_INSENSITIVE);
+            + "|telegrampassport|tos|web|search|scanqr|calllog|addcontact|openmessage|privatepost|update|www|ton|stars_topup|send_gift", Pattern.CASE_INSENSITIVE);
     private static final Pattern PRIVATE_POST = Pattern.compile("/c/[1-9][0-9]{0,18}(?:/[1-9][0-9]{0,18}){1,2}/?");
     private static final Pattern PUBLIC_POST = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{3,31})(?:/[1-9][0-9]{0,18}){0,2}/?");
 
@@ -29,19 +34,51 @@ public final class TelegramConversationLink {
             if (uri.getRawFragment() != null || uri.getRawUserInfo() != null || uri.getPort() != -1) return false;
             final String scheme = uri.getScheme();
             if ("tg".equals(scheme)) {
-                final String route = uri.isOpaque() ? uri.getRawSchemeSpecificPart() : uri.getRawAuthority() + "?" + uri.getRawQuery();
-                if (!uri.isOpaque() && (!"".equals(uri.getRawPath()) || uri.getRawQuery() == null)) return false;
-                final int split = route.indexOf('?');
-                if (split <= 0) return false;
-                final Map<String, String> params = parseQuery(route.substring(split + 1));
+                if (!uri.isOpaque() && (uri.getRawAuthority() == null || uri.getRawPath() == null)) return false;
+                final String normalized = uri.isOpaque() ? uri.getRawSchemeSpecificPart() : uri.getRawAuthority() + uri.getRawPath()
+                        + (uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery());
+                final int split = normalized.indexOf('?');
+                final String action = split < 0 ? normalized : normalized.substring(0, split);
+                final Map<String, String> params = parseQuery(split < 0 ? null : normalized.substring(split + 1));
                 if (params == null) return false;
-                switch (route.substring(0, split)) {
+                if (NATIVE_SETTINGS.matcher(action).matches()) return params.isEmpty();
+                switch (action) {
+                    case "calllog":
+                    case "scanqr":
+                        return params.isEmpty();
+                    case "search":
+                        return params.isEmpty() || params.size() == 1 && params.containsKey("query");
+                    case "contact":
+                        return matches(SLUG, params.remove("token")) && nativeContactParams(params);
+                    case "message":
+                    case "addlist":
+                        return params.size() == 1 && matches(SLUG, params.get("slug"));
+                    case "addstickers":
+                    case "addemoji":
+                        return params.size() == 1 && matches(SLUG, params.get("set"));
+                    case "setlanguage":
+                        return params.size() == 1 && matches(SLUG, params.get("lang"));
+                    case "addtheme":
+                    case "bg":
+                    case "call":
+                        return params.size() == 1 && matches(SLUG, params.get("slug"));
+                    case "share":
+                    case "msg":
+                        return nativeShareParams(params);
+                    case "openmessage":
+                        final String userId = params.remove("user_id");
+                        final String chatId = params.remove("chat_id");
+                        final String messageId = params.remove("message_id");
+                        return ((userId == null && matches(ID, chatId)) || (chatId == null && matches(ID, userId)))
+                                && (messageId == null || matches(ID, messageId)) && params.isEmpty();
                     case "join":
                         return params.size() == 1 && matches(INVITE, params.get("invite"));
                     case "resolve":
                         final String username = params.remove("domain");
                         final String post = params.remove("post");
-                        return isUsername(username) && (post == null || matches(ID, post)) && navigationOnly(params);
+                        final String phone = params.remove("phone");
+                        return (phone == null && isUsername(username) || username == null && isPhone(phone))
+                                && (post == null || matches(ID, post)) && navigationOnly(params);
                     case "privatepost":
                         return matches(ID, params.remove("channel")) && matches(ID, params.remove("post")) && navigationOnly(params);
                     default:
@@ -51,15 +88,19 @@ public final class TelegramConversationLink {
             if (!"https".equals(scheme) && !"http".equals(scheme)) return false;
             final String host = uri.getHost();
             if (host == null || !host.equalsIgnoreCase(uri.getRawAuthority())) return false;
-            switch (host.toLowerCase(Locale.ROOT)) {
+            String path = uri.getRawPath();
+            final String lowerHost = host.toLowerCase(Locale.ROOT);
+            switch (lowerHost) {
                 case "t.me":
                 case "telegram.me":
                 case "telegram.dog":
                     break;
                 default:
-                    return false;
+                    if (!lowerHost.endsWith(".t.me")) return false;
+                    final String subdomain = lowerHost.substring(0, lowerHost.length() - 5);
+                    if (!isUsername(subdomain)) return false;
+                    path = "/" + subdomain + (path == null ? "" : path);
             }
-            final String path = uri.getRawPath();
             if (path == null || path.length() <= 1) return false;
             final Map<String, String> params = parseQuery(uri.getRawQuery());
             if (params == null) return false;
@@ -67,13 +108,42 @@ public final class TelegramConversationLink {
                 String invite = path.substring(path.startsWith("/+") ? 2 : 10);
                 if (invite.endsWith("/")) invite = invite.substring(0, invite.length() - 1);
                 // A numeric + path is a phone-number link, not a group invite.
-                return params.isEmpty() && matches(INVITE, invite) && (!path.startsWith("/+") || !invite.matches("[0-9]+"));
+                if (path.startsWith("/+") && invite.matches("[0-9]+")) {
+                    return isPhone(invite) && nativeContactParams(params);
+                }
+                return params.isEmpty() && matches(INVITE, invite);
+            }
+            if ("/share/url".equals(path) || "/msg/url".equals(path)) return nativeShareParams(params);
+            final var nativeWeb = NATIVE_WEB.matcher(path);
+            if (nativeWeb.matches()) {
+                return path.startsWith("/contact/") ? nativeContactParams(params) : params.isEmpty();
+            }
+            if ("/boost".equals(path)) return params.size() == 1 && matches(ID, params.get("c"));
+            final var item = PROFILE_ITEM.matcher(path);
+            if (item.matches()) {
+                return isUsername(item.group(1)) && (!"live".equals(item.group(3)) || "s".equals(item.group(2)))
+                        && navigationOnly(params);
             }
             final var post = PUBLIC_POST.matcher(path);
             return (PRIVATE_POST.matcher(path).matches() || post.matches() && isUsername(post.group(1))) && navigationOnly(params);
         } catch (URISyntaxException e) {
             return false;
         }
+    }
+
+    private static boolean isPhone(String phone) {
+        if (phone == null) return false;
+        if (phone.startsWith("+")) phone = phone.substring(1);
+        if (phone.startsWith("%2B") || phone.startsWith("%2b")) phone = phone.substring(3);
+        return matches(PHONE, phone);
+    }
+
+    private static boolean nativeContactParams(Map<String, String> params) {
+        return params.keySet().stream().allMatch(key -> "text".equals(key) || "free".equals(key));
+    }
+
+    private static boolean nativeShareParams(Map<String, String> params) {
+        return !params.isEmpty() && params.keySet().stream().allMatch(key -> "text".equals(key) || "url".equals(key));
     }
 
     private static boolean isUsername(String name) {
@@ -100,11 +170,26 @@ public final class TelegramConversationLink {
         for (Map.Entry<String, String> entry : params.entrySet()) {
             final String value = entry.getValue();
             switch (entry.getKey()) {
+                case "story":
+                case "album":
+                case "collection":
+                case "task":
                 case "thread":
                 case "topic":
                 case "comment":
                     if (!matches(ID, value)) return false;
                     break;
+                case "t":
+                    if (!value.matches("[0-9]{1,8}|(?:[0-9]{1,4}h)?(?:[0-9]{1,4}m)?(?:[0-9]{1,4}s)?") || value.isEmpty()) return false;
+                    break;
+                case "start":
+                case "option":
+                    if (!matches(SLUG, value) && !value.isEmpty()) return false;
+                    break;
+                case "text":
+                    break;
+                case "direct":
+                case "boost":
                 case "single":
                 case "profile":
                     if (!value.isEmpty() && !"1".equals(value) && !"true".equals(value)) return false;
