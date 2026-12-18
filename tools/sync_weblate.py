@@ -13,7 +13,7 @@ from zipfile import ZipFile
 EXPORT = "https://hosted.weblate.org/api/components/asteragram/asteragram-ui/file/?format=zip"
 RES = Path("TMessagesProj/src/main/res")
 PREFIXES = ("asteragram/asteragram-ui/", "asteragram-ui/", "")
-LOCALE = re.compile(r"(?:[a-z]{2,3}(?:-r(?:[A-Z]{2}|[0-9]{3}))?|b\+[a-z]{2,3}(?:\+[A-Za-z0-9]{2,8}){1,3})")
+LOCALE = re.compile(r"(?:[a-z]{2,3}(?:-r(?:[A-Z]{2}|[0-9]{3}))?|b\+[a-z]{2,3}(?:\+[A-Za-z0-9]{2,8}){0,3})")
 EMPTY_XML = b'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n</resources>\n'
 ARCHIVE_LIMIT = 10 * 1024 * 1024
 XML_LIMIT = 1024 * 1024
