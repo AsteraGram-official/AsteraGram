@@ -697,6 +697,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private boolean drawVerified;
     private boolean drawBotVerified;
     private boolean drawBadge;
+    private boolean drawBadgeWithEmojiStatus;
+    private AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable pairedBadge;
     private boolean drawPremium;
     private final View emojiStatusView;
     private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiStatus;
@@ -1007,6 +1009,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         if (botVerification != null) {
             botVerification.detach();
         }
+        if (pairedBadge != null) {
+            pairedBadge.detach();
+        }
         AnimatedEmojiSpan.release(this, animatedEmojiStack);
         AnimatedEmojiSpan.release(this, animatedEmojiStack2);
         AnimatedEmojiSpan.release(this, animatedEmojiStack3);
@@ -1051,6 +1056,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
         if (botVerification != null && attachedToWindow) {
             botVerification.attach();
+        }
+        if (pairedBadge != null && drawBadgeWithEmojiStatus) {
+            pairedBadge.attach();
         }
     }
 
@@ -1377,6 +1385,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         drawVerified = false;
         drawBotVerified = false;
         drawBadge = false;
+        drawBadgeWithEmojiStatus = false;
         drawPremium = false;
         drawForwardIcon = false;
         drawGiftIcon = false;
@@ -1587,14 +1596,27 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     }
                     // Telegram safety labels and verified checks retain their slot.
                     // Ordinary Premium/status emoji must not hide a granted AsteraGram badge.
-                    if (badge != null && drawScam == 0 && !drawVerified && (emojiId == 0 || dialogBotVerificationIcon != 0)) {
+                    if (badge != null && drawScam == 0 && !drawVerified && emojiId == 0) {
                         drawBadge = true;
                         nameLayoutEllipsizeByGradient = true;
                         emojiStatus.center = LocaleController.isRTL;
                         emojiStatus.set(badge.getDocumentId(), false);
                         emojiStatus.setParticles(true, false);
                     } else {
-                        if (badge != null && dialogBotVerificationIcon == 0) {
+                        if (badge != null && emojiId != 0 && drawScam == 0 && !drawVerified) {
+                            // Keep the mod badge next to the name, followed by the Telegram status emoji.
+                            // The leading bot-verification slot remains available for real verifications.
+                            drawBadgeWithEmojiStatus = true;
+                            if (pairedBadge == null) {
+                                pairedBadge = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, dp(22));
+                            }
+                            if (attachedToWindow) {
+                                pairedBadge.attach();
+                            }
+                            pairedBadge.center = LocaleController.isRTL;
+                            pairedBadge.set(badge.getDocumentId(), false);
+                            pairedBadge.setParticles(true, false);
+                        } else if (badge != null && dialogBotVerificationIcon == 0) {
                             dialogBotVerificationIcon = badge.getDocumentId();
                             dialogBotVerificationIsBadge = true;
                         }
@@ -2476,6 +2498,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
         }
 
+        if (pairedBadge != null && !drawBadgeWithEmojiStatus) {
+            pairedBadge.detach();
+            pairedBadge = null;
+        }
+
         nameAdditionalsForChannelSubscriber = 0;
         final boolean reserveMuteSlot = (dialogMuted || isHiddenInCommunity || drawUnmute || dialogMutedProgress > 0) && !drawVerified && !drawBadge && drawScam == 0;
         if (drawPremium && emojiStatus.getDrawable() != null) {
@@ -2525,6 +2552,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             nameAdditionalsForChannelSubscriber += w;
             if (LocaleController.isRTL) {
                 nameLeft += w;
+            }
+        }
+        if (drawBadgeWithEmojiStatus) {
+            final int width = dp(28);
+            nameWidth -= width;
+            nameAdditionalsForChannelSubscriber += width;
+            if (LocaleController.isRTL) {
+                nameLeft += width;
             }
         }
         if (drawBotVerified) {
@@ -3285,6 +3320,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
     public boolean isForumCell() {
         return !isDialogFolder() && !insideCommunityListNoDialog && chat != null && (chat.forum || ChatObject.isMonoForum(chat) && ChatObject.canManageMonoForum(currentAccount, chat)) && !isTopic;
+    }
+
+    private int badgeStatusOffset() {
+        return drawBadgeWithEmojiStatus ? dp(28) * (LocaleController.isRTL ? -1 : 1) : 0;
     }
 
     private void drawCheckStatus(Canvas canvas, boolean drawClock, boolean drawCheck1, boolean drawCheck2, boolean moveCheck,  float alpha) {
@@ -4662,7 +4701,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         invalidate();
                     }
                 }
-                int muteAnchor = drawPremium ? nameMutedIconLeft : nameMuteLeft;
+                int muteAnchor = (drawPremium ? nameMutedIconLeft : nameMuteLeft) + badgeStatusOffset();
                 float muteX = muteAnchor - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 0 : 1);
                 float muteY = dp(SharedConfig.useThreeLinesLayout ? 13.5f : 17.5f);
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
@@ -4716,14 +4755,20 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
                     y -= dp(9);
                 }
+                final int statusX = nameMuteLeft + badgeStatusOffset();
+                if (drawBadgeWithEmojiStatus && pairedBadge != null) {
+                    pairedBadge.setBounds(nameMuteLeft - dp(2), y - dp(4), nameMuteLeft + dp(20), y + dp(18));
+                    pairedBadge.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
+                    pairedBadge.draw(canvas);
+                }
                 if (emojiStatus != null && (drawPremium || drawBadge)) {
-                    emojiStatusView.setTranslationX(gtx + nameMuteLeft - dp(2));
+                    emojiStatusView.setTranslationX(gtx + statusX - dp(2));
                     emojiStatusView.setTranslationY(gty + y - dp(4));
                     if (rightFragmentOpenedProgress > 0) {
                         emojiStatus.setBounds(
-                            nameMuteLeft - dp(2),
+                            statusX - dp(2),
                             y - dp(4),
-                            nameMuteLeft + dp(20),
+                            statusX + dp(20),
                             y - dp(4) + dp(22)
                         );
                         emojiStatus.draw(canvas);
