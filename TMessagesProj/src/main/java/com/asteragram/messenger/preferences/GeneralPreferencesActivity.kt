@@ -63,7 +63,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         ARCHIVE_ON_PULL,
         DISABLE_UNARCHIVE_SWIPE,
         DISABLE_NOTIFICATION_DELAY,
-        LOCAL_PINS;
+        LOCAL_PINS,
+        DELETED_ARCHIVE;
 
         val id: Int = ordinal + 1
     }
@@ -102,6 +103,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.MainTabsProfile)))
         items.add(uCheck(GeneralItem.RELATIVE_LAST_SEEN, getString(R.string.RelativeLastSeen), relativeLastSeen, LocaleController.formatDateOnline(fiveMinutesAgo.toLong(), null, BooleanArray(1)), linkAlias = "relativeLastSeen", multiline = false))
         items.add(uCheck(GeneralItem.LOCAL_PINS, getString(R.string.AsteraLocalPinsTitle), localPinsEnabled, getString(R.string.AsteraLocalPinsSummary), linkAlias = "localPins", multiline = false))
+        items.add(uCheck(GeneralItem.DELETED_ARCHIVE, getString(R.string.AsteraDeletedArchiveTitle), deletedArchiveEnabled, getString(R.string.AsteraDeletedArchiveToggleSummary), linkAlias = "deletedArchive", multiline = false))
         items.add(UItem.asShadow())
     }
 
@@ -130,6 +132,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
                 messagesController.sortDialogs(null)
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload)
             }
+            GeneralItem.DELETED_ARCHIVE -> toggleBooleanSettingAndRefresh(item) { deletedArchiveEnabled = it }
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()

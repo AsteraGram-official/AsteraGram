@@ -1590,4 +1590,12 @@
     <string name="AppIconAsteraChromeInfo">Жидкий металл</string>
     <string name="AppIconAsteraOrbitGlassInfo">Стекло внутри орбиты</string>
     <string name="AppIconAsteraEmberGlassInfo">Закат через стекло</string>
+    <string name="AsteraDeletedArchive">Удалённые сообщения</string>
+    <string name="AsteraDeletedArchiveSummary">Архив удалённых и изменённых сообщений</string>
+    <string name="AsteraDeletedArchiveTitle">Сохранять удалённые</string>
+    <string name="AsteraDeletedArchiveToggleSummary">Сохранять удалённые и изменённые сообщения, которые вам приходят, только на этом устройстве</string>
+    <string name="AsteraDeletedArchiveEmpty">Пока ничего нет. Включите «Сохранять удалённые» в общих настройках.</string>
+    <string name="AsteraDeletedArchiveClearConfirm">Очистить весь архив?</string>
+    <string name="AsteraArchiveDeleted">удалено</string>
+    <string name="AsteraArchiveEdited">изменено</string>
 </resources>

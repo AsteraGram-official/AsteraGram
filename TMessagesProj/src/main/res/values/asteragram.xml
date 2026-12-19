@@ -1635,4 +1635,12 @@
     <string name="AppIconAsteraChromeInfo">Liquid metal</string>
     <string name="AppIconAsteraOrbitGlassInfo">Glass inside an orbit</string>
     <string name="AppIconAsteraEmberGlassInfo">Sunset through glass</string>
+    <string name="AsteraDeletedArchive">Deleted messages</string>
+    <string name="AsteraDeletedArchiveSummary">Archive of deleted and edited messages</string>
+    <string name="AsteraDeletedArchiveTitle">Keep deleted messages</string>
+    <string name="AsteraDeletedArchiveToggleSummary">Save deleted and edited messages you receive, kept only on this device</string>
+    <string name="AsteraDeletedArchiveEmpty">No saved messages yet. Turn on keeping deleted messages in General settings.</string>
+    <string name="AsteraDeletedArchiveClearConfirm">Clear the whole archive?</string>
+    <string name="AsteraArchiveDeleted">deleted</string>
+    <string name="AsteraArchiveEdited">edited</string>
 </resources>

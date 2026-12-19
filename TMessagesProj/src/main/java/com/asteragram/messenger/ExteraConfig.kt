@@ -247,6 +247,9 @@ fun setLocallyPinned(id: Long, pinned: Boolean) {
     localPinCache = null
 }
 
+// AsteraGram deleted/edited message archive (local, received messages only)
+var deletedArchiveEnabled by BooleanPref(false)
+
 var inAppVibration by BooleanPref(true)
 var disableNotificationDelay by BooleanPref(false)
 var downloadSpeedBoost by IntegerPref(0)

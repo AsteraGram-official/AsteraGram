@@ -24824,6 +24824,9 @@ public class ChatActivity extends BaseFragment implements
                     messages.add(msg);
                 }
             }
+            if (chatMode == 0) {
+                com.asteragram.messenger.DeletedMessagesArchive.captureDeleted(currentAccount, dialog_id, messages);
+            }
             if (scheduleNowDialog != null && selectedObject != null && markAsDeletedMessages.contains(selectedObject.getId())) {
                 scheduleNowDialog.dismiss();
                 scheduleNowDialog = null;
@@ -29286,6 +29289,9 @@ public class ChatActivity extends BaseFragment implements
                 pinnedMessageObjects.put(messageObject.getId(), messageObject);
             }
             MessageObject old = messagesDict[loadIndex].get(messageObject.getId());
+            if (!remove && loadIndex == 0 && chatMode == MODE_DEFAULT) {
+                com.asteragram.messenger.DeletedMessagesArchive.captureEdit(currentAccount, dialog_id, old, messageObject);
+            }
             if (messageObject.getId() > 0 && old == null && UserObject.isBot(currentUser)) {
                 old = BotForumHelper.getInstance(currentAccount).onBotForumDraftCheckNewMessages(currentUser.id, (int) getTopicId(), messageObject.getId(), messageObject.messageText.toString());
                 if (old != null) {
