@@ -1448,6 +1448,7 @@
     <string name="AsteraPluginOriginNotice">Функция плагинов изначально была разработана для exteraGram.</string>
     <string name="AsteraGhostMode">Режим призрака</string>
     <string name="AsteraGhostCardSummary">Приватность чатов и историй</string>
+    <string name="AsteraProxySummary">Свои прокси для Telegram</string>
     <string name="AsteraHideTypingIndicator">Скрывать «печатает»</string>
     <string name="AsteraHideTypingIndicatorSummary">Собеседники не увидят, что вы набираете текст.</string>
     <string name="AsteraGhostHideAutomaticRead">Скрывать прочтение</string>

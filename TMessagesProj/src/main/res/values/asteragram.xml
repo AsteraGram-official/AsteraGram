@@ -1494,6 +1494,7 @@
     <string name="AsteraPluginOriginNotice">The plugin feature was originally developed for exteraGram.</string>
     <string name="AsteraGhostMode">Ghost mode</string>
     <string name="AsteraGhostCardSummary">Privacy for messages and stories</string>
+    <string name="AsteraProxySummary">Your own proxies for Telegram</string>
     <string name="AsteraHideTypingIndicator">Hide typing</string>
     <string name="AsteraHideTypingIndicatorSummary">Others won’t see when you type a message.</string>
     <string name="AsteraGhostHideAutomaticRead">Hide read receipts</string>

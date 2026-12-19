@@ -40,6 +40,7 @@ import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.LaunchActivity
+import org.telegram.ui.ProxyListActivity
 import org.telegram.ui.community.CommunitySheet
 import java.util.ArrayList
 
@@ -55,6 +56,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         FORUM,
         COMMUNITY,
         GHOST_CATEGORY,
+        PROXY_CATEGORY,
         THEME_CATEGORY;
 
         val id: Int = ordinal + 1
@@ -115,6 +117,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
         addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
         addCard(PreferenceItem.GHOST_CATEGORY, R.string.AsteraGhostMode, R.drawable.msg_secret, "ghostMode", R.string.AsteraGhostCardSummary)
+        addCard(PreferenceItem.PROXY_CATEGORY, R.string.Proxy, R.drawable.msg2_data, "proxy", R.string.AsteraProxySummary)
         if (PluginsController.isPluginEngineSupported()) {
             addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
         }
@@ -132,6 +135,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.GHOST_CATEGORY -> presentFragment(GhostPreferencesActivity())
+            PreferenceItem.PROXY_CATEGORY -> presentFragment(ProxyListActivity())
             PreferenceItem.THEME_CATEGORY -> presentFragment(AsteraThemePickerActivity())
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
