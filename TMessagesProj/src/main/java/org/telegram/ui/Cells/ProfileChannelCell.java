@@ -175,7 +175,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         final float bottom = Math.min(getHeight() - dp(4), dialogCell.getY() + dialogCell.getHeight() - dp(2));
         if (right <= left || bottom <= top) return;
         glassRect.set(left, top, right, bottom);
-        final float r = dp(20);
+        final float r = dp(22);
         final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000) < .5f;
         final int accent = Theme.getColor(Theme.keys_avatar_background[org.telegram.ui.Components.AvatarDrawable.getColorIndex(channelId)], resourcesProvider);
@@ -186,13 +186,15 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
             new float[] {0f, .55f, 1f}, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(glassRect, r, r, glassFill);
 
-        // a soft glow behind the avatar
+        // a soft glow behind the avatar, and a second cooler one on the right, for depth
         final float cx = dialogCell.getX() + dp(dialogCell.avatarStart + 28);
         final float cy = glassRect.centerY();
-        glassGlow.setShader(new RadialGradient(cx, cy, dp(64), Theme.multAlpha(accent, dark ? .45f : .30f), 0, Shader.TileMode.CLAMP));
         canvas.save();
         canvas.clipRect(glassRect);
-        canvas.drawCircle(cx, cy, dp(64), glassGlow);
+        glassGlow.setShader(new RadialGradient(cx, cy, dp(78), Theme.multAlpha(accent, dark ? .52f : .34f), 0, Shader.TileMode.CLAMP));
+        canvas.drawCircle(cx, cy, dp(78), glassGlow);
+        glassGlow.setShader(new RadialGradient(right, top, dp(90), Theme.multAlpha(accent, dark ? .18f : .12f), 0, Shader.TileMode.CLAMP));
+        canvas.drawCircle(right, top, dp(90), glassGlow);
         canvas.restore();
 
         // light on the glass: sheen on the top half and a rim brighter on top

@@ -125,6 +125,13 @@ public class ProfileMusicCardView extends View implements NotificationCenter.Not
     private long patternEmojiId;
     private int baseColor;
 
+    // theme-derived colors, refreshed each frame (dark theme: white on black; light theme: black on white)
+    private boolean themeDark = true;
+    private int fgColor = Color.WHITE;         // title / strong text
+    private int fgDimColor = 0x99FFFFFF;        // artist / secondary text
+    private int btnFillColor = Color.WHITE;     // play button circle
+    private int btnIconColor = 0xFF111114;      // play icon inside the circle
+
     // player state
     private boolean active;
     private float expand;
@@ -189,13 +196,31 @@ public class ProfileMusicCardView extends View implements NotificationCenter.Not
     /** Header color of the profile, or 0 when the profile has none. */
     public void setBaseColor(int color) {
         baseColor = color;
-        final int card = color == 0
-            ? 0xF22C2C2E
-            : ColorUtils.blendARGB(color | 0xFF000000, 0xFF1E1E1E, 0.5f) & 0xF2FFFFFF;
-        if (cardPaint.getColor() != card) {
-            cardPaint.setColor(card);
-            invalidate();
+        updateThemeColors();
+        invalidate();
+    }
+
+    /** Dark theme: a black-gray card with white text. Light theme: a white-gray card with black text. */
+    private void updateThemeColors() {
+        final int bg = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite) | 0xFF000000;
+        themeDark = ColorUtils.calculateLuminance(bg) < 0.5f;
+        fgColor = org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhiteBlackText) | 0xFF000000;
+        fgDimColor = ColorUtils.setAlphaComponent(fgColor, 0x99);
+        final int card;
+        if (themeDark) {
+            // a touch lighter than the black background, tinted by the profile color
+            final int base = baseColor == 0 ? 0xFF2C2C2E : ColorUtils.blendARGB(baseColor | 0xFF000000, 0xFF1E1E1E, 0.5f);
+            card = ColorUtils.blendARGB(bg, base, 0.9f) & 0xF2FFFFFF;
+            btnFillColor = 0xFFFFFFFF;   // white circle on the dark card
+            btnIconColor = 0xFF111114;
+        } else {
+            // a soft gray a step off the white background
+            final int base = baseColor == 0 ? 0xFFE9E9EC : ColorUtils.blendARGB(baseColor | 0xFF000000, 0xFFFFFFFF, 0.78f);
+            card = ColorUtils.blendARGB(bg, base, 0.9f) & 0xF2FFFFFF;
+            btnFillColor = 0xFF111114;   // dark circle on the light card
+            btnIconColor = 0xFFFFFFFF;
         }
+        cardPaint.setColor(card);
     }
 
     public void setPatternEmoji(long documentId) {
@@ -620,6 +645,15 @@ public class ProfileMusicCardView extends View implements NotificationCenter.Not
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        updateThemeColors();
+        titlePaint.setColor(fgColor);
+        subtitlePaint.setColor(fgDimColor);
+        lyricPaint.setColor(fgColor);
+        nextLyricPaint.setColor(ColorUtils.setAlphaComponent(fgColor, 0x66));
+        timePaint.setColor(fgDimColor);
+        placeholderPaint.setColor(ColorUtils.setAlphaComponent(fgColor, 0x26));
+        noteIcon.setColorFilter(new android.graphics.PorterDuffColorFilter(ColorUtils.setAlphaComponent(fgColor, 0xB3), android.graphics.PorterDuff.Mode.SRC_IN));
+        pattern.setColor(fgColor);
         final float margin = dp(MARGIN_DP);
         cardRect.set(margin, 0, getWidth() - margin, getHeight() - margin);
         final float scale = bounce.getScale(0.02f);
@@ -705,15 +739,18 @@ public class ProfileMusicCardView extends View implements NotificationCenter.Not
 
     /** Light falling on glass: a soft sheen on top and a rim brighter at the top edge. */
     private void drawGlass(Canvas canvas, float radius) {
+        final int sheen = themeDark ? 0x1FFFFFFF : 0x3DFFFFFF;
+        final int rimTop = themeDark ? 0x40FFFFFF : 0x14000000;
+        final int rimBottom = themeDark ? 0x0DFFFFFF : 0x0A000000;
         tmpRect.set(cardRect);
         tmpRect.inset(dp(1), dp(1));
         sheenPaint.setShader(new LinearGradient(0, tmpRect.top, 0, tmpRect.top + dp(56),
-            0x1FFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            sheen, sheen & 0x00FFFFFF, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(tmpRect, radius - dp(1), radius - dp(1), sheenPaint);
         tmpRect.set(cardRect);
         tmpRect.inset(dp(.5f), dp(.5f));
         rimPaint.setShader(new LinearGradient(0, tmpRect.top, 0, tmpRect.bottom,
-            0x40FFFFFF, 0x0DFFFFFF, Shader.TileMode.CLAMP));
+            rimTop, rimBottom, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(tmpRect, radius, radius, rimPaint);
     }
 
@@ -773,13 +810,13 @@ public class ProfileMusicCardView extends View implements NotificationCenter.Not
         final float l = seekLeft(), r = seekRight();
         final float x = l + (r - l) * progress;
         trackPaint.setStrokeWidth(dp(seekDrag >= 0 ? 6 : 4));
-        trackPaint.setColor(0x33FFFFFF);
+        trackPaint.setColor(fgColor);
         trackPaint.setAlpha((int) (alpha * 0.2f));
         canvas.drawLine(l, y, r, y, trackPaint);
-        trackPaint.setColor(Color.WHITE);
+        trackPaint.setColor(fgColor);
         trackPaint.setAlpha(alpha);
         if (x > l) canvas.drawLine(l, y, x, y, trackPaint);
-        buttonPaint.setColor(Color.WHITE);
+        buttonPaint.setColor(fgColor);
         buttonPaint.setAlpha(alpha);
         canvas.drawCircle(x, y, dp(seekDrag >= 0 ? 8 : 6), buttonPaint);
 
@@ -801,10 +838,10 @@ public class ProfileMusicCardView extends View implements NotificationCenter.Not
         final float s = b.getScale(0.1f);
         canvas.save();
         canvas.scale(s, s, cx, cy);
-        buttonPaint.setColor(Color.WHITE);
+        buttonPaint.setColor(btnFillColor);
         buttonPaint.setAlpha((int) (0xFF * alpha));
         canvas.drawCircle(cx, cy, r, buttonPaint);
-        iconPaint.setColor(0xFF111114);
+        iconPaint.setColor(btnIconColor);
         iconPaint.setAlpha((int) (0xFF * alpha));
         final float size = r * .78f;
         // morph from a triangle (play) to two bars (pause)
@@ -836,14 +873,14 @@ public class ProfileMusicCardView extends View implements NotificationCenter.Not
         canvas.save();
         canvas.scale(s, s, cx, cy);
         if (b.isPressed()) {
-            buttonPaint.setColor(Color.WHITE);
+            buttonPaint.setColor(fgColor);
             buttonPaint.setAlpha((int) (alpha * .12f));
             canvas.drawCircle(cx, cy, dp(24), buttonPaint);
         }
         if (!next) {
             canvas.scale(-1, 1, cx, cy);
         }
-        iconPaint.setColor(Color.WHITE);
+        iconPaint.setColor(fgColor);
         iconPaint.setAlpha(alpha);
         final float h = dp(8);
         final float w = dp(9);

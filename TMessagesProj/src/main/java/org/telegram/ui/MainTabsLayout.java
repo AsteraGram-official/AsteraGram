@@ -539,6 +539,7 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private float lastLongSelectedViewCenterX;
     private float lastLongSelectedViewWidth;
     private View lastLongSelectedView;
+    private View dragOpenedView; // the tab whose page is already open during a long drag
     private View touchStartView;
     private float touchStartX;
     private float touchStartY;
@@ -569,15 +570,23 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         if (start) {
             selectorSlideInProgress = false;
             View selected = findSelectedTab();
+            dragOpenedView = selected;
             if (selected != null) {
                 animatedLongSelectedViewCenterX = selected.getX() + selected.getWidth() / 2f;
                 animatedLongSelectedViewOffsetX = animatedLongSelectedViewCenterX - x;
                 selectedTabPositionOffsetX.animateToFinalPosition(0);
                 if (selected != found && found != null) {
+                    dragOpenedView = found;
                     found.performClick();
                 }
             }
             selectedTabPositionX.cancel();
+        }
+
+        // open each page as the finger slides over its tab, not only on release
+        if (!end && found != null && found != dragOpenedView) {
+            dragOpenedView = found;
+            found.performClick();
         }
 
         if (!end) {
@@ -629,10 +638,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         isInLongPress = false;
         manuallyStartedLongMove = false;
         AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
-        if (apply && lastLongSelectedView != null) {
+        // the page under the finger was already opened while dragging; only click if it wasn't
+        if (apply && lastLongSelectedView != null && lastLongSelectedView != dragOpenedView) {
             lastLongSelectedView.performClick();
         }
         lastLongSelectedView = null;
+        dragOpenedView = null;
         invalidate();
         animatorIsScaled.setValue(false, true);
     }
