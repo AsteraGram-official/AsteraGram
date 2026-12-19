@@ -1601,4 +1601,12 @@
     <string name="AsteraTranscribe">Расшифровать (AsteraGram)</string>
     <string name="AsteraTranscribeDownloading">Загружаю аудио, попробуй ещё раз через секунду</string>
     <string name="AsteraTranscribeError">Не удалось расшифровать. Попробуй позже.</string>
+    <string name="AsteraChannelBannerMenu">Баннер канала (AsteraGram)</string>
+    <string name="AsteraChannelBannerPublicOnly">Баннеры работают только для публичных каналов и групп (у которых есть @имя).</string>
+    <string name="AsteraChannelBannerStep1">Чтобы подтвердить, что вы админ %1$s, вставьте этот код в описание канала, затем выберите баннер:</string>
+    <string name="AsteraChannelBannerPick">Выбрать баннер</string>
+    <string name="AsteraChannelBannerRemove">Убрать баннер</string>
+    <string name="AsteraChannelBannerInfo">Баннер видят все, кто пользуется AsteraGram. Код из описания потом можно убрать.</string>
+    <string name="AsteraChannelBannerCodeCopied">Код скопирован</string>
+    <string name="AsteraChannelBannerCodeMissing">Сначала добавьте код в описание канала, потом попробуйте снова.</string>
 </resources>

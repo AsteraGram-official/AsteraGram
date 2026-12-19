@@ -665,6 +665,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int channel_stories = 39;
     private final static int edit_color = 40;
     private final static int edit_profile_banner = 0x7e1f; // asteragram: profile banner
+    private final static int edit_channel_banner = 0x7e20; // asteragram: channel/group banner
     private final static int edit_profile = 41;
     private final static int copy_link_profile = 42;
     private final static int set_username = 43;
@@ -1473,6 +1474,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (userId != 0) { // asteragram: profile banner
                     com.asteragram.messenger.banner.BannerNet.draw(this, canvas, userId, userId == getUserConfig().getClientUserId(), getMeasuredWidth(), y1, mediaHeaderAnimationProgress);
+                } else if (chatId != 0 && currentChat != null) { // asteragram: channel/group banner
+                    String asteraBannerUsername = org.telegram.messenger.ChatObject.getPublicUsername(currentChat);
+                    if (asteraBannerUsername != null) {
+                        com.asteragram.messenger.banner.AsteraChannelBanner.draw(this, canvas, asteraBannerUsername, getMeasuredWidth(), y1, mediaHeaderAnimationProgress);
+                    }
                 }
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
@@ -3002,6 +3008,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(new UserInfoActivity());
                 } else if (id == edit_profile_banner) {
                     presentFragment(new com.asteragram.messenger.banner.ui.ProfileBannerActivity());
+                } else if (id == edit_channel_banner) {
+                    presentFragment(new com.asteragram.messenger.banner.ui.ChannelBannerActivity(chatId));
                 } else if (id == edit_color) {
 //                    if (!getUserConfig().isPremium()) {
 //                        showDialog(new PremiumFeatureBottomSheet(ProfileActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_NAME_COLOR, true));
@@ -13054,6 +13062,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
             if (topicId == 0 && ChatObject.canChangeChatInfo(chat)) {
                 createAutoDeleteItem(context);
+            }
+            if (topicId == 0 && ChatObject.canChangeChatInfo(chat) && ChatObject.getPublicUsername(chat) != null) {
+                otherItem.addSubItem(edit_channel_banner, R.drawable.msg_addphoto, LocaleController.getString(R.string.AsteraChannelBannerMenu));
             }
             if (ChatObject.isChannel(chat)) {
                 if (isTopic) {
