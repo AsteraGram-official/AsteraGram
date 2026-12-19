@@ -6662,6 +6662,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void openProfileMusic() {
+        openProfileMusic(true);
+    }
+
+    /** Plays the profile's songs; with openPlayer false the music card under the header becomes the player. */
+    private void openProfileMusic(boolean openPlayer) {
         if (savedMusicList == null) {
             if (
                 MediaController.getInstance().currentSavedMusicList != null &&
@@ -6679,17 +6684,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             boolean sameList = false;
             if (
                 MediaController.getInstance().currentSavedMusicList != savedMusicList ||
-                !MediaController.getInstance().isPlayingMessage(savedMusicList.list.get(0))
+                MediaController.getInstance().getPlayingMessageObject() == null
+                // AsteraGram: keep the song that plays now, also after switching to the next one from the profile card
             ) {
                 MediaController.getInstance().cleanup();
             } else {
                 sameList = true;
             }
             MediaController.getInstance().currentSavedMusicList = savedMusicList;
-            MediaController.getInstance().getPlaylist().clear();
-            MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
+            if (!sameList) {
+                MediaController.getInstance().getPlaylist().clear();
+                MediaController.getInstance().getPlaylist().addAll(savedMusicList.list);
+            }
             if (!sameList) MediaController.getInstance().playMessage(savedMusicList.list.get(0));
-            showDialog(PlayerLauncher.create(getContext(), getResourceProvider()));
+            else if (!openPlayer && MediaController.getInstance().isMessagePaused()) MediaController.getInstance().playMessage(MediaController.getInstance().getPlayingMessageObject());
+            if (openPlayer) showDialog(PlayerLauncher.create(getContext(), getResourceProvider()));
         }
     }
 
@@ -13981,6 +13990,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case VIEW_TYPE_ASTERA_MUSIC_CARD: {
                     ProfileMusicCardView cardView = new ProfileMusicCardView(mContext, currentAccount);
                     cardView.setOnClickListener(v -> openProfileMusic());
+                    cardView.setDelegate(() -> openProfileMusic(false));
                     view = cardView;
                     break;
                 }
@@ -15039,6 +15049,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     TLRPC.User cardUser = getMessagesController().getUser(userId);
                     cardView.setBaseColor(peerColor != null ? peerColor.getBgColor1(Theme.isCurrentThemeDark()) : 0);
                     cardView.setPatternEmoji(cardUser != null ? UserObject.getProfileEmojiId(cardUser) : 0);
+                    cardView.setDialogId(getDialogId());
                     cardView.setMusicDocument(userInfo != null ? userInfo.saved_music : null);
                     break;
                 }

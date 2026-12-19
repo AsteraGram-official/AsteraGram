@@ -4,6 +4,11 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
+import android.graphics.Paint;
+import android.graphics.RadialGradient;
+import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -151,8 +156,62 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
     private AnimatedFloat loadingAlpha = new AnimatedFloat(320, CubicBezierInterpolator.EASE_OUT_QUINT);
     private final LoadingDrawable loadingDrawable;
 
+    // AsteraGram: the channel sits on a glass card in the AsteraGram themes
+    private final Paint glassFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint glassRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF glassRect = new RectF();
+    private long channelId;
+
+    private boolean isAsteraGlass() {
+        return com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider);
+    }
+
+    private void drawGlassCard(Canvas canvas) {
+        final float left = dialogCell.getX() + dp(8);
+        final float right = dialogCell.getX() + dialogCell.getWidth() - dp(8);
+        final float top = dialogCell.getY() + dp(2);
+        final float bottom = Math.min(getHeight() - dp(4), dialogCell.getY() + dialogCell.getHeight() - dp(2));
+        if (right <= left || bottom <= top) return;
+        glassRect.set(left, top, right, bottom);
+        final float r = dp(20);
+        final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
+        final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000) < .5f;
+        final int accent = Theme.getColor(Theme.keys_avatar_background[org.telegram.ui.Components.AvatarDrawable.getColorIndex(channelId)], resourcesProvider);
+
+        // body: a thin layer of the text color, tinted by the channel's color on the left
+        glassFill.setShader(new LinearGradient(left, 0, right, 0,
+            new int[] {Theme.multAlpha(accent, dark ? .30f : .20f), Theme.multAlpha(text, dark ? .07f : .04f), Theme.multAlpha(text, dark ? .05f : .03f)},
+            new float[] {0f, .55f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(glassRect, r, r, glassFill);
+
+        // a soft glow behind the avatar
+        final float cx = dialogCell.getX() + dp(dialogCell.avatarStart + 28);
+        final float cy = glassRect.centerY();
+        glassGlow.setShader(new RadialGradient(cx, cy, dp(64), Theme.multAlpha(accent, dark ? .45f : .30f), 0, Shader.TileMode.CLAMP));
+        canvas.save();
+        canvas.clipRect(glassRect);
+        canvas.drawCircle(cx, cy, dp(64), glassGlow);
+        canvas.restore();
+
+        // light on the glass: sheen on the top half and a rim brighter on top
+        glassSheen.setShader(new LinearGradient(0, top, 0, top + glassRect.height() * .55f,
+            dark ? 0x1AFFFFFF : 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(glassRect, r, r, glassSheen);
+        glassRim.setStyle(Paint.Style.STROKE);
+        glassRim.setStrokeWidth(dp(1));
+        glassRim.setShader(new LinearGradient(0, top, 0, bottom,
+            dark ? 0x40FFFFFF : 0x1F000000, dark ? 0x0DFFFFFF : 0x0A000000, Shader.TileMode.CLAMP));
+        glassRect.inset(dp(.5f), dp(.5f));
+        canvas.drawRoundRect(glassRect, r, r, glassRim);
+    }
+
     @Override
     protected void dispatchDraw(Canvas canvas) {
+        if (isAsteraGlass()) {
+            drawGlassCard(canvas);
+        }
         super.dispatchDraw(canvas);
 
         float loading = loadingAlpha.set(this.loading);
@@ -210,6 +269,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         }
 
         if (channel != null) {
+            channelId = channel.id;
             int[] result = new int[1];
             boolean ignoreShort = AndroidUtilities.isAccessibilityScreenReaderEnabled();
             String shortNumber = ignoreShort ? String.valueOf(result[0] = channel.participants_count) : LocaleController.formatShortNumber(channel.participants_count, result);
@@ -419,6 +479,15 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         subscribersView.setTextColor(headerColor);
         subscribersView.setBackground(Theme.createRoundRectDrawable(dp(9f), dp(9f), Theme.multAlpha(headerColor, .1f)));
         headerView.setTextColor(headerColor);
+        if (isAsteraGlass()) {
+            // a glass pill: the text color on a thin layer of itself, with a hairline rim
+            final android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setCornerRadius(dp(9f));
+            pill.setColor(Theme.multAlpha(headerColor, .08f));
+            pill.setStroke(Math.max(1, dp(.66f)), Theme.multAlpha(headerColor, .18f));
+            subscribersView.setBackground(pill);
+        }
+        invalidate();
     }
     @Override
     public void addColorKeys(HashSet<Integer> colors) {
