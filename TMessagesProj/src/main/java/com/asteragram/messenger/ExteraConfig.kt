@@ -217,6 +217,36 @@ var translationProvider by IntegerPref(0)
 var disableNumberRounding by FixedModSetting(false)
 var formatTimeWithSeconds by FixedModSetting(false)
 var relativeLastSeen by BooleanPref(false)
+// AsteraGram local pins: pin as many chats as you like, kept only on this device
+var localPinsEnabled by BooleanPref(true)
+private var localPinnedRaw by StringPref("")
+private var localPinCache: LinkedHashMap<Long, Int>? = null
+
+private fun localPinMap(): LinkedHashMap<Long, Int> {
+    localPinCache?.let { return it }
+    val map = LinkedHashMap<Long, Int>()
+    var i = 0
+    for (part in localPinnedRaw.split(',')) {
+        val id = part.trim().toLongOrNull() ?: continue
+        if (!map.containsKey(id)) map[id] = i++
+    }
+    localPinCache = map
+    return map
+}
+
+/** Position of a locally-pinned chat (0 = top), or -1 when it is not pinned here. */
+fun localPinOrder(id: Long): Int = if (localPinsEnabled) localPinMap()[id] ?: -1 else -1
+
+fun isLocallyPinned(id: Long): Boolean = localPinMap().containsKey(id)
+
+fun setLocallyPinned(id: Long, pinned: Boolean) {
+    val ids = localPinMap().keys.toMutableList()
+    ids.remove(id)
+    if (pinned) ids.add(0, id)
+    localPinnedRaw = ids.joinToString(",")
+    localPinCache = null
+}
+
 var inAppVibration by BooleanPref(true)
 var disableNotificationDelay by BooleanPref(false)
 var downloadSpeedBoost by IntegerPref(0)

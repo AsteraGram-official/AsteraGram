@@ -912,6 +912,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int archive2 = 107;
     private final static int pin2 = 108;
     private final static int add_to_folder = 109;
+    private final static int local_pin = 140; // AsteraGram: pin locally, no server limit
     private final static int community_ungroup = 111;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
@@ -4559,6 +4560,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         hideActionMode(true);
                     });
                     showDialog(sheet);
+                } else if (id == local_pin) {
+                    boolean anyUnpinned = false;
+                    for (int a = 0; a < selectedDialogs.size(); a++) {
+                        if (!com.asteragram.messenger.ExteraConfig.isLocallyPinned(selectedDialogs.get(a))) {
+                            anyUnpinned = true;
+                            break;
+                        }
+                    }
+                    for (int a = 0; a < selectedDialogs.size(); a++) {
+                        com.asteragram.messenger.ExteraConfig.setLocallyPinned(selectedDialogs.get(a), anyUnpinned);
+                    }
+                    hideActionMode(true);
+                    getMessagesController().sortDialogs(null);
+                    getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
                     performSelectedDialogsAction(selectedDialogs, id, true, false);
                 }
@@ -7313,6 +7328,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionMode.addView(new View(getContext()), LayoutHelper.createLinear(5, LayoutHelper.MATCH_PARENT));
         archiveItem = otherItem.addSubItem(archive, R.drawable.msg_archive, LocaleController.getString(R.string.Archive));
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
+        if (com.asteragram.messenger.ExteraConfig.localPinsEnabled) {
+            otherItem.addSubItem(local_pin, R.drawable.msg_pin, LocaleController.getString(R.string.AsteraLocalPin));
+        }
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));

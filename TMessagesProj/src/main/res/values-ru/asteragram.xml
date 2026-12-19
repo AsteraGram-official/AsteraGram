@@ -1449,6 +1449,9 @@
     <string name="AsteraGhostMode">Режим призрака</string>
     <string name="AsteraGhostCardSummary">Приватность чатов и историй</string>
     <string name="AsteraProxySummary">Свои прокси для Telegram</string>
+    <string name="AsteraLocalPin">Закрепить (AsteraGram)</string>
+    <string name="AsteraLocalPinsTitle">Закрепления без лимита</string>
+    <string name="AsteraLocalPinsSummary">Закрепляйте сколько угодно чатов; хранится на устройстве</string>
     <string name="AsteraHideTypingIndicator">Скрывать «печатает»</string>
     <string name="AsteraHideTypingIndicatorSummary">Собеседники не увидят, что вы набираете текст.</string>
     <string name="AsteraGhostHideAutomaticRead">Скрывать прочтение</string>

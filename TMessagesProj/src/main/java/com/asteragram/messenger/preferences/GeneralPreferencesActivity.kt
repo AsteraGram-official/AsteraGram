@@ -62,7 +62,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         HIDE_ARCHIVE_FOLDER,
         ARCHIVE_ON_PULL,
         DISABLE_UNARCHIVE_SWIPE,
-        DISABLE_NOTIFICATION_DELAY;
+        DISABLE_NOTIFICATION_DELAY,
+        LOCAL_PINS;
 
         val id: Int = ordinal + 1
     }
@@ -100,6 +101,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
 
         items.add(UItem.asHeader(getString(R.string.MainTabsProfile)))
         items.add(uCheck(GeneralItem.RELATIVE_LAST_SEEN, getString(R.string.RelativeLastSeen), relativeLastSeen, LocaleController.formatDateOnline(fiveMinutesAgo.toLong(), null, BooleanArray(1)), linkAlias = "relativeLastSeen", multiline = false))
+        items.add(uCheck(GeneralItem.LOCAL_PINS, getString(R.string.AsteraLocalPinsTitle), localPinsEnabled, getString(R.string.AsteraLocalPinsSummary), linkAlias = "localPins", multiline = false))
         items.add(UItem.asShadow())
     }
 
@@ -123,6 +125,11 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
             GeneralItem.DO_NOT_TRANSLATE_LANGUAGES ->
                 presentFragment(RestrictedLanguagesSelectActivity())
             GeneralItem.RELATIVE_LAST_SEEN -> toggleBooleanSettingAndRefresh(item) { relativeLastSeen = it }
+            GeneralItem.LOCAL_PINS -> toggleBooleanSettingAndRefresh(item) {
+                localPinsEnabled = it
+                messagesController.sortDialogs(null)
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload)
+            }
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()

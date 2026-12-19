@@ -1495,6 +1495,9 @@
     <string name="AsteraGhostMode">Ghost mode</string>
     <string name="AsteraGhostCardSummary">Privacy for messages and stories</string>
     <string name="AsteraProxySummary">Your own proxies for Telegram</string>
+    <string name="AsteraLocalPin">Pin (AsteraGram)</string>
+    <string name="AsteraLocalPinsTitle">Unlimited pinned chats</string>
+    <string name="AsteraLocalPinsSummary">Pin as many chats as you like; kept on this device</string>
     <string name="AsteraHideTypingIndicator">Hide typing</string>
     <string name="AsteraHideTypingIndicatorSummary">Others won’t see when you type a message.</string>
     <string name="AsteraGhostHideAutomaticRead">Hide read receipts</string>

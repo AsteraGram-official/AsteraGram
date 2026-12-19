@@ -1464,7 +1464,20 @@ public class MessagesController extends BaseController implements NotificationCe
             return -1;
         } else if (!(dialog1 instanceof TLRPC.TL_dialogFolder) && dialog2 instanceof TLRPC.TL_dialogFolder) {
             return 1;
-        } else if (!dialog1.pinned && dialog2.pinned) {
+        }
+        // AsteraGram: locally-pinned chats sit above everything else, in their own order
+        if (ExteraConfig.localPinsEnabled) {
+            final int lp1 = ExteraConfig.localPinOrder(dialog1.id);
+            final int lp2 = ExteraConfig.localPinOrder(dialog2.id);
+            if (lp1 >= 0 && lp2 < 0) {
+                return -1;
+            } else if (lp1 < 0 && lp2 >= 0) {
+                return 1;
+            } else if (lp1 >= 0) {
+                return Integer.compare(lp1, lp2);
+            }
+        }
+        if (!dialog1.pinned && dialog2.pinned) {
             return 1;
         } else if (dialog1.pinned && !dialog2.pinned) {
             return -1;
