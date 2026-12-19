@@ -169,10 +169,12 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
     }
 
     private void drawGlassCard(Canvas canvas) {
-        final float left = dialogCell.getX() + dp(8);
-        final float right = dialogCell.getX() + dialogCell.getWidth() - dp(8);
-        final float top = dialogCell.getY() + dp(2);
-        final float bottom = Math.min(getHeight() - dp(4), dialogCell.getY() + dialogCell.getHeight() - dp(2));
+        // one glass card over the whole channel block (header + row), edge to edge like the music card above,
+        // so there is no inner pill floating in a white box
+        final float left = dp(12);
+        final float right = getWidth() - dp(12);
+        final float top = dp(2);
+        final float bottom = getHeight() - dp(2);
         if (right <= left || bottom <= top) return;
         glassRect.set(left, top, right, bottom);
         final float r = dp(22);
@@ -199,7 +201,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
 
         // light on the glass: sheen on the top half and a rim brighter on top
         glassSheen.setShader(new LinearGradient(0, top, 0, top + glassRect.height() * .55f,
-            dark ? 0x1AFFFFFF : 0x66FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+            dark ? 0x1AFFFFFF : 0x3AFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(glassRect, r, r, glassSheen);
         glassRim.setStyle(Paint.Style.STROKE);
         glassRim.setStrokeWidth(dp(1));
