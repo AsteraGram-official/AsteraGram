@@ -590,6 +590,20 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkUi_contactsOrFeedTabVisible(false);
         checkUi_callTabVisible(getUserConfig().showCallsTab, false);
 
+        // dragging the bubble over a tab opens that page at once, with no slide animation, so a fast sweep never lags
+        tabsView.dragOpenTab = (tab) -> {
+            for (int a = 0; a < tabs.length; a++) {
+                if (tabs[a] == tab) {
+                    final int position = indexToPosition(a);
+                    if (viewPager != null && viewPager.getCurrentPosition() != position) {
+                        selectTab(position, false, false);
+                        viewPager.setPosition(position);
+                    }
+                    break;
+                }
+            }
+        };
+
         selectTab(viewPager.getCurrentPosition(), false);
 
         iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));

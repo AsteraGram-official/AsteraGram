@@ -540,6 +540,8 @@ public class MainTabsLayout extends AnimatedLinearLayout {
     private float lastLongSelectedViewWidth;
     private View lastLongSelectedView;
     private View dragOpenedView; // the tab whose page is already open during a long drag
+    /** Switches to the tab's page instantly while dragging the bubble over it (set by MainTabsActivity). */
+    public org.telegram.messenger.Utilities.Callback<View> dragOpenTab;
     private View touchStartView;
     private float touchStartX;
     private float touchStartY;
@@ -577,7 +579,11 @@ public class MainTabsLayout extends AnimatedLinearLayout {
                 selectedTabPositionOffsetX.animateToFinalPosition(0);
                 if (selected != found && found != null) {
                     dragOpenedView = found;
-                    found.performClick();
+                    if (dragOpenTab != null) {
+                        dragOpenTab.run(found);
+                    } else {
+                        found.performClick();
+                    }
                 }
             }
             selectedTabPositionX.cancel();
@@ -586,7 +592,12 @@ public class MainTabsLayout extends AnimatedLinearLayout {
         // open each page as the finger slides over its tab, not only on release
         if (!end && found != null && found != dragOpenedView) {
             dragOpenedView = found;
-            found.performClick();
+            // an instant, non-animated switch so a fast sweep doesn't stack slide animations and lag
+            if (dragOpenTab != null) {
+                dragOpenTab.run(found);
+            } else {
+                found.performClick();
+            }
         }
 
         if (!end) {

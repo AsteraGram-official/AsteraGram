@@ -4484,6 +4484,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         listView.setGlowColor(0);
         listView.setAdapter(listAdapter);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
+        // AsteraGram: the info rows (phone, about, username, birthday) sit on one glass card
+        listView.addItemDecoration(new AsteraInfoCardDecoration());
         listView.setOnItemClickListener((view, position, x, y) -> {
             if (getParentActivity() == null) {
                 return;
@@ -13922,6 +13924,55 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 e.printStackTrace();
             }
         });
+    }
+
+    /** Draws one rounded glass card behind the profile's info rows (phone, about, username, birthday) in AsteraGram themes. */
+    private class AsteraInfoCardDecoration extends RecyclerView.ItemDecoration {
+        private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint sheen = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint rim = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF rect = new android.graphics.RectF();
+
+        private boolean inGroup(int position) {
+            if (position < 0) return false;
+            return position == phoneRow || position == numberRow || position == userInfoRow
+                || position == bioRow || position == usernameRow || position == setUsernameRow
+                || position == birthdayRow || position == locationRow || position == channelInfoRow;
+        }
+
+        @Override
+        public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+            if (!com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+                return;
+            }
+            float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                final View child = parent.getChildAt(i);
+                final int pos = parent.getChildAdapterPosition(child);
+                if (!inGroup(pos)) continue;
+                top = Math.min(top, child.getY());
+                bottom = Math.max(bottom, child.getY() + child.getHeight());
+            }
+            if (bottom <= top) return;
+            final float left = dp(12), right = parent.getWidth() - dp(12);
+            final float r = dp(20);
+            rect.set(left, top + dp(2), right, bottom - dp(2));
+
+            final int bg = getThemedColor(Theme.key_windowBackgroundWhite) | 0xFF000000;
+            final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5f;
+            final int text = getThemedColor(Theme.key_windowBackgroundWhiteBlackText) | 0xFF000000;
+            fill.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, dark ? 0x12 : 0x0A));
+            canvas.drawRoundRect(rect, r, r, fill);
+            sheen.setShader(new android.graphics.LinearGradient(0, rect.top, 0, rect.top + dp(44),
+                dark ? 0x14FFFFFF : 0x30FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawRoundRect(rect, r, r, sheen);
+            rim.setStyle(android.graphics.Paint.Style.STROKE);
+            rim.setStrokeWidth(dp(1));
+            rim.setShader(new android.graphics.LinearGradient(0, rect.top, 0, rect.bottom,
+                dark ? 0x30FFFFFF : 0x14000000, dark ? 0x0DFFFFFF : 0x0A000000, android.graphics.Shader.TileMode.CLAMP));
+            rect.inset(dp(.5f), dp(.5f));
+            canvas.drawRoundRect(rect, r, r, rim);
+        }
     }
 
     private class ListAdapter extends RecyclerListView.SelectionAdapter {
