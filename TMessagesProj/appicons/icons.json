@@ -54,6 +54,70 @@
       "authorName": "AsteraGram"
     },
     {
+      "id": "astera_noir",
+      "title": "Noir",
+      "descriptionRes": "AppIconAsteraNoirInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_cloud",
+      "title": "Cloud",
+      "descriptionRes": "AppIconAsteraCloudInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_violet_glass",
+      "title": "Violet Glass",
+      "descriptionRes": "AppIconAsteraVioletGlassInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_aurora_glass",
+      "title": "Aurora Glass",
+      "descriptionRes": "AppIconAsteraAuroraGlassInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_astra",
+      "title": "Astra",
+      "descriptionRes": "AppIconAsteraAstraInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_chrome",
+      "title": "Chrome",
+      "descriptionRes": "AppIconAsteraChromeInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_orbit_glass",
+      "title": "Orbit Glass",
+      "descriptionRes": "AppIconAsteraOrbitGlassInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
+      "id": "astera_ember_glass",
+      "title": "Ember Glass",
+      "descriptionRes": "AppIconAsteraEmberGlassInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
+    },
+    {
       "id": "beta",
       "resource": "ic_launcher_beta",
       "monochrome": "@drawable/ic_monochrome_beta",

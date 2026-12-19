@@ -1578,4 +1578,12 @@
     <string name="NewsTranslatedFromOther">Переведено с %1$s.</string>
     <string name="NewsTranslating">Перевод…</string>
     <string name="NewsTranslatingShort">Перевод</string>
+    <string name="AppIconAsteraNoirInfo">Молочное стекло на чёрном</string>
+    <string name="AppIconAsteraCloudInfo">Чёрный обсидиан на белом</string>
+    <string name="AppIconAsteraVioletGlassInfo">Фирменное жидкое стекло</string>
+    <string name="AppIconAsteraAuroraGlassInfo">Северное сияние сквозь линзу</string>
+    <string name="AppIconAsteraAstraInfo">Стеклянная стрелка и звезда</string>
+    <string name="AppIconAsteraChromeInfo">Жидкий металл</string>
+    <string name="AppIconAsteraOrbitGlassInfo">Стекло внутри орбиты</string>
+    <string name="AppIconAsteraEmberGlassInfo">Закат через стекло</string>
 </resources>

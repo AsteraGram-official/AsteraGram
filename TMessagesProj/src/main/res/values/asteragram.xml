@@ -1623,4 +1623,12 @@
     <string name="NewsTranslatedFromOther">Translated from %1$s.</string>
     <string name="NewsTranslating">Translating…</string>
     <string name="NewsTranslatingShort">Translating</string>
+    <string name="AppIconAsteraNoirInfo">Milky glass on black</string>
+    <string name="AppIconAsteraCloudInfo">Black obsidian on white</string>
+    <string name="AppIconAsteraVioletGlassInfo">Signature liquid glass</string>
+    <string name="AppIconAsteraAuroraGlassInfo">Northern lights through a lens</string>
+    <string name="AppIconAsteraAstraInfo">Glass arrow and a star</string>
+    <string name="AppIconAsteraChromeInfo">Liquid metal</string>
+    <string name="AppIconAsteraOrbitGlassInfo">Glass inside an orbit</string>
+    <string name="AppIconAsteraEmberGlassInfo">Sunset through glass</string>
 </resources>
