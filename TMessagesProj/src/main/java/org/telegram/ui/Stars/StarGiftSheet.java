@@ -469,7 +469,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
         afterTableTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
         afterTableTextView.setGravity(Gravity.CENTER);
         afterTableTextView.setLineSpacing(dp(2), 1f);
-        ThemeBind.linkTextColor(afterTableTextView, Theme.key_featuredStickers_addButton, resourcesProvider);
+        ThemeBind.linkTextColor(afterTableTextView, Theme.key_dialogTextLink, resourcesProvider);
         afterTableTextView.setDisablePaddingsOffsetY(true);
         afterTableTextView.setPadding(dp(5), 0, dp(5), 0);
         infoLayout.addView(afterTableTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 4, 2, 4, 8));
@@ -643,8 +643,8 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
 
         underButtonLinkTextView = new LinkSpanDrawable.LinksTextView(context);
         underButtonLinkTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        ThemeBind.textColor(underButtonLinkTextView, Theme.key_featuredStickers_addButton, resourcesProvider);
-        ThemeBind.linkTextColor(underButtonLinkTextView, Theme.key_featuredStickers_addButton, resourcesProvider);
+        ThemeBind.textColor(underButtonLinkTextView, Theme.key_dialogTextLink, resourcesProvider);
+        ThemeBind.linkTextColor(underButtonLinkTextView, Theme.key_dialogTextLink, resourcesProvider);
         underButtonLinkTextView.setGravity(Gravity.CENTER);
         underButtonContainer.addView(underButtonLinkTextView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 16, 8, 16, 14));
         container.addView(underButtonContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.FILL_HORIZONTAL));
@@ -687,7 +687,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 topView.updateTitleColors();
             }
             if (upgradeIconSpan != null && upgradeIconSpan.drawable instanceof UpgradeIcon) {
-                ((UpgradeIcon) upgradeIconSpan.drawable).setStrokeColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
+                ((UpgradeIcon) upgradeIconSpan.drawable).setStrokeColor(Theme.getColor(Theme.key_dialogTextLink, resourcesProvider));
                 if (button != null) {
                     button.invalidate();
                 }
@@ -4151,7 +4151,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 if (name == lastName && lastRarity == rarity_permille) return;
 
                 final SpannableStringBuilder ssb = new SpannableStringBuilder(Emoji.replaceEmoji(name, getPaint().getFontMetricsInt(), false));
-                ssb.append(" ").append(ButtonSpan.make(percents(rarity_permille), showHint != null ? () -> showHint.run(LocaleController.formatString(R.string.Gift2RarityHint, percents(rarity_permille)), this, false) : null, resourcesProvider));
+                ssb.append(" ").append(ButtonSpan.makeThemed(percents(rarity_permille), showHint != null ? () -> showHint.run(LocaleController.formatString(R.string.Gift2RarityHint, percents(rarity_permille)), this, false) : null, resourcesProvider, Theme.key_dialogTextLink));
                 setText(ssb);
 
                 this.lastName = name;
@@ -4758,7 +4758,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 deleteView.setScaleType(ImageView.ScaleType.CENTER);
                 ThemeBind.selectorBackground(deleteView, Theme.createRadSelectorDrawable(Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), .10f), 6, 6), null, ThemeBind.multAlpha(Theme.key_featuredStickers_addButton, .10f), resourcesProvider);
                 deleteView.setImageResource(R.drawable.menu_delete_old);
-                ThemeBind.colorFilter(deleteView, Theme.key_featuredStickers_addButton, resourcesProvider, PorterDuff.Mode.SRC_IN);
+                ThemeBind.colorFilter(deleteView, Theme.key_dialogTextLink, resourcesProvider, PorterDuff.Mode.SRC_IN);
                 ScaleStateListAnimator.apply(deleteView);
                 deleteView.setOnClickListener(v -> {
                     showDeleteDescriptionAlert(detailsText);
@@ -5125,7 +5125,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
                 });
             }
             tableView.addRow(getString(R.string.StarsTransactionDate), LocaleController.formatString(R.string.formatDateAtTime, LocaleController.getInstance().getFormatterGiveawayCard().format(new Date(savedStarGift.date * 1000L)), LocaleController.getInstance().getFormatterDay().format(new Date(savedStarGift.date * 1000L))));
-            tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain(TextUtils.concat("⭐️ " + LocaleController.formatNumber(savedStarGift.gift.stars + savedStarGift.upgrade_stars, ','), " ", canConvert() && !refunded ? ButtonSpan.make(formatPluralStringComma("Gift2ButtonSell", (int) savedStarGift.convert_stars), this::convert, resourcesProvider) : ""), .8f));
+            tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain(TextUtils.concat("⭐️ " + LocaleController.formatNumber(savedStarGift.gift.stars + savedStarGift.upgrade_stars, ','), " ", canConvert() && !refunded ? ButtonSpan.makeThemed(formatPluralStringComma("Gift2ButtonSell", (int) savedStarGift.convert_stars), this::convert, resourcesProvider, Theme.key_dialogTextLink) : ""), .8f));
             if (savedStarGift.gift.limited && !refunded) {
                 addAvailabilityRow(tableView, currentAccount, savedStarGift.gift, resourcesProvider);
             }
@@ -5139,7 +5139,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             if (myProfile && savedStarGift.can_upgrade) {
                 SpannableStringBuilder sb = new SpannableStringBuilder("^  ");
                 if (upgradeIconSpan == null) {
-                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)));
+                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_dialogTextLink, resourcesProvider)));
                 }
                 sb.setSpan(upgradeIconSpan, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.append(
@@ -5173,7 +5173,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             } else if (savedStarGift.gift instanceof TL_stars.TL_starGift && !TextUtils.isEmpty(savedStarGift.prepaid_upgrade_hash)) {
                 SpannableStringBuilder sb = new SpannableStringBuilder("^  ");
                 if (upgradeIconSpan == null) {
-                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)));
+                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_dialogTextLink, resourcesProvider)));
                 }
                 sb.setSpan(upgradeIconSpan, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.append(getString(R.string.Gift2GiftAnUpgrade));
@@ -5481,7 +5481,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             }
             tableView.addRowDateTime(getString(R.string.StarsTransactionDate), date);
             if (stargift.stars > 0) {
-                tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain(TextUtils.concat("⭐️ " + LocaleController.formatNumber(stargift.stars + upgrade_stars, ','), " ", canConvert() && !refunded ? ButtonSpan.make(formatPluralStringComma("Gift2ButtonSell", (int) convert_stars), this::convert, resourcesProvider) : ""), .8f));
+                tableView.addRow(getString(R.string.Gift2Value), replaceStarsWithPlain(TextUtils.concat("⭐️ " + LocaleController.formatNumber(stargift.stars + upgrade_stars, ','), " ", canConvert() && !refunded ? ButtonSpan.makeThemed(formatPluralStringComma("Gift2ButtonSell", (int) convert_stars), this::convert, resourcesProvider, Theme.key_dialogTextLink) : ""), .8f));
             }
             if (stargift != null && stargift.limited && !refunded) {
                 addAvailabilityRow(tableView, currentAccount, stargift, resourcesProvider);
@@ -5493,7 +5493,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             if (!out && can_upgrade && !refunded) {
                 SpannableStringBuilder sb = new SpannableStringBuilder("^  ");
                 if (upgradeIconSpan == null) {
-                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)));
+                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_dialogTextLink, resourcesProvider)));
                 }
                 sb.setSpan(upgradeIconSpan, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.append(
@@ -5527,7 +5527,7 @@ public class StarGiftSheet extends BottomSheetWithRecyclerListView implements No
             } else if (stargift instanceof TL_stars.TL_starGift && !TextUtils.isEmpty(prepaid_upgrade_hash)) {
                 SpannableStringBuilder sb = new SpannableStringBuilder("^  ");
                 if (upgradeIconSpan == null) {
-                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)));
+                    upgradeIconSpan = new ColoredImageSpan(new UpgradeIcon(button, Theme.getColor(Theme.key_dialogTextLink, resourcesProvider)));
                 }
                 sb.setSpan(upgradeIconSpan, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 sb.append(getString(R.string.Gift2GiftAnUpgrade));

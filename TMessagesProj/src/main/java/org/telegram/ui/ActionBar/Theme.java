@@ -6319,6 +6319,44 @@ public class Theme {
         refreshThemeColors(false, false);
     }
 
+    public static boolean isAsteraNoirTheme() {
+        return currentTheme != null && "AsteraGram Noir.attheme".equals(currentTheme.getKey()) && currentTheme.isDark();
+    }
+
+    private static void applyAsteraNoirContrast(SparseIntArray colors) {
+        if (!isAsteraNoirTheme()) {
+            return;
+        }
+        // The installed preset is a local file and can predate the current APK.
+        final int label = getColorFromTable(colors, key_windowBackgroundWhiteBlackText, null);
+        ensureAsteraNoirSurfaceContrast(colors, key_graySection, key_windowBackgroundWhite, label, 0xff242426);
+        ensureAsteraNoirSurfaceContrast(colors, key_table_background, key_dialogBackground, label, 0xff272729);
+        final int[] gradientKeys = { key_premiumGradientBackground1, key_premiumGradientBackground2,
+            key_premiumGradientBackground3, key_premiumGradientBackground4 };
+        final int[] defaultStops = { 0xff040404, 0xff010101, 0xff000000, 0xff000000 };
+        final int overlay = getColorFromTable(colors, key_premiumGradientBackgroundOverlay, null);
+        boolean replaceOverlay = false;
+        for (int i = 0; i < gradientKeys.length; ++i) {
+            final int key = gradientKeys[i];
+            if (colors.indexOfKey(key) < 0) {
+                colors.put(key, defaultStops[i]);
+            }
+            final int stop = getColorFromTable(colors, key, null) | 0xff000000;
+            replaceOverlay |= ColorUtils.calculateContrast(overlay, stop) < 4.5;
+        }
+        if (replaceOverlay) {
+            colors.put(key_premiumGradientBackgroundOverlay, 0xffffffff);
+        }
+    }
+
+    private static void ensureAsteraNoirSurfaceContrast(SparseIntArray colors, int surfaceKey, int containerKey, int label, int darkSurface) {
+        final int container = getColorFromTable(colors, containerKey, null) | 0xff000000;
+        final int surface = ColorUtils.compositeColors(getColorFromTable(colors, surfaceKey, null), container);
+        if (ColorUtils.calculateContrast(label, surface) < 4.5 && ColorUtils.calculateContrast(label, darkSurface) >= 4.5) {
+            colors.put(surfaceKey, darkSurface);
+        }
+    }
+
     public static void refreshThemeColors(boolean bg, boolean messages) {
         // build the new table aside and publish it at once: getColor() never sees a half-filled table, and the live
         // SparseIntArray is never mutated while it is being read (a concurrent put corrupts its key order)
@@ -6330,6 +6368,7 @@ public class Theme {
         }
         applyCalculatedTableColors(currentColorsNoAccent, colors, currentTheme.isDark());
         applyCalculatedArticleCodeColors(currentColorsNoAccent, colors, currentTheme.isDark());
+        applyAsteraNoirContrast(colors);
         shouldDrawGradientIcons = gradientIcons;
         currentColors = colors;
         if (!messages) {

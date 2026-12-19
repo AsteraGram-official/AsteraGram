@@ -63,7 +63,7 @@ public abstract class GradientHeaderActivity extends BaseFragment {
             Theme.key_premiumGradientBackground4) {
         @Override
         protected int getThemeColorByKey(int key) {
-            return Theme.getDefaultColor(key);
+            return Theme.isAsteraNoirTheme() ? getThemedColor(key) : Theme.getDefaultColor(key);
         }
     };
     private final PremiumGradient.PremiumGradientTools darkGradientTools = new PremiumGradient.PremiumGradientTools(
@@ -73,7 +73,7 @@ public abstract class GradientHeaderActivity extends BaseFragment {
             Theme.key_premiumGradientBackground4) {
         @Override
         protected int getThemeColorByKey(int key) {
-            return Theme.getDefaultColor(key);
+            return Theme.isAsteraNoirTheme() ? getThemedColor(key) : Theme.getDefaultColor(key);
         }
     };
 

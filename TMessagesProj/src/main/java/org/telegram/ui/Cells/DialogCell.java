@@ -1604,7 +1604,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         emojiStatus.setParticles(true, false);
                     } else {
                         if (badge != null && emojiId != 0 && drawScam == 0 && !drawVerified) {
-                            // Keep the mod badge next to the name, followed by the Telegram status emoji.
+                            // Keep the Telegram status next to the name, followed by the mod badge.
                             // The leading bot-verification slot remains available for real verifications.
                             drawBadgeWithEmojiStatus = true;
                             if (pairedBadge == null) {
@@ -3322,7 +3322,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         return !isDialogFolder() && !insideCommunityListNoDialog && chat != null && (chat.forum || ChatObject.isMonoForum(chat) && ChatObject.canManageMonoForum(currentAccount, chat)) && !isTopic;
     }
 
-    private int badgeStatusOffset() {
+    private int pairedBadgeOffset() {
         return drawBadgeWithEmojiStatus ? dp(28) * (LocaleController.isRTL ? -1 : 1) : 0;
     }
 
@@ -4701,7 +4701,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         invalidate();
                     }
                 }
-                int muteAnchor = (drawPremium ? nameMutedIconLeft : nameMuteLeft) + badgeStatusOffset();
+                int muteAnchor = (drawPremium ? nameMutedIconLeft : nameMuteLeft) + pairedBadgeOffset();
                 float muteX = muteAnchor - dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 0 : 1);
                 float muteY = dp(SharedConfig.useThreeLinesLayout ? 13.5f : 17.5f);
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
@@ -4755,9 +4755,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
                     y -= dp(9);
                 }
-                final int statusX = nameMuteLeft + badgeStatusOffset();
+                final int statusX = nameMuteLeft;
                 if (drawBadgeWithEmojiStatus && pairedBadge != null) {
-                    pairedBadge.setBounds(nameMuteLeft - dp(2), y - dp(4), nameMuteLeft + dp(20), y + dp(18));
+                    final int badgeX = statusX + pairedBadgeOffset();
+                    pairedBadge.setBounds(badgeX - dp(2), y - dp(4), badgeX + dp(20), y + dp(18));
                     pairedBadge.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
                     pairedBadge.draw(canvas);
                 }

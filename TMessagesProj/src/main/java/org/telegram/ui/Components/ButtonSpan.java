@@ -32,12 +32,18 @@ import org.telegram.ui.Business.QuickRepliesActivity;
 public class ButtonSpan extends ReplacementSpan {
 
     private final Theme.ResourcesProvider resourcesProvider;
+    private final int colorKey;
     private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Text text;
     private final Runnable onClickListener;
     private ButtonBounce bounce;
 
     public ButtonSpan(CharSequence buttonText, Runnable onClick, Theme.ResourcesProvider resourcesProvider) {
+        this(buttonText, onClick, resourcesProvider, Theme.key_featuredStickers_addButton);
+    }
+
+    public ButtonSpan(CharSequence buttonText, Runnable onClick, Theme.ResourcesProvider resourcesProvider, int colorKey) {
+        this.colorKey = colorKey;
         this.resourcesProvider = resourcesProvider;
         this.onClickListener = onClick;
         text = new Text(buttonText, 12);
@@ -57,6 +63,12 @@ public class ButtonSpan extends ReplacementSpan {
         ss.setSpan(span1, 0, ss.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         span1.forcedColor = forcedColor;
         return ss;
+    }
+
+    public static CharSequence makeThemed(CharSequence buttonText, Runnable onClick, Theme.ResourcesProvider resourcesProvider, int colorKey) {
+        SpannableString span = new SpannableString("btn");
+        span.setSpan(new ButtonSpan(buttonText, onClick, resourcesProvider, colorKey), 0, span.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return span;
     }
 
     public Integer forcedColor;
@@ -80,7 +92,7 @@ public class ButtonSpan extends ReplacementSpan {
         final float s = bounce == null ? 1f : bounce.getScale(.025f);
         canvas.save();
         canvas.scale(s, s, AndroidUtilities.rectTmp.centerX(), AndroidUtilities.rectTmp.centerY());
-        final int color = forcedColor != null ? forcedColor : Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        final int color = forcedColor != null ? forcedColor : Theme.getColor(colorKey, resourcesProvider);
         backgroundPaint.setColor(Theme.multAlpha(color, .15f));
         canvas.drawRoundRect(AndroidUtilities.rectTmp, h / 2, h / 2, backgroundPaint);
         this.text.draw(canvas, x + dp(7), (top + bottom) / 2f, color, 1f);

@@ -118,7 +118,7 @@ public class TableView extends TableLayout implements Theme.Colorable {
         textView.setPadding(dp(12.66f), dp(9.33f), dp(10.66f), dp(9.33f));
         idLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL, 0, 0, 34, 0));
         if (buttonText != null) {
-            ButtonSpan buttonSpan = new ButtonSpan(buttonText, buttonOnClick, resourcesProvider);
+            ButtonSpan buttonSpan = new ButtonSpan(buttonText, buttonOnClick, resourcesProvider, Theme.key_dialogTextLink);
             ButtonSpan.TextViewButtons buttonView = new ButtonSpan.TextViewButtons(getContext(), resourcesProvider);
             buttonView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, textFontSizeDp);
             buttonView.setPadding(0, dp(9.33f), 0, dp(9.33f));
@@ -187,8 +187,8 @@ public class TableView extends TableLayout implements Theme.Colorable {
     public TableRow addRowUserWithEmojiStatus(CharSequence title, final int currentAccount, final long did, Runnable onClick) {
         final LinkSpanDrawable.LinksSimpleTextView textView = new LinkSpanDrawable.LinksSimpleTextView(getContext(), resourcesProvider);
         textView.setPadding(dp(12.66f), dp(9.33f), dp(12.66f), dp(9.33f));
-        ThemeBind.textColor(textView, Theme.key_featuredStickers_addButton, resourcesProvider);
-        textView.setLinkTextColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
+        ThemeBind.textColor(textView, Theme.key_dialogTextLink, resourcesProvider);
+        textView.setLinkTextColor(Theme.getColor(Theme.key_dialogTextLink, resourcesProvider));
         textView.setTextSize(14);
         AvatarSpan avatarSpan = new AvatarSpan(textView, currentAccount, 24);
         CharSequence username;
@@ -230,7 +230,7 @@ public class TableView extends TableLayout implements Theme.Colorable {
                 }
             }, 3, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
-        final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+        final int color = Theme.getColor(Theme.key_dialogTextLink, resourcesProvider);
         final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(textView, dp(20));
         emojiDrawable.setColor(color);
         emojiDrawable.offset(dp(12), 0);
@@ -252,7 +252,7 @@ public class TableView extends TableLayout implements Theme.Colorable {
             }
         });
         final Drawable premiumDrawable = getContext().getResources().getDrawable(R.drawable.msg_premium_liststar).mutate();
-        ThemeBind.drawableColorFilter(this, premiumDrawable, Theme.key_featuredStickers_addButton, resourcesProvider, PorterDuff.Mode.SRC_IN);
+        ThemeBind.drawableColorFilter(this, premiumDrawable, Theme.key_dialogTextLink, resourcesProvider, PorterDuff.Mode.SRC_IN);
         final Utilities.Callback<Object[]> updateStatus = args -> {
             if (did == UserObject.ANONYMOUS || UserObject.isService(did)) {
                 return;
@@ -298,8 +298,8 @@ public class TableView extends TableLayout implements Theme.Colorable {
         final ButtonSpan.TextViewButtons textView = new ButtonSpan.TextViewButtons(getContext(), resourcesProvider);
         textView.setPadding(dp(12.66f), dp(9.33f), dp(12.66f), dp(9.33f));
         textView.setEllipsize(TextUtils.TruncateAt.END);
-        ThemeBind.textColor(textView, Theme.key_featuredStickers_addButton, resourcesProvider);
-        ThemeBind.linkTextColor(textView, Theme.key_featuredStickers_addButton, resourcesProvider);
+        ThemeBind.textColor(textView, Theme.key_dialogTextLink, resourcesProvider);
+        ThemeBind.linkTextColor(textView, Theme.key_dialogTextLink, resourcesProvider);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         textView.setSingleLine(true);
         textView.setDisablePaddingsOffsetY(true);
@@ -353,7 +353,7 @@ public class TableView extends TableLayout implements Theme.Colorable {
             }, 3, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         }
         if (buttonText != null) {
-            textView.addButton(new ButtonSpan(buttonText, buttonOnClick, resourcesProvider));
+            textView.addButton(new ButtonSpan(buttonText, buttonOnClick, resourcesProvider, Theme.key_dialogTextLink));
         }
         textView.setText(ssb);
         if (!deleted) {
@@ -394,7 +394,7 @@ public class TableView extends TableLayout implements Theme.Colorable {
         }, 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         textView.setText(ssb);
         if (buttonText != null) {
-            textView.addButton(new ButtonSpan(buttonText, buttonOnClick, resourcesProvider));
+            textView.addButton(new ButtonSpan(buttonText, buttonOnClick, resourcesProvider, Theme.key_dialogTextLink));
         }
         return addRowUnpadded(title, textView);
     }
@@ -708,7 +708,7 @@ public class TableView extends TableLayout implements Theme.Colorable {
             if (emojiStatusTextViews == null || emojiStatusDrawables == null) {
                 return;
             }
-            final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            final int color = Theme.getColor(Theme.key_dialogTextLink, resourcesProvider);
             for (int i = 0; i < emojiStatusTextViews.size(); ++i) {
                 final LinkSpanDrawable.LinksSimpleTextView textView = emojiStatusTextViews.get(i);
                 if (textView != null) {

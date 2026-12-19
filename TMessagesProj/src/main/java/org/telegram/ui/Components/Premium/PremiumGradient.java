@@ -229,11 +229,10 @@ public class PremiumGradient {
         private int getColor(int key) {
             int color = getThemeColorByKey(key);
             if (darkColors) {
-                float a = Color.alpha(color);
-                float r = Color.red(color) - 15;
-                float g = Color.green(color) - 15;
-                float b = Color.blue(color) - 15;
-                return Color.argb((int) a, (int) r, (int) g, (int) b);
+                return Color.argb(Color.alpha(color),
+                    Math.max(0, Color.red(color) - 15),
+                    Math.max(0, Color.green(color) - 15),
+                    Math.max(0, Color.blue(color) - 15));
             }
             return color;
         }
