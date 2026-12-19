@@ -1493,6 +1493,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int OPTION_DETAILS = 204;
     private final static int OPTION_HISTORY = 205;
     public final static int OPTION_GENERATE = 206;
+    public final static int OPTION_ASTERA_TRANSCRIBE = 900;
     private final static int OPTION_PLUGINS_ITEMS = 208;
     private final static int OPTION_GO_TO_POST = 209;
 
@@ -33744,6 +33745,12 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_user_search);
             }
 
+            if (message != null && (message.isVoice() || message.isRoundVideo() || message.isVideo() || message.isMusic()) && message.getDocument() != null && chatMode != MODE_SCHEDULED) {
+                items.add(LocaleController.getString(R.string.AsteraTranscribe));
+                options.add(OPTION_ASTERA_TRANSCRIBE);
+                icons.add(R.drawable.msg_translate);
+            }
+
             if (false && !getUserConfig().isPremium() && !getMessagesController().premiumFeaturesBlocked() && message.getDocument() != null && message.getDocument().size >= 150 * 1024 * 1024 && FileLoader.getInstance(currentAccount).isLoadingFile(FileLoader.getAttachFileName(message.getDocument())) && chatMode != MODE_SAVED) {
                 items.add(LocaleController.getString(R.string.PremiumSpeedPromo));
                 options.add(OPTION_SPEED_PROMO);
@@ -36363,12 +36370,72 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    private void asteraTranscribeSelected() {
+        final MessageObject msg = selectedObject;
+        if (msg == null || getParentActivity() == null || msg.getDocument() == null) {
+            return;
+        }
+        java.io.File file = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner);
+        if (file == null || !file.exists() || file.length() == 0) {
+            java.io.File cacheFile = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner, true, true);
+            if (cacheFile != null && cacheFile.exists() && cacheFile.length() > 0) {
+                file = cacheFile;
+            }
+        }
+        if (file == null || !file.exists() || file.length() == 0) {
+            FileLoader.getInstance(currentAccount).loadFile(msg.getDocument(), msg, FileLoader.PRIORITY_HIGH, 0);
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(R.string.AsteraTranscribeDownloading)).show();
+            return;
+        }
+        final String mime = msg.getDocument().mime_type != null ? msg.getDocument().mime_type : "audio/ogg";
+        final AlertDialog progress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progress.setCanCancel(true);
+        progress.show();
+        com.asteragram.messenger.AsteraTranscription.transcribe(file, mime, null, new com.asteragram.messenger.AsteraTranscription.Callback() {
+            @Override
+            public void onResult(String text) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                if (getParentActivity() == null) {
+                    return;
+                }
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+                b.setTitle(LocaleController.getString(R.string.AsteraTranscribe));
+                b.setMessage(text);
+                b.setPositiveButton(LocaleController.getString(R.string.Copy), (d, w) -> {
+                    AndroidUtilities.addToClipboard(text);
+                    BulletinFactory.of(ChatActivity.this).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                });
+                b.setNegativeButton(LocaleController.getString(R.string.Close), null);
+                showDialog(b.create());
+            }
+
+            @Override
+            public void onError(String reason) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                if (getParentActivity() == null) {
+                    return;
+                }
+                BulletinFactory.of(ChatActivity.this).createErrorBulletin(LocaleController.getString(R.string.AsteraTranscribeError)).show();
+            }
+        });
+    }
+
     public void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
         }
         boolean preserveDim = false;
         switch (option) {
+            case OPTION_ASTERA_TRANSCRIBE: {
+                asteraTranscribeSelected();
+                break;
+            }
             case OPTION_RETRY: {
                 final MessageObject object = selectedObject;
                 final MessageObject.GroupedMessages group = selectedObjectGroup;

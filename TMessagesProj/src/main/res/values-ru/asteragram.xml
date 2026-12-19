@@ -1598,4 +1598,7 @@
     <string name="AsteraDeletedArchiveClearConfirm">Очистить весь архив?</string>
     <string name="AsteraArchiveDeleted">удалено</string>
     <string name="AsteraArchiveEdited">изменено</string>
+    <string name="AsteraTranscribe">Расшифровать (AsteraGram)</string>
+    <string name="AsteraTranscribeDownloading">Загружаю аудио, попробуй ещё раз через секунду</string>
+    <string name="AsteraTranscribeError">Не удалось расшифровать. Попробуй позже.</string>
 </resources>

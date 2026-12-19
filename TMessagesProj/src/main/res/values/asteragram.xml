@@ -1643,4 +1643,7 @@
     <string name="AsteraDeletedArchiveClearConfirm">Clear the whole archive?</string>
     <string name="AsteraArchiveDeleted">deleted</string>
     <string name="AsteraArchiveEdited">edited</string>
+    <string name="AsteraTranscribe">Transcribe (AsteraGram)</string>
+    <string name="AsteraTranscribeDownloading">Downloading the audio, try again in a moment</string>
+    <string name="AsteraTranscribeError">Couldn\'t transcribe. Try again later.</string>
 </resources>
