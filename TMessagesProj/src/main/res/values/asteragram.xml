@@ -1654,4 +1654,15 @@
     <string name="AsteraChannelBannerInfo">The banner shows to everyone using AsteraGram. Only admins can set it.</string>
     <string name="AsteraChannelBannerIntro">Set a cover banner for %1$s. Only admins can do this — just pick a picture, it takes a few seconds.</string>
     <string name="AsteraChannelBannerRetry">Couldn\'t set it just now. Try again in a few seconds.</string>
+    <string name="AsteraAiTranslate">Translate (AsteraGram)</string>
+    <string name="AsteraAiSummarize">Summarize chat (AsteraGram)</string>
+    <string name="AsteraAiImprove">Improve draft (AsteraGram)</string>
+    <string name="AsteraAiError">AI isn\'t available right now. Try again later.</string>
+    <string name="AsteraAiNothing">No messages to summarize yet.</string>
+    <string name="AsteraAiNoDraft">Type something first, then improve it.</string>
+    <string name="AsteraSaveFile">Save (AsteraGram)</string>
+    <string name="AsteraSaved">Saved</string>
+    <string name="AsteraChatNote">Note (AsteraGram)</string>
+    <string name="AsteraChatNoteHint">Your private note about this chat — only you can see it</string>
+    <string name="AsteraChatNoteSaved">Note saved</string>
 </resources>

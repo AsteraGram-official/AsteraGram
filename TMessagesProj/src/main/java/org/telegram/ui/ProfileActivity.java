@@ -666,6 +666,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int edit_color = 40;
     private final static int edit_profile_banner = 0x7e1f; // asteragram: profile banner
     private final static int edit_channel_banner = 0x7e20; // asteragram: channel/group banner
+    private final static int edit_chat_note = 0x7e21; // asteragram: private per-chat note
     private final static int edit_profile = 41;
     private final static int copy_link_profile = 42;
     private final static int set_username = 43;
@@ -3010,6 +3011,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(new com.asteragram.messenger.banner.ui.ProfileBannerActivity());
                 } else if (id == edit_channel_banner) {
                     presentFragment(new com.asteragram.messenger.banner.ui.ChannelBannerActivity(chatId));
+                } else if (id == edit_chat_note) {
+                    showAsteraChatNoteDialog();
                 } else if (id == edit_color) {
 //                    if (!getUserConfig().isPremium()) {
 //                        showDialog(new PremiumFeatureBottomSheet(ProfileActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_NAME_COLOR, true));
@@ -12959,6 +12962,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 selfUser = true;
             } else {
+                otherItem.addSubItem(edit_chat_note, R.drawable.msg_edit, LocaleController.getString(R.string.AsteraChatNote)); // asteragram: private note
                 if (user.bot && user.bot_can_edit) {
                     editItemVisible = true;
                 }
@@ -13065,6 +13069,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             if (topicId == 0 && ChatObject.canChangeChatInfo(chat) && ChatObject.getPublicUsername(chat) != null) {
                 otherItem.addSubItem(edit_channel_banner, R.drawable.msg_addphoto, LocaleController.getString(R.string.AsteraChannelBannerMenu));
+            }
+            if (topicId == 0) { // asteragram: private note
+                otherItem.addSubItem(edit_chat_note, R.drawable.msg_edit, LocaleController.getString(R.string.AsteraChatNote));
             }
             if (ChatObject.isChannel(chat)) {
                 if (isTopic) {
@@ -13292,6 +13299,41 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         updateHeaderItems(animated);
         updateStoriesViewBounds(false);
+    }
+
+    private void showAsteraChatNoteDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final long did = getDialogId();
+        if (did == 0) {
+            return;
+        }
+        final android.widget.EditText editText = new android.widget.EditText(getParentActivity());
+        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint));
+        editText.setHint(LocaleController.getString(R.string.AsteraChatNoteHint));
+        editText.setText(com.asteragram.messenger.ExteraConfig.getChatNote(did));
+        editText.setMinLines(3);
+        editText.setGravity(android.view.Gravity.TOP | android.view.Gravity.LEFT);
+        editText.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
+                | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        FrameLayout container = new FrameLayout(getParentActivity());
+        container.setPadding(AndroidUtilities.dp(22), AndroidUtilities.dp(4), AndroidUtilities.dp(22), 0);
+        container.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+        b.setTitle(LocaleController.getString(R.string.AsteraChatNote));
+        b.setView(container);
+        b.setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+            com.asteragram.messenger.ExteraConfig.setChatNote(did, editText.getText().toString());
+            if (getParentActivity() != null) {
+                BulletinFactory.of(ProfileActivity.this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.AsteraChatNoteSaved)).show();
+            }
+        });
+        b.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(b.create());
+        editText.requestFocus();
     }
 
     private void createAutoDeleteItem(Context context) {

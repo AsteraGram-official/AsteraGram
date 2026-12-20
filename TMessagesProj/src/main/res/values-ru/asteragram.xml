@@ -1609,4 +1609,15 @@
     <string name="AsteraChannelBannerInfo">Баннер видят все, кто пользуется AsteraGram. Поставить может только админ.</string>
     <string name="AsteraChannelBannerIntro">Поставь баннер для %1$s. Это может только админ — просто выбери картинку, займёт пару секунд.</string>
     <string name="AsteraChannelBannerRetry">Сейчас не получилось. Попробуй ещё раз через несколько секунд.</string>
+    <string name="AsteraAiTranslate">Перевести (AsteraGram)</string>
+    <string name="AsteraAiSummarize">Пересказать чат (AsteraGram)</string>
+    <string name="AsteraAiImprove">Улучшить черновик (AsteraGram)</string>
+    <string name="AsteraAiError">ИИ сейчас недоступен. Попробуй позже.</string>
+    <string name="AsteraAiNothing">Пока нет сообщений для пересказа.</string>
+    <string name="AsteraAiNoDraft">Сначала напиши текст, потом улучшу.</string>
+    <string name="AsteraSaveFile">Сохранить (AsteraGram)</string>
+    <string name="AsteraSaved">Сохранено</string>
+    <string name="AsteraChatNote">Заметка (AsteraGram)</string>
+    <string name="AsteraChatNoteHint">Твоя личная заметка об этом чате — видишь только ты</string>
+    <string name="AsteraChatNoteSaved">Заметка сохранена</string>
 </resources>

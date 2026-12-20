@@ -1494,6 +1494,9 @@ public class ChatActivity extends BaseFragment implements
     private final static int OPTION_HISTORY = 205;
     public final static int OPTION_GENERATE = 206;
     public final static int OPTION_ASTERA_TRANSCRIBE = 900;
+    public final static int OPTION_ASTERA_SUMMARIZE = 901;
+    public final static int OPTION_ASTERA_TRANSLATE = 902;
+    public final static int OPTION_ASTERA_SAVE = 903;
     private final static int OPTION_PLUGINS_ITEMS = 208;
     private final static int OPTION_GO_TO_POST = 209;
 
@@ -1959,6 +1962,7 @@ public class ChatActivity extends BaseFragment implements
     private final static int recent_actions = 93;
     private final static int show_pinned = 94;
     private final static int export_history = 98;
+    private final static int astera_improve_draft = 951; // asteragram: improve the draft with AI
 
     private final static int id_chat_compose_panel = 1000;
 
@@ -4284,6 +4288,8 @@ public class ChatActivity extends BaseFragment implements
                             BulletinFactory.of(ChatActivity.this).createDownloadBulletin(isMusic ? BulletinFactory.FileType.AUDIOS : BulletinFactory.FileType.UNKNOWNS, count, themeDelegate).show();
                         }
                     });
+                } else if (id == astera_improve_draft) {
+                    asteraImproveDraft();
                 } else if (id == chat_enc_timer) {
                     if (getParentActivity() == null) {
                         return;
@@ -4887,6 +4893,9 @@ public class ChatActivity extends BaseFragment implements
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
+            }
+            if (chatMode == MODE_DEFAULT) { // asteragram: improve draft with AI
+                headerItem.lazilyAddSubItem(astera_improve_draft, R.drawable.msg_translate, LocaleController.getString(R.string.AsteraAiImprove));
             }
             boolean addedSettings = false;
             if (!isTopic) {
@@ -33751,6 +33760,26 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_translate);
             }
 
+            if (message != null && chatMode != MODE_SCHEDULED) {
+                if (!TextUtils.isEmpty(message.messageText) && message.type == MessageObject.TYPE_TEXT) {
+                    items.add(LocaleController.getString(R.string.AsteraAiTranslate));
+                    options.add(OPTION_ASTERA_TRANSLATE);
+                    icons.add(R.drawable.msg_translate);
+                }
+                items.add(LocaleController.getString(R.string.AsteraAiSummarize));
+                options.add(OPTION_ASTERA_SUMMARIZE);
+                icons.add(R.drawable.msg_msgbubble);
+            }
+
+            boolean asteraProtected = (currentChat != null && getMessagesController().isChatNoForwards(currentChat))
+                    || (message != null && message.messageOwner != null && message.messageOwner.noforwards);
+            if (message != null && !asteraProtected && chatMode != MODE_SCHEDULED && message.getDocument() != null
+                    && (message.isRoundVideo() || message.isVoice() || message.isSticker() || message.isAnimatedSticker() || message.isGif())) {
+                items.add(LocaleController.getString(R.string.AsteraSaveFile));
+                options.add(OPTION_ASTERA_SAVE);
+                icons.add(R.drawable.msg_download);
+            }
+
             if (false && !getUserConfig().isPremium() && !getMessagesController().premiumFeaturesBlocked() && message.getDocument() != null && message.getDocument().size >= 150 * 1024 * 1024 && FileLoader.getInstance(currentAccount).isLoadingFile(FileLoader.getAttachFileName(message.getDocument())) && chatMode != MODE_SAVED) {
                 items.add(LocaleController.getString(R.string.PremiumSpeedPromo));
                 options.add(OPTION_SPEED_PROMO);
@@ -36426,6 +36455,205 @@ public class ChatActivity extends BaseFragment implements
         });
     }
 
+    private String asteraAppLang() {
+        try {
+            return LocaleController.getInstance().getCurrentLocale().getDisplayLanguage(java.util.Locale.ENGLISH);
+        } catch (Throwable t) {
+            return "English";
+        }
+    }
+
+    private String asteraSenderName(MessageObject m) {
+        try {
+            if (m.isOutOwner()) {
+                return LocaleController.getString(R.string.FromYou);
+            }
+            long sid = m.getSenderId();
+            if (sid > 0) {
+                TLRPC.User u = getMessagesController().getUser(sid);
+                if (u != null) {
+                    return UserObject.getFirstName(u);
+                }
+            } else if (sid < 0) {
+                TLRPC.Chat c = getMessagesController().getChat(-sid);
+                if (c != null) {
+                    return c.title;
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+        return "";
+    }
+
+    private void asteraTranslateSelected() {
+        if (selectedObject == null || getParentActivity() == null || selectedObject.messageText == null) {
+            return;
+        }
+        String text = selectedObject.messageText.toString();
+        if (text.trim().isEmpty()) {
+            return;
+        }
+        asteraRunAi("translate", text, asteraAppLang(), R.string.AsteraAiTranslate);
+    }
+
+    private void asteraSummarizeChat() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        int count = 0;
+        for (int i = messages.size() - 1; i >= 0 && count < 150; i--) {
+            MessageObject m = messages.get(i);
+            if (m == null || m.messageText == null) {
+                continue;
+            }
+            String t = m.messageText.toString().trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            sb.append(asteraSenderName(m)).append(": ").append(t).append("\n");
+            count++;
+        }
+        if (count == 0) {
+            BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.AsteraAiNothing)).show();
+            return;
+        }
+        asteraRunAi("summarize", sb.toString(), asteraAppLang(), R.string.AsteraAiSummarize);
+    }
+
+    private void asteraRunAi(String action, String text, String lang, int titleRes) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final AlertDialog progress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progress.setCanCancel(true);
+        progress.show();
+        com.asteragram.messenger.AsteraAI.request(action, text, lang, new com.asteragram.messenger.AsteraAI.Callback() {
+            @Override
+            public void onResult(String result) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                if (getParentActivity() == null) {
+                    return;
+                }
+                AlertDialog.Builder b = new AlertDialog.Builder(getParentActivity());
+                b.setTitle(LocaleController.getString(titleRes));
+                b.setMessage(result);
+                b.setPositiveButton(LocaleController.getString(R.string.Copy), (d, w) -> {
+                    AndroidUtilities.addToClipboard(result);
+                    BulletinFactory.of(ChatActivity.this).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show();
+                });
+                b.setNegativeButton(LocaleController.getString(R.string.Close), null);
+                showDialog(b.create());
+            }
+
+            @Override
+            public void onError(String reason) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                if (getParentActivity() != null) {
+                    BulletinFactory.of(ChatActivity.this).createErrorBulletin(LocaleController.getString(R.string.AsteraAiError)).show();
+                }
+            }
+        });
+    }
+
+    private void asteraImproveDraft() {
+        if (chatActivityEnterView == null || getParentActivity() == null) {
+            return;
+        }
+        CharSequence field = chatActivityEnterView.getFieldText();
+        final String text = field != null ? field.toString() : "";
+        if (text.trim().isEmpty()) {
+            BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.AsteraAiNoDraft)).show();
+            return;
+        }
+        final AlertDialog progress = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progress.setCanCancel(true);
+        progress.show();
+        com.asteragram.messenger.AsteraAI.improve(text, new com.asteragram.messenger.AsteraAI.Callback() {
+            @Override
+            public void onResult(String result) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                if (chatActivityEnterView != null) {
+                    chatActivityEnterView.setFieldText(result);
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+                try {
+                    progress.dismiss();
+                } catch (Exception ignore) {
+                }
+                if (getParentActivity() != null) {
+                    BulletinFactory.of(ChatActivity.this).createErrorBulletin(LocaleController.getString(R.string.AsteraAiError)).show();
+                }
+            }
+        });
+    }
+
+    private void asteraSaveSelected() {
+        final MessageObject msg = selectedObject;
+        if (msg == null || getParentActivity() == null || msg.getDocument() == null) {
+            return;
+        }
+        java.io.File file = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner);
+        if (file == null || !file.exists() || file.length() == 0) {
+            java.io.File cacheFile = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner, true, true);
+            if (cacheFile != null && cacheFile.exists() && cacheFile.length() > 0) {
+                file = cacheFile;
+            }
+        }
+        if (file == null || !file.exists() || file.length() == 0) {
+            FileLoader.getInstance(currentAccount).loadFile(msg.getDocument(), msg, FileLoader.PRIORITY_HIGH, 0);
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(R.string.AsteraTranscribeDownloading)).show();
+            return;
+        }
+        int type;
+        if (msg.isVoice()) {
+            type = 2;
+        } else if (msg.isRoundVideo() || msg.isGif() || msg.isVideo()) {
+            type = 1;
+        } else if (msg.isSticker() && !msg.isAnimatedSticker()) {
+            type = 0;
+        } else {
+            type = 2;
+        }
+        String path = file.getAbsolutePath();
+        String ext = "";
+        int dot = path.lastIndexOf('.');
+        if (dot > 0 && dot > path.lastIndexOf('/')) {
+            ext = path.substring(dot);
+        }
+        if (ext.isEmpty()) {
+            ext = msg.isVoice() ? ".ogg" : (msg.isRoundVideo() || msg.isGif() || msg.isVideo()) ? ".mp4" : msg.isAnimatedSticker() ? ".tgs" : ".webp";
+        }
+        String who = currentChat != null ? currentChat.title : (currentUser != null ? ContactsController.formatName(currentUser.first_name, currentUser.last_name) : "AsteraGram");
+        if (who == null) {
+            who = "AsteraGram";
+        }
+        who = who.replaceAll("[^\\p{L}\\p{N}_-]+", "_");
+        if (who.length() > 40) {
+            who = who.substring(0, 40);
+        }
+        String stamp = new java.text.SimpleDateFormat("yyyyMMdd_HHmm", java.util.Locale.US).format(new java.util.Date());
+        final String name = who + "_" + stamp + ext;
+        final String mime = msg.getDocument().mime_type;
+        MediaController.saveFile(path, getParentActivity(), type, name, mime, uri -> {
+            if (getParentActivity() != null) {
+                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, LocaleController.getString(R.string.AsteraSaved)).show();
+            }
+        });
+    }
+
     public void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
@@ -36434,6 +36662,18 @@ public class ChatActivity extends BaseFragment implements
         switch (option) {
             case OPTION_ASTERA_TRANSCRIBE: {
                 asteraTranscribeSelected();
+                break;
+            }
+            case OPTION_ASTERA_TRANSLATE: {
+                asteraTranslateSelected();
+                break;
+            }
+            case OPTION_ASTERA_SUMMARIZE: {
+                asteraSummarizeChat();
+                break;
+            }
+            case OPTION_ASTERA_SAVE: {
+                asteraSaveSelected();
                 break;
             }
             case OPTION_RETRY: {

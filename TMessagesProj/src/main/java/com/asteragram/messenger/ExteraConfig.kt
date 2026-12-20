@@ -250,6 +250,41 @@ fun setLocallyPinned(id: Long, pinned: Boolean) {
 // AsteraGram deleted/edited message archive (local, received messages only)
 var deletedArchiveEnabled by BooleanPref(false)
 
+// AsteraGram private per-chat notes (local, visible only to the user)
+private var chatNotesRaw by StringPref("")
+private var chatNotesCache: HashMap<Long, String>? = null
+
+private fun chatNotes(): HashMap<Long, String> {
+    chatNotesCache?.let { return it }
+    val map = HashMap<Long, String>()
+    try {
+        if (chatNotesRaw.isNotEmpty()) {
+            val obj = org.json.JSONObject(chatNotesRaw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val id = k.toLongOrNull() ?: continue
+                map[id] = obj.optString(k, "")
+            }
+        }
+    } catch (_: Exception) {
+    }
+    chatNotesCache = map
+    return map
+}
+
+fun getChatNote(id: Long): String = chatNotes()[id] ?: ""
+
+fun setChatNote(id: Long, note: String) {
+    val map = chatNotes()
+    val trimmed = note.trim()
+    if (trimmed.isEmpty()) map.remove(id) else map[id] = trimmed
+    val obj = org.json.JSONObject()
+    for ((k, v) in map) obj.put(k.toString(), v)
+    chatNotesRaw = obj.toString()
+    chatNotesCache = null
+}
+
 var inAppVibration by BooleanPref(true)
 var disableNotificationDelay by BooleanPref(false)
 var downloadSpeedBoost by IntegerPref(0)
