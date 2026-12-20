@@ -15091,6 +15091,41 @@ public class MessagesStorage extends BaseController {
                 HashMap<TopicKey, int[]> topicsMessagesToUpdate = new HashMap<>();
                 LongSparseArray<ArrayList<Integer>> messagesByDialogs = new LongSparseArray<>();
                 String ids = TextUtils.join(",", messages);
+
+                // AsteraGram: archive deleted incoming messages globally (works even when the chat is not open)
+                if (com.asteragram.messenger.ExteraConfig.getDeletedArchiveEnabled()) {
+                    SQLiteCursor capCursor = null;
+                    try {
+                        if (dialogId != 0) {
+                            capCursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, data, out FROM messages_v2 WHERE mid IN(%s) AND uid = %d", ids, dialogId));
+                        } else {
+                            capCursor = database.queryFinalized(String.format(Locale.US, "SELECT uid, data, out FROM messages_v2 WHERE mid IN(%s) AND is_channel = 0", ids));
+                        }
+                        while (capCursor.next()) {
+                            if (capCursor.intValue(2) != 0) {
+                                continue; // outgoing, skip
+                            }
+                            long capDid = capCursor.longValue(0);
+                            NativeByteBuffer capData = capCursor.byteBufferValue(1);
+                            if (capData != null) {
+                                try {
+                                    TLRPC.Message capMsg = TLRPC.Message.TLdeserialize(capData, capData.readInt32(false), false);
+                                    com.asteragram.messenger.DeletedMessagesArchive.captureRawDeleted(currentAccount, capDid, capMsg);
+                                } catch (Throwable ignore) {
+                                } finally {
+                                    capData.reuse();
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        checkSQLException(e);
+                    } finally {
+                        if (capCursor != null) {
+                            capCursor.dispose();
+                        }
+                    }
+                }
+
                 ArrayList<File> filesToDelete = new ArrayList<>();
                 ArrayList<String> namesToDelete = new ArrayList<>();
                 ArrayList<Pair<Long, Integer>> idsToDelete = new ArrayList<>();

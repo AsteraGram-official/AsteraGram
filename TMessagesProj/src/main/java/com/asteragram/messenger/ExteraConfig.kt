@@ -248,7 +248,7 @@ fun setLocallyPinned(id: Long, pinned: Boolean) {
 }
 
 // AsteraGram deleted/edited message archive (local, received messages only)
-var deletedArchiveEnabled by BooleanPref(false)
+var deletedArchiveEnabled by BooleanPref(true)
 
 // AsteraGram private per-chat notes (local, visible only to the user)
 private var chatNotesRaw by StringPref("")

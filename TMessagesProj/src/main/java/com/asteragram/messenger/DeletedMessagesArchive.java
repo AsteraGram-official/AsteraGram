@@ -189,6 +189,97 @@ public final class DeletedMessagesArchive {
         }
     }
 
+    /**
+     * Capture a message deleted anywhere (even in a chat that is not open), from the raw
+     * {@link TLRPC.Message} read out of the database before it is purged. Runs on the
+     * storage thread. Received messages only; nothing leaves the device.
+     */
+    public static void captureRawDeleted(int account, long dialogId, TLRPC.Message message) {
+        if (!ExteraConfig.getDeletedArchiveEnabled() || message == null) {
+            return;
+        }
+        try {
+            if (message.out) {
+                return; // received messages only
+            }
+            if (message.action != null && !(message.action instanceof TLRPC.TL_messageActionEmpty)) {
+                return; // skip service messages
+            }
+            String text = rawTextOf(message);
+            if (TextUtils.isEmpty(text)) {
+                return;
+            }
+            long senderId;
+            try {
+                senderId = MessageObject.getFromChatId(message);
+            } catch (Throwable t) {
+                senderId = 0;
+            }
+            long date = message.date * 1000L;
+            storeRaw(account, dialogId, message.id, senderId, text, KIND_DELETED, date);
+        } catch (Exception ignore) {
+        }
+    }
+
+    private static String rawTextOf(TLRPC.Message message) {
+        String text = message.message != null ? message.message : "";
+        String media = rawMediaLabel(message);
+        if (TextUtils.isEmpty(text)) {
+            return media;
+        }
+        if (!TextUtils.isEmpty(media)) {
+            return media + "\n" + text;
+        }
+        return text;
+    }
+
+    private static String rawMediaLabel(TLRPC.Message message) {
+        try {
+            TLRPC.MessageMedia media = message.media;
+            if (media == null) {
+                return "";
+            }
+            if (media instanceof TLRPC.TL_messageMediaPhoto) {
+                return "🖼 " + str(R.string.AttachPhoto);
+            }
+            if (media instanceof TLRPC.TL_messageMediaGeo || media instanceof TLRPC.TL_messageMediaGeoLive) {
+                return "📍 " + str(R.string.AttachLocation);
+            }
+            if (media instanceof TLRPC.TL_messageMediaContact) {
+                return "👤 " + str(R.string.AttachContact);
+            }
+            if (media instanceof TLRPC.TL_messageMediaPoll) {
+                return "📊 " + str(R.string.Poll);
+            }
+            if (media.document != null) {
+                TLRPC.Document doc = media.document;
+                boolean voice = false, round = false, sticker = false, gif = false, video = false, audio = false;
+                if (doc.attributes != null) {
+                    for (TLRPC.DocumentAttribute a : doc.attributes) {
+                        if (a instanceof TLRPC.TL_documentAttributeAudio) {
+                            if (((TLRPC.TL_documentAttributeAudio) a).voice) voice = true; else audio = true;
+                        } else if (a instanceof TLRPC.TL_documentAttributeSticker) {
+                            sticker = true;
+                        } else if (a instanceof TLRPC.TL_documentAttributeVideo) {
+                            if (((TLRPC.TL_documentAttributeVideo) a).round_message) round = true; else video = true;
+                        } else if (a instanceof TLRPC.TL_documentAttributeAnimated) {
+                            gif = true;
+                        }
+                    }
+                }
+                if (voice) return "🎤 " + str(R.string.AttachAudio);
+                if (round) return "📹 " + str(R.string.AttachRound);
+                if (sticker) return "🏷 " + str(R.string.AttachSticker);
+                if (gif) return "GIF";
+                if (video) return "📹 " + str(R.string.AttachVideo);
+                if (audio) return "🎵 " + str(R.string.AttachMusic);
+                return "📎 " + str(R.string.AttachDocument);
+            }
+        } catch (Exception ignore) {
+        }
+        return "";
+    }
+
     /** Capture the previous content of a message that was just edited in an open chat. */
     public static void captureEdit(int account, long dialogId, MessageObject oldObj, MessageObject newObj) {
         if (!ExteraConfig.getDeletedArchiveEnabled() || oldObj == null || newObj == null) {
@@ -231,7 +322,18 @@ public final class DeletedMessagesArchive {
             if (TextUtils.isEmpty(text)) {
                 return;
             }
-            int messageId = obj.getId();
+            long date = obj.messageOwner != null ? obj.messageOwner.date * 1000L : System.currentTimeMillis();
+            storeRaw(account, dialogId, obj.getId(), obj.getSenderId(), text, kind, date);
+        } catch (Exception ignore) {
+        }
+    }
+
+    private static synchronized void storeRaw(int account, long dialogId, int messageId, long senderId,
+                                              String text, int kind, long messageDate) {
+        try {
+            if (TextUtils.isEmpty(text)) {
+                return;
+            }
             List<Entry> list = getEntries();
             for (Entry e : list) {
                 if (e.account == account && e.dialogId == dialogId && e.messageId == messageId && e.kind == kind
@@ -243,12 +345,12 @@ public final class DeletedMessagesArchive {
             e.account = account;
             e.dialogId = dialogId;
             e.messageId = messageId;
-            e.senderId = obj.getSenderId();
-            e.senderName = resolveSenderName(account, obj);
+            e.senderId = senderId;
+            e.senderName = resolveSenderNameById(account, senderId);
             e.dialogTitle = resolveDialogTitle(account, dialogId);
             e.text = text;
             e.kind = kind;
-            e.messageDate = obj.messageOwner != null ? obj.messageOwner.date * 1000L : System.currentTimeMillis();
+            e.messageDate = messageDate;
             e.capturedAt = System.currentTimeMillis();
             list.add(0, e);
             while (list.size() > MAX_ENTRIES) {
@@ -257,5 +359,24 @@ public final class DeletedMessagesArchive {
             persist();
         } catch (Exception ignore) {
         }
+    }
+
+    private static String resolveSenderNameById(int account, long senderId) {
+        try {
+            MessagesController controller = MessagesController.getInstance(account);
+            if (senderId > 0) {
+                TLRPC.User user = controller.getUser(senderId);
+                if (user != null) {
+                    return ContactsController.formatName(user.first_name, user.last_name);
+                }
+            } else if (senderId < 0) {
+                TLRPC.Chat chat = controller.getChat(-senderId);
+                if (chat != null) {
+                    return chat.title;
+                }
+            }
+        } catch (Exception ignore) {
+        }
+        return "";
     }
 }
