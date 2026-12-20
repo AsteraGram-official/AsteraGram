@@ -1665,4 +1665,7 @@
     <string name="AsteraChatNote">Note (AsteraGram)</string>
     <string name="AsteraChatNoteHint">Your private note about this chat — only you can see it</string>
     <string name="AsteraChatNoteSaved">Note saved</string>
+    <string name="AsteraReactions">Reactions (AsteraGram)</string>
+    <string name="AsteraReactionsNote">Extra reactions, visible only to people using AsteraGram.</string>
+    <string name="AsteraReactionsEmpty">No AsteraGram reactions yet. Tap one below.</string>
 </resources>

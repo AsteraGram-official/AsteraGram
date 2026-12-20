@@ -1620,4 +1620,7 @@
     <string name="AsteraChatNote">Заметка (AsteraGram)</string>
     <string name="AsteraChatNoteHint">Твоя личная заметка об этом чате — видишь только ты</string>
     <string name="AsteraChatNoteSaved">Заметка сохранена</string>
+    <string name="AsteraReactions">Реакции (AsteraGram)</string>
+    <string name="AsteraReactionsNote">Доп. реакции, их видят только те, у кого стоит AsteraGram.</string>
+    <string name="AsteraReactionsEmpty">Пока нет реакций AsteraGram. Нажми на любую ниже.</string>
 </resources>
