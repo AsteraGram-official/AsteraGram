@@ -72,6 +72,7 @@ public class UItem extends AdapterWithDiffUtils.Item {
     public boolean drawLine = true;
     public int checkBoxIconResId;
     public boolean multiline;
+    public boolean checkRippleUntinted; // AsteraGram: keep a checkripple row on the plain window background (readable text in every theme)
     public boolean exteraExpandableSwitch;
     public View.OnClickListener switchClickCallback;
     public boolean occupyStatusBar;

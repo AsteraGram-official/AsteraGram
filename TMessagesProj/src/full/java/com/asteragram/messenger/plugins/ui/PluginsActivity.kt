@@ -143,7 +143,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
                 UItem.asRippleCheck(
                     0,
                     LocaleController.getString(R.string.EnablePluginsEngine)
-                ).setChecked(pluginsEngine)
+                ).setChecked(pluginsEngine).also { it.checkRippleUntinted = true }
             )
         }
         if (!pluginsEngine) {
@@ -360,9 +360,16 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
 
         val textCheckCell = view as TextCheckCell
         textCheckCell.isChecked = pluginsEngine.also { item.checked = it }
+        textCheckCell.setColors(
+            Theme.key_windowBackgroundWhiteBlackText,
+            Theme.key_switchTrackBlue,
+            Theme.key_switchTrackBlueChecked,
+            Theme.key_switchTrackBlueThumb,
+            Theme.key_switchTrackBlueThumbChecked
+        )
         textCheckCell.setBackgroundColorAnimated(
             pluginsEngine,
-            Theme.getColor(if (pluginsEngine) Theme.key_windowBackgroundChecked else Theme.key_windowBackgroundUnchecked),
+            Theme.getColor(Theme.key_windowBackgroundWhite),
         )
 
         val onDone = Runnable {

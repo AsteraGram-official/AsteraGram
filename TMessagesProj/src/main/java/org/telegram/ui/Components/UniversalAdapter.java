@@ -823,7 +823,11 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 }
                 checkCell.itemId = item.id;
                 if (viewType == VIEW_TYPE_CHECKRIPPLE) {
-                    ThemeBind.backgroundColor(holder.itemView, item.checked ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked);
+                    if (item.checkRippleUntinted) {
+                        ThemeBind.backgroundColor(holder.itemView, Theme.key_windowBackgroundWhite);
+                    } else {
+                        ThemeBind.backgroundColor(holder.itemView, item.checked ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked);
+                    }
                 }
                 break;
             case VIEW_TYPE_RADIO: {
