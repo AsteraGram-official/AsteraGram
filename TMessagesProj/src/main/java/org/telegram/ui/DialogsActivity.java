@@ -10108,6 +10108,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 maxPinnedCount = getUserConfig().isPremium() ? getMessagesController().dialogFiltersPinnedLimitPremium : getMessagesController().dialogFiltersPinnedLimitDefault;
             }
             if (newPinnedSecretCount + pinnedSecretCount > maxPinnedCount || newPinnedCount + pinnedCount - alreadyAdded > maxPinnedCount) {
+                // AsteraGram: instead of the premium limit, pin locally (unlimited, on-device)
+                if (com.asteragram.messenger.ExteraConfig.getLocalPinsEnabled() && folderId == 0 && filter == null) {
+                    for (int a = 0; a < count; a++) {
+                        long did = selectedDialogs.get(a);
+                        if (!DialogObject.isEncryptedDialog(did)) {
+                            com.asteragram.messenger.ExteraConfig.setLocallyPinned(did, true);
+                        }
+                    }
+                    hideActionMode(true);
+                    getMessagesController().sortDialogs(null);
+                    getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
+                    return;
+                }
                 if (folderId != 0 || filter != null) {
                     AlertsCreator.showSimpleAlert(DialogsActivity.this, LocaleController.formatString("PinFolderLimitReached", R.string.PinFolderLimitReached, LocaleController.formatPluralString("Chats", maxPinnedCount)));
                 } else {
