@@ -161,6 +161,7 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
     private final Paint glassGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glassSheen = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glassRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint cellBgPaint = new Paint();
     private final RectF glassRect = new RectF();
     private long channelId;
 
@@ -176,6 +177,12 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         final float top = dp(2);
         final float bottom = getHeight() - dp(2);
         if (right <= left || bottom <= top) return;
+        // Paint the list's own background across the whole cell first, so any white
+        // section card drawn behind the channel row (the vanilla grouped-rows background
+        // or the info-card decoration) is covered. The glass then sits on plain
+        // background, edge to edge, exactly like the music card above — no white box.
+        cellBgPaint.setColor(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider));
+        canvas.drawRect(0, 0, getWidth(), getHeight(), cellBgPaint);
         glassRect.set(left, top, right, bottom);
         final float r = dp(22);
         final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);

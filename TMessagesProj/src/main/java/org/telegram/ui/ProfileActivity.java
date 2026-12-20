@@ -667,6 +667,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int edit_profile_banner = 0x7e1f; // asteragram: profile banner
     private final static int edit_channel_banner = 0x7e20; // asteragram: channel/group banner
     private final static int edit_chat_note = 0x7e21; // asteragram: private per-chat note
+    private final static int astera_stories = 0x7e22; // asteragram: open the stories screen from own profile
     private final static int edit_profile = 41;
     private final static int copy_link_profile = 42;
     private final static int set_username = 43;
@@ -3013,6 +3014,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(new com.asteragram.messenger.banner.ui.ChannelBannerActivity(chatId));
                 } else if (id == edit_chat_note) {
                     showAsteraChatNoteDialog();
+                } else if (id == astera_stories) {
+                    presentFragment(new AsteraStoriesActivity());
                 } else if (id == edit_color) {
 //                    if (!getUserConfig().isPremium()) {
 //                        showDialog(new PremiumFeatureBottomSheet(ProfileActivity.this, PremiumPreviewFragment.PREMIUM_FEATURE_NAME_COLOR, true));
@@ -12954,6 +12957,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
                 otherItem.addSubItem(edit_profile_banner, R.drawable.msg_addphoto, LocaleController.getString(R.string.AsteraProfileBanner));
+                otherItem.addSubItem(astera_stories, R.drawable.msg_photos, LocaleController.getString(R.string.AsteraStories)); // asteragram: post/open stories from own profile
                 updateEditColorIcon();
                 if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));

@@ -22,6 +22,7 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -312,68 +313,374 @@ public class AsteraStoriesActivity extends BaseFragment {
         }
     }
 
-    private void openViewer(AsteraStories.Story story) {
-        if (getParentActivity() == null || story.url == null || story.url.isEmpty()) {
+    // Tapping a story opens that author's stories as a Telegram-style sequence.
+    private void openViewer(AsteraStories.Story tapped) {
+        if (getParentActivity() == null || tapped == null) {
             return;
         }
-        final Context context = getParentActivity();
-        final FrameLayout container = new FrameLayout(context);
-        container.setBackgroundColor(0xE6000000);
-
-        final android.app.Dialog dialog = new android.app.Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-
-        if ("video".equals(story.type)) {
-            VideoView video = new VideoView(context);
-            video.setVideoURI(Uri.parse(story.url));
-            video.setOnPreparedListener(mp -> {
-                mp.setLooping(true);
-                video.start();
-            });
-            container.addView(video, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-        } else {
-            final ImageView image = new ImageView(context);
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            container.addView(image, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
-            final String url = story.url;
-            Utilities.globalQueue.postRunnable(() -> {
-                Bitmap bmp = null;
-                try {
-                    java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
-                    c.setConnectTimeout(15000);
-                    c.setReadTimeout(30000);
-                    InputStream in = c.getInputStream();
-                    ByteArrayOutputStream bos = new ByteArrayOutputStream();
-                    byte[] buf = new byte[32768];
-                    int n;
-                    while ((n = in.read(buf)) != -1) {
-                        bos.write(buf, 0, n);
-                    }
-                    in.close();
-                    c.disconnect();
-                    byte[] d = bos.toByteArray();
-                    bmp = BitmapFactory.decodeByteArray(d, 0, d.length);
-                } catch (Throwable t) {
-                    FileLog.e(t);
+        List<AsteraStories.Story> seq = new ArrayList<>();
+        int start = 0;
+        for (AsteraStories.Story s : stories) {
+            if (s != null && s.authorId == tapped.authorId && s.url != null && !s.url.isEmpty()) {
+                if (s == tapped) {
+                    start = seq.size();
                 }
-                final Bitmap result = bmp;
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (result != null) {
-                        image.setImageBitmap(result);
+                seq.add(s);
+            }
+        }
+        if (seq.isEmpty()) {
+            return;
+        }
+        new StoryPlayer(getParentActivity(), seq, start).show();
+    }
+
+    // A self-contained, Telegram-style story player. Lives only inside this mod screen
+    // and touches no Telegram UI. Progress bars on top, tap right/left to move,
+    // press and hold to pause, swipe down to close.
+    private final class StoryPlayer extends FrameLayout {
+
+        private static final long PHOTO_MS = 5000;
+
+        private final android.app.Dialog dialog;
+        private final List<AsteraStories.Story> items;
+        private int index;
+
+        private final SegmentBar bars;
+        private final FrameLayout stage;
+        private final TextView title;
+        private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+
+        private ImageView image;
+        private VideoView video;
+        private boolean paused;
+        private long photoElapsed;
+        private long lastTickAt;
+        private Runnable ticker;
+        private int loadToken;
+
+        private float downX, downY;
+        private long downAt;
+        private boolean verticalDrag;
+
+        StoryPlayer(Context context, List<AsteraStories.Story> items, int startIndex) {
+            super(context);
+            this.items = items;
+            this.index = Math.max(0, Math.min(startIndex, items.size() - 1));
+            setBackgroundColor(0xF2000000);
+
+            stage = new FrameLayout(context);
+            addView(stage, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+            bars = new SegmentBar(context);
+            addView(bars, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 3, Gravity.TOP, 10, 14, 10, 0));
+
+            title = new TextView(context);
+            title.setTextColor(Color.WHITE);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            title.setTypeface(AndroidUtilities.bold());
+            title.setShadowLayer(dp(3), 0, dp(1), 0x80000000);
+            addView(title, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 12, 26, 60, 0));
+
+            TextView close = new TextView(context);
+            close.setText("\u2715");
+            close.setTextColor(Color.WHITE);
+            close.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 20);
+            close.setPadding(dp(14), dp(10), dp(14), dp(10));
+            close.setOnClickListener(v -> dismiss());
+            addView(close, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.RIGHT, 0, 16, 4, 0));
+
+            final long self = UserConfig.getInstance(currentAccount).getClientUserId();
+            if (!items.isEmpty() && items.get(0).authorId == self) {
+                TextView del = new TextView(context);
+                del.setText(getString(R.string.Delete));
+                del.setTextColor(Color.WHITE);
+                del.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                del.setPadding(dp(14), dp(8), dp(14), dp(8));
+                del.setOnClickListener(v -> {
+                    if (index >= 0 && index < items.size()) {
+                        AsteraStories.delete(self, items.get(index).id, err -> {});
                     }
+                    dismiss();
+                    loadFeed();
                 });
-            });
+                addView(del, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.RIGHT, 0, 0, 8, 20));
+            }
+
+            dialog = new android.app.Dialog(context, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+            dialog.setContentView(this);
+            dialog.setOnDismissListener(d -> stop());
         }
 
-        TextView tag = new TextView(context);
-        tag.setText(getString(R.string.AsteraStoriesTag));
-        tag.setTextColor(Color.WHITE);
-        tag.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
-        tag.setPadding(dp(12), dp(6), dp(12), dp(6));
-        container.addView(tag, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 24, 0, 0));
+        void show() {
+            dialog.show();
+            showCurrent();
+        }
 
-        container.setOnClickListener(v -> dialog.dismiss());
-        dialog.setContentView(container);
-        dialog.setCanceledOnTouchOutside(true);
-        dialog.show();
+        private void dismiss() {
+            try {
+                dialog.dismiss();
+            } catch (Throwable ignore) {
+            }
+        }
+
+        private void stop() {
+            if (ticker != null) {
+                handler.removeCallbacks(ticker);
+            }
+            if (video != null) {
+                try {
+                    video.stopPlayback();
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+
+        private void showCurrent() {
+            if (index < 0 || index >= items.size()) {
+                dismiss();
+                return;
+            }
+            final AsteraStories.Story story = items.get(index);
+            final int token = ++loadToken;
+            photoElapsed = 0;
+            paused = false;
+            bars.setCount(items.size());
+            bars.setActive(index, 0f);
+            title.setText(authorName(story.authorId) + "  ·  AsteraGram");
+
+            stage.removeAllViews();
+            image = null;
+            if (video != null) {
+                try {
+                    video.stopPlayback();
+                } catch (Throwable ignore) {
+                }
+                video = null;
+            }
+
+            if ("video".equals(story.type)) {
+                video = new VideoView(getContext());
+                video.setVideoURI(Uri.parse(story.url));
+                video.setOnPreparedListener(mp -> {
+                    mp.setLooping(false);
+                    if (!paused) {
+                        video.start();
+                    }
+                });
+                video.setOnCompletionListener(mp -> next());
+                video.setOnErrorListener((mp, what, extra) -> {
+                    next();
+                    return true;
+                });
+                stage.addView(video, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
+            } else {
+                image = new ImageView(getContext());
+                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                stage.addView(image, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.CENTER));
+                final String url = story.url;
+                final ImageView target = image;
+                Utilities.globalQueue.postRunnable(() -> {
+                    Bitmap bmp = null;
+                    try {
+                        java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(30000);
+                        InputStream in = c.getInputStream();
+                        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+                        byte[] buf = new byte[32768];
+                        int n;
+                        while ((n = in.read(buf)) != -1) {
+                            bos.write(buf, 0, n);
+                        }
+                        in.close();
+                        c.disconnect();
+                        byte[] d = bos.toByteArray();
+                        bmp = BitmapFactory.decodeByteArray(d, 0, d.length);
+                    } catch (Throwable t) {
+                        FileLog.e(t);
+                    }
+                    final Bitmap result = bmp;
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (token == loadToken && result != null) {
+                            target.setImageBitmap(result);
+                        }
+                    });
+                });
+            }
+            startTicker();
+        }
+
+        private void startTicker() {
+            if (ticker != null) {
+                handler.removeCallbacks(ticker);
+            }
+            lastTickAt = System.currentTimeMillis();
+            ticker = () -> {
+                long now = System.currentTimeMillis();
+                long dt = now - lastTickAt;
+                lastTickAt = now;
+                if (!paused) {
+                    if (video != null) {
+                        try {
+                            int dur = video.getDuration();
+                            int pos = video.getCurrentPosition();
+                            if (dur > 0) {
+                                bars.setActive(index, Math.min(1f, pos / (float) dur));
+                            }
+                        } catch (Throwable ignore) {
+                        }
+                    } else {
+                        photoElapsed += dt;
+                        float p = Math.min(1f, photoElapsed / (float) PHOTO_MS);
+                        bars.setActive(index, p);
+                        if (p >= 1f) {
+                            next();
+                            return;
+                        }
+                    }
+                }
+                handler.postDelayed(ticker, 60);
+            };
+            handler.postDelayed(ticker, 60);
+        }
+
+        private void next() {
+            if (index + 1 >= items.size()) {
+                dismiss();
+            } else {
+                index++;
+                showCurrent();
+            }
+        }
+
+        private void prev() {
+            if (index <= 0) {
+                photoElapsed = 0;
+                if (video != null) {
+                    try {
+                        video.seekTo(0);
+                    } catch (Throwable ignore) {
+                    }
+                }
+                bars.setActive(index, 0f);
+            } else {
+                index--;
+                showCurrent();
+            }
+        }
+
+        private void setPaused(boolean p) {
+            paused = p;
+            if (video != null) {
+                try {
+                    if (p) {
+                        video.pause();
+                    } else {
+                        video.start();
+                    }
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            return true;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent ev) {
+            switch (ev.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    downX = ev.getX();
+                    downY = ev.getY();
+                    downAt = System.currentTimeMillis();
+                    verticalDrag = false;
+                    setPaused(true);
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dy = ev.getY() - downY;
+                    float dx = ev.getX() - downX;
+                    if (!verticalDrag && dy > dp(12) && dy > Math.abs(dx)) {
+                        verticalDrag = true;
+                    }
+                    if (verticalDrag) {
+                        setTranslationY(Math.max(0, dy));
+                        setAlpha(Math.max(0.3f, 1f - dy / dp(400)));
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL: {
+                    long held = System.currentTimeMillis() - downAt;
+                    float dy = ev.getY() - downY;
+                    if (verticalDrag) {
+                        if (dy > dp(120)) {
+                            dismiss();
+                        } else {
+                            animate().translationY(0).alpha(1f).setDuration(150).start();
+                            setPaused(false);
+                        }
+                        return true;
+                    }
+                    if (held < 250 && Math.abs(dy) < dp(12)) {
+                        if (ev.getX() < getWidth() * 0.33f) {
+                            prev();
+                        } else {
+                            next();
+                        }
+                    }
+                    setPaused(false);
+                    return true;
+                }
+            }
+            return true;
+        }
+    }
+
+    // Instagram/Telegram-style top progress segments.
+    private final class SegmentBar extends View {
+        private int count = 1;
+        private int active = 0;
+        private float progress = 0f;
+        private final android.graphics.Paint bg = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.Paint fg = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF r = new android.graphics.RectF();
+
+        SegmentBar(Context context) {
+            super(context);
+            bg.setColor(0x55FFFFFF);
+            fg.setColor(0xFFFFFFFF);
+        }
+
+        void setCount(int c) {
+            count = Math.max(1, c);
+            invalidate();
+        }
+
+        void setActive(int a, float p) {
+            active = a;
+            progress = Math.max(0f, Math.min(1f, p));
+            invalidate();
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            final float gap = dp(3);
+            final float h = getHeight();
+            final float total = getWidth() - gap * (count - 1);
+            final float seg = total / count;
+            float x = 0;
+            for (int i = 0; i < count; i++) {
+                r.set(x, 0, x + seg, h);
+                canvas.drawRoundRect(r, h / 2f, h / 2f, bg);
+                float fill = i < active ? 1f : (i == active ? progress : 0f);
+                if (fill > 0) {
+                    r.set(x, 0, x + seg * fill, h);
+                    canvas.drawRoundRect(r, h / 2f, h / 2f, fg);
+                }
+                x += seg + gap;
+            }
+        }
     }
 }
