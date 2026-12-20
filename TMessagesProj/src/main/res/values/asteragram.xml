@@ -1651,7 +1651,7 @@
     <string name="AsteraChannelBannerStep1">To prove you\'re an admin of %1$s, paste this code into the channel description, then pick a banner:</string>
     <string name="AsteraChannelBannerPick">Choose banner</string>
     <string name="AsteraChannelBannerRemove">Remove banner</string>
-    <string name="AsteraChannelBannerInfo">The banner shows to everyone using AsteraGram. You can remove the code from the description afterwards.</string>
-    <string name="AsteraChannelBannerCodeCopied">Code copied</string>
-    <string name="AsteraChannelBannerCodeMissing">Add the code to the channel description first, then try again.</string>
+    <string name="AsteraChannelBannerInfo">The banner shows to everyone using AsteraGram. Only admins can set it.</string>
+    <string name="AsteraChannelBannerIntro">Set a cover banner for %1$s. Only admins can do this — just pick a picture, it takes a few seconds.</string>
+    <string name="AsteraChannelBannerRetry">Couldn\'t set it just now. Try again in a few seconds.</string>
 </resources>

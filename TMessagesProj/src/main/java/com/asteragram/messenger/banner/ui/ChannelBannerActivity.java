@@ -2,6 +2,10 @@
 
  AsteraGram: channel/group cover banner screen.
 
+ Admin check is invisible to the user: the client briefly writes a one-time code
+ into the channel/group description (only an admin can), the server verifies it
+ against the public t.me page, then the client restores the original description.
+
  Licensed under the GNU GPL v. 3 or later.
 
 */
@@ -15,7 +19,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.net.Uri;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -34,7 +37,7 @@ import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
@@ -44,14 +47,17 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
-public class ChannelBannerActivity extends BaseFragment {
+public class ChannelBannerActivity extends BaseFragment implements NotificationCenter.NotificationCenterDelegate {
 
     private static final int PICK_PHOTO = 7751;
+    private static final int ABOUT_MAX = 255;
 
     private final long chatId;
     private String username;
-    private String code;
+    private TLRPC.ChatFull chatInfo;
+    private boolean infoReady;
     private boolean busy;
+    private String pendingRestoreAbout;
     private LinearLayout content;
 
     public ChannelBannerActivity(long chatId) {
@@ -60,9 +66,39 @@ public class ChannelBannerActivity extends BaseFragment {
 
     @Override
     public boolean onFragmentCreate() {
-        TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(chatId);
+        TLRPC.Chat chat = getMessagesController().getChat(chatId);
         username = chat != null ? ChatObject.getPublicUsername(chat) : null;
+        chatInfo = getMessagesController().getChatFull(chatId);
+        if (chatInfo != null) {
+            infoReady = true;
+        } else {
+            getNotificationCenter().addObserver(this, NotificationCenter.chatInfoDidLoad);
+            getMessagesController().loadFullChat(chatId, getClassGuid(), true);
+        }
         return super.onFragmentCreate();
+    }
+
+    @Override
+    public void onFragmentDestroy() {
+        getNotificationCenter().removeObserver(this, NotificationCenter.chatInfoDidLoad);
+        // Safety net: if we edited the description and never restored it, restore now.
+        if (pendingRestoreAbout != null) {
+            editAbout(pendingRestoreAbout, null);
+            pendingRestoreAbout = null;
+        }
+        super.onFragmentDestroy();
+    }
+
+    @Override
+    public void didReceivedNotification(int id, int account, Object... args) {
+        if (id == NotificationCenter.chatInfoDidLoad) {
+            TLRPC.ChatFull full = (TLRPC.ChatFull) args[0];
+            if (full != null && full.id == chatId) {
+                chatInfo = full;
+                infoReady = true;
+                rebuild();
+            }
+        }
     }
 
     @Override
@@ -88,10 +124,6 @@ public class ChannelBannerActivity extends BaseFragment {
         scroll.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         frame.addView(scroll, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         fragmentView = frame;
-
-        if (username != null) {
-            requestCode();
-        }
         rebuild();
         return fragmentView;
     }
@@ -104,46 +136,29 @@ public class ChannelBannerActivity extends BaseFragment {
         content.removeAllViews();
 
         if (username == null) {
-            TextView info = new TextView(context);
-            info.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText4));
-            info.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-            info.setGravity(Gravity.CENTER_HORIZONTAL);
-            info.setText(getString(R.string.AsteraChannelBannerPublicOnly));
-            content.addView(info, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 24, 8, 0));
+            addInfo(context, getString(R.string.AsteraChannelBannerPublicOnly));
             return;
         }
 
-        TextView step1 = new TextView(context);
-        step1.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        step1.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        step1.setText(LocaleController.formatString(R.string.AsteraChannelBannerStep1, "@" + username));
-        content.addView(step1, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 4, 4, 0));
-
-        TextView codeView = new TextView(context);
-        codeView.setText(code != null ? code : "…");
-        codeView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
-        codeView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 22);
-        codeView.setTypeface(AndroidUtilities.bold());
-        codeView.setGravity(Gravity.CENTER);
-        codeView.setPadding(dp(16), dp(14), dp(16), dp(14));
-        codeView.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(12), getThemedColor(Theme.key_windowBackgroundWhite), getThemedColor(Theme.key_listSelector)));
-        codeView.setOnClickListener(v -> {
-            if (code != null) {
-                AndroidUtilities.addToClipboard(code);
-                toast(getString(R.string.AsteraChannelBannerCodeCopied));
-            }
-        });
-        content.addView(codeView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 12, 4, 0));
+        TextView title = new TextView(context);
+        title.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        title.setText(LocaleController.formatString(R.string.AsteraChannelBannerIntro, "@" + username));
+        content.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 4, 4, 0));
 
         ButtonWithCounterView pickButton = new ButtonWithCounterView(context, getResourceProvider());
         pickButton.setText(getString(busy ? R.string.AsteraBannerWait : R.string.AsteraChannelBannerPick), false);
         pickButton.setOnClickListener(v -> {
-            if (busy || code == null) {
+            if (busy) {
+                return;
+            }
+            if (!infoReady) {
+                toast(getString(R.string.AsteraBannerWait));
                 return;
             }
             pick();
         });
-        content.addView(pickButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 18, 0, 0));
+        content.addView(pickButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 16, 0, 0));
 
         TextView remove = new TextView(context);
         remove.setText(getString(R.string.AsteraChannelBannerRemove));
@@ -153,34 +168,23 @@ public class ChannelBannerActivity extends BaseFragment {
         remove.setGravity(Gravity.CENTER);
         remove.setBackground(Theme.createSimpleSelectorRoundRectDrawable(dp(12), getThemedColor(Theme.key_windowBackgroundWhite), Theme.multAlpha(getThemedColor(Theme.key_text_RedRegular), 0.12f)));
         remove.setOnClickListener(v -> {
-            if (busy || code == null) {
+            if (busy || !infoReady) {
                 return;
             }
-            busy = true;
-            rebuild();
-            AsteraChannelBanner.removeBanner(username, error -> {
-                busy = false;
-                toast(error == null ? getString(R.string.AsteraBannerRemoved) : mapError(error));
-                rebuild();
-            });
+            runFlow(null, true);
         });
         content.addView(remove, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48, 0, 10, 0, 0));
 
+        addInfo(context, getString(R.string.AsteraChannelBannerInfo));
+    }
+
+    private void addInfo(Context context, String text) {
         TextView info = new TextView(context);
         info.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText4));
         info.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
         info.setGravity(Gravity.CENTER_HORIZONTAL);
-        info.setText(getString(R.string.AsteraChannelBannerInfo));
+        info.setText(text);
         content.addView(info, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 16, 8, 0));
-    }
-
-    private void requestCode() {
-        AsteraChannelBanner.requestCode(username, (c, error) -> {
-            if (c != null) {
-                code = c;
-            }
-            rebuild();
-        });
     }
 
     private void pick() {
@@ -200,6 +204,81 @@ public class ChannelBannerActivity extends BaseFragment {
         }
     }
 
+    private String currentAbout() {
+        return chatInfo != null && chatInfo.about != null ? chatInfo.about : "";
+    }
+
+    private String aboutWithCode(String original, String code) {
+        if (original == null) {
+            original = "";
+        }
+        if (original.length() + code.length() + 1 <= ABOUT_MAX) {
+            return original.isEmpty() ? code : original + "\n" + code;
+        }
+        return code;
+    }
+
+    private void editAbout(String about, Runnable onResponse) {
+        try {
+            TLRPC.TL_messages_editChatAbout req = new TLRPC.TL_messages_editChatAbout();
+            req.peer = getMessagesController().getInputPeer(-chatId);
+            req.about = about != null ? about : "";
+            getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                if (chatInfo != null) {
+                    chatInfo.about = req.about;
+                }
+                if (onResponse != null) {
+                    onResponse.run();
+                }
+            }));
+        } catch (Throwable t) {
+            FileLog.e(t);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (onResponse != null) {
+                    onResponse.run();
+                }
+            });
+        }
+    }
+
+    /** The whole invisible admin-verified flow: write code -> upload/remove -> restore description. */
+    private void runFlow(final Bitmap bitmap, final boolean remove) {
+        if (username == null) {
+            return;
+        }
+        busy = true;
+        rebuild();
+        final String original = currentAbout();
+        AsteraChannelBanner.requestCode(username, (code, codeErr) -> {
+            if (code == null) {
+                busy = false;
+                toast(getString(R.string.AsteraTranscribeError));
+                rebuild();
+                return;
+            }
+            pendingRestoreAbout = original;
+            editAbout(aboutWithCode(original, code), () -> {
+                // give t.me a moment to reflect the edited description
+                AndroidUtilities.runOnUIThread(() -> {
+                    AsteraChannelBanner.Callback done = error -> {
+                        editAbout(original, null);
+                        pendingRestoreAbout = null;
+                        busy = false;
+                        toast(error == null
+                                ? getString(remove ? R.string.AsteraBannerRemoved : R.string.AsteraBannerDone)
+                                : mapError(error));
+                        rebuild();
+                    };
+                    if (remove) {
+                        AsteraChannelBanner.removeBanner(username, done);
+                    } else {
+                        AsteraChannelBanner.setBanner(username, bitmap, done);
+                    }
+                }, 3500);
+            });
+        });
+    }
+
     private String mapError(String error) {
         if (error == null) {
             return null;
@@ -207,7 +286,7 @@ public class ChannelBannerActivity extends BaseFragment {
         switch (error) {
             case "code_not_found":
             case "no_code":
-                return getString(R.string.AsteraChannelBannerCodeMissing);
+                return getString(R.string.AsteraChannelBannerRetry);
             case "too_big":
                 return getString(R.string.AsteraBannerErrorPhoto);
             default:
@@ -241,11 +320,7 @@ public class ChannelBannerActivity extends BaseFragment {
                     rebuild();
                     return;
                 }
-                AsteraChannelBanner.setBanner(username, picked, error -> {
-                    busy = false;
-                    toast(error == null ? getString(R.string.AsteraBannerDone) : mapError(error));
-                    rebuild();
-                });
+                runFlow(picked, false);
             });
         });
     }

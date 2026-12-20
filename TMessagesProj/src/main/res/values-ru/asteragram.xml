@@ -1606,7 +1606,7 @@
     <string name="AsteraChannelBannerStep1">Чтобы подтвердить, что вы админ %1$s, вставьте этот код в описание канала, затем выберите баннер:</string>
     <string name="AsteraChannelBannerPick">Выбрать баннер</string>
     <string name="AsteraChannelBannerRemove">Убрать баннер</string>
-    <string name="AsteraChannelBannerInfo">Баннер видят все, кто пользуется AsteraGram. Код из описания потом можно убрать.</string>
-    <string name="AsteraChannelBannerCodeCopied">Код скопирован</string>
-    <string name="AsteraChannelBannerCodeMissing">Сначала добавьте код в описание канала, потом попробуйте снова.</string>
+    <string name="AsteraChannelBannerInfo">Баннер видят все, кто пользуется AsteraGram. Поставить может только админ.</string>
+    <string name="AsteraChannelBannerIntro">Поставь баннер для %1$s. Это может только админ — просто выбери картинку, займёт пару секунд.</string>
+    <string name="AsteraChannelBannerRetry">Сейчас не получилось. Попробуй ещё раз через несколько секунд.</string>
 </resources>
