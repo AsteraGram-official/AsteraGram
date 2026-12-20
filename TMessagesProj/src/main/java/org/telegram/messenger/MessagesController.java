@@ -11551,8 +11551,8 @@ public class MessagesController extends BaseController implements NotificationCe
         if (action < 0 || action >= sendingTypings.length || dialogId == 0) {
             return false;
         }
-        if (action == 0 && ChatPrivacySettings.hideTyping(currentAccount)) {
-            return false;
+        if (ChatPrivacySettings.hideTyping(currentAccount)) {
+            return false; // ghost: suppress all activity statuses (typing, recording, uploading, choosing sticker...)
         }
         final long selfId = UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId();
         if (dialogId == selfId) {
@@ -14645,6 +14645,11 @@ public class MessagesController extends BaseController implements NotificationCe
         long dialogId = messageObject.getDialogId();
         getMessagesStorage().markMessagesContentAsRead(dialogId, arrayList, 0, 0);
         getNotificationCenter().postNotificationName(NotificationCenter.messagesReadContent, dialogId, arrayList);
+        if (ChatPrivacySettings.hideAutomaticRead(currentAccount)
+                && DialogObject.isUserDialog(dialogId)
+                && dialogId != getUserConfig().getClientUserId()) {
+            return; // ghost: mark viewed locally but don't tell the sender we played/opened it
+        }
         if (messageObject.getId() < 0) {
             markMessageAsRead(messageObject.getDialogId(), messageObject.messageOwner.random_id, Integer.MIN_VALUE);
         } else {
