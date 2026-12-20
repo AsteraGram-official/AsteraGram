@@ -1681,4 +1681,10 @@
     <string name="AsteraStoriesPosted">Posted</string>
     <string name="AsteraStoriesVideoTooBig">Video is too big. Pick a shorter one (up to 8 MB).</string>
     <string name="AsteraStoriesTag">AsteraGram story · visible only in AsteraGram</string>
+    <string name="AsteraAutoProxy">Find a working proxy</string>
+    <string name="AsteraAutoProxySearching">Loading a public proxy list…</string>
+    <string name="AsteraAutoProxyChecking">Checking proxies for the fastest one…</string>
+    <string name="AsteraAutoProxyConnected">Connected to a public proxy (%1$d ms)</string>
+    <string name="AsteraAutoProxyNone">Couldn’t find a working public proxy. Try again later.</string>
+    <string name="AsteraAutoProxyHint">Public proxies from an open list. They are shared and not run by AsteraGram.</string>
 </resources>

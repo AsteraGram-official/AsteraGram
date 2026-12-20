@@ -1636,4 +1636,10 @@
     <string name="AsteraStoriesPosted">Выложено</string>
     <string name="AsteraStoriesVideoTooBig">Видео слишком большое. Выбери короче (до 8 МБ).</string>
     <string name="AsteraStoriesTag">История AsteraGram · видно только в AsteraGram</string>
+    <string name="AsteraAutoProxy">Найти рабочий прокси</string>
+    <string name="AsteraAutoProxySearching">Загружаю список публичных прокси…</string>
+    <string name="AsteraAutoProxyChecking">Проверяю прокси, ищу самый быстрый…</string>
+    <string name="AsteraAutoProxyConnected">Подключил публичный прокси (%1$d мс)</string>
+    <string name="AsteraAutoProxyNone">Не нашёл рабочий публичный прокси. Попробуйте позже.</string>
+    <string name="AsteraAutoProxyHint">Публичные прокси из открытого списка. Они общие и не принадлежат AsteraGram.</string>
 </resources>

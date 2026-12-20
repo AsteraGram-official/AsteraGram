@@ -89,6 +89,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     private static final int MENU_DELETE = 0;
     private static final int MENU_SHARE = 1;
     private static final int MENU_PIN = 2;
+    private static final int MENU_AUTO_FIND = 100;
     private static final ProxyDisableCondition[] PROXY_DISABLE_CONDITIONS = ProxyDisableCondition.values();
 
     private ListAdapter listAdapter;
@@ -485,11 +486,14 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         if (parentLayout != null && parentLayout.isLayersLayout()) {
             simpleActionBar.setOccupyStatusBar(false);
         }
+        simpleActionBar.addItem(MENU_AUTO_FIND, R.drawable.msg_speed);
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
                     finishFragment();
+                } else if (id == MENU_AUTO_FIND) {
+                    startAutoFindProxy();
                 }
             }
         });
@@ -1106,6 +1110,46 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         if (notify && listAdapter != null) {
             listAdapter.notifyDataSetChanged();
         }
+    }
+
+    private void startAutoFindProxy() {
+        if (com.asteragram.messenger.proxy.AutoProxyFinder.isRunning()) {
+            return;
+        }
+        if (getParentActivity() == null) {
+            return;
+        }
+        android.widget.Toast.makeText(getParentActivity(), getString(R.string.AsteraAutoProxyHint), android.widget.Toast.LENGTH_LONG).show();
+        com.asteragram.messenger.proxy.AutoProxyFinder.find(
+                currentAccount,
+                getString(R.string.AsteraAutoProxySearching),
+                getString(R.string.AsteraAutoProxyChecking),
+                getString(R.string.AsteraAutoProxyNone),
+                new com.asteragram.messenger.proxy.AutoProxyFinder.Callback() {
+                    @Override
+                    public void onStatus(String message) {
+                        if (getParentActivity() != null) {
+                            android.widget.Toast.makeText(getParentActivity(), message, android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFinished(boolean success, SharedConfig.ProxyInfo chosen, int pingMs) {
+                        if (!success) {
+                            return;
+                        }
+                        useProxySettings = true;
+                        checkedProxies = false;
+                        updateRows(true);
+                        if (listAdapter != null) {
+                            listAdapter.notifyDataSetChanged();
+                        }
+                        if (getParentActivity() != null) {
+                            String msg = LocaleController.formatString(R.string.AsteraAutoProxyConnected, pingMs);
+                            android.widget.Toast.makeText(getParentActivity(), msg, android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    }
+                });
     }
 
     private void reapplyCurrentProxySettings() {
