@@ -486,7 +486,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         if (parentLayout != null && parentLayout.isLayersLayout()) {
             simpleActionBar.setOccupyStatusBar(false);
         }
-        simpleActionBar.addItem(MENU_AUTO_FIND, R.drawable.msg_speed);
+        simpleActionBar.createMenu().addItem(MENU_AUTO_FIND, R.drawable.msg_speed);
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
