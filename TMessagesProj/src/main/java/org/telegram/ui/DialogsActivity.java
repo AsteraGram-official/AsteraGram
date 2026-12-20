@@ -7328,7 +7328,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionMode.addView(new View(getContext()), LayoutHelper.createLinear(5, LayoutHelper.MATCH_PARENT));
         archiveItem = otherItem.addSubItem(archive, R.drawable.msg_archive, LocaleController.getString(R.string.Archive));
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
-        if (com.asteragram.messenger.ExteraConfig.localPinsEnabled) {
+        if (com.asteragram.messenger.ExteraConfig.getLocalPinsEnabled()) {
             otherItem.addSubItem(local_pin, R.drawable.msg_pin, LocaleController.getString(R.string.AsteraLocalPin));
         }
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
