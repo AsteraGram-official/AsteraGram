@@ -600,7 +600,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 textCheckCell.setChecked(useProxySettings);
                 textCheckCell.setBackgroundColorAnimated(
                     useProxySettings,
-                    Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked)
+                    Theme.getColor(Theme.key_windowBackgroundWhite)
                 );
 
                 SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
@@ -655,7 +655,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     TextCheckCell textCheckCell = (TextCheckCell) holder.itemView;
                     textCheckCell.setChecked(true);
                     if (!proxyWasEnabled) {
-                        textCheckCell.setBackgroundColorAnimated(true, Theme.getColor(Theme.key_windowBackgroundChecked));
+                        textCheckCell.setBackgroundColorAnimated(true, Theme.getColor(Theme.key_windowBackgroundWhite));
                     }
                 }
                 reapplyCurrentProxySettings();
@@ -1126,8 +1126,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             TextCheckCell cell = (TextCheckCell) view;
             int position = listView.getChildAdapterPosition(view);
             if (position == useProxyRow) {
-                cell.setColors(Theme.key_windowBackgroundCheckText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
-                cell.setBackgroundColor(Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
+                cell.setColors(Theme.key_windowBackgroundWhiteBlackText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
+                cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             } else {
                 cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
             }
@@ -1350,7 +1350,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 case VIEW_TYPE_PROXY_MAIN_CHECK: {
                     TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                     checkCell.setTextAndCheck(getString(R.string.UseProxySettings), useProxySettings, false);
-                    checkCell.setBackgroundColor(Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
+                    checkCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                     break;
                 }
                 case VIEW_TYPE_INFO: {
@@ -1409,7 +1409,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     checkCell.setChecked(useProxySettings);
                     checkCell.setBackgroundColorAnimated(
                         useProxySettings,
-                        Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked)
+                        Theme.getColor(Theme.key_windowBackgroundWhite)
                     );
                 } else if (position == rotationRow) {
                     checkCell.setChecked(SharedConfig.proxyRotationEnabled);
@@ -1427,7 +1427,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 int position = holder.getAdapterPosition();
                 if (position == useProxyRow) {
                     checkCell.setChecked(useProxySettings);
-                    checkCell.setBackgroundColor(Theme.getColor(useProxySettings ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked));
+                    checkCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                 } else if (position == rotationRow) {
                     checkCell.setChecked(SharedConfig.proxyRotationEnabled);
                 }
@@ -1462,7 +1462,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 case VIEW_TYPE_PROXY_MAIN_CHECK:
                     TextCheckCell mainProxyCell = new TextCheckCell(mContext);
                     mainProxyCell.setDrawCheckRipple(true);
-                    mainProxyCell.setColors(Theme.key_windowBackgroundCheckText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
+                    mainProxyCell.setColors(Theme.key_windowBackgroundWhiteBlackText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
                     mainProxyCell.setTypeface(AndroidUtilities.bold());
                     mainProxyCell.setHeight(56);
                     view = mainProxyCell;

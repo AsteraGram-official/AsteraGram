@@ -170,50 +170,39 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
     }
 
     private void drawGlassCard(Canvas canvas) {
-        // one glass card over the whole channel block (header + row), edge to edge like the music card above,
-        // so there is no inner pill floating in a white box
+        // Draw exactly like ProfileMusicCardView above: a solid card tinted by the channel's
+        // colour, plus the same sheen and rim. Same margins (dp 12) and radius (dp 22), and
+        // nothing behind it — so it reads as the same card as the music player, no white/dark
+        // box around it.
         final float left = dp(12);
         final float right = getWidth() - dp(12);
         final float top = dp(2);
         final float bottom = getHeight() - dp(2);
         if (right <= left || bottom <= top) return;
-        // Paint the list's own background across the whole cell first, so any white
-        // section card drawn behind the channel row (the vanilla grouped-rows background
-        // or the info-card decoration) is covered. The glass then sits on plain
-        // background, edge to edge, exactly like the music card above — no white box.
-        cellBgPaint.setColor(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider));
-        canvas.drawRect(0, 0, getWidth(), getHeight(), cellBgPaint);
         glassRect.set(left, top, right, bottom);
         final float r = dp(22);
-        final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
-        final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000) < .5f;
-        final int accent = Theme.getColor(Theme.keys_avatar_background[org.telegram.ui.Components.AvatarDrawable.getColorIndex(channelId)], resourcesProvider);
 
-        // body: a thin layer of the text color, tinted by the channel's color on the left
-        glassFill.setShader(new LinearGradient(left, 0, right, 0,
-            new int[] {Theme.multAlpha(accent, dark ? .30f : .20f), Theme.multAlpha(text, dark ? .07f : .04f), Theme.multAlpha(text, dark ? .05f : .03f)},
-            new float[] {0f, .55f, 1f}, Shader.TileMode.CLAMP));
+        final int bg = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000;
+        final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5f;
+        final int accent = Theme.getColor(Theme.keys_avatar_background[org.telegram.ui.Components.AvatarDrawable.getColorIndex(channelId)], resourcesProvider) | 0xFF000000;
+        final int base = dark
+            ? androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFF1E1E1E, 0.5f)
+            : androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFFFFFFFF, 0.78f);
+        final int card = androidx.core.graphics.ColorUtils.blendARGB(bg, base, 0.9f) & 0xF2FFFFFF;
+
+        glassFill.setShader(null);
+        glassFill.setColor(card);
         canvas.drawRoundRect(glassRect, r, r, glassFill);
 
-        // a soft glow behind the avatar, and a second cooler one on the right, for depth
-        final float cx = dialogCell.getX() + dp(dialogCell.avatarStart + 28);
-        final float cy = glassRect.centerY();
-        canvas.save();
-        canvas.clipRect(glassRect);
-        glassGlow.setShader(new RadialGradient(cx, cy, dp(78), Theme.multAlpha(accent, dark ? .52f : .34f), 0, Shader.TileMode.CLAMP));
-        canvas.drawCircle(cx, cy, dp(78), glassGlow);
-        glassGlow.setShader(new RadialGradient(right, top, dp(90), Theme.multAlpha(accent, dark ? .18f : .12f), 0, Shader.TileMode.CLAMP));
-        canvas.drawCircle(right, top, dp(90), glassGlow);
-        canvas.restore();
-
-        // light on the glass: sheen on the top half and a rim brighter on top
-        glassSheen.setShader(new LinearGradient(0, top, 0, top + glassRect.height() * .55f,
-            dark ? 0x1AFFFFFF : 0x3AFFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
+        // light on the glass: sheen on top, rim brighter at the top edge (same values as the music card)
+        final int sheen = dark ? 0x1FFFFFFF : 0x3DFFFFFF;
+        glassSheen.setShader(new LinearGradient(0, top, 0, top + dp(56),
+            sheen, sheen & 0x00FFFFFF, Shader.TileMode.CLAMP));
         canvas.drawRoundRect(glassRect, r, r, glassSheen);
         glassRim.setStyle(Paint.Style.STROKE);
         glassRim.setStrokeWidth(dp(1));
         glassRim.setShader(new LinearGradient(0, top, 0, bottom,
-            dark ? 0x40FFFFFF : 0x1F000000, dark ? 0x0DFFFFFF : 0x0A000000, Shader.TileMode.CLAMP));
+            dark ? 0x40FFFFFF : 0x14000000, dark ? 0x0DFFFFFF : 0x0A000000, Shader.TileMode.CLAMP));
         glassRect.inset(dp(.5f), dp(.5f));
         canvas.drawRoundRect(glassRect, r, r, glassRim);
     }

@@ -58,7 +58,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         GHOST_CATEGORY,
         PROXY_CATEGORY,
         ARCHIVE_CATEGORY,
-        STORIES_CATEGORY,
         THEME_CATEGORY;
 
         val id: Int = ordinal + 1
@@ -121,7 +120,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         addCard(PreferenceItem.GHOST_CATEGORY, R.string.AsteraGhostMode, R.drawable.msg_secret, "ghostMode", R.string.AsteraGhostCardSummary)
         addCard(PreferenceItem.PROXY_CATEGORY, R.string.Proxy, R.drawable.msg2_data, "proxy", R.string.AsteraProxySummary)
         addCard(PreferenceItem.ARCHIVE_CATEGORY, R.string.AsteraDeletedArchive, R.drawable.msg_delete, "deletedArchive", R.string.AsteraDeletedArchiveSummary)
-        addCard(PreferenceItem.STORIES_CATEGORY, R.string.AsteraStories, R.drawable.msg_photos, "asteraStories", R.string.AsteraStoriesSummary)
         if (PluginsController.isPluginEngineSupported()) {
             addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
         }
@@ -141,7 +139,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.GHOST_CATEGORY -> presentFragment(GhostPreferencesActivity())
             PreferenceItem.PROXY_CATEGORY -> presentFragment(ProxyListActivity())
             PreferenceItem.ARCHIVE_CATEGORY -> presentFragment(org.telegram.ui.DeletedMessagesActivity())
-            PreferenceItem.STORIES_CATEGORY -> presentFragment(org.telegram.ui.AsteraStoriesActivity())
             PreferenceItem.THEME_CATEGORY -> presentFragment(AsteraThemePickerActivity())
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
