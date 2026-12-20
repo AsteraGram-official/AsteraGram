@@ -13988,9 +13988,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         private boolean inGroup(int position) {
             if (position < 0) return false;
+            // channelInfoRow is excluded: the channel cell draws its own edge-to-edge glass card,
+            // so a second backing here would show as a white box around it.
             return position == phoneRow || position == numberRow || position == userInfoRow
                 || position == bioRow || position == usernameRow || position == setUsernameRow
-                || position == birthdayRow || position == locationRow || position == channelInfoRow;
+                || position == birthdayRow || position == locationRow;
         }
 
         @Override
