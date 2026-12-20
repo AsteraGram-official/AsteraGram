@@ -33,6 +33,7 @@ public final class AsteraStories {
         public long authorId;
         public String type;
         public String url;
+        public int views;
     }
 
     public interface UploadCallback {
@@ -87,7 +88,7 @@ public final class AsteraStories {
         });
     }
 
-    public static void feed(final List<Long> authorIds, final FeedCallback callback) {
+    public static void feed(final long viewerId, final List<Long> authorIds, final FeedCallback callback) {
         Utilities.globalQueue.postRunnable(() -> {
             HttpURLConnection c = null;
             try {
@@ -101,6 +102,7 @@ public final class AsteraStories {
                 }
                 JSONObject payload = new JSONObject();
                 payload.put("action", "feed");
+                payload.put("viewer_id", viewerId);
                 payload.put("author_ids", ids);
                 c = open("POST");
                 c.setDoOutput(true);
@@ -129,6 +131,7 @@ public final class AsteraStories {
                         s.authorId = o.optLong("author_id", 0);
                         s.type = o.optString("type", "photo");
                         s.url = o.optString("url", "");
+                        s.views = o.optInt("views", 0);
                         if (!s.url.isEmpty()) {
                             out.add(s);
                         }
@@ -164,6 +167,35 @@ public final class AsteraStories {
                 done(callback, null);
             } catch (Throwable t) {
                 done(callback, "exception");
+            } finally {
+                if (c != null) {
+                    c.disconnect();
+                }
+            }
+        });
+    }
+
+    // Fire-and-forget: record that this viewer saw the story (server ignores self-views).
+    public static void view(final String storyId, final long viewerId) {
+        if (storyId == null || storyId.isEmpty()) {
+            return;
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            HttpURLConnection c = null;
+            try {
+                JSONObject payload = new JSONObject();
+                payload.put("action", "view");
+                payload.put("id", storyId);
+                payload.put("viewer_id", viewerId);
+                c = open("POST");
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                OutputStream os = c.getOutputStream();
+                os.write(payload.toString().getBytes("UTF-8"));
+                os.flush();
+                os.close();
+                c.getResponseCode();
+            } catch (Throwable ignore) {
             } finally {
                 if (c != null) {
                     c.disconnect();

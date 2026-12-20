@@ -67,6 +67,16 @@ public class AsteraStoriesActivity extends BaseFragment {
     private LinearLayout content;
     private boolean busy;
     private List<AsteraStories.Story> stories = new ArrayList<>();
+    private long autoOpenUserId;
+
+    public AsteraStoriesActivity() {
+    }
+
+    // Opens straight into the given user's stories once the feed loads (used by the
+    // AsteraGram story ring on a profile avatar).
+    public AsteraStoriesActivity(long autoOpenUserId) {
+        this.autoOpenUserId = autoOpenUserId;
+    }
 
     @Override
     public View createView(Context context) {
@@ -203,11 +213,21 @@ public class AsteraStoriesActivity extends BaseFragment {
             }
         } catch (Exception ignore) {
         }
-        AsteraStories.feed(ids, new AsteraStories.FeedCallback() {
+        AsteraStories.feed(self, ids, new AsteraStories.FeedCallback() {
             @Override
             public void onResult(List<AsteraStories.Story> result) {
                 stories = result;
                 rebuild();
+                if (autoOpenUserId != 0) {
+                    final long target = autoOpenUserId;
+                    autoOpenUserId = 0;
+                    for (AsteraStories.Story s : stories) {
+                        if (s != null && s.authorId == target && s.url != null && !s.url.isEmpty()) {
+                            openViewer(s);
+                            break;
+                        }
+                    }
+                }
             }
 
             @Override
@@ -348,6 +368,7 @@ public class AsteraStoriesActivity extends BaseFragment {
         private final SegmentBar bars;
         private final FrameLayout stage;
         private final TextView title;
+        private final TextView viewsLabel;
         private final android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
 
         private ImageView image;
@@ -388,6 +409,13 @@ public class AsteraStoriesActivity extends BaseFragment {
             close.setPadding(dp(14), dp(10), dp(14), dp(10));
             close.setOnClickListener(v -> dismiss());
             addView(close, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.RIGHT, 0, 16, 4, 0));
+
+            viewsLabel = new TextView(context);
+            viewsLabel.setTextColor(Color.WHITE);
+            viewsLabel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            viewsLabel.setShadowLayer(dp(3), 0, dp(1), 0x80000000);
+            viewsLabel.setVisibility(View.GONE);
+            addView(viewsLabel, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 14, 0, 0, 22));
 
             final long self = UserConfig.getInstance(currentAccount).getClientUserId();
             if (!items.isEmpty() && items.get(0).authorId == self) {
@@ -447,6 +475,15 @@ public class AsteraStoriesActivity extends BaseFragment {
             bars.setCount(items.size());
             bars.setActive(index, 0f);
             title.setText(authorName(story.authorId) + "  ·  AsteraGram");
+
+            final long self = UserConfig.getInstance(currentAccount).getClientUserId();
+            if (story.authorId == self) {
+                viewsLabel.setText("\uD83D\uDC41 " + story.views);
+                viewsLabel.setVisibility(View.VISIBLE);
+            } else {
+                viewsLabel.setVisibility(View.GONE);
+                AsteraStories.view(story.id, self);
+            }
 
             stage.removeAllViews();
             image = null;

@@ -1001,6 +1001,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public boolean hasStories;
         private float progressToInsets = 1f;
 
+        // AsteraGram: a ring around the avatar when this user has an active AsteraGram story.
+        public boolean asteraHasStory;
+        private Paint asteraStoryRing;
+
+        public void setAsteraHasStory(boolean v) {
+            if (asteraHasStory != v) {
+                asteraHasStory = v;
+                invalidate();
+            }
+        }
+
         public void setAvatarsViewPager(ProfileGalleryView avatarsViewPager) {
             this.avatarsViewPager = avatarsViewPager;
         }
@@ -1151,6 +1162,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             float inset = getStoriesInset();
 
             ImageReceiver imageReceiver = animatedEmojiDrawable != null ? animatedEmojiDrawable.getImageReceiver() : this.imageReceiver;
+
+            // AsteraGram: draw the story ring here, before the avatar is clipped, so it sits
+            // around the collapsed avatar and fades out as the header expands.
+            if (asteraHasStory && !isPulledDown && foregroundAlpha < 1f) {
+                float ringAlpha = 1f - progressToExpand;
+                if (ringAlpha > 0.02f && roundRadiusExpand > 0) {
+                    if (asteraStoryRing == null) {
+                        asteraStoryRing = new Paint(Paint.ANTI_ALIAS_FLAG);
+                        asteraStoryRing.setStyle(Paint.Style.STROKE);
+                    }
+                    final float sw = AndroidUtilities.dpf2(2.5f);
+                    asteraStoryRing.setStrokeWidth(sw);
+                    asteraStoryRing.setShader(new android.graphics.LinearGradient(0, 0, thisWidth, thisHeight,
+                            new int[] {0xFF34C7F3, 0xFF7E6CF3, 0xFFF35BA0}, null, Shader.TileMode.CLAMP));
+                    asteraStoryRing.setAlpha((int) (0xFF * ringAlpha));
+                    rect.set(sw / 2f, sw / 2f, thisWidth - sw / 2f, thisHeight - sw / 2f);
+                    final float rr = Math.max(0, roundRadiusExpand - sw / 2f);
+                    canvas.drawRoundRect(rect, rr, rr, asteraStoryRing);
+                }
+            }
 
             int r = /*isMetaballWorking && !hasStories ? roundRadiusCollapse : */roundRadiusExpand;
             if (r > 0) {
@@ -5908,6 +5939,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     getOrCreateStoryViewer().open(context, userInfo.stories, provider);
                 } else if (chatInfo != null && chatInfo.stories != null && !chatInfo.stories.stories.isEmpty()) {
                     getOrCreateStoryViewer().open(context, chatInfo.stories, provider);
+                } else if (avatarImage != null && avatarImage.asteraHasStory && userId != 0) {
+                    presentFragment(new AsteraStoriesActivity(userId)); // asteragram: open this user's AsteraGram story
                 } else {
                     openAvatar();
                 }
@@ -5932,6 +5965,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
         avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         updateProfileData(true);
+        checkAsteraStoryRing();
 
         writeButton = new RLottieImageView(context);
 
@@ -6582,6 +6616,42 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         avatarImage.setHasStories(needInsetForStories());
         avatarImage.setRoundRadiusForExpand((int) AndroidUtilities.lerp(getAvatarBaseRadius(), 0f, currentExpandAnimatorValue));
+    }
+
+    private boolean asteraStoryRingChecked;
+
+    // AsteraGram: ask the stories server once whether this profile's user has an active
+    // AsteraGram story, and show a ring around the avatar if so.
+    private void checkAsteraStoryRing() {
+        if (asteraStoryRingChecked || avatarImage == null || userId == 0) {
+            return;
+        }
+        asteraStoryRingChecked = true;
+        final long uid = userId;
+        final long self = getUserConfig().getClientUserId();
+        final java.util.List<Long> ids = new java.util.ArrayList<>();
+        ids.add(uid);
+        com.asteragram.messenger.AsteraStories.feed(self, ids, new com.asteragram.messenger.AsteraStories.FeedCallback() {
+            @Override
+            public void onResult(java.util.List<com.asteragram.messenger.AsteraStories.Story> result) {
+                boolean has = false;
+                if (result != null) {
+                    for (com.asteragram.messenger.AsteraStories.Story s : result) {
+                        if (s != null && s.authorId == uid) {
+                            has = true;
+                            break;
+                        }
+                    }
+                }
+                if (avatarImage != null) {
+                    avatarImage.setAsteraHasStory(has);
+                }
+            }
+
+            @Override
+            public void onError(String reason) {
+            }
+        });
     }
 
     private void onGiftPermiumClicked() {
