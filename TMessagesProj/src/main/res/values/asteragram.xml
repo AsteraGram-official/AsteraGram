@@ -1668,4 +1668,17 @@
     <string name="AsteraReactions">Reactions (AsteraGram)</string>
     <string name="AsteraReactionsNote">Extra reactions, visible only to people using AsteraGram.</string>
     <string name="AsteraReactionsEmpty">No AsteraGram reactions yet. Tap one below.</string>
+    <string name="AsteraStories">Stories (AsteraGram)</string>
+    <string name="AsteraStoriesSummary">24-hour stories, visible only inside AsteraGram</string>
+    <string name="AsteraStoriesNote">Stories last 24 hours and are visible only to your contacts who use AsteraGram.</string>
+    <string name="AsteraStoriesPostPhoto">Post a photo</string>
+    <string name="AsteraStoriesPostVideo">Post a video</string>
+    <string name="AsteraStoriesFeed">From your contacts</string>
+    <string name="AsteraStoriesEmpty">No stories right now.</string>
+    <string name="AsteraStoriesPhoto">photo</string>
+    <string name="AsteraStoriesVideo">video</string>
+    <string name="AsteraStoriesError">Couldn\'t post. Try again later.</string>
+    <string name="AsteraStoriesPosted">Posted</string>
+    <string name="AsteraStoriesVideoTooBig">Video is too big. Pick a shorter one (up to 8 MB).</string>
+    <string name="AsteraStoriesTag">AsteraGram story · visible only in AsteraGram</string>
 </resources>

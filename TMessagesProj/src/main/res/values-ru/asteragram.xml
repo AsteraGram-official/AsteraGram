@@ -1623,4 +1623,17 @@
     <string name="AsteraReactions">Реакции (AsteraGram)</string>
     <string name="AsteraReactionsNote">Доп. реакции, их видят только те, у кого стоит AsteraGram.</string>
     <string name="AsteraReactionsEmpty">Пока нет реакций AsteraGram. Нажми на любую ниже.</string>
+    <string name="AsteraStories">Истории (AsteraGram)</string>
+    <string name="AsteraStoriesSummary">Истории на 24 часа, видно только в AsteraGram</string>
+    <string name="AsteraStoriesNote">Истории живут 24 часа и видны только твоим контактам, у кого стоит AsteraGram.</string>
+    <string name="AsteraStoriesPostPhoto">Выложить фото</string>
+    <string name="AsteraStoriesPostVideo">Выложить видео</string>
+    <string name="AsteraStoriesFeed">От твоих контактов</string>
+    <string name="AsteraStoriesEmpty">Пока историй нет.</string>
+    <string name="AsteraStoriesPhoto">фото</string>
+    <string name="AsteraStoriesVideo">видео</string>
+    <string name="AsteraStoriesError">Не удалось выложить. Попробуй позже.</string>
+    <string name="AsteraStoriesPosted">Выложено</string>
+    <string name="AsteraStoriesVideoTooBig">Видео слишком большое. Выбери короче (до 8 МБ).</string>
+    <string name="AsteraStoriesTag">История AsteraGram · видно только в AsteraGram</string>
 </resources>
