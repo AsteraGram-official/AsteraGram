@@ -58,6 +58,127 @@ public class BannerNet {
     private static final ExecutorService NET = Executors.newFixedThreadPool(4);
     private static final ExecutorService VIDEO_NET = Executors.newFixedThreadPool(2);
 
+    // Banner list: the server says who has a banner (GET /ids). We ask /b/<id> only for people in it,
+    // so opening the profile of someone without a banner costs no request at all.
+    private static final long IDS_MAX_AGE = 6 * 60 * 60 * 1000L;
+    private static final long IDS_RETRY = 30 * 60 * 1000L;
+    private static final long BANNER_TTL = 30 * 60 * 1000L;
+    private static final long NONE_TTL = 6 * 60 * 60 * 1000L;
+    private static final long ERROR_TTL = 2 * 60 * 1000L;
+    private static final long BOT_MAX_AGE = 24 * 60 * 60 * 1000L;
+    private static final int MAX_IDS = 4 * 1024 * 1024;
+    // Changed only on the UI thread. null = no list yet (then we ask the server as before).
+    private static HashSet<Long> ids;
+    private static long idsTime;
+    private static long idsNextTry;
+    private static boolean idsLoading;
+
+    private static File idsFile() {
+        return new File(ApplicationLoader.applicationContext.getFilesDir(), "asteragram_banner_ids.txt");
+    }
+
+    private static HashSet<Long> parseIds(String text) {
+        HashSet<Long> set = new HashSet<>();
+        int start = 0;
+        int len = text.length();
+        while (start < len) {
+            int end = text.indexOf('\n', start);
+            if (end < 0) {
+                end = len;
+            }
+            if (end > start) {
+                try {
+                    set.add(Long.parseLong(text.substring(start, end).trim()));
+                } catch (NumberFormatException ignore) {
+                }
+            }
+            start = end + 1;
+        }
+        return set;
+    }
+
+    /** Keeps the banner list fresh: from disk first, then from the server every few hours. UI thread. */
+    private static void ensureIds() {
+        long now = System.currentTimeMillis();
+        if (idsLoading || now < idsNextTry || (ids != null && now - idsTime < IDS_MAX_AGE)) {
+            return;
+        }
+        idsLoading = true;
+        final boolean haveInMemory = ids != null;
+        NET.execute(() -> {
+            HashSet<Long> set = null;
+            long time = 0;
+            boolean fromServer = false;
+            try {
+                if (!haveInMemory) {
+                    long saved = prefs().getLong("ids_time", 0);
+                    File f = idsFile();
+                    if (saved > 0 && f.exists()) {
+                        try (FileInputStream in = new FileInputStream(f)) {
+                            set = parseIds(new String(read(in, MAX_IDS), "UTF-8"));
+                            time = saved;
+                        }
+                    }
+                }
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            if (set == null || System.currentTimeMillis() - time >= IDS_MAX_AGE) {
+                HttpURLConnection c = null;
+                try {
+                    c = open("/ids", "GET");
+                    if (c.getResponseCode() == 200) {
+                        byte[] data = read(c.getInputStream(), MAX_IDS);
+                        set = parseIds(new String(data, "UTF-8"));
+                        time = System.currentTimeMillis();
+                        fromServer = true;
+                        try (OutputStream out = new FileOutputStream(idsFile())) {
+                            out.write(data);
+                        }
+                        prefs().edit().putLong("ids_time", time).apply();
+                    }
+                } catch (Throwable t) {
+                    FileLog.e(t);
+                } finally {
+                    if (c != null) {
+                        c.disconnect();
+                    }
+                }
+            }
+            final HashSet<Long> result = set;
+            final long resultTime = time;
+            final boolean ok = fromServer;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (result != null) {
+                    ids = result;
+                    idsTime = resultTime;
+                }
+                if (!ok) {
+                    idsNextTry = System.currentTimeMillis() + IDS_RETRY;
+                }
+                idsLoading = false;
+            });
+        });
+    }
+
+    private static void markOwn(long userId, boolean has) {
+        AndroidUtilities.runOnUIThread(() -> {
+            if (ids != null) {
+                if (has) {
+                    ids.add(userId);
+                } else {
+                    ids.remove(userId);
+                }
+            }
+        });
+    }
+
+    private static String cachedBot() {
+        SharedPreferences p = prefs();
+        String name = p.getString("bot_name", null);
+        return name != null && System.currentTimeMillis() - p.getLong("bot_time", 0) < BOT_MAX_AGE ? name : null;
+    }
+
     private static SharedPreferences prefs() {
         return ApplicationLoader.applicationContext.getSharedPreferences("asteragram_banner", 0);
     }
@@ -79,6 +200,10 @@ public class BannerNet {
             }
             if (userId <= 0) {
                 return;
+            }
+            ensureIds();
+            if (ids != null && !ids.contains(userId)) {
+                return; // no banner on the server, no request
             }
             Entry e = CACHE.get(userId);
             if (e == null || e.until < System.currentTimeMillis()) {
@@ -114,7 +239,7 @@ public class BannerNet {
         final Entry old = CACHE.get(userId);
         NET.execute(() -> {
             final Entry e = new Entry();
-            long ttl = 20 * 1000L;
+            long ttl = ERROR_TTL;
             HttpURLConnection c = null;
             try {
                 c = open("/b/" + userId, "GET");
@@ -123,10 +248,12 @@ public class BannerNet {
                 int code = c.getResponseCode();
                 if (code == 200) {
                     byte[] data = read(c.getInputStream(), MAX_DOWNLOAD);
-                    e.bitmap = decode(data);
-                    e.hasVideo = "1".equals(c.getHeaderField("X-Telegyou-Has-Video"));
-                    ttl = 2 * 60 * 1000L;
-                } else if (code != 404 && old != null) {
+                    e.bitmap = data.length > 0 ? decode(data) : null;
+                    e.hasVideo = e.bitmap != null && "1".equals(c.getHeaderField("X-Telegyou-Has-Video"));
+                    ttl = e.bitmap != null ? BANNER_TTL : NONE_TTL;
+                } else if (code == 404) {
+                    ttl = NONE_TTL;
+                } else if (old != null) {
                     e.bitmap = old.bitmap;
                     e.hasVideo = old.hasVideo;
                 }
@@ -262,20 +389,25 @@ public class BannerNet {
     private static void send(final int account, final Bitmap banner, final Utilities.Callback<String> done) {
         final long self = UserConfig.getInstance(account).getClientUserId();
         NET.execute(() -> {
-            String name = null;
-            HttpURLConnection c = null;
-            try {
-                c = open("/bot", "GET");
-                if (c.getResponseCode() == 200) {
-                    name = new String(read(c.getInputStream(), 200), "UTF-8").trim().replace("@", "");
-                }
-            } catch (Throwable t) {
-                FileLog.e(t);
-                finish(done, str(R.string.AsteraBannerErrorNetwork));
-                return;
-            } finally {
-                if (c != null) {
-                    c.disconnect();
+            String name = cachedBot();
+            if (name == null) {
+                HttpURLConnection c = null;
+                try {
+                    c = open("/bot", "GET");
+                    if (c.getResponseCode() == 200) {
+                        name = new String(read(c.getInputStream(), 200), "UTF-8").trim().replace("@", "");
+                        if (name.matches("[A-Za-z0-9_]{4,32}")) {
+                            prefs().edit().putString("bot_name", name).putLong("bot_time", System.currentTimeMillis()).apply();
+                        }
+                    }
+                } catch (Throwable t) {
+                    FileLog.e(t);
+                    finish(done, str(R.string.AsteraBannerErrorNetwork));
+                    return;
+                } finally {
+                    if (c != null) {
+                        c.disconnect();
+                    }
                 }
             }
             if (name == null || !name.matches("[A-Za-z0-9_]{4,32}")) {
@@ -332,6 +464,7 @@ public class BannerNet {
             int code = c.getResponseCode();
             if (code == 200) {
                 setPublished(self, banner != null);
+                markOwn(self, banner != null);
                 File video = banner != null ? ProfileBanner.getVideoFile() : null;
                 if (video != null) {
                     uploadVideo(initData, video, done);
