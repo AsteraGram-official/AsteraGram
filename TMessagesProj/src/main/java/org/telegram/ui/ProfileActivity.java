@@ -1477,9 +1477,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     com.asteragram.messenger.banner.BannerNet.draw(this, canvas, userId, userId == getUserConfig().getClientUserId(), getMeasuredWidth(), y1, mediaHeaderAnimationProgress);
                 } else if (chatId != 0 && currentChat != null) { // asteragram: channel/group banner
                     String asteraBannerUsername = org.telegram.messenger.ChatObject.getPublicUsername(currentChat);
-                    if (asteraBannerUsername != null) {
-                        com.asteragram.messenger.banner.AsteraChannelBanner.draw(this, canvas, asteraBannerUsername, getMeasuredWidth(), y1, mediaHeaderAnimationProgress);
-                    }
+                    // public chats are keyed by @username; private groups/channels by their numeric id
+                    String asteraBannerKey = asteraBannerUsername != null ? asteraBannerUsername : ("tgid:" + chatId);
+                    com.asteragram.messenger.banner.AsteraChannelBanner.draw(this, canvas, asteraBannerKey, getMeasuredWidth(), y1, mediaHeaderAnimationProgress);
                 }
                 if (hasEmoji && !capturing) {
                     final float loadedScale = emojiLoadedT.set(isEmojiLoaded());
@@ -13068,7 +13068,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (topicId == 0 && ChatObject.canChangeChatInfo(chat)) {
                 createAutoDeleteItem(context);
             }
-            if (topicId == 0 && ChatObject.canChangeChatInfo(chat) && ChatObject.getPublicUsername(chat) != null) {
+            if (topicId == 0 && ChatObject.canChangeChatInfo(chat)) { // asteragram: banner for any chat you can edit (public @username or private by id)
                 otherItem.addSubItem(edit_channel_banner, R.drawable.msg_addphoto, LocaleController.getString(R.string.AsteraChannelBannerMenu));
             }
             if (topicId == 0) { // asteragram: private note

@@ -1608,6 +1608,7 @@
     <string name="AsteraChannelBannerRemove">Убрать баннер</string>
     <string name="AsteraChannelBannerInfo">Баннер видят все, кто пользуется AsteraGram. Поставить может только админ.</string>
     <string name="AsteraChannelBannerIntro">Поставь баннер для %1$s. Это может только админ — просто выбери картинку, займёт пару секунд.</string>
+    <string name="AsteraChannelBannerIntroPrivate">Поставь баннер для этой группы — его увидят те, у кого AsteraGram. Просто выбери картинку.</string>
     <string name="AsteraChannelBannerRetry">Сейчас не получилось. Попробуй ещё раз через несколько секунд.</string>
     <string name="AsteraAiTranslate">Перевести (AsteraGram)</string>
     <string name="AsteraAiSummarize">Пересказать чат (AsteraGram)</string>

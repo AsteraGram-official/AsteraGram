@@ -134,7 +134,6 @@ import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.AsteraReactions;
 import com.asteragram.messenger.export.ui.ExportActivity;
 import com.asteragram.messenger.player.PlayerLauncher;
 import com.asteragram.messenger.player.mini.MiniPlayerUiHelper;
@@ -1498,7 +1497,6 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_ASTERA_SUMMARIZE = 901;
     public final static int OPTION_ASTERA_TRANSLATE = 902;
     public final static int OPTION_ASTERA_SAVE = 903;
-    public final static int OPTION_ASTERA_REACT = 904;
     private final static int OPTION_PLUGINS_ITEMS = 208;
     private final static int OPTION_GO_TO_POST = 209;
 
@@ -33772,11 +33770,6 @@ public class ChatActivity extends BaseFragment implements
                 options.add(OPTION_ASTERA_SUMMARIZE);
                 icons.add(R.drawable.msg_msgbubble);
 
-                if (message.getId() > 0 && getDialogId() != 0) {
-                    items.add(LocaleController.getString(R.string.AsteraReactions));
-                    options.add(OPTION_ASTERA_REACT);
-                    icons.add(R.drawable.msg_reactions);
-                }
             }
 
             boolean asteraProtected = (currentChat != null && getMessagesController().isChatNoForwards(currentChat))
@@ -36662,106 +36655,6 @@ public class ChatActivity extends BaseFragment implements
         });
     }
 
-    private void asteraReactionsSelected() {
-        if (selectedObject == null || getParentActivity() == null) {
-            return;
-        }
-        final long peer = getDialogId();
-        final int msgId = selectedObject.getId();
-        if (peer == 0 || msgId <= 0) {
-            return;
-        }
-        final long userId = getUserConfig().getClientUserId();
-        final String[] presets = {"\u2764", "\uD83D\uDC4D", "\uD83D\uDC4E", "\uD83D\uDD25", "\uD83D\uDE01", "\uD83D\uDE2E", "\uD83D\uDE22", "\uD83C\uDF89", "\uD83D\uDCAF", "\uD83E\uDD70", "\uD83E\uDD14", "\uD83D\uDC4F"};
-        final java.util.HashSet<String> mine = new java.util.HashSet<>();
-
-        android.content.Context ctx = getParentActivity();
-        LinearLayout root = new LinearLayout(ctx);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(AndroidUtilities.dp(20), AndroidUtilities.dp(6), AndroidUtilities.dp(20), 0);
-
-        TextView note = new TextView(ctx);
-        note.setText(LocaleController.getString(R.string.AsteraReactionsNote));
-        note.setTextColor(Theme.getColor(Theme.key_dialogTextHint));
-        note.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
-        root.addView(note, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 10));
-
-        final TextView summary = new TextView(ctx);
-        summary.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
-        summary.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 18);
-        root.addView(summary, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 12));
-
-        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(ctx);
-        scroll.setHorizontalScrollBarEnabled(false);
-        LinearLayout row = new LinearLayout(ctx);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        scroll.addView(row, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
-        root.addView(scroll, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 0, 0, 4));
-
-        final TextView[] chips = new TextView[presets.length];
-        final Runnable[] updateHighlights = new Runnable[1];
-        updateHighlights[0] = () -> {
-            for (int i = 0; i < presets.length; i++) {
-                boolean on = mine.contains(presets[i]);
-                chips[i].setBackground(Theme.createSimpleSelectorRoundRectDrawable(AndroidUtilities.dp(10),
-                        on ? Theme.multAlpha(Theme.getColor(Theme.key_featuredStickers_addButton), 0.25f) : Theme.getColor(Theme.key_listSelector),
-                        Theme.getColor(Theme.key_listSelector)));
-            }
-        };
-
-        final Runnable[] refresh = new Runnable[1];
-        final AsteraReactions.Callback cb = new AsteraReactions.Callback() {
-            @Override
-            public void onResult(AsteraReactions.Result result) {
-                mine.clear();
-                mine.addAll(result.mine);
-                StringBuilder sb = new StringBuilder();
-                for (AsteraReactions.Count c : result.reactions) {
-                    if (sb.length() > 0) {
-                        sb.append("   ");
-                    }
-                    sb.append(c.emoji).append(" ").append(c.count);
-                }
-                summary.setText(sb.length() == 0 ? LocaleController.getString(R.string.AsteraReactionsEmpty) : sb.toString());
-                updateHighlights[0].run();
-            }
-
-            @Override
-            public void onError(String reason) {
-            }
-        };
-        refresh[0] = () -> AsteraReactions.load(peer, msgId, userId, cb);
-
-        for (int i = 0; i < presets.length; i++) {
-            final String emoji = presets[i];
-            TextView chip = new TextView(ctx);
-            chip.setText(emoji);
-            chip.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 22);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(8), AndroidUtilities.dp(10), AndroidUtilities.dp(8));
-            chip.setOnClickListener(v -> {
-                boolean add = !mine.contains(emoji);
-                if (add) {
-                    mine.add(emoji);
-                } else {
-                    mine.remove(emoji);
-                }
-                updateHighlights[0].run();
-                AsteraReactions.toggle(peer, msgId, userId, emoji, add, cb);
-            });
-            chips[i] = chip;
-            row.addView(chip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 6, 0));
-        }
-
-        AlertDialog.Builder b = new AlertDialog.Builder(ctx);
-        b.setTitle(LocaleController.getString(R.string.AsteraReactions));
-        b.setView(root);
-        b.setNegativeButton(LocaleController.getString(R.string.Close), null);
-        showDialog(b.create());
-        updateHighlights[0].run();
-        refresh[0].run();
-    }
-
     public void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
@@ -36782,10 +36675,6 @@ public class ChatActivity extends BaseFragment implements
             }
             case OPTION_ASTERA_SAVE: {
                 asteraSaveSelected();
-                break;
-            }
-            case OPTION_ASTERA_REACT: {
-                asteraReactionsSelected();
                 break;
             }
             case OPTION_RETRY: {

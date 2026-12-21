@@ -64,6 +64,16 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
         this.chatId = chatId;
     }
 
+    /** Public chats are keyed by @username (admin verified via the public t.me page);
+     *  private groups/channels have no public page, so they are keyed by their numeric id. */
+    private boolean isIdBased() {
+        return username == null;
+    }
+
+    private String bannerKey() {
+        return username != null ? username : ("tgid:" + chatId);
+    }
+
     @Override
     public boolean onFragmentCreate() {
         TLRPC.Chat chat = getMessagesController().getChat(chatId);
@@ -135,15 +145,14 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
         Context context = content.getContext();
         content.removeAllViews();
 
-        if (username == null) {
-            addInfo(context, getString(R.string.AsteraChannelBannerPublicOnly));
-            return;
-        }
-
         TextView title = new TextView(context);
         title.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
         title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
-        title.setText(LocaleController.formatString(R.string.AsteraChannelBannerIntro, "@" + username));
+        if (isIdBased()) {
+            title.setText(getString(R.string.AsteraChannelBannerIntroPrivate));
+        } else {
+            title.setText(LocaleController.formatString(R.string.AsteraChannelBannerIntro, "@" + username));
+        }
         content.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 4, 4, 4, 0));
 
         ButtonWithCounterView pickButton = new ButtonWithCounterView(context, getResourceProvider());
@@ -243,11 +252,27 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
 
     /** The whole invisible admin-verified flow: write code -> upload/remove -> restore description. */
     private void runFlow(final Bitmap bitmap, final boolean remove) {
-        if (username == null) {
-            return;
-        }
         busy = true;
         rebuild();
+
+        // Private group/channel: no public t.me page to verify against, so upload directly
+        // keyed by the chat id (no description editing, no code).
+        if (isIdBased()) {
+            final AsteraChannelBanner.Callback done = error -> {
+                busy = false;
+                toast(error == null
+                        ? getString(remove ? R.string.AsteraBannerRemoved : R.string.AsteraBannerDone)
+                        : mapError(error));
+                rebuild();
+            };
+            if (remove) {
+                AsteraChannelBanner.removeBanner(bannerKey(), done);
+            } else {
+                AsteraChannelBanner.setBanner(bannerKey(), bitmap, done);
+            }
+            return;
+        }
+
         final String original = currentAbout();
         AsteraChannelBanner.requestCode(username, (code, codeErr) -> {
             if (code == null) {
@@ -299,7 +324,7 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
         if (requestCode != PICK_PHOTO) {
             return;
         }
-        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null || username == null) {
+        if (resultCode != Activity.RESULT_OK || data == null || data.getData() == null) {
             return;
         }
         final Uri uri = data.getData();
