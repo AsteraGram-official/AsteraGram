@@ -174,8 +174,9 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
         // colour, plus the same sheen and rim. Same margins (dp 12) and radius (dp 22), and
         // nothing behind it — so it reads as the same card as the music player, no white/dark
         // box around it.
-        final float left = dp(12);
-        final float right = getWidth() - dp(12);
+        // AsteraGram: stretch the glass card almost to the screen edges (user asked to make it bigger)
+        final float left = dp(3);
+        final float right = getWidth() - dp(3);
         final float top = dp(2);
         final float bottom = getHeight() - dp(2);
         if (right <= left || bottom <= top) return;

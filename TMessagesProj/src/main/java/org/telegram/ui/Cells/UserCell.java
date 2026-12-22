@@ -817,10 +817,8 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
 
         ThemeBind.textColor(nameTextView, Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
 
-        mutualContactView.setVisibility(mutual ? VISIBLE : GONE);
-        if (mutual) {
-            nameTextView.setPadding(LocaleController.isRTL ? AndroidUtilities.dp(33) : 0, 0, !LocaleController.isRTL ? AndroidUtilities.dp(33) : 0, 0);
-        }
+        // AsteraGram: hide the mutual-contact "↔" indicator everywhere (user asked to remove these arrows)
+        mutualContactView.setVisibility(GONE);
     }
 
     @Override

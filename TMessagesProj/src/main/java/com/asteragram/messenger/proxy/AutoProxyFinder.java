@@ -42,14 +42,19 @@ public final class AutoProxyFinder {
     }
 
     // Public, open MTProto proxy lists (community-maintained, not run by AsteraGram).
+    // We read both JSON arrays and plain text lists of t.me/proxy links, and try several
+    // mirrors so one being down doesn't break auto-find.
     private static final String[] SOURCES = {
             "https://mtpro.xyz/api/?type=mtproto",
-            "https://api.mtpro.xyz/?type=mtproto"
+            "https://api.mtpro.xyz/?type=mtproto",
+            "https://mtpro.xyz/api/",
+            "https://raw.githubusercontent.com/MrMarble/mtproto-proxy-list/master/proxies.json",
+            "https://raw.githubusercontent.com/hookzof/mtproto-proxy-list/main/mtproto.txt"
     };
 
-    private static final int MAX_CANDIDATES = 40;      // cap how many we ping
-    private static final int KEEP_WORKING = 8;         // how many working proxies to store for rotation
-    private static final long PING_TIMEOUT_MS = 9000;  // overall ping budget
+    private static final int MAX_CANDIDATES = 80;      // cap how many we ping
+    private static final int KEEP_WORKING = 12;        // how many working proxies to store for rotation
+    private static final long PING_TIMEOUT_MS = 13000; // overall ping budget
 
     private static volatile boolean running;
 
@@ -105,45 +110,99 @@ public final class AutoProxyFinder {
 
     private static List<ProxySettings> fetchCandidates() {
         ArrayList<ProxySettings> out = new ArrayList<>();
+        java.util.HashSet<String> seen = new java.util.HashSet<>();
         for (String source : SOURCES) {
+            if (out.size() >= MAX_CANDIDATES) {
+                break;
+            }
             String body = httpGet(source);
             if (TextUtils.isEmpty(body)) {
                 continue;
             }
-            parseInto(body, out);
-            if (!out.isEmpty()) {
-                break;
+            // Try JSON first; fall back to parsing t.me/proxy links from a plain text body.
+            int before = out.size();
+            parseJsonInto(body, out, seen);
+            if (out.size() == before) {
+                parseLinksInto(body, out, seen);
             }
         }
         return out;
     }
 
-    private static void parseInto(String body, List<ProxySettings> out) {
+    private static void addCandidate(String host, int port, String secret, List<ProxySettings> out, java.util.Set<String> seen) {
+        if (TextUtils.isEmpty(host) || port <= 0 || TextUtils.isEmpty(secret) || out.size() >= MAX_CANDIDATES) {
+            return;
+        }
+        secret = secret.trim();
+        String key = host + ":" + port;
+        if (!seen.add(key)) {
+            return;
+        }
         try {
-            JSONArray arr = new JSONArray(body);
+            ProxySettings settings = ProxySettings.builder()
+                    .setType(ProxySettings.Type.MTPROTO)
+                    .setAddress(host.trim())
+                    .setPort(port)
+                    .setSecret(secret)
+                    .build();
+            if (settings.isValid()) {
+                out.add(settings);
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static void parseJsonInto(String body, List<ProxySettings> out, java.util.Set<String> seen) {
+        try {
+            body = body.trim();
+            JSONArray arr;
+            if (body.startsWith("{")) {
+                // Some mirrors wrap the list in an object.
+                JSONObject root = new JSONObject(body);
+                arr = root.optJSONArray("proxies");
+                if (arr == null) arr = root.optJSONArray("data");
+                if (arr == null) arr = root.optJSONArray("result");
+                if (arr == null) return;
+            } else {
+                arr = new JSONArray(body);
+            }
             for (int i = 0; i < arr.length() && out.size() < MAX_CANDIDATES; i++) {
                 JSONObject o = arr.optJSONObject(i);
                 if (o == null) {
                     continue;
                 }
-                String host = o.optString("host", o.optString("ip", ""));
+                String host = o.optString("host", o.optString("ip", o.optString("server", "")));
                 int port = o.optInt("port", 0);
+                if (port <= 0) {
+                    try { port = Integer.parseInt(o.optString("port", "0").trim()); } catch (Throwable ignore) {}
+                }
                 String secret = o.optString("secret", "");
-                if (TextUtils.isEmpty(host) || port <= 0 || TextUtils.isEmpty(secret)) {
-                    continue;
+                addCandidate(host, port, secret, out, seen);
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    // Parses t.me/proxy and tg://proxy links out of any text body.
+    private static void parseLinksInto(String body, List<ProxySettings> out, java.util.Set<String> seen) {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(?:tg://proxy\\?|t\\.me/proxy\\?)([^\\s\"'<>]+)")
+                    .matcher(body);
+            while (m.find() && out.size() < MAX_CANDIDATES) {
+                String query = m.group(1);
+                String server = null, secret = null;
+                int port = 0;
+                for (String part : query.split("&")) {
+                    int eq = part.indexOf('=');
+                    if (eq <= 0) continue;
+                    String k = part.substring(0, eq);
+                    String v = part.substring(eq + 1);
+                    if ("server".equals(k)) server = v;
+                    else if ("port".equals(k)) { try { port = Integer.parseInt(v.trim()); } catch (Throwable ignore) {} }
+                    else if ("secret".equals(k)) secret = v;
                 }
-                try {
-                    ProxySettings settings = ProxySettings.builder()
-                            .setType(ProxySettings.Type.MTPROTO)
-                            .setAddress(host)
-                            .setPort(port)
-                            .setSecret(secret)
-                            .build();
-                    if (settings.isValid()) {
-                        out.add(settings);
-                    }
-                } catch (Throwable ignore) {
-                }
+                addCandidate(server, port, secret, out, seen);
             }
         } catch (Throwable ignore) {
         }

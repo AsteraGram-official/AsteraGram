@@ -12963,7 +12963,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 selfUser = true;
             } else {
-                otherItem.addSubItem(edit_chat_note, R.drawable.msg_edit, LocaleController.getString(R.string.AsteraChatNote)); // asteragram: private note
+                // AsteraGram: removed per-chat note ("заметка") menu item per user request
                 if (user.bot && user.bot_can_edit) {
                     editItemVisible = true;
                 }
@@ -13071,9 +13071,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (topicId == 0 && ChatObject.canChangeChatInfo(chat)) { // asteragram: banner for any chat you can edit (public @username or private by id)
                 otherItem.addSubItem(edit_channel_banner, R.drawable.msg_addphoto, LocaleController.getString(R.string.AsteraChannelBannerMenu));
             }
-            if (topicId == 0) { // asteragram: private note
-                otherItem.addSubItem(edit_chat_note, R.drawable.msg_edit, LocaleController.getString(R.string.AsteraChatNote));
-            }
+            // AsteraGram: removed per-chat note ("заметка") menu item per user request
             if (ChatObject.isChannel(chat)) {
                 if (isTopic) {
                     if (ChatObject.canManageTopic(currentAccount, chat, topicId)) {

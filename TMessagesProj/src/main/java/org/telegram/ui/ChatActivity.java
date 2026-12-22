@@ -4894,9 +4894,7 @@ public class ChatActivity extends BaseFragment implements
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
                     LocaleController.getString(UserObject.isBotForum(currentUser) ? R.string.ClearAllHistory : R.string.ClearHistory));
             }
-            if (chatMode == MODE_DEFAULT) { // asteragram: improve draft with AI
-                headerItem.lazilyAddSubItem(astera_improve_draft, R.drawable.msg_translate, LocaleController.getString(R.string.AsteraAiImprove));
-            }
+            // AsteraGram: removed "Улучшить черновик" (AI draft) menu item per user request
             boolean addedSettings = false;
             if (!isTopic) {
                 if (ChatObject.isChannel(currentChat) && !currentChat.creator) {
@@ -33760,17 +33758,7 @@ public class ChatActivity extends BaseFragment implements
                 icons.add(R.drawable.msg_translate);
             }
 
-            if (message != null && chatMode != MODE_SCHEDULED) {
-                if (!TextUtils.isEmpty(message.messageText) && message.type == MessageObject.TYPE_TEXT) {
-                    items.add(LocaleController.getString(R.string.AsteraAiTranslate));
-                    options.add(OPTION_ASTERA_TRANSLATE);
-                    icons.add(R.drawable.msg_translate);
-                }
-                items.add(LocaleController.getString(R.string.AsteraAiSummarize));
-                options.add(OPTION_ASTERA_SUMMARIZE);
-                icons.add(R.drawable.msg_msgbubble);
-
-            }
+            // AsteraGram: removed "Перевести"/"Перессказать" AI context-menu items per user request
 
             boolean asteraProtected = (currentChat != null && getMessagesController().isChatNoForwards(currentChat))
                     || (message != null && message.messageOwner != null && message.messageOwner.noforwards);

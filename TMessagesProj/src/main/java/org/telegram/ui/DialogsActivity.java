@@ -109,6 +109,7 @@ import com.asteragram.messenger.TabIconsMode;
 import com.asteragram.messenger.drawer.DrawerContainer;
 import com.asteragram.messenger.utils.folders.FolderCounters;
 import com.asteragram.messenger.drawer.MainMenuHelper;
+import com.asteragram.messenger.drawer.MainMenuItem;
 import com.asteragram.messenger.preferences.GhostPreferencesActivity;
 import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.AppUtils;
@@ -14464,7 +14465,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             });
         }
         io.addGap();
-        MainMenuHelper.addConfiguredItemOptions(io, mainMenuContext);
+        // AsteraGram: hide the "Лента" (Feed) entry from this menu — user asked to remove it
+        MainMenuHelper.addConfiguredItemOptions(io, mainMenuContext, id -> id == MainMenuItem.FEED.getId());
 
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);

@@ -825,6 +825,10 @@ public class UniversalAdapter extends AdapterWithDiffUtils {
                 if (viewType == VIEW_TYPE_CHECKRIPPLE) {
                     if (item.checkRippleUntinted) {
                         ThemeBind.backgroundColor(holder.itemView, Theme.key_windowBackgroundWhite);
+                        // AsteraGram: untinted cell keeps a white background, so the title must use the
+                        // normal black text colour (not windowBackgroundCheckText, which is white) — fixes
+                        // white-on-white text in the light theme on the plugins engine toggle.
+                        checkCell.setColors(Theme.key_windowBackgroundWhiteBlackText, Theme.key_switchTrackBlue, Theme.key_switchTrackBlueChecked, Theme.key_switchTrackBlueThumb, Theme.key_switchTrackBlueThumbChecked);
                     } else {
                         ThemeBind.backgroundColor(holder.itemView, item.checked ? Theme.key_windowBackgroundChecked : Theme.key_windowBackgroundUnchecked);
                     }
