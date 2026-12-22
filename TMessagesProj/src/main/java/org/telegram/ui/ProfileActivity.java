@@ -13985,33 +13985,35 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         private final android.graphics.Paint rim = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.RectF rect = new android.graphics.RectF();
 
-        private boolean inGroup(int position) {
-            if (position < 0) return false;
-            // channelInfoRow is excluded: the channel cell draws its own edge-to-edge glass card,
-            // so a second backing here would show as a white box around it.
-            return position == phoneRow || position == numberRow || position == userInfoRow
-                || position == bioRow || position == usernameRow || position == setUsernameRow
-                || position == birthdayRow || position == locationRow;
+        // AsteraGram: a content row that should sit on a glass card. Everything that is a real
+        // setting/info/action cell qualifies; headers, dividers, shadows, the channel cell and the
+        // music card (which draw their own backgrounds) do not. This puts the glass "shell" behind
+        // every section of the profile, not just the info block.
+        private boolean isCardable(int viewType, int position) {
+            if (position == channelInfoRow) return false; // channel cell draws its own card
+            switch (viewType) {
+                case ListAdapter.VIEW_TYPE_HEADER:
+                case ListAdapter.VIEW_TYPE_DIVIDER:
+                case ListAdapter.VIEW_TYPE_SHADOW:
+                case ListAdapter.VIEW_TYPE_EMPTY:
+                case ListAdapter.VIEW_TYPE_EMPTY2:
+                case ListAdapter.VIEW_TYPE_BOTTOM_PADDING:
+                case ListAdapter.VIEW_TYPE_SHARED_MEDIA:
+                case ListAdapter.VIEW_TYPE_VERSION:
+                case ListAdapter.VIEW_TYPE_CHANNEL:
+                case ListAdapter.VIEW_TYPE_SHADOW_TEXT:
+                case ListAdapter.VIEW_TYPE_HEADER_EMPTY:
+                case ListAdapter.VIEW_TYPE_ASTERA_MUSIC_CARD:
+                    return false;
+                default:
+                    return true;
+            }
         }
 
-        @Override
-        public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-            if (!com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider)) {
-                return;
-            }
-            float top = Float.MAX_VALUE, bottom = -Float.MAX_VALUE;
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                final View child = parent.getChildAt(i);
-                final int pos = parent.getChildAdapterPosition(child);
-                if (!inGroup(pos)) continue;
-                top = Math.min(top, child.getY());
-                bottom = Math.max(bottom, child.getY() + child.getHeight());
-            }
+        private void drawCard(Canvas canvas, float top, float bottom, float left, float right) {
             if (bottom <= top) return;
-            final float left = dp(12), right = parent.getWidth() - dp(12);
             final float r = dp(20);
             rect.set(left, top + dp(2), right, bottom - dp(2));
-
             final int bg = getThemedColor(Theme.key_windowBackgroundWhite) | 0xFF000000;
             final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5f;
             final int text = getThemedColor(Theme.key_windowBackgroundWhiteBlackText) | 0xFF000000;
@@ -14026,6 +14028,44 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 dark ? 0x30FFFFFF : 0x14000000, dark ? 0x0DFFFFFF : 0x0A000000, android.graphics.Shader.TileMode.CLAMP));
             rect.inset(dp(.5f), dp(.5f));
             canvas.drawRoundRect(rect, r, r, rim);
+        }
+
+        @Override
+        public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+            if (!com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+                return;
+            }
+            final float left = dp(12), right = parent.getWidth() - dp(12);
+            // Collect visible card-able rows (position -> vertical extent), then draw one glass
+            // card per contiguous run of positions, so each profile section gets its own shell.
+            final java.util.TreeMap<Integer, float[]> rows = new java.util.TreeMap<>();
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                final View child = parent.getChildAt(i);
+                final int pos = parent.getChildAdapterPosition(child);
+                if (pos < 0) continue;
+                RecyclerView.ViewHolder holder = parent.getChildViewHolder(child);
+                if (holder == null) continue;
+                if (!isCardable(holder.getItemViewType(), pos)) continue;
+                rows.put(pos, new float[]{child.getY(), child.getY() + child.getHeight()});
+            }
+            if (rows.isEmpty()) return;
+            int prevPos = Integer.MIN_VALUE;
+            float top = 0, bottom = 0;
+            boolean open = false;
+            for (java.util.Map.Entry<Integer, float[]> e : rows.entrySet()) {
+                final int pos = e.getKey();
+                final float[] ext = e.getValue();
+                if (open && pos == prevPos + 1) {
+                    bottom = Math.max(bottom, ext[1]);
+                } else {
+                    if (open) drawCard(canvas, top, bottom, left, right);
+                    top = ext[0];
+                    bottom = ext[1];
+                    open = true;
+                }
+                prevPos = pos;
+            }
+            if (open) drawCard(canvas, top, bottom, left, right);
         }
     }
 
