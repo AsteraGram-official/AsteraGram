@@ -1571,6 +1571,17 @@
     <string name="AsteraNowPlayingPermission">To share your track, allow AsteraGram to read notifications. Nothing else is read, and you can turn it off anytime.</string>
     <string name="AsteraNowPlayingListening">Listening</string>
     <string name="AsteraNowPlayingOpenSpotify">Open on Spotify</string>
+    <string name="AsteraBottomPanelHeader">Bottom panel</string>
+    <string name="AsteraTabContacts">Contacts tab</string>
+    <string name="AsteraTabCalls">Calls tab</string>
+    <string name="AsteraBottomPanelInfo">The Contacts tab takes the place of News, and the Calls tab takes the place of Settings.</string>
+    <string name="AsteraDesignHeader">Design &amp; style</string>
+    <string name="AsteraMaterial3">Material 3</string>
+    <string name="AsteraMaterial3Summary">Springy motion and rounded, Material 3–style shapes.</string>
+    <string name="AsteraSmoothTransitions">Smooth page transitions</string>
+    <string name="AsteraSmoothTransitionsSummary">Springy animation when opening pages.</string>
+    <string name="AsteraStyleColors">Style: custom colours</string>
+    <string name="AsteraStyleColorsInfo">Open the theme editor to recolour the app to your taste.</string>
     <string name="AsteraThemePickerInfo">Tap a theme to apply it. Choosing the black or white theme turns off automatic night mode.</string>
     <string name="AsteraThemePickerError">Could not apply the theme</string>
     <string name="AsteraMainTabsNews">News</string>

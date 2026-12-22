@@ -39,6 +39,7 @@ import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.PremiumPreviewFragment
 import org.telegram.ui.RestrictedLanguagesSelectActivity
+import org.telegram.ui.ThemeActivity
 import java.util.ArrayList
 import java.util.regex.Pattern
 
@@ -66,7 +67,12 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         DISABLE_NOTIFICATION_DELAY,
         LOCAL_PINS,
         DELETED_ARCHIVE,
-        NOW_PLAYING;
+        NOW_PLAYING,
+        CONTACTS_TAB,
+        CALLS_TAB,
+        SMOOTH_TRANSITIONS,
+        MATERIAL3_DESIGN,
+        STYLE_COLORS;
 
         val id: Int = ordinal + 1
     }
@@ -108,6 +114,18 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(GeneralItem.DELETED_ARCHIVE, getString(R.string.AsteraDeletedArchiveTitle), deletedArchiveEnabled, getString(R.string.AsteraDeletedArchiveToggleSummary), linkAlias = "deletedArchive", multiline = false))
         items.add(uCheck(GeneralItem.NOW_PLAYING, getString(R.string.AsteraNowPlayingTitle), nowPlayingEnabled, getString(R.string.AsteraNowPlayingSummary), linkAlias = "nowPlaying", multiline = true))
         items.add(UItem.asShadow())
+
+        // AsteraGram: bottom-panel tabs (Contacts / Calls) and smooth page transitions
+        items.add(UItem.asHeader(getString(R.string.AsteraBottomPanelHeader)))
+        items.add(uCheck(GeneralItem.CONTACTS_TAB, getString(R.string.AsteraTabContacts), userConfig.showContactsTab, linkAlias = "asteraContactsTab", multiline = false))
+        items.add(uCheck(GeneralItem.CALLS_TAB, getString(R.string.AsteraTabCalls), userConfig.showCallsTab, linkAlias = "asteraCallsTab", multiline = false))
+        items.add(UItem.asShadow(getString(R.string.AsteraBottomPanelInfo)))
+
+        items.add(UItem.asHeader(getString(R.string.AsteraDesignHeader)))
+        items.add(uCheck(GeneralItem.MATERIAL3_DESIGN, getString(R.string.AsteraMaterial3), asteraDesignMode == 1, getString(R.string.AsteraMaterial3Summary), linkAlias = "asteraMaterial3", multiline = true))
+        items.add(uCheck(GeneralItem.SMOOTH_TRANSITIONS, getString(R.string.AsteraSmoothTransitions), springAnimations, getString(R.string.AsteraSmoothTransitionsSummary), linkAlias = "asteraSmoothTransitions", multiline = true))
+        items.add(uButton(GeneralItem.STYLE_COLORS, getString(R.string.AsteraStyleColors), value = "", linkAlias = "asteraStyleColors"))
+        items.add(UItem.asShadow(getString(R.string.AsteraStyleColorsInfo)))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -165,6 +183,26 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
                     }
                 } catch (_: Exception) {}
             }
+            GeneralItem.CONTACTS_TAB -> toggleBooleanSettingAndRefresh(item) {
+                // Contacts shares its slot with the News (Feed) tab, so turn News off when enabling Contacts
+                if (it && showFeedTab) {
+                    showFeedTab = false
+                    NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.feedTabVisibleToggled)
+                }
+                userConfig.setShowContactsTab(this, it)
+            }
+            GeneralItem.CALLS_TAB -> toggleBooleanSettingAndRefresh(item) {
+                userConfig.setShowCallsTab(it)
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.callTabsVisibleToggled)
+            }
+            GeneralItem.SMOOTH_TRANSITIONS -> toggleBooleanSettingAndRefresh(item) {
+                transitionAnimation = if (it) TransitionAnimation.SPRING else TransitionAnimation.DEFAULT
+            }
+            GeneralItem.MATERIAL3_DESIGN -> toggleBooleanSettingAndRefresh(item) {
+                asteraDesignMode = if (it) 1 else 0
+                if (it) transitionAnimation = TransitionAnimation.SPRING
+            }
+            GeneralItem.STYLE_COLORS -> presentFragment(ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()

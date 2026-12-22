@@ -373,7 +373,7 @@ var showChatHeaderGarland by BooleanPref(true)
 var gooeyAvatarAnimation by FixedModSetting(false)
 var customThemes by FixedModSetting(false)
 var predictiveBackIntensity by FixedModSetting(1.0f)
-var transitionAnimation by FixedModSetting(TransitionAnimation.DEFAULT)
+var transitionAnimation by EnumPref(TransitionAnimation.DEFAULT)
 val springAnimations get() = transitionAnimation == TransitionAnimation.SPRING
 val aospTransitions get() = transitionAnimation == TransitionAnimation.AOSP
 val springSwipeback get() = transitionAnimation != TransitionAnimation.DEFAULT

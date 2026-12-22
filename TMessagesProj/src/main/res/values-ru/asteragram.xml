@@ -1525,6 +1525,17 @@
     <string name="AsteraNowPlayingPermission">Чтобы делиться треком, разреши AsteraGram читать уведомления. Больше ничего не читается, выключить можно в любой момент.</string>
     <string name="AsteraNowPlayingListening">Слушает</string>
     <string name="AsteraNowPlayingOpenSpotify">Открыть в Spotify</string>
+    <string name="AsteraBottomPanelHeader">Нижняя панель</string>
+    <string name="AsteraTabContacts">Вкладка «Контакты»</string>
+    <string name="AsteraTabCalls">Вкладка «Звонки»</string>
+    <string name="AsteraBottomPanelInfo">Вкладка «Контакты» встаёт вместо «Новости», а «Звонки» — вместо «Настройки».</string>
+    <string name="AsteraDesignHeader">Дизайн и стиль</string>
+    <string name="AsteraMaterial3">Material 3</string>
+    <string name="AsteraMaterial3Summary">Пружинная анимация и округлые формы в стиле Material 3.</string>
+    <string name="AsteraSmoothTransitions">Плавные переходы страниц</string>
+    <string name="AsteraSmoothTransitionsSummary">Пружинная анимация при открытии страниц.</string>
+    <string name="AsteraStyleColors">Стиль: свои цвета</string>
+    <string name="AsteraStyleColorsInfo">Открой редактор тем и перекрась приложение под себя.</string>
     <string name="AsteraThemePickerInfo">Нажмите на тему, чтобы включить её. Чёрная и белая темы выключают автоматический ночной режим.</string>
     <string name="AsteraThemePickerError">Не получилось включить тему</string>
     <string name="AsteraMainTabsNews">Новости</string>
