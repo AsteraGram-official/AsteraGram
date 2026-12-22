@@ -100,11 +100,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final String ARG_DRAWER_ACCOUNT_PREVIEW = "drawer_account_preview";
 
     public int getTabsCount() {
-        int count = 3;
-        if (hasContactsOrFeedTab()) {
-            count++;
-        }
-        return count;
+        return buildTabOrder().length;
     }
 
     private boolean isFeedTabEnabled() {
@@ -115,22 +111,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         return getUserConfig().showContactsTab || isFeedTabEnabled();
     }
 
-    private int getPositionChats() {
-        return 0;
-    }
-
-    private int getPositionContacts() {
-        return 1;
-    }
-
-    private int getPositionCallsOrSettings() {
-        return hasContactsOrFeedTab() ? 2 : 1;
-    }
-
-    private int getPositionProfile() {
-        return hasContactsOrFeedTab() ? 3 : 2;
-    }
-
     private static final int INDEX_CHATS = 0;
     private static final int INDEX_CONTACTS = 1;
     private static final int INDEX_SETTINGS = 2;
@@ -138,13 +118,38 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private static final int INDEX_PROFILE = 4;
     private static final int INDEX_FEED = 5;
 
-    private int indexToPosition(int index) {
-        if (index == INDEX_CHATS) return getPositionChats();
-        if (index == INDEX_CONTACTS || index == INDEX_FEED) return getPositionContacts();
-        if (index == INDEX_SETTINGS || index == INDEX_CALLS) return getPositionCallsOrSettings();
-        if (index == INDEX_PROFILE) return getPositionProfile();
-        return 0;
+    // AsteraGram: the bottom bar is fully dynamic — Chats and the News feed, Contacts
+    // and Calls each take their own slot/page when enabled, instead of Contacts sharing
+    // one slot with News and Calls sharing one with Settings. Settings and Profile are
+    // always present. The visual order left-to-right is the page order.
+    private int[] buildTabOrder() {
+        int[] order = new int[6];
+        int n = 0;
+        order[n++] = INDEX_CHATS;
+        if (isFeedTabEnabled()) order[n++] = INDEX_FEED;
+        if (getUserConfig().showContactsTab) order[n++] = INDEX_CONTACTS;
+        if (getUserConfig().showCallsTab) order[n++] = INDEX_CALLS;
+        order[n++] = INDEX_SETTINGS;
+        order[n++] = INDEX_PROFILE;
+        final int[] result = new int[n];
+        System.arraycopy(order, 0, result, 0, n);
+        return result;
     }
+
+    private int indexToPosition(int index) {
+        final int[] order = buildTabOrder();
+        for (int i = 0; i < order.length; i++) {
+            if (order[i] == index) return i;
+        }
+        return -1;
+    }
+
+    private int getPositionChats() { return indexToPosition(INDEX_CHATS); }
+    private int getPositionFeed() { return indexToPosition(INDEX_FEED); }
+    private int getPositionContacts() { return indexToPosition(INDEX_CONTACTS); }
+    private int getPositionCalls() { return indexToPosition(INDEX_CALLS); }
+    private int getPositionSettings() { return indexToPosition(INDEX_SETTINGS); }
+    private int getPositionProfile() { return indexToPosition(INDEX_PROFILE); }
 
     private static final int ANIMATOR_ID_TABS_VISIBLE = 0;
     private final TabsVisibilityAnimator animatorTabsVisible = new TabsVisibilityAnimator(ANIMATOR_ID_TABS_VISIBLE, this, true, true);
@@ -575,12 +580,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             });
         }
 
+        // AsteraGram: visual order must match the page order in buildTabOrder() (Calls before Settings).
         int[] tabOrder = {
                 INDEX_CHATS,
                 INDEX_FEED,
                 INDEX_CONTACTS,
-                INDEX_SETTINGS,
                 INDEX_CALLS,
+                INDEX_SETTINGS,
                 INDEX_PROFILE
         };
         for (int index : tabOrder) {
@@ -933,8 +939,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         if (viewPager != null) {
             final int currentPosition = viewPager.getCurrentPosition();
-            if (currentPosition != getPositionCallsOrSettings() && dropCallsFragmentAfterPageScroll) {
-                dropFragmentAtPosition(getPositionCallsOrSettings());
+            final int callsPosition = getPositionCalls();
+            if (callsPosition >= 0 && currentPosition != callsPosition && dropCallsFragmentAfterPageScroll) {
+                dropFragmentAtPosition(callsPosition);
                 dropCallsFragmentAfterPageScroll = false;
             }
             if (currentPosition != getPositionProfile()) {
@@ -978,7 +985,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected boolean canScrollToPage(int position) {
-        return !AndroidUtilities.isTablet() || !isFeedTabEnabled() || position != getPositionContacts();
+        return !AndroidUtilities.isTablet() || !isFeedTabEnabled() || position != getPositionFeed();
     }
 
     private DialogsActivity dialogsActivity;
@@ -1038,19 +1045,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected BaseFragment createBaseFragmentAt(int position) {
-        if (position == getPositionContacts() && isFeedTabEnabled()) {
-            // AsteraGram: the News feed from Telegram 13.4 (For you / Added, search, interests).
-            return prepareTabFragment(new NewsActivity());
-        } else if (position == getPositionContacts() && getUserConfig().showContactsTab) {
-            Bundle args = new Bundle();
-            args.putBoolean("needPhonebook", true);
-            args.putBoolean("needFinishFragment", false);
-            args.putBoolean("hasMainTabs", isBottomTabsEnabled());
-            ContactsActivity activity = prepareTabFragment(new ContactsActivity(args));
-            activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
-            return activity;
-        } else if (position == getPositionCallsOrSettings()) {
-            if (getUserConfig().showCallsTab) {
+        final int[] order = buildTabOrder();
+        if (position < 0 || position >= order.length) {
+            return null;
+        }
+        switch (order[position]) {
+            case INDEX_CHATS: {
+                dialogsActivity = createDialogsActivity(arguments);
+                return dialogsActivity;
+            }
+            case INDEX_FEED:
+                // AsteraGram: the News feed from Telegram 13.4 (For you / Added, search, interests).
+                return prepareTabFragment(new NewsActivity());
+            case INDEX_CONTACTS: {
+                Bundle args = new Bundle();
+                args.putBoolean("needPhonebook", true);
+                args.putBoolean("needFinishFragment", false);
+                args.putBoolean("hasMainTabs", isBottomTabsEnabled());
+                ContactsActivity activity = prepareTabFragment(new ContactsActivity(args));
+                activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
+                return activity;
+            }
+            case INDEX_CALLS: {
                 Bundle args = new Bundle();
                 args.putBoolean("needFinishFragment", false);
                 args.putBoolean("hasMainTabs", isBottomTabsEnabled());
@@ -1058,23 +1074,23 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
                 return activity;
             }
-            Bundle args = new Bundle();
-            args.putBoolean("hasMainTabs", isBottomTabsEnabled());
-            SettingsActivity activity = prepareTabFragment(new SettingsActivity(args));
-            activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
-            return activity;
-        } else if (position == getPositionChats()) {
-            dialogsActivity = createDialogsActivity(arguments);
-            return dialogsActivity;
-        } else if (position == getPositionProfile()) {
-            Bundle args = new Bundle();
-            args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
-            args.putBoolean("my_profile", true);
-            // args.putBoolean("expandPhoto", true);
-            args.putBoolean("hasMainTabs", isBottomTabsEnabled());
-            ProfileActivity activity = prepareTabFragment(new ProfileActivity(args));
-            activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
-            return activity;
+            case INDEX_SETTINGS: {
+                Bundle args = new Bundle();
+                args.putBoolean("hasMainTabs", isBottomTabsEnabled());
+                SettingsActivity activity = prepareTabFragment(new SettingsActivity(args));
+                activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
+                return activity;
+            }
+            case INDEX_PROFILE: {
+                Bundle args = new Bundle();
+                args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                args.putBoolean("my_profile", true);
+                // args.putBoolean("expandPhoto", true);
+                args.putBoolean("hasMainTabs", isBottomTabsEnabled());
+                ProfileActivity activity = prepareTabFragment(new ProfileActivity(args));
+                activity.setMainTabsActivityController(new MainTabsActivityControllerImpl(position));
+                return activity;
+            }
         }
         return null;
     }
@@ -1347,71 +1363,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         } else if (id == NotificationCenter.needSetDayNightTheme) {
             clearAllHiddenFragments();
         } else if (id == NotificationCenter.callTabsVisibleToggled) {
-            final boolean callTabsVisible = getUserConfig().showCallsTab;
-            checkUi_callTabVisible(callTabsVisible, true);
-            if (viewPager != null && viewPager.getCurrentPosition() == getPositionCallsOrSettings()) {
-                viewPager.scrollToPosition(getPositionChats());
-                selectTab(getPositionChats(), true);
-                dropCallsFragmentAfterPageScroll = true;
-            } else {
-                dropFragmentAtPosition(getPositionCallsOrSettings());
-            }
+            // AsteraGram: Calls is now its own slot, so toggling it changes the page count — rebuild.
+            checkUi_callTabVisible(getUserConfig().showCallsTab, true);
+            rebuildTabsAfterToggle();
         } else if (id == NotificationCenter.contactsTabVisibleToggled) {
-            final boolean contactsTabVisible = getUserConfig().showContactsTab;
             checkUi_contactsOrFeedTabVisible(true);
-
-            if (viewPager != null) {
-                int oldPosition = viewPager.getCurrentPosition();
-                int newPosition = oldPosition;
-                if (!isFeedTabEnabled()) {
-                    if (contactsTabVisible) {
-                        if (oldPosition >= 1) {
-                            newPosition = oldPosition + 1;
-                        }
-                    } else {
-                        if (oldPosition == 1) {
-                            newPosition = 0;
-                        } else if (oldPosition > 1) {
-                            newPosition = oldPosition - 1;
-                        }
-                    }
-                }
-                clearAllHiddenFragments();
-                for (int a = 0; a < getTabsCount() + 1; a++) {
-                    dropFragmentAtPosition(a);
-                }
-                viewPager.currentPosition = newPosition;
-                viewPager.rebuild(false);
-                selectTab(newPosition, false);
-            }
+            rebuildTabsAfterToggle();
         } else if (id == NotificationCenter.feedTabVisibleToggled) {
             checkUi_contactsOrFeedTabVisible(true);
             checkUnreadCount(false);
-
-            if (viewPager != null) {
-                int oldPosition = viewPager.getCurrentPosition();
-                int newPosition = oldPosition;
-                if (!getUserConfig().showContactsTab) {
-                    if (isFeedTabEnabled()) {
-                        if (oldPosition >= 1) {
-                            newPosition = oldPosition + 1;
-                        }
-                    } else {
-                        if (oldPosition == 1) {
-                            newPosition = 0;
-                        } else if (oldPosition > 1) {
-                            newPosition = oldPosition - 1;
-                        }
-                    }
-                }
-                clearAllHiddenFragments();
-                for (int a = 0; a < getTabsCount() + 1; a++) {
-                    dropFragmentAtPosition(a);
-                }
-                viewPager.currentPosition = newPosition;
-                viewPager.rebuild(false);
-                selectTab(newPosition, false);
-            }
+            rebuildTabsAfterToggle();
         } else if (id == NotificationCenter.mainUserInfoChanged) {
             if (tabs != null && tabs[INDEX_PROFILE] != null) {
                 tabs[INDEX_PROFILE].updateUserAvatar(currentAccount);
@@ -1538,17 +1499,41 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
     }
 
+    // AsteraGram: a tab toggled on/off changes the number of pages, so rebuild the pager
+    // and keep the user on a valid page (clamped into the new range, never out of bounds).
+    private void rebuildTabsAfterToggle() {
+        if (viewPager == null) {
+            return;
+        }
+        clearAllHiddenFragments();
+        final int drop = Math.max(getTabsCount(), viewPager.getCurrentPosition() + 1) + 2;
+        for (int a = 0; a < drop; a++) {
+            dropFragmentAtPosition(a);
+        }
+        int newPosition = viewPager.getCurrentPosition();
+        if (newPosition >= getTabsCount()) {
+            newPosition = getTabsCount() - 1;
+        }
+        if (newPosition < 0) {
+            newPosition = 0;
+        }
+        viewPager.currentPosition = newPosition;
+        viewPager.rebuild(false);
+        selectTab(newPosition, false);
+    }
+
     private void checkUi_contactsOrFeedTabVisible(boolean animated) {
         if (tabsView != null) {
-            final boolean feedTabVisible = isFeedTabEnabled();
-            tabsView.setViewVisible(tabs[INDEX_FEED], feedTabVisible, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !feedTabVisible && getUserConfig().showContactsTab, animated);
+            // AsteraGram: Contacts and News each keep their own slot now, independent of each other.
+            tabsView.setViewVisible(tabs[INDEX_FEED], isFeedTabEnabled(), animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], getUserConfig().showContactsTab, animated);
         }
     }
 
     private void checkUi_callTabVisible(boolean callTabsVisible, boolean animated) {
         if (tabsView != null) {
-            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callTabsVisible, animated);
+            // AsteraGram: Settings is always shown; Calls is its own extra slot, not a replacement.
+            tabsView.setViewVisible(tabs[INDEX_SETTINGS], true, animated);
             tabsView.setViewVisible(tabs[INDEX_CALLS], callTabsVisible, animated);
         }
     }
