@@ -122,7 +122,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow(getString(R.string.AsteraBottomPanelInfo)))
 
         items.add(UItem.asHeader(getString(R.string.AsteraDesignHeader)))
-        items.add(uCheck(GeneralItem.MATERIAL3_DESIGN, getString(R.string.AsteraMaterial3), asteraDesignMode == 1, getString(R.string.AsteraMaterial3Summary), linkAlias = "asteraMaterial3", multiline = true))
+        items.add(uButton(GeneralItem.MATERIAL3_DESIGN, getString(R.string.AsteraDesignTitle), value = getString(if (asteraDesignMode == 1) R.string.AsteraDesignMaterial3 else R.string.AsteraDesignGlass), linkAlias = "asteraDesign"))
         items.add(uCheck(GeneralItem.SMOOTH_TRANSITIONS, getString(R.string.AsteraSmoothTransitions), springAnimations, getString(R.string.AsteraSmoothTransitionsSummary), linkAlias = "asteraSmoothTransitions", multiline = true))
         items.add(uButton(GeneralItem.STYLE_COLORS, getString(R.string.AsteraStyleColors), value = "", linkAlias = "asteraStyleColors"))
         items.add(UItem.asShadow(getString(R.string.AsteraStyleColorsInfo)))
@@ -198,9 +198,32 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
             GeneralItem.SMOOTH_TRANSITIONS -> toggleBooleanSettingAndRefresh(item) {
                 transitionAnimation = if (it) TransitionAnimation.SPRING else TransitionAnimation.DEFAULT
             }
-            GeneralItem.MATERIAL3_DESIGN -> toggleBooleanSettingAndRefresh(item) {
-                asteraDesignMode = if (it) 1 else 0
-                if (it) transitionAnimation = TransitionAnimation.SPRING
+            GeneralItem.MATERIAL3_DESIGN -> {
+                val dialogContext = context
+                if (dialogContext != null) {
+                    val options = arrayOf<CharSequence>(
+                        getString(R.string.AsteraDesignGlass),
+                        getString(R.string.AsteraDesignMaterial3)
+                    )
+                    AlertDialog.Builder(dialogContext, resourceProvider).apply {
+                        setTitle(getString(R.string.AsteraDesignTitle))
+                        setItems(options) { _, which ->
+                            if (asteraDesignMode != which) {
+                                asteraDesignMode = which
+                                // Material 3 Expressive springs pages; glass keeps the user's own animation choice.
+                                if (which == 1) {
+                                    transitionAnimation = TransitionAnimation.SPRING
+                                }
+                                // Re-skin every screen: rebuild the whole fragment stack (bottom bar included).
+                                try {
+                                    parentLayout?.rebuildFragments(0)
+                                } catch (_: Exception) {}
+                                listView.adapter.update(true)
+                            }
+                        }
+                        setNegativeButton(getString(R.string.Cancel), null)
+                    }.let { showDialog(it.create()) }
+                }
             }
             GeneralItem.STYLE_COLORS -> presentFragment(ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }

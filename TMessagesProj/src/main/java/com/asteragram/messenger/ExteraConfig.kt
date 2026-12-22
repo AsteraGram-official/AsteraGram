@@ -343,14 +343,19 @@ var hideAllChats by FixedModSetting(false)
 var squareFab by FixedModSetting(false)
 var sectionRadius by FixedModSetting(DEFAULT_SECTION_RADIUS_DP.toFloat())
 var sectionsSeparatedHeaders by FixedModSetting(false)
-var newLoadingStyle by FixedModSetting(false)
-var newSliderStyle by FixedModSetting(false)
-var newSwitchStyle by FixedModSetting(false)
-var newChatHeaderStyle by FixedModSetting(false)
-var newNavigationBarStyle by FixedModSetting(false)
-var newFabStyle by FixedModSetting(false)
-var newProfileActionsStyle by FixedModSetting(false)
-var newPlayerStyle by FixedModSetting(false)
+// AsteraGram: the "Design" picker (Настройки мода → Дизайн). 0 = Glassmorphism (default,
+// the glass look), 1 = Material 3 Expressive. The Material component helpers below all derive
+// from it, so one choice re-skins switches, sliders, the FAB, the header/ActionBar, the bottom
+// bar, loaders, profile actions and the player across every screen at once.
+val isMaterial3Design get() = asteraDesignMode == 1
+val newLoadingStyle get() = isMaterial3Design
+val newSliderStyle get() = isMaterial3Design
+val newSwitchStyle get() = isMaterial3Design
+val newChatHeaderStyle get() = isMaterial3Design
+val newNavigationBarStyle get() = isMaterial3Design
+val newFabStyle get() = isMaterial3Design
+val newProfileActionsStyle get() = isMaterial3Design
+val newPlayerStyle get() = isMaterial3Design
 var playerCoverColors by BooleanPref(false)
 var playerMiniCoverColors by BooleanPref(false)
 var lyricsOnline by BooleanPref(false)

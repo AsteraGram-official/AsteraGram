@@ -1528,8 +1528,12 @@
     <string name="AsteraBottomPanelHeader">Нижняя панель</string>
     <string name="AsteraTabContacts">Вкладка «Контакты»</string>
     <string name="AsteraTabCalls">Вкладка «Звонки»</string>
-    <string name="AsteraBottomPanelInfo">Вкладка «Контакты» встаёт вместо «Новости», а «Звонки» — вместо «Настройки».</string>
+    <string name="AsteraBottomPanelInfo">Контакты и Звонки получают каждая свою кнопку в нижней панели.</string>
     <string name="AsteraDesignHeader">Дизайн и стиль</string>
+    <string name="AsteraDesignTitle">Дизайн</string>
+    <string name="AsteraDesignSummary">Внешний вид всего приложения.</string>
+    <string name="AsteraDesignGlass">Стекло (Glassmorphism)</string>
+    <string name="AsteraDesignMaterial3">Material 3 Expressive</string>
     <string name="AsteraMaterial3">Material 3</string>
     <string name="AsteraMaterial3Summary">Пружинная анимация и округлые формы в стиле Material 3.</string>
     <string name="AsteraSmoothTransitions">Плавные переходы страниц</string>

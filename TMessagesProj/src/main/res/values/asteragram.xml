@@ -1574,8 +1574,12 @@
     <string name="AsteraBottomPanelHeader">Bottom panel</string>
     <string name="AsteraTabContacts">Contacts tab</string>
     <string name="AsteraTabCalls">Calls tab</string>
-    <string name="AsteraBottomPanelInfo">The Contacts tab takes the place of News, and the Calls tab takes the place of Settings.</string>
+    <string name="AsteraBottomPanelInfo">Contacts and Calls each get their own button in the bottom bar.</string>
     <string name="AsteraDesignHeader">Design &amp; style</string>
+    <string name="AsteraDesignTitle">Design</string>
+    <string name="AsteraDesignSummary">The look of the whole app.</string>
+    <string name="AsteraDesignGlass">Glassmorphism</string>
+    <string name="AsteraDesignMaterial3">Material 3 Expressive</string>
     <string name="AsteraMaterial3">Material 3</string>
     <string name="AsteraMaterial3Summary">Springy motion and rounded, Material 3–style shapes.</string>
     <string name="AsteraSmoothTransitions">Smooth page transitions</string>
