@@ -1531,7 +1531,7 @@
     <string name="AsteraFontImportError">Could not import the font. Check the file or remove an imported font.</string>
     <string name="AsteraFontRemove">Remove font</string>
     <string name="AsteraFontRemoveError">Could not remove the font.</string>
-    <string name="AsteraFontImported">Imported fonts</string>
+    <string name="AsteraFontImported">Fonts</string>
     <string name="AsteraProfileBanner">Profile banner</string>
     <string name="AsteraBannerPreviewEmpty">Your banner will be here</string>
     <string name="AsteraBannerPreview">This is how the banner looks in your profile</string>

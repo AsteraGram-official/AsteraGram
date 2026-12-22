@@ -1485,7 +1485,7 @@
     <string name="AsteraFontImportError">Не удалось загрузить шрифт. Проверьте файл или удалите один из загруженных шрифтов.</string>
     <string name="AsteraFontRemove">Удалить шрифт</string>
     <string name="AsteraFontRemoveError">Не удалось удалить шрифт.</string>
-    <string name="AsteraFontImported">Загруженные шрифты</string>
+    <string name="AsteraFontImported">Шрифты</string>
     <string name="AsteraProfileBanner">Баннер профиля</string>
     <string name="AsteraBannerPreviewEmpty">Здесь будет твой баннер</string>
     <string name="AsteraBannerPreview">Так баннер выглядит в профиле</string>

@@ -24,7 +24,21 @@ import java.util.UUID;
 public final class InterfaceFontStore {
     private static final String SELECTED = "selected";
     private static final String FONT_PREFIX = "font_";
-    private static final int MAX_COUNT = 8;
+    private static final int MAX_COUNT = 24;
+
+    // AsteraGram: fonts shipped with the app, shown in the picker alongside imported ones.
+    private static final String[][] BUNDLED = {
+        {"LiberationSans.ttf", "Liberation Sans"},
+        {"LiberationSerif.ttf", "Liberation Serif"},
+        {"LiberationMono.ttf", "Liberation Mono"},
+        {"DejaVuSans.ttf", "DejaVu Sans"},
+        {"DejaVuSerif.ttf", "DejaVu Serif"},
+        {"DejaVuMono.ttf", "DejaVu Mono"},
+        {"Carlito.ttf", "Carlito"},
+        {"Caladea.ttf", "Caladea"},
+        {"FreeSans.ttf", "FreeSans"},
+        {"FreeMono.ttf", "FreeMono"},
+    };
     private static final int MAX_BYTES = 12 * 1024 * 1024;
     private static final HashMap<String, Typeface> styled = new HashMap<>();
     private static String selected;
@@ -137,6 +151,52 @@ public final class InterfaceFontStore {
             return publish(context, dir, tmp, id, name);
         } finally {
             tmp.delete();
+        }
+    }
+
+    /** Copies the bundled fonts into private storage once, so they appear in the picker. */
+    public static synchronized void seedBundled(Context context) {
+        try {
+            File dir = dir(context);
+            if (!dir.isDirectory() && !dir.mkdirs()) return;
+            SharedPreferences p = prefs(context);
+            for (String[] f : BUNDLED) {
+                String id = md5Hex(f[0]);
+                if (id == null) continue;
+                File dst = new File(dir, id);
+                if (!dst.isFile()) {
+                    File tmp = File.createTempFile("seed-", ".tmp", dir);
+                    boolean ok = false;
+                    try (InputStream in = context.getAssets().open("astera_fonts/" + f[0]);
+                            FileOutputStream out = new FileOutputStream(tmp)) {
+                        byte[] buf = new byte[8192];
+                        for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
+                        ok = true;
+                    } catch (Throwable t) {
+                        tmp.delete();
+                    }
+                    if (!ok || !tmp.renameTo(dst)) {
+                        tmp.delete();
+                        continue;
+                    }
+                }
+                if (!(p.getAll().get(FONT_PREFIX + id) instanceof String)) {
+                    p.edit().putString(FONT_PREFIX + id, f[1]).apply();
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static String md5Hex(String s) {
+        try {
+            java.security.MessageDigest md = java.security.MessageDigest.getInstance("MD5");
+            byte[] d = md.digest(s.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (byte b : d) sb.append(String.format("%02x", b));
+            return sb.toString();
+        } catch (Throwable t) {
+            return null;
         }
     }
 

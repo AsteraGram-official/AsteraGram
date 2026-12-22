@@ -50,6 +50,7 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         val ctx = context ?: return
+        InterfaceFontStore.seedBundled(ctx) // AsteraGram: make the 10 bundled fonts available
         fonts = InterfaceFontStore.entries(ctx)
         val selected = InterfaceFontStore.selectedId(ctx)
 
