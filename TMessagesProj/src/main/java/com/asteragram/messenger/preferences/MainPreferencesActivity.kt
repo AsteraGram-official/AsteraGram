@@ -19,6 +19,10 @@ import android.view.View
 import android.view.Gravity
 import android.widget.TextView
 import com.asteragram.messenger.utils.AppUtils
+import com.asteragram.messenger.asteraDesignMode
+import com.asteragram.messenger.transitionAnimation
+import com.asteragram.messenger.TransitionAnimation
+import org.telegram.ui.ActionBar.AlertDialog
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.ui.PluginsActivity
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity
@@ -58,7 +62,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         GHOST_CATEGORY,
         PROXY_CATEGORY,
         ARCHIVE_CATEGORY,
-        THEME_CATEGORY;
+        THEME_CATEGORY,
+        DESIGN_CATEGORY;
 
         val id: Int = ordinal + 1
     }
@@ -114,6 +119,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         }
 
         addCard(PreferenceItem.THEME_CATEGORY, R.string.AsteraThemePicker, R.drawable.msg_theme, "asteraTheme", R.string.AsteraThemePickerSummary)
+        addCard(PreferenceItem.DESIGN_CATEGORY, R.string.AsteraDesignTitle, R.drawable.msg_photo_settings, "asteraDesign", R.string.AsteraDesignSummary)
         addCard(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance", R.string.AsteraCardAppearanceSummary)
         addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
         addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
@@ -140,6 +146,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.PROXY_CATEGORY -> presentFragment(ProxyListActivity())
             PreferenceItem.ARCHIVE_CATEGORY -> presentFragment(org.telegram.ui.DeletedMessagesActivity())
             PreferenceItem.THEME_CATEGORY -> presentFragment(AsteraThemePickerActivity())
+            PreferenceItem.DESIGN_CATEGORY -> showDesignDialog()
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {
@@ -226,6 +233,32 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         if (messagesController.getChatFull(community.id) == null) {
             messagesController.loadFullChat(community.id, classGuid, false)
         }
+    }
+
+    // AsteraGram: the Design picker — Glassmorphism (default) or Material 3 Expressive — lives here
+    // as its own top-level item in mod settings, driving ExteraConfig.asteraDesignMode.
+    private fun showDesignDialog() {
+        val ctx = context ?: return
+        val options = arrayOf<CharSequence>(
+            getString(R.string.AsteraDesignGlass),
+            getString(R.string.AsteraDesignMaterial3)
+        )
+        AlertDialog.Builder(ctx, resourceProvider).apply {
+            setTitle(getString(R.string.AsteraDesignTitle))
+            setItems(options) { _, which ->
+                if (asteraDesignMode != which) {
+                    asteraDesignMode = which
+                    if (which == 1) {
+                        transitionAnimation = TransitionAnimation.SPRING
+                    }
+                    try {
+                        parentLayout?.rebuildFragments(0)
+                    } catch (_: Exception) {}
+                    listView.adapter?.update(true)
+                }
+            }
+            setNegativeButton(getString(R.string.Cancel), null)
+        }.let { showDialog(it.create()) }
     }
 
     override fun clipListToPadding(): Boolean = true

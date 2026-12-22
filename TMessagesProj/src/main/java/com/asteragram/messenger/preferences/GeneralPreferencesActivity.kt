@@ -115,14 +115,13 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(GeneralItem.NOW_PLAYING, getString(R.string.AsteraNowPlayingTitle), nowPlayingEnabled, getString(R.string.AsteraNowPlayingSummary), linkAlias = "nowPlaying", multiline = true))
         items.add(UItem.asShadow())
 
-        // AsteraGram: bottom-panel tabs (Contacts / Calls) and smooth page transitions
+        // AsteraGram: Contacts bottom tab. Calls is not a bottom-bar option — it lives in the
+        // Contacts screen's top "Contacts | Calls" switcher.
         items.add(UItem.asHeader(getString(R.string.AsteraBottomPanelHeader)))
         items.add(uCheck(GeneralItem.CONTACTS_TAB, getString(R.string.AsteraTabContacts), userConfig.showContactsTab, linkAlias = "asteraContactsTab", multiline = false))
-        items.add(uCheck(GeneralItem.CALLS_TAB, getString(R.string.AsteraTabCalls), userConfig.showCallsTab, linkAlias = "asteraCallsTab", multiline = false))
         items.add(UItem.asShadow(getString(R.string.AsteraBottomPanelInfo)))
 
         items.add(UItem.asHeader(getString(R.string.AsteraDesignHeader)))
-        items.add(uButton(GeneralItem.MATERIAL3_DESIGN, getString(R.string.AsteraDesignTitle), value = getString(if (asteraDesignMode == 1) R.string.AsteraDesignMaterial3 else R.string.AsteraDesignGlass), linkAlias = "asteraDesign"))
         items.add(uCheck(GeneralItem.SMOOTH_TRANSITIONS, getString(R.string.AsteraSmoothTransitions), springAnimations, getString(R.string.AsteraSmoothTransitionsSummary), linkAlias = "asteraSmoothTransitions", multiline = true))
         items.add(uButton(GeneralItem.STYLE_COLORS, getString(R.string.AsteraStyleColors), value = "", linkAlias = "asteraStyleColors"))
         items.add(UItem.asShadow(getString(R.string.AsteraStyleColorsInfo)))

@@ -424,7 +424,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
                 measureChildWithMargins(simpleActionBar, widthMeasureSpec, 0, heightMeasureSpec, 0);
-                ((MarginLayoutParams) emptyView.getLayoutParams()).topMargin = simpleActionBar.getMeasuredHeight();
+                ((MarginLayoutParams) emptyView.getLayoutParams()).topMargin = simpleActionBar.getMeasuredHeight() + (showAsteraTabSwitch ? AndroidUtilities.dp(ASTERA_TAB_SWITCH_HEIGHT + 12) : 0);
                 super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             }
 
@@ -465,6 +465,19 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         listView.setClipToPadding(false);
         scrollHelper = new RecyclerAnimationScrollHelper(listView, layoutManager);
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        // AsteraGram: a "Contacts | Calls" segmented switch pinned at the top of the Contacts tab.
+        // Calls is no longer a bottom-bar tab, so this is how the call log is reached.
+        showAsteraTabSwitch = hasMainTabs && !destroyAfterSelect;
+        if (showAsteraTabSwitch) {
+            try {
+                asteraTabSwitch = createAsteraTabSwitch(context);
+                contentView.addView(asteraTabSwitch, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, ASTERA_TAB_SWITCH_HEIGHT, Gravity.TOP | Gravity.FILL_HORIZONTAL, 12, 0, 12, 0));
+            } catch (Exception e) {
+                showAsteraTabSwitch = false;
+                asteraTabSwitch = null;
+            }
+        }
 
         listView.setEmptyView(emptyView);
         listView.setAnimateEmptyView(true, RecyclerListView.EMPTY_VIEW_ANIMATION_TYPE_ALPHA);
@@ -1391,9 +1404,58 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     private int statusBarInset;
 
+    // AsteraGram: Contacts | Calls segmented switch, pinned under the action bar.
+    private static final int ASTERA_TAB_SWITCH_HEIGHT = 44;
+    private android.view.View asteraTabSwitch;
+    private boolean showAsteraTabSwitch;
+
+    private android.view.View createAsteraTabSwitch(Context context) {
+        android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        android.graphics.drawable.GradientDrawable containerBg = new android.graphics.drawable.GradientDrawable();
+        containerBg.setCornerRadius(AndroidUtilities.dp(ASTERA_TAB_SWITCH_HEIGHT / 2f));
+        containerBg.setColor(Theme.getColor(Theme.key_actionBarActionModeDefault, getResourceProvider()));
+        row.setBackground(containerBg);
+        row.setPadding(AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3));
+
+        android.widget.TextView contactsTab = buildAsteraSegTab(context, getString(R.string.Contacts), true);
+        android.widget.TextView callsTab = buildAsteraSegTab(context, getString(R.string.Calls), false);
+        row.addView(contactsTab, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
+        row.addView(callsTab, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1f));
+        callsTab.setOnClickListener(v -> {
+            Bundle a = new Bundle();
+            a.putBoolean("hasMainTabs", false);
+            a.putBoolean("needFinishFragment", false);
+            presentFragment(new CallLogActivity(a));
+        });
+        return row;
+    }
+
+    private android.widget.TextView buildAsteraSegTab(Context context, CharSequence text, boolean selected) {
+        android.widget.TextView tv = new android.widget.TextView(context);
+        tv.setText(text);
+        tv.setGravity(Gravity.CENTER);
+        tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
+        tv.setTypeface(AndroidUtilities.bold());
+        tv.setTextColor(Theme.getColor(selected ? Theme.key_windowBackgroundWhiteBlackText : Theme.key_windowBackgroundWhiteGrayText, getResourceProvider()));
+        if (selected) {
+            android.graphics.drawable.GradientDrawable sel = new android.graphics.drawable.GradientDrawable();
+            sel.setCornerRadius(AndroidUtilities.dp((ASTERA_TAB_SWITCH_HEIGHT - 6) / 2f));
+            sel.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
+            tv.setBackground(sel);
+        }
+        return tv;
+    }
+
     private void checkUi_listViewPadding() {
         int floatingPadding = MainTabsUiHelper.getFloatingTabsPadding(hasMainTabs);
         BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight + floatingPadding);
+        if (showAsteraTabSwitch && asteraTabSwitch != null) {
+            int top = statusBarInset + ActionBar.getCurrentActionBarHeight();
+            asteraTabSwitch.setTranslationY(top + AndroidUtilities.dp(6));
+            int extra = AndroidUtilities.dp(ASTERA_TAB_SWITCH_HEIGHT + 12);
+            listView.setPadding(listView.getPaddingLeft(), listView.getPaddingTop() + extra, listView.getPaddingRight(), listView.getPaddingBottom());
+        }
     }
 
     private boolean lastIsEmpty;

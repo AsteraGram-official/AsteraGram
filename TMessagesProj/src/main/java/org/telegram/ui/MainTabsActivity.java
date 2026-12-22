@@ -123,12 +123,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     // one slot with News and Calls sharing one with Settings. Settings and Profile are
     // always present. The visual order left-to-right is the page order.
     private int[] buildTabOrder() {
+        // AsteraGram: Calls is NOT a bottom-bar slot — it lives in the Contacts screen's top
+        // "Contacts | Calls" switcher. The bottom bar is Chats, News, Contacts, Settings, Profile.
         int[] order = new int[6];
         int n = 0;
         order[n++] = INDEX_CHATS;
         if (isFeedTabEnabled()) order[n++] = INDEX_FEED;
         if (getUserConfig().showContactsTab) order[n++] = INDEX_CONTACTS;
-        if (getUserConfig().showCallsTab) order[n++] = INDEX_CALLS;
         order[n++] = INDEX_SETTINGS;
         order[n++] = INDEX_PROFILE;
         final int[] result = new int[n];
@@ -1532,9 +1533,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkUi_callTabVisible(boolean callTabsVisible, boolean animated) {
         if (tabsView != null) {
-            // AsteraGram: Settings is always shown; Calls is its own extra slot, not a replacement.
+            // AsteraGram: Settings is always shown; Calls never appears in the bottom bar
+            // (it lives in the Contacts screen's top switcher), so keep its tab hidden.
             tabsView.setViewVisible(tabs[INDEX_SETTINGS], true, animated);
-            tabsView.setViewVisible(tabs[INDEX_CALLS], callTabsVisible, animated);
+            tabsView.setViewVisible(tabs[INDEX_CALLS], false, animated);
         }
     }
 

@@ -185,10 +185,9 @@ public class ProfileChannelCell extends FrameLayout implements Theme.Colorable {
 
         final int bg = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000;
         final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5f;
-        final int accent = Theme.getColor(Theme.keys_avatar_background[org.telegram.ui.Components.AvatarDrawable.getColorIndex(channelId)], resourcesProvider) | 0xFF000000;
-        final int base = dark
-            ? androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFF1E1E1E, 0.5f)
-            : androidx.core.graphics.ColorUtils.blendARGB(accent, 0xFFFFFFFF, 0.78f);
+        // AsteraGram: neutral card everywhere — no tint from the channel avatar. Gray-white in
+        // light themes, gray-black in dark themes, matching the music card above it.
+        final int base = dark ? 0xFF2C2C2E : 0xFFE9E9EC;
         final int card = androidx.core.graphics.ColorUtils.blendARGB(bg, base, 0.9f) & 0xF2FFFFFF;
 
         glassFill.setShader(null);
