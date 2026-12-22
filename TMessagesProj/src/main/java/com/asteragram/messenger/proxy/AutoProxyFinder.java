@@ -44,10 +44,20 @@ public final class AutoProxyFinder {
     // Public, open MTProto proxy lists (community-maintained, not run by AsteraGram).
     // We read both JSON arrays and plain text lists of t.me/proxy links, and try several
     // mirrors so one being down doesn't break auto-find.
+    // AsteraGram server-side aggregator first: the phone only needs to reach *.supabase.co (usually
+    // reachable even where Telegram and GitHub are blocked), and the server fetches the lists for us.
+    private static final String ASTERA_PROXY_ENDPOINT =
+            "https://cbawpqxskmqakecojbja.supabase.co/functions/v1/astera-proxies";
+    private static final String ANON_KEY =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNiYXdwcXhza21xYWtlY29qYmphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTczMjM5NDAsImV4cCI6MjExMjg5OTk0MH0.ZOOhH9NsWQJLJDiEPOKw495c-tgdr-9hJgGH2W6To1k";
+
     private static final String[] SOURCES = {
+            ASTERA_PROXY_ENDPOINT,
+            // CDN mirrors (jsdelivr is reachable in many places where raw.githubusercontent is blocked)
+            "https://cdn.jsdelivr.net/gh/hookzof/mtproto-proxy-list@main/mtproto.txt",
+            "https://cdn.jsdelivr.net/gh/MrMarble/mtproto-proxy-list@master/proxies.json",
             "https://mtpro.xyz/api/?type=mtproto",
             "https://api.mtpro.xyz/?type=mtproto",
-            "https://mtpro.xyz/api/",
             "https://raw.githubusercontent.com/MrMarble/mtproto-proxy-list/master/proxies.json",
             "https://raw.githubusercontent.com/hookzof/mtproto-proxy-list/main/mtproto.txt"
     };
@@ -286,6 +296,11 @@ public final class AutoProxyFinder {
             conn.setInstanceFollowRedirects(true);
             conn.setRequestProperty("User-Agent", "AsteraGram");
             conn.setRequestProperty("Accept", "application/json");
+            // Supabase edge function needs the anon key; harmless as extra headers for other sources.
+            if (spec.contains("supabase.co")) {
+                conn.setRequestProperty("apikey", ANON_KEY);
+                conn.setRequestProperty("Authorization", "Bearer " + ANON_KEY);
+            }
             int code = conn.getResponseCode();
             if (code != 200) {
                 return null;
