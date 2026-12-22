@@ -690,6 +690,17 @@
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="org.telegram.messenger.chromecast.ChromecastOptionsProvider" />
 
+        <!-- AsteraGram: reads the currently playing track for the opt-in "now playing" feature -->
+        <service
+            android:name="com.asteragram.messenger.nowplaying.AsteraNowPlayingService"
+            android:exported="false"
+            android:label="@string/AsteraNowPlayingTitle"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
     </application>
 
 </manifest>

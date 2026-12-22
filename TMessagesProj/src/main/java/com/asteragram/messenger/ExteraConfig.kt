@@ -217,6 +217,12 @@ var translationProvider by IntegerPref(0)
 var disableNumberRounding by FixedModSetting(false)
 var formatTimeWithSeconds by FixedModSetting(false)
 var relativeLastSeen by BooleanPref(false)
+// AsteraGram "now playing": share the track your phone is playing, shown on your profile (opt-in)
+var nowPlayingEnabled by BooleanPref(false)
+// AsteraGram design mode: 0 = Glassmorphism (default), 1 = Material 3 Expressive
+var asteraDesignMode by IntegerPref(0)
+// AsteraGram "Стиль": custom accent colour (0 = off/theme default)
+var asteraCustomAccent by IntegerPref(0)
 // AsteraGram local pins: pin as many chats as you like, kept only on this device
 var localPinsEnabled by BooleanPref(true)
 private var localPinnedRaw by StringPref("")

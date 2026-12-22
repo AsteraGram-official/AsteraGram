@@ -1520,6 +1520,11 @@
     <string name="AsteraThemePickerNoir">Чёрная</string>
     <string name="AsteraThemePickerCloud">Белая</string>
     <string name="AsteraThemePickerSilver">Серебро</string>
+    <string name="AsteraNowPlayingTitle">Сейчас слушает</string>
+    <string name="AsteraNowPlayingSummary">Делись треком, который играет на телефоне — он покажется в профиле в стиле Spotify.</string>
+    <string name="AsteraNowPlayingPermission">Чтобы делиться треком, разреши AsteraGram читать уведомления. Больше ничего не читается, выключить можно в любой момент.</string>
+    <string name="AsteraNowPlayingListening">Слушает</string>
+    <string name="AsteraNowPlayingOpenSpotify">Открыть в Spotify</string>
     <string name="AsteraThemePickerInfo">Нажмите на тему, чтобы включить её. Чёрная и белая темы выключают автоматический ночной режим.</string>
     <string name="AsteraThemePickerError">Не получилось включить тему</string>
     <string name="AsteraMainTabsNews">Новости</string>

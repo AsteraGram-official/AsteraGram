@@ -22,6 +22,7 @@ import com.asteragram.messenger.*
 import com.asteragram.messenger.translator.TranslationProviders
 import com.asteragram.messenger.translator.TranslatorUtils
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
@@ -64,7 +65,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         DISABLE_UNARCHIVE_SWIPE,
         DISABLE_NOTIFICATION_DELAY,
         LOCAL_PINS,
-        DELETED_ARCHIVE;
+        DELETED_ARCHIVE,
+        NOW_PLAYING;
 
         val id: Int = ordinal + 1
     }
@@ -104,6 +106,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(uCheck(GeneralItem.RELATIVE_LAST_SEEN, getString(R.string.RelativeLastSeen), relativeLastSeen, LocaleController.formatDateOnline(fiveMinutesAgo.toLong(), null, BooleanArray(1)), linkAlias = "relativeLastSeen", multiline = false))
         items.add(uCheck(GeneralItem.LOCAL_PINS, getString(R.string.AsteraLocalPinsTitle), localPinsEnabled, getString(R.string.AsteraLocalPinsSummary), linkAlias = "localPins", multiline = false))
         items.add(uCheck(GeneralItem.DELETED_ARCHIVE, getString(R.string.AsteraDeletedArchiveTitle), deletedArchiveEnabled, getString(R.string.AsteraDeletedArchiveToggleSummary), linkAlias = "deletedArchive", multiline = false))
+        items.add(uCheck(GeneralItem.NOW_PLAYING, getString(R.string.AsteraNowPlayingTitle), nowPlayingEnabled, getString(R.string.AsteraNowPlayingSummary), linkAlias = "nowPlaying", multiline = true))
         items.add(UItem.asShadow())
     }
 
@@ -133,6 +136,35 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogsNeedReload)
             }
             GeneralItem.DELETED_ARCHIVE -> toggleBooleanSettingAndRefresh(item) { deletedArchiveEnabled = it }
+            GeneralItem.NOW_PLAYING -> toggleBooleanSettingAndRefresh(item) { enabled ->
+                nowPlayingEnabled = enabled
+                try {
+                    if (enabled) {
+                        val ctx = ApplicationLoader.applicationContext
+                        val granted = androidx.core.app.NotificationManagerCompat
+                            .getEnabledListenerPackages(ctx).contains(ctx.packageName)
+                        val dialogContext = context
+                        if (!granted && dialogContext != null) {
+                            AlertDialog.Builder(dialogContext, resourceProvider).apply {
+                                setTitle(getString(R.string.AsteraNowPlayingTitle))
+                                setMessage(getString(R.string.AsteraNowPlayingPermission))
+                                setPositiveButton(getString(R.string.Settings)) { _, _ ->
+                                    try {
+                                        parentActivity?.startActivity(
+                                            android.content.Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        )
+                                    } catch (_: Exception) {}
+                                }
+                                setNegativeButton(getString(R.string.Cancel), null)
+                            }.let { showDialog(it.create()) }
+                        }
+                        com.asteragram.messenger.nowplaying.AsteraNowPlayingService.refresh(ctx)
+                    } else {
+                        com.asteragram.messenger.nowplaying.AsteraNowPlaying.clear()
+                    }
+                } catch (_: Exception) {}
+            }
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()

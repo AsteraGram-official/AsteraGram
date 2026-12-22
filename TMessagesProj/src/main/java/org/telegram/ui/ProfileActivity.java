@@ -689,6 +689,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int setAvatarSectionRow;
     private int channelRow;
     private int musicCardRow;
+    private int nowPlayingRow; // AsteraGram: "now playing" card on another user's profile
     private int channelDividerRow;
     private int numberSectionRow;
     private int numberRow;
@@ -11262,6 +11263,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         bioRow = -1;
         channelRow = -1;
         musicCardRow = -1;
+        nowPlayingRow = -1;
         channelDividerRow = -1;
         phoneSuggestionSectionRow = -1;
         phoneSuggestionRow = -1;
@@ -11504,6 +11506,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
                 if (hasMusicCard) {
                     musicCardRow = rowCount++;
+                }
+
+                // AsteraGram: a "now playing" card for other real users (collapses when nothing is playing)
+                if (user != null && !isBot && user.id != UserConfig.getInstance(currentAccount).getClientUserId()) {
+                    nowPlayingRow = rowCount++;
                 }
 
                 if (userInfo != null && (userInfo.flags2 & 64) != 0 && (profileChannelMessageFetcher == null || !profileChannelMessageFetcher.loaded || !profileChannelMessageFetcher.messageObjects.isEmpty())) {
@@ -14004,6 +14011,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case ListAdapter.VIEW_TYPE_SHADOW_TEXT:
                 case ListAdapter.VIEW_TYPE_HEADER_EMPTY:
                 case ListAdapter.VIEW_TYPE_ASTERA_MUSIC_CARD:
+                case ListAdapter.VIEW_TYPE_ASTERA_NOWPLAYING:
                     return false;
                 default:
                     return true;
@@ -14100,7 +14108,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VIEW_TYPE_EMPTY2 = 31,
                 VIEW_TYPE_TEXT2 = 32,
                 VIEW_TYPE_LINKED_COMMUNITY = 33,
-                VIEW_TYPE_ASTERA_MUSIC_CARD = 60
+                VIEW_TYPE_ASTERA_MUSIC_CARD = 60,
+                VIEW_TYPE_ASTERA_NOWPLAYING = 61
                         ;
 
         private Context mContext;
@@ -14137,6 +14146,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     cardView.setOnClickListener(v -> openProfileMusic());
                     cardView.setDelegate(() -> openProfileMusic(false));
                     view = cardView;
+                    break;
+                }
+                case VIEW_TYPE_ASTERA_NOWPLAYING: {
+                    view = new com.asteragram.messenger.nowplaying.NowPlayingCardView(mContext);
                     break;
                 }
                 case VIEW_TYPE_TEXT2:
@@ -15205,6 +15218,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     cardView.setMusicDocument(userInfo != null ? userInfo.saved_music : null);
                     break;
                 }
+                case VIEW_TYPE_ASTERA_NOWPLAYING: {
+                    ((com.asteragram.messenger.nowplaying.NowPlayingCardView) holder.itemView).setUserId(userId);
+                    break;
+                }
             }
         }
 
@@ -15411,6 +15428,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return VIEW_TYPE_CHANNEL;
             } else if (position == musicCardRow) {
                 return VIEW_TYPE_ASTERA_MUSIC_CARD;
+            } else if (position == nowPlayingRow) {
+                return VIEW_TYPE_ASTERA_NOWPLAYING;
             } else if (position == botAppRow) {
                 return VIEW_TYPE_BOT_APP;
             } else if (position == infoSectionRow || position == infoAffiliateRow) {
@@ -16734,6 +16753,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             put(++pointer, bizLocationRow, sparseIntArray);
             put(++pointer, birthdayRow, sparseIntArray);
             put(++pointer, musicCardRow, sparseIntArray);
+            put(++pointer, nowPlayingRow, sparseIntArray);
             put(++pointer, channelRow, sparseIntArray);
             put(++pointer, botStarsBalanceRow, sparseIntArray);
             put(++pointer, botTonBalanceRow, sparseIntArray);
