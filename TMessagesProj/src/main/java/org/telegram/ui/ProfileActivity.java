@@ -9687,6 +9687,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             checkCanSendStoryForPosting();
         } else if (id == NotificationCenter.updateInterfaces) {
             int mask = (Integer) args[0];
+            if ((mask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0 && listAdapter != null && infoSectionRow >= 0 && infoSectionRow < listAdapter.getItemCount()) {
+                listAdapter.notifyItemChanged(infoSectionRow);
+            }
             boolean infoChanged = (mask & MessagesController.UPDATE_MASK_AVATAR) != 0 || (mask & MessagesController.UPDATE_MASK_NAME) != 0 || (mask & MessagesController.UPDATE_MASK_STATUS) != 0 || (mask & MessagesController.UPDATE_MASK_EMOJI_STATUS) != 0;
             if (userId != 0) {
                 if (infoChanged) {
@@ -15010,11 +15013,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
                     cell.setLinkTextRippleColor(null);
                     if (position == infoSectionRow) {
-                        final long did = getDialogId();
-                        TLObject obj = getMessagesController().getUserOrChat(did);
+                        TLObject badgePeer = userId != 0 ? getMessagesController().getUser(userId) : currentChat;
+                        BadgeDTO asteraBadge = isTopic ? null : BadgesController.INSTANCE.getBadge(badgePeer);
                         TL_bots.BotVerification bot_verification = userInfo != null ? userInfo.bot_verification : chatInfo != null ? chatInfo.bot_verification : null;
                         Long bot_manager_id = userInfo != null && TLObject.hasFlag(userInfo.flags2, TLObject.FLAG_25) ? userInfo.bot_manager_id : null;
-                        if (botAppRow >= 0 || bot_verification != null || bot_manager_id != null) {
+                        if (botAppRow >= 0 || bot_verification != null || bot_manager_id != null || asteraBadge != null) {
                             cell.setFixedSize(0);
                             final TLRPC.User user = getMessagesController().getUser(userId);
                             final boolean botOwner = user != null && user.bot && user.bot_can_edit;
@@ -15072,6 +15075,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                         () -> presentFragment(ProfileActivity.of(bot_manager_id))
                                     ));
                                 }
+                            }
+
+                            if (asteraBadge != null) {
+                                if (sb.length() > 0) {
+                                    sb.append("\n\n");
+                                }
+                                int badgeStart = sb.length();
+                                sb.append("x");
+                                sb.setSpan(new AnimatedEmojiSpan(asteraBadge.getDocumentId(), cell.getTextView().getPaint().getFontMetricsInt()), badgeStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                sb.append(" ");
+                                sb.append(BadgesController.INSTANCE.getProfileBadgeDescription(asteraBadge));
                             }
 
                             cell.setLinkTextRippleColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteGrayText4), 0.2f));
