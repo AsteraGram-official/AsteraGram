@@ -60,6 +60,7 @@ public final class ThemeBind {
     private static final int OP_MULT_ALPHA = 2; // Theme.multAlpha(color, value)
     private static final int OP_BLEND = 3;      // ColorUtils.blendARGB(color, color(key2), value)
     private static final int OP_BLEND_OVER = 4; // Theme.blendOver(color, color(key2))
+    private static final int OP_READABLE_TEXT = 6;
     private static final int OP_ADAPTIVE_RIPPLE = 5; // Theme.AdaptiveRipple.calcRippleColor(color): depends on dark / light too
 
     /**
@@ -92,6 +93,10 @@ public final class ThemeBind {
     /** ripple color of {@code Theme.AdaptiveRipple.*(color(key))} backgrounds (follows the color and dark / light) */
     public static Spec adaptiveRipple(int key) {
         return new Spec(key, -1, OP_ADAPTIVE_RIPPLE, 0);
+    }
+
+    public static Spec readableText(int key, int surfaceKey) {
+        return new Spec(key, surfaceKey, OP_READABLE_TEXT, 0);
     }
 
     public static Spec of(int key) {
@@ -167,6 +172,10 @@ public final class ThemeBind {
             case OP_BLEND: return ColorUtils.blendARGB(color, Theme.getColor(key2, resourcesProvider), value);
             case OP_BLEND_OVER: return Theme.blendOver(color, Theme.getColor(key2, resourcesProvider));
             case OP_ADAPTIVE_RIPPLE: return Theme.AdaptiveRipple.calcRippleColor(color);
+            case OP_READABLE_TEXT: {
+                int surface = AsteraTextContrast.composite(Theme.getColor(key2, resourcesProvider), Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+                return AsteraTextContrast.readable(color, surface);
+            }
         }
         return color;
     }
