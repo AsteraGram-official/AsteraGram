@@ -2217,7 +2217,7 @@ public class AlertsCreator {
         };
         NotificationCenter.listenEmojiLoading(messageTextView);
         ThemeBind.textColor(messageTextView, Theme.key_dialogTextBlack);
-        ThemeBind.linkTextColor(messageTextView, Theme.key_chat_messageLinkIn);
+        ThemeBind.linkTextColor(messageTextView, ThemeBind.readableText(Theme.key_dialogTextLink, Theme.key_dialogBackground));
         messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         messageTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
 
@@ -2330,7 +2330,7 @@ public class AlertsCreator {
         };
         NotificationCenter.listenEmojiLoading(messageTextView);
         ThemeBind.textColor(messageTextView, Theme.key_dialogTextBlack);
-        ThemeBind.linkTextColor(messageTextView, Theme.key_chat_messageLinkIn);
+        ThemeBind.linkTextColor(messageTextView, ThemeBind.readableText(Theme.key_dialogTextLink, Theme.key_dialogBackground));
         messageTextView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
         messageTextView.setGravity((LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP);
 
@@ -5312,7 +5312,7 @@ public class AlertsCreator {
             textView.setPadding(dp(8), 0, dp(8), 0);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             ThemeBind.textColor(textView, Theme.key_dialogTextGray2, resourcesProvider);
-            ThemeBind.linkTextColor(textView, Theme.key_chat_messageLinkIn, resourcesProvider);
+            ThemeBind.linkTextColor(textView, ThemeBind.readableText(Theme.key_dialogTextLink, Theme.key_dialogBackground), resourcesProvider);
             textView.setGravity(Gravity.CENTER);
             frameLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));;
             container.addView(frameLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
