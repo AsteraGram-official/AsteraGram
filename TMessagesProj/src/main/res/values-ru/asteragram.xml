@@ -1664,4 +1664,11 @@
     <string name="AsteraAutoProxyConnected">Подключил публичный прокси (%1$d мс)</string>
     <string name="AsteraAutoProxyNone">Не нашёл рабочий публичный прокси. Попробуйте позже.</string>
     <string name="AsteraAutoProxyHint">Публичные прокси из открытого списка. Они общие и не принадлежат AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficial">Бейдж AsteraGram: официальный источник проекта.</string>
+    <string name="AsteraProfileBadgeDeveloper">Бейдж AsteraGram: разработчик проекта.</string>
+    <string name="AsteraProfileBadgeSupport">Бейдж AsteraGram: техническая поддержка.</string>
+    <string name="AsteraProfileBadgeSupporter">Бейдж AsteraGram: поддержка развития проекта.</string>
+    <string name="AsteraProfileBadgeModerator">Бейдж AsteraGram: модератор проекта.</string>
+    <string name="AsteraProfileBadgeTester">Бейдж AsteraGram: тестировщик проекта.</string>
+    <string name="AsteraProfileBadgeGeneric">У этого профиля есть бейдж AsteraGram.</string>
 </resources>
