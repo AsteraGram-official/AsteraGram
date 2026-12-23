@@ -320,6 +320,16 @@ object BadgesController {
         return LocaleUtils.fullyFormatText(text.replace(NAME_PLACEHOLDER, name.orEmpty()), fragment, onClick)
     }
 
+    fun getProfileBadgeDescription(badge: BadgeDTO): String = LocaleController.getString(when (badge.documentId) {
+        5255861147810181680L -> R.string.AsteraProfileBadgeOfficial
+        5254000177135534807L, DEV_BADGE.documentId -> R.string.AsteraProfileBadgeDeveloper
+        5253746061100492865L -> R.string.AsteraProfileBadgeSupport
+        ASTERA_SUPPORTER_DOCUMENT_ID, SUPPORTER_BADGE.documentId -> R.string.AsteraProfileBadgeSupporter
+        5255911776884664742L -> R.string.AsteraProfileBadgeModerator
+        5253648561047910389L -> R.string.AsteraProfileBadgeTester
+        else -> R.string.AsteraProfileBadgeGeneric
+    })
+
     private fun formatBadgeText(badge: BadgeDTO, name: String?, fallbackText: CharSequence): CharSequence {
         val customText = when (badge.documentId) {
             5255861147810181680L -> "{name} является официальным источником AsteraGram"
