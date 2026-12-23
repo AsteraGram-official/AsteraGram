@@ -6357,6 +6357,106 @@ public class Theme {
         }
     }
 
+
+    private static void applyAsteraPresetTextContrast(SparseIntArray colors) {
+        if (currentTheme == null) {
+            return;
+        }
+        String key = currentTheme.getKey();
+        if (!"AsteraGram Noir.attheme".equals(key) && !"AsteraGram Cloud.attheme".equals(key)
+                && !"AsteraGram Silver.attheme".equals(key) && !"Astera Violet.attheme".equals(key)
+                && !"Astera Pine.attheme".equals(key) && !"Astera Dawn.attheme".equals(key)) {
+            return;
+        }
+
+        int window = getColorFromTable(colors, key_windowBackgroundWhite, null) | 0xff000000;
+        int windowGray = AsteraTextContrast.composite(getColorFromTable(colors, key_windowBackgroundGray, null), window);
+        correctPresetText(colors, new int[] { window, windowGray },
+                key_windowBackgroundWhiteBlackText, key_windowBackgroundWhiteLinkText, key_windowBackgroundWhiteGrayText, key_windowBackgroundWhiteGrayText2,
+                key_windowBackgroundWhiteGrayText3, key_windowBackgroundWhiteGrayText4, key_windowBackgroundWhiteGrayText5, key_windowBackgroundWhiteGrayText6,
+                key_windowBackgroundWhiteGrayText7, key_windowBackgroundWhiteGrayText8, key_windowBackgroundWhiteBlueText, key_windowBackgroundWhiteBlueText2,
+                key_windowBackgroundWhiteBlueText3, key_windowBackgroundWhiteBlueText4, key_windowBackgroundWhiteBlueText5, key_windowBackgroundWhiteBlueText6,
+                key_windowBackgroundWhiteGreenText, key_windowBackgroundWhiteValueText, key_windowBackgroundWhiteHintText, key_chats_name,
+                key_chats_message, key_chats_date, key_chats_nameMessage, key_chats_draft,
+                key_chats_actionMessage, key_text_RedRegular, key_text_RedBold);
+        int dialog = AsteraTextContrast.composite(getColorFromTable(colors, key_dialogBackground, null), window);
+        int dialogGray = AsteraTextContrast.composite(getColorFromTable(colors, key_dialogBackgroundGray, null), dialog);
+        correctPresetText(colors, new int[] { dialog, dialogGray },
+                key_dialogTextBlack, key_dialogTextLink, key_dialogTextBlue, key_dialogTextBlue2,
+                key_dialogTextBlue4, key_dialogTextGray, key_dialogTextGray2, key_dialogTextGray3,
+                key_dialogTextGray4, key_dialogTextHint);
+        int panel = AsteraTextContrast.composite(getColorFromTable(colors, key_chat_messagePanelBackground, null), window);
+        correctPresetText(colors, new int[] { panel },
+                key_chat_messagePanelText, key_chat_messagePanelHint, key_chat_messagePanelCursor, key_chat_messagePanelIcons);
+        int bar = AsteraTextContrast.composite(getColorFromTable(colors, key_actionBarDefault, null), window);
+        correctPresetText(colors, new int[] { bar },
+                key_actionBarDefaultTitle, key_actionBarDefaultSubtitle, key_actionBarDefaultSearch, key_actionBarDefaultSearchPlaceholder,
+                key_actionBarDefaultIcon);
+        int menu = AsteraTextContrast.composite(getColorFromTable(colors, key_chats_menuBackground, null), window);
+        correctPresetText(colors, new int[] { menu }, key_chats_menuItemText, key_chats_menuItemIcon);
+        correctPresetText(colors, readableBubbleSurfaces(colors, false),
+                key_chat_messageTextIn, key_chat_messageLinkIn, key_chat_inTimeText, key_chat_inForwardedNameText,
+                key_chat_inViaBotNameText, key_chat_inReplyNameText, key_chat_inReplyMessageText, key_chat_inPreviewInstantText,
+                key_chat_inContactNameText, key_chat_inContactPhoneText, key_chat_inAudioTitleText, key_chat_inAudioPerformerText,
+                key_chat_inFileNameText, key_chat_inFileInfoText, key_chat_inVenueInfoText, key_chat_inSiteNameText,
+                key_chat_inReplyMediaMessageText, key_chat_inReplyMediaMessageSelectedText, key_chat_inTimeSelectedText, key_chat_inFileInfoSelectedText,
+                key_chat_inVenueInfoSelectedText, key_chat_inAudioPerformerSelectedText);
+        correctPresetText(colors, readableBubbleSurfaces(colors, true),
+                key_chat_messageTextOut, key_chat_messageLinkOut, key_chat_outTimeText, key_chat_outForwardedNameText,
+                key_chat_outViaBotNameText, key_chat_outReplyNameText, key_chat_outReplyMessageText, key_chat_outPreviewInstantText,
+                key_chat_outContactNameText, key_chat_outContactPhoneText, key_chat_outAudioTitleText, key_chat_outAudioPerformerText,
+                key_chat_outFileNameText, key_chat_outFileInfoText, key_chat_outVenueInfoText, key_chat_outSiteNameText,
+                key_chat_outReplyMediaMessageText, key_chat_outReplyMediaMessageSelectedText, key_chat_outTimeSelectedText, key_chat_outFileInfoSelectedText,
+                key_chat_outVenueInfoSelectedText, key_chat_outAudioPerformerSelectedText);
+    }
+
+    private static int[] readableBubbleSurfaces(SparseIntArray colors, boolean outgoing) {
+        final int baseKey = outgoing ? key_chat_outBubble : key_chat_inBubble;
+        final int base = getColorFromTable(colors, baseKey, null) | 0xff000000;
+        final int target = AsteraTextContrast.preferredText(base);
+        final int[] keys = outgoing
+                ? new int[] { key_chat_outBubble, key_chat_outBubbleSelected, key_chat_outBubbleGradient1, key_chat_outBubbleGradient2, key_chat_outBubbleGradient3 }
+                : new int[] { key_chat_inBubble, key_chat_inBubbleSelected };
+        int[] surfaces = new int[keys.length * 2];
+        int count = 0;
+        for (int key : keys) {
+            int color = getColorFromTable(colors, key, null);
+            if ((color >>> 24) == 0) {
+                continue;
+            }
+            int solid = AsteraTextContrast.composite(color, base);
+            int readable = AsteraTextContrast.readable(solid, target);
+            if (solid != readable) {
+                colors.put(key, readable);
+            }
+            surfaces[count++] = readable;
+            if (outgoing && (key == key_chat_outBubbleGradient1 || key == key_chat_outBubbleGradient2 || key == key_chat_outBubbleGradient3)) {
+                int overlay = getColorFromTable(colors, key_chat_outBubbleGradientSelectedOverlay, null);
+                int selected = AsteraTextContrast.composite(overlay, readable);
+                if (AsteraTextContrast.ratio(target, selected) < 4.5) {
+                    overlay = (overlay & 0xff000000) | (target == 0xffffffff ? 0 : 0x00ffffff);
+                    colors.put(key_chat_outBubbleGradientSelectedOverlay, overlay);
+                    selected = AsteraTextContrast.composite(overlay, readable);
+                }
+                surfaces[count++] = selected;
+            }
+        }
+        if (count == 0) {
+            surfaces[count++] = base;
+        }
+        return java.util.Arrays.copyOf(surfaces, count);
+    }
+
+    private static void correctPresetText(SparseIntArray colors, int[] surfaces, int... keys) {
+        for (int key : keys) {
+            int original = getColorFromTable(colors, key, null);
+            int readable = AsteraTextContrast.readable(original, surfaces);
+            if (readable != original) {
+                colors.put(key, readable);
+            }
+        }
+    }
+
     public static void refreshThemeColors(boolean bg, boolean messages) {
         // build the new table aside and publish it at once: getColor() never sees a half-filled table, and the live
         // SparseIntArray is never mutated while it is being read (a concurrent put corrupts its key order)
@@ -6369,6 +6469,7 @@ public class Theme {
         applyCalculatedTableColors(currentColorsNoAccent, colors, currentTheme.isDark());
         applyCalculatedArticleCodeColors(currentColorsNoAccent, colors, currentTheme.isDark());
         applyAsteraNoirContrast(colors);
+        applyAsteraPresetTextContrast(colors);
         shouldDrawGradientIcons = gradientIcons;
         currentColors = colors;
         if (!messages) {
