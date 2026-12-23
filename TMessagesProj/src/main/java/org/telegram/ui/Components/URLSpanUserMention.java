@@ -35,9 +35,10 @@ public class URLSpanUserMention extends URLSpanNoUnderline {
 
     @Override
     public void updateDrawState(TextPaint p) {
+        int textColor = p.getColor();
         super.updateDrawState(p);
         if (currentType == 3) {
-            p.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteLinkText));
+            p.setColor((p.linkColor >>> 24) != 0 ? p.linkColor : Theme.getColor(Theme.key_windowBackgroundWhiteLinkText));
         } else if (currentType == 2) {
             p.setColor(0xffffffff);
         } else if (currentType == 1) {
@@ -48,7 +49,7 @@ public class URLSpanUserMention extends URLSpanNoUnderline {
         if (style != null) {
             style.applyStyle(p);
         } else {
-            p.setUnderlineText(false);
+            p.setUnderlineText(currentType == 3 && p.getColor() == textColor);
         }
     }
 }
