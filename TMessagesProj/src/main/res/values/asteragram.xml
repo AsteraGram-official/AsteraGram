@@ -1709,4 +1709,11 @@
     <string name="AsteraAutoProxyConnected">Connected to a public proxy (%1$d ms)</string>
     <string name="AsteraAutoProxyNone">Couldn’t find a working public proxy. Try again later.</string>
     <string name="AsteraAutoProxyHint">Public proxies from an open list. They are shared and not run by AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram badge: official project source.</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram badge: project developer.</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram badge: technical support.</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram badge: supported the project.</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram badge: project moderator.</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram badge: project tester.</string>
+    <string name="AsteraProfileBadgeGeneric">This profile has an AsteraGram badge.</string>
 </resources>
