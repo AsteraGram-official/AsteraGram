@@ -6129,11 +6129,11 @@ public class ChatActivityEnterView extends FrameLayout implements
         messageEditText.setGravity(Gravity.BOTTOM);
         messageEditText.setPadding(0, dp(9), 0, dp(10));
         messageEditText.setBackgroundDrawable(null);
-        ThemeBind.textColor(messageEditText, Theme.key_chat_messagePanelText, resourcesProvider);
-        ThemeBind.linkTextColor(messageEditText, Theme.key_chat_messageLinkOut, resourcesProvider);
+        ThemeBind.textColor(messageEditText, ThemeBind.readableText(Theme.key_chat_messagePanelText, Theme.key_chat_messagePanelBackground), resourcesProvider);
+        ThemeBind.linkTextColor(messageEditText, ThemeBind.readableText(Theme.key_windowBackgroundWhiteLinkText, Theme.key_chat_messagePanelBackground), resourcesProvider);
         ThemeBind.highlightColor(messageEditText, Theme.key_chat_inTextSelectionHighlight, resourcesProvider);
         ThemeBind.editHintColor(messageEditText, Theme.key_chat_messagePanelHint, resourcesProvider);
-        ThemeBind.hintTextColor(messageEditText, Theme.key_chat_messagePanelHint, resourcesProvider);
+        ThemeBind.hintTextColor(messageEditText, ThemeBind.readableText(Theme.key_chat_messagePanelHint, Theme.key_chat_messagePanelBackground), resourcesProvider);
         ThemeBind.cursorColor(messageEditText, Theme.key_chat_messagePanelCursor, resourcesProvider);
         ThemeBind.editHandlesColor(messageEditText, Theme.key_chat_TextSelectionCursor, resourcesProvider);
         messageEditTextContainer.addView(messageEditText, 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 52, 0, isChat ? 50 : 2, 2.5f));
