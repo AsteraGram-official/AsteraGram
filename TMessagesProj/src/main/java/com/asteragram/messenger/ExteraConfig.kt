@@ -627,7 +627,10 @@ fun getOnlineDotOffset(baseOffset: Float, outerRadius: Float): Float {
     return baseOffset + (target - baseOffset) * getAvatarSquareness()
 }
 
-fun getSectionRadiusDp(): Int = sanitizeSectionRadius(sectionRadius).roundToInt()
+// AsteraGram: Material 3 Expressive favours larger, softer corners, so cards get a
+// rounder radius in that design; Glassmorphism keeps the user's own section radius.
+fun getSectionRadiusDp(): Int =
+    if (isMaterial3Design) 24 else sanitizeSectionRadius(sectionRadius).roundToInt()
 
 private fun sanitizeSectionRadius(value: Float): Float
     = if (value.isFinite()) value.coerceIn(0f, SECTION_RADIUS_MAX_DP.toFloat()) else DEFAULT_SECTION_RADIUS_DP.toFloat()

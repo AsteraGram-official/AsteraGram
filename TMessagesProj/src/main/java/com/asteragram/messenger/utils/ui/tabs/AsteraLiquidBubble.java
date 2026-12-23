@@ -39,6 +39,11 @@ public final class AsteraLiquidBubble {
     }
 
     public static boolean isEnabled(Theme.ResourcesProvider resourcesProvider) {
+        // AsteraGram: Material 3 always shows a monochrome selected pill, even if the theme
+        // leaves the glass key transparent, so the bubble (and its drag) stays visible.
+        if (com.asteragram.messenger.ExteraConfig.getAsteraDesignMode() == 1) {
+            return true;
+        }
         return Color.alpha(Theme.getColor(Theme.key_glass_tabSelectedBackground, resourcesProvider)) != 0;
     }
 
@@ -51,8 +56,17 @@ public final class AsteraLiquidBubble {
         if (alpha <= 0 || rect.width() <= 0 || rect.height() <= 0) {
             return;
         }
-        final int fill = Theme.getColor(Theme.key_glass_tabSelectedBackground, resourcesProvider);
-        final int stroke = Theme.getColor(Theme.key_glass_tabSelectedStroke, resourcesProvider);
+        int fill = Theme.getColor(Theme.key_glass_tabSelectedBackground, resourcesProvider);
+        int stroke = Theme.getColor(Theme.key_glass_tabSelectedStroke, resourcesProvider);
+        if (com.asteragram.messenger.ExteraConfig.getAsteraDesignMode() == 1) {
+            // AsteraGram: Material 3 — the selected pill is monochrome, black-on-light / white-on-dark,
+            // a soft translucent surface with no accent hue.
+            final boolean lightSurface = ColorUtils.calculateLuminance(
+                    Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000) > 0.5f;
+            final int mono = lightSurface ? 0xFF000000 : 0xFFFFFFFF;
+            fill = Theme.multAlpha(mono, lightSurface ? 0.08f : 0.16f);
+            stroke = Theme.multAlpha(mono, lightSurface ? 0.14f : 0.24f);
+        }
         final boolean lightFill = ColorUtils.calculateLuminance(fill | 0xFF000000) > 0.5f;
         final float r = Math.min(rect.width(), rect.height()) / 2f;
 

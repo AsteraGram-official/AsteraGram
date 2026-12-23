@@ -177,15 +177,25 @@ public class FragmentFloatingButton extends FrameLayout implements FactorAnimato
                 setBackground(themedBackground = Theme.createInsetRoundRectDrawable(themedBackgroundPressedColor = pressedColor, rad, dp(FabUiHelper.getSubFabPaddingDp())));
             }
         } else {
-            final int iconColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            int iconColor = Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider);
+            int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
+            int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+            if (ExteraConfig.getAsteraDesignMode() == 1) {
+                // AsteraGram: Material 3 — the compose button is monochrome. On a light surface it
+                // is a near-black button with a white glyph, on a dark one a near-white button with
+                // a dark glyph, so there is no accent hue.
+                final boolean light = androidx.core.graphics.ColorUtils.calculateLuminance(
+                        Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000) > 0.5f;
+                color = light ? 0xFF1A1A1A : 0xFFECECEC;
+                pressedColor = light ? 0xFF333333 : 0xFFC9C9C9;
+                iconColor = light ? 0xFFFFFFFF : 0xFF151515;
+            }
             if (iconColor != themedIconColor || !themedIconColorSet) {
                 themedIconColor = iconColor;
                 themedIconColorSet = true;
                 imageView.setColorFilter(iconColor, PorterDuff.Mode.SRC_IN);
             }
-            progressView.setProgressColor(Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider));
-            final int color = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider);
-            final int pressedColor = Theme.getColor(Theme.key_featuredStickers_addButtonPressed, resourcesProvider);
+            progressView.setProgressColor(iconColor);
             if (!recolorBackground || color != themedBackgroundColor || pressedColor != themedBackgroundPressedColor) {
                 themedBackgroundColor = color;
                 themedBackgroundPressedColor = pressedColor;

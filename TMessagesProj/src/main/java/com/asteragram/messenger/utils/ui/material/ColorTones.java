@@ -34,6 +34,11 @@ public final class ColorTones {
     }
 
     public static int withTone(int color, float tone, double maxChroma) {
+        // AsteraGram: Material 3 is monochrome (black & white) per the user's rule — on a light
+        // surface everything is black-on-white, on a dark one grey-on-black, with no accent hue.
+        if (com.asteragram.messenger.ExteraConfig.getAsteraDesignMode() == 1) {
+            maxChroma = 0;
+        }
         ColorUtils.colorToLAB(color, lab);
         final double chroma = Math.hypot(lab[1], lab[2]);
         if (chroma > maxChroma && chroma > 0) {

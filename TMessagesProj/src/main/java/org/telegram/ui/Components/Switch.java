@@ -495,7 +495,7 @@ public class Switch extends View implements Theme.Colorable {
         int ty = (int) thumbCy;
 
         final int trackColor = processColor(SwitchUiHelper.getUnselectedTrackColor(trackColorKey, resourcesProvider));
-        final int trackCheckedColor = processColor(Theme.getColor(trackCheckedColorKey, resourcesProvider));
+        final int trackCheckedColor = processColor(SwitchUiHelper.getSelectedTrackColor(trackCheckedColorKey, resourcesProvider));
         final int unselectedThumbColor = processColor(SwitchUiHelper.getUnselectedThumbColor(trackColorKey, thumbColorKey, resourcesProvider));
         final int selectedThumbColor = processColor(SwitchUiHelper.getSelectedThumbColor(thumbCheckedColorKey, resourcesProvider));
 

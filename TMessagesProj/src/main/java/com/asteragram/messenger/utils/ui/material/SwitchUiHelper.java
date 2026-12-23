@@ -141,7 +141,19 @@ public final class SwitchUiHelper {
         return ColorUtils.blendARGB(track, outline, isLightSurface(resourcesProvider) ? NON_MONET_LIGHT_OUTLINE_OPACITY : NON_MONET_DARK_OUTLINE_OPACITY);
     }
 
+    public static int getSelectedTrackColor(int trackCheckedColorKey, Theme.ResourcesProvider resourcesProvider) {
+        if (com.asteragram.messenger.ExteraConfig.getAsteraDesignMode() == 1) {
+            // AsteraGram: Material 3 — the ON track is monochrome (dark on light, light on dark).
+            return isLightSurface(resourcesProvider) ? 0xFF1A1A1A : 0xFFECECEC;
+        }
+        return Theme.getColor(trackCheckedColorKey, resourcesProvider);
+    }
+
     public static int getSelectedThumbColor(int thumbCheckedColorKey, Theme.ResourcesProvider resourcesProvider) {
+        if (com.asteragram.messenger.ExteraConfig.getAsteraDesignMode() == 1) {
+            // AsteraGram: Material 3 — the ON thumb is monochrome, contrasting the mono track.
+            return isLightSurface(resourcesProvider) ? 0xFFFFFFFF : 0xFF151515;
+        }
         if (isMaterial3SwitchStyle() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && Theme.isCurrentThemeMonet(resourcesProvider)) {
             return Theme.getColor(Theme.key_switchTrackBlueThumbChecked, resourcesProvider);
         }
