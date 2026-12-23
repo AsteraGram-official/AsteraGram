@@ -20,7 +20,7 @@ import android.graphics.PorterDuffColorFilter
 import android.graphics.drawable.Drawable
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import com.asteragram.messenger.ExteraConfig
+import com.asteragram.messenger.isMaterial3Design
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.Theme
@@ -41,7 +41,7 @@ class AddButtonDrawable private constructor(
     }
 
     fun updateColors(resourcesProvider: Theme.ResourcesProvider?) {
-        if (ExteraConfig.getAsteraDesignMode() == 1) {
+        if (isMaterial3Design) {
             // AsteraGram: Material 3 — monochrome add button. Black circle with a white plus on a
             // light surface, white circle with a dark plus on a dark one, so there is no accent hue.
             val light = ColorUtils.calculateLuminance(
