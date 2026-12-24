@@ -1710,6 +1710,10 @@
     <string name="AsteraAutoProxyNone">Couldn’t find a working public proxy. Try again later.</string>
     <string name="AsteraAutoProxyHint">Public proxies from an open list. They are shared and not run by AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficial">This channel has been verified by the AsteraGram organization.</string>
+    <string name="AsteraProfileBadgeOfficialUser">This account has been verified by the AsteraGram organization.</string>
+    <string name="AsteraProfileBadgeOfficialBot">This bot has been verified by the AsteraGram organization.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">This group has been verified by the AsteraGram organization.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">This profile has been verified by the AsteraGram organization.</string>
     <string name="AsteraProfileBadgeDeveloper">This account belongs to an AsteraGram developer.</string>
     <string name="AsteraProfileBadgeSupport">This account represents the AsteraGram support team.</string>
     <string name="AsteraProfileBadgeSupporter">This user has supported the development of the AsteraGram project.</string>

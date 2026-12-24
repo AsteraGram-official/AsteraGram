@@ -14993,7 +14993,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 sb.append("x");
                                 sb.setSpan(AsteraBadgeDrawable.descriptionSpan(asteraBadge, cell.getTextView().getPaint().getFontMetricsInt()), badgeStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                 sb.append(" ");
-                                sb.append(BadgesController.INSTANCE.getProfileBadgeDescription(asteraBadge));
+                                sb.append(BadgesController.INSTANCE.getProfileBadgeDescription(asteraBadge, badgePeer));
                             }
 
                             cell.setLinkTextRippleColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteGrayText4), 0.2f));

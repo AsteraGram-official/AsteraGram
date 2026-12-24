@@ -1665,6 +1665,10 @@
     <string name="AsteraAutoProxyNone">Не нашёл рабочий публичный прокси. Попробуйте позже.</string>
     <string name="AsteraAutoProxyHint">Публичные прокси из открытого списка. Они общие и не принадлежат AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficial">Канал верифицирован организацией AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Аккаунт верифицирован организацией AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Бот верифицирован организацией AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Группа верифицирована организацией AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Профиль верифицирован организацией AsteraGram.</string>
     <string name="AsteraProfileBadgeDeveloper">Этот аккаунт принадлежит разработчику AsteraGram.</string>
     <string name="AsteraProfileBadgeSupport">Этот аккаунт представляет службу поддержки AsteraGram.</string>
     <string name="AsteraProfileBadgeSupporter">Этот пользователь поддержал развитие проекта AsteraGram.</string>

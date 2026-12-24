@@ -320,11 +320,15 @@ object BadgesController {
         return LocaleUtils.fullyFormatText(text.replace(NAME_PLACEHOLDER, name.orEmpty()), fragment, onClick)
     }
 
-    fun getProfileBadgeDescription(badge: BadgeDTO): String = LocaleController.getString(when (badge.documentId) {
+    fun getProfileBadgeDescription(badge: BadgeDTO, peer: TLObject?): String = LocaleController.getString(when (badge.documentId) {
         AsteraBadgeDrawable.OWNER_ID -> R.string.AsteraProfileBadgeOwner
         AsteraBadgeDrawable.DESIGNER_ID -> R.string.AsteraProfileBadgeDesigner
         AsteraBadgeDrawable.EARLY_ACCESS_ID -> R.string.AsteraProfileBadgeEarlyAccess
-        5255861147810181680L -> R.string.AsteraProfileBadgeOfficial
+        5255861147810181680L -> when (peer) {
+            is TLRPC.User -> if (peer.bot) R.string.AsteraProfileBadgeOfficialBot else R.string.AsteraProfileBadgeOfficialUser
+            is TLRPC.Chat -> if (ChatObject.isChannelAndNotMegaGroup(peer)) R.string.AsteraProfileBadgeOfficial else R.string.AsteraProfileBadgeOfficialGroup
+            else -> R.string.AsteraProfileBadgeOfficialProfile
+        }
         5254000177135534807L, DEV_BADGE.documentId -> R.string.AsteraProfileBadgeDeveloper
         5253746061100492865L -> R.string.AsteraProfileBadgeSupport
         ASTERA_SUPPORTER_DOCUMENT_ID, SUPPORTER_BADGE.documentId -> R.string.AsteraProfileBadgeSupporter
