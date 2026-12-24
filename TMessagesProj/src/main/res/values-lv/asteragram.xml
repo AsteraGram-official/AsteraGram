@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Pieskarieties motīvam, lai to lietotu. Melns vai balts motīvs izslēdz automātisko nakts režīmu.</string>
     <string name="AsteraThemePickerError">Neizdevās lietot motīvu</string>
     <string name="AsteraMainTabsNews">Jaunumi</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Projekta oficiālais avots</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projekta izstrādātājs</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Tehniskais atbalsts</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projekta atbalstītājs</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderators</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testētājs</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projekta īpašnieks</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizainers</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Agrīna piekļuve</string>
+    <string name="AsteraProfileBadgeOfficial">Šo kanālu ir verificējusi organizācija AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Šī konta loma AsteraGram projektā: Projekta izstrādātājs.</string>
+    <string name="AsteraProfileBadgeSupport">Šī konta loma AsteraGram projektā: Tehniskais atbalsts.</string>
+    <string name="AsteraProfileBadgeSupporter">Šī konta loma AsteraGram projektā: Projekta atbalstītājs.</string>
+    <string name="AsteraProfileBadgeModerator">Šī konta loma AsteraGram projektā: Moderators.</string>
+    <string name="AsteraProfileBadgeTester">Šī konta loma AsteraGram projektā: Testētājs.</string>
+    <string name="AsteraProfileBadgeOwner">Šī konta loma AsteraGram projektā: Projekta īpašnieks.</string>
+    <string name="AsteraProfileBadgeDesigner">Šī konta loma AsteraGram projektā: Dizainers.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Šī konta loma AsteraGram projektā: Agrīna piekļuve.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Nozīmīte</string>
 </resources>

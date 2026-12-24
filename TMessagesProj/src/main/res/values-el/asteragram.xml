@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Πατήστε ένα θέμα για να το εφαρμόσετε. Το μαύρο ή το λευκό θέμα απενεργοποιεί την αυτόματη νυχτερινή λειτουργία.</string>
     <string name="AsteraThemePickerError">Δεν ήταν δυνατή η εφαρμογή του θέματος</string>
     <string name="AsteraMainTabsNews">Νέα</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Επίσημη πηγή του έργου</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Προγραμματιστής του έργου</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Τεχνική υποστήριξη</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Υποστηρικτής του έργου</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Συντονιστής</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Δοκιμαστής</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Ιδιοκτήτης του έργου</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Σχεδιαστής</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Πρώιμη πρόσβαση</string>
+    <string name="AsteraProfileBadgeOfficial">Αυτό το κανάλι έχει επαληθευτεί από τον οργανισμό AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Προγραμματιστής του έργου.</string>
+    <string name="AsteraProfileBadgeSupport">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Τεχνική υποστήριξη.</string>
+    <string name="AsteraProfileBadgeSupporter">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Υποστηρικτής του έργου.</string>
+    <string name="AsteraProfileBadgeModerator">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Συντονιστής.</string>
+    <string name="AsteraProfileBadgeTester">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Δοκιμαστής.</string>
+    <string name="AsteraProfileBadgeOwner">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Ιδιοκτήτης του έργου.</string>
+    <string name="AsteraProfileBadgeDesigner">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Σχεδιαστής.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Ο ρόλος αυτού του λογαριασμού στο AsteraGram: Πρώιμη πρόσβαση.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Σήμα</string>
 </resources>

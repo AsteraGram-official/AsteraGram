@@ -609,14 +609,14 @@
     <string name="AsteraThemePickerInfo">Ketik tema untuk menggunakannya. Memilih tema hitam atau putih mematikan mod malam automatik.</string>
     <string name="AsteraThemePickerError">Tema tidak dapat digunakan</string>
     <string name="AsteraMainTabsNews">Berita</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Sumber rasmi projek</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Pembangun projek</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Sokongan teknikal</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Penyokong projek</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Penguji</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Pemilik projek</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Pereka bentuk</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Akses awal</string>
+    <string name="AsteraProfileBadgeOfficial">Saluran ini telah disahkan oleh organisasi AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Peranan akaun ini dalam projek AsteraGram: Pembangun projek.</string>
+    <string name="AsteraProfileBadgeSupport">Peranan akaun ini dalam projek AsteraGram: Sokongan teknikal.</string>
+    <string name="AsteraProfileBadgeSupporter">Peranan akaun ini dalam projek AsteraGram: Penyokong projek.</string>
+    <string name="AsteraProfileBadgeModerator">Peranan akaun ini dalam projek AsteraGram: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">Peranan akaun ini dalam projek AsteraGram: Penguji.</string>
+    <string name="AsteraProfileBadgeOwner">Peranan akaun ini dalam projek AsteraGram: Pemilik projek.</string>
+    <string name="AsteraProfileBadgeDesigner">Peranan akaun ini dalam projek AsteraGram: Pereka bentuk.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Peranan akaun ini dalam projek AsteraGram: Akses awal.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Lencana</string>
 </resources>

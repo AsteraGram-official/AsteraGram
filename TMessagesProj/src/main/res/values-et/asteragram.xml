@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Teema rakendamiseks puuduta seda. Musta või valge teema valimine lülitab automaatse öörežiimi välja.</string>
     <string name="AsteraThemePickerError">Teemat ei saanud rakendada</string>
     <string name="AsteraMainTabsNews">Uudised</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Projekti ametlik allikas</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projekti arendaja</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Tehniline tugi</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projekti toetaja</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderaator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testija</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projekti omanik</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Disainer</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Varajane juurdepääs</string>
+    <string name="AsteraProfileBadgeOfficial">Selle kanali on kinnitanud organisatsioon AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Selle konto roll projektis AsteraGram: Projekti arendaja.</string>
+    <string name="AsteraProfileBadgeSupport">Selle konto roll projektis AsteraGram: Tehniline tugi.</string>
+    <string name="AsteraProfileBadgeSupporter">Selle konto roll projektis AsteraGram: Projekti toetaja.</string>
+    <string name="AsteraProfileBadgeModerator">Selle konto roll projektis AsteraGram: Moderaator.</string>
+    <string name="AsteraProfileBadgeTester">Selle konto roll projektis AsteraGram: Testija.</string>
+    <string name="AsteraProfileBadgeOwner">Selle konto roll projektis AsteraGram: Projekti omanik.</string>
+    <string name="AsteraProfileBadgeDesigner">Selle konto roll projektis AsteraGram: Disainer.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Selle konto roll projektis AsteraGram: Varajane juurdepääs.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Märk</string>
 </resources>

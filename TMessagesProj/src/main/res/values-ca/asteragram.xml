@@ -610,14 +610,14 @@
     <string name="AsteraThemePickerInfo">Toqueu un tema per aplicar-lo. El tema negre o blanc desactiva el mode nocturn automàtic.</string>
     <string name="AsteraThemePickerError">No s’ha pogut aplicar el tema</string>
     <string name="AsteraMainTabsNews">Novetats</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Font oficial del projecte</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Desenvolupador del projecte</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Suport tècnic</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Col·laborador del projecte</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderador</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Provador</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Propietari del projecte</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dissenyador</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Accés anticipat</string>
+    <string name="AsteraProfileBadgeOfficial">Aquest canal ha estat verificat per l’organització AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">El rol d’aquest compte a AsteraGram és: Desenvolupador del projecte.</string>
+    <string name="AsteraProfileBadgeSupport">El rol d’aquest compte a AsteraGram és: Suport tècnic.</string>
+    <string name="AsteraProfileBadgeSupporter">El rol d’aquest compte a AsteraGram és: Col·laborador del projecte.</string>
+    <string name="AsteraProfileBadgeModerator">El rol d’aquest compte a AsteraGram és: Moderador.</string>
+    <string name="AsteraProfileBadgeTester">El rol d’aquest compte a AsteraGram és: Provador.</string>
+    <string name="AsteraProfileBadgeOwner">El rol d’aquest compte a AsteraGram és: Propietari del projecte.</string>
+    <string name="AsteraProfileBadgeDesigner">El rol d’aquest compte a AsteraGram és: Dissenyador.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">El rol d’aquest compte a AsteraGram és: Accés anticipat.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Insígnia</string>
 </resources>

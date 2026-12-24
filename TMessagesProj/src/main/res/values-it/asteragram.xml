@@ -608,14 +608,14 @@
     <string name="AsteraThemePickerInfo">Tocca un tema per applicarlo. I temi nero e bianco disattivano la modalità notturna automatica.</string>
     <string name="AsteraThemePickerError">Impossibile applicare il tema</string>
     <string name="AsteraMainTabsNews">Novità</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Fonte ufficiale del progetto</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Sviluppatore del progetto</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Assistenza tecnica</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Sostenitore del progetto</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderatore</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Proprietario del progetto</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Accesso anticipato</string>
+    <string name="AsteraProfileBadgeOfficial">Questo canale è stato verificato dall’organizzazione AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Il ruolo di questo account nel progetto AsteraGram: Sviluppatore del progetto.</string>
+    <string name="AsteraProfileBadgeSupport">Il ruolo di questo account nel progetto AsteraGram: Assistenza tecnica.</string>
+    <string name="AsteraProfileBadgeSupporter">Il ruolo di questo account nel progetto AsteraGram: Sostenitore del progetto.</string>
+    <string name="AsteraProfileBadgeModerator">Il ruolo di questo account nel progetto AsteraGram: Moderatore.</string>
+    <string name="AsteraProfileBadgeTester">Il ruolo di questo account nel progetto AsteraGram: Tester.</string>
+    <string name="AsteraProfileBadgeOwner">Il ruolo di questo account nel progetto AsteraGram: Proprietario del progetto.</string>
+    <string name="AsteraProfileBadgeDesigner">Il ruolo di questo account nel progetto AsteraGram: Designer.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Il ruolo di questo account nel progetto AsteraGram: Accesso anticipato.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Distintivo</string>
 </resources>

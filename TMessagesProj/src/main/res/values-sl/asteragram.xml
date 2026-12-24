@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Tapnite temo, da jo uporabite. Črna ali bela tema izklopi samodejni nočni način.</string>
     <string name="AsteraThemePickerError">Teme ni bilo mogoče uporabiti</string>
     <string name="AsteraMainTabsNews">Novice</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Uradni vir projekta</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Razvijalec projekta</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Tehnična podpora</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Podpornik projekta</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Preizkuševalec</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Lastnik projekta</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Oblikovalec</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Zgodnji dostop</string>
+    <string name="AsteraProfileBadgeOfficial">Ta kanal je preverila organizacija AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Vloga tega računa v projektu AsteraGram: Razvijalec projekta.</string>
+    <string name="AsteraProfileBadgeSupport">Vloga tega računa v projektu AsteraGram: Tehnična podpora.</string>
+    <string name="AsteraProfileBadgeSupporter">Vloga tega računa v projektu AsteraGram: Podpornik projekta.</string>
+    <string name="AsteraProfileBadgeModerator">Vloga tega računa v projektu AsteraGram: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">Vloga tega računa v projektu AsteraGram: Preizkuševalec.</string>
+    <string name="AsteraProfileBadgeOwner">Vloga tega računa v projektu AsteraGram: Lastnik projekta.</string>
+    <string name="AsteraProfileBadgeDesigner">Vloga tega računa v projektu AsteraGram: Oblikovalec.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Vloga tega računa v projektu AsteraGram: Zgodnji dostop.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Značka</string>
 </resources>

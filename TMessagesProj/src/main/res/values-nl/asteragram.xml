@@ -598,14 +598,14 @@
     <string name="AsteraThemePickerInfo">Tik op een thema om het toe te passen. Het zwarte of witte thema schakelt de automatische nachtmodus uit.</string>
     <string name="AsteraThemePickerError">Het thema kon niet worden toegepast</string>
     <string name="AsteraMainTabsNews">Nieuws</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Officiële projectbron</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projectontwikkelaar</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Technische ondersteuning</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projectondersteuner</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projecteigenaar</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Ontwerper</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Vroege toegang</string>
+    <string name="AsteraProfileBadgeOfficial">Dit kanaal is geverifieerd door de organisatie AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">De rol van dit account in het AsteraGram-project: Projectontwikkelaar.</string>
+    <string name="AsteraProfileBadgeSupport">De rol van dit account in het AsteraGram-project: Technische ondersteuning.</string>
+    <string name="AsteraProfileBadgeSupporter">De rol van dit account in het AsteraGram-project: Projectondersteuner.</string>
+    <string name="AsteraProfileBadgeModerator">De rol van dit account in het AsteraGram-project: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">De rol van dit account in het AsteraGram-project: Tester.</string>
+    <string name="AsteraProfileBadgeOwner">De rol van dit account in het AsteraGram-project: Projecteigenaar.</string>
+    <string name="AsteraProfileBadgeDesigner">De rol van dit account in het AsteraGram-project: Ontwerper.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">De rol van dit account in het AsteraGram-project: Vroege toegang.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
 </resources>

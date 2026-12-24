@@ -623,14 +623,14 @@
     <string name="AsteraThemePickerInfo">Тақырыпты қолдану үшін оны түртіңіз. Қара немесе ақ тақырыпты таңдау автоматты түнгі режимді өшіреді.</string>
     <string name="AsteraThemePickerError">Тақырыпты қолдану мүмкін болмады</string>
     <string name="AsteraMainTabsNews">Жаңалықтар</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Жобаның ресми дереккөзі</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Жоба әзірлеушісі</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Техникалық қолдау</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Жобаның дамуына қолдау көрсетуші</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Жоба модераторы</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Жоба сынақшысы</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Жоба иесі</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Дизайнер</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Ерте қолжетімділік</string>
+    <string name="AsteraProfileBadgeOfficial">Бұл арнаны AsteraGram ұйымы растаған.</string>
+    <string name="AsteraProfileBadgeDeveloper">Бұл аккаунт AsteraGram әзірлеушісіне тиесілі.</string>
+    <string name="AsteraProfileBadgeSupport">Бұл аккаунт AsteraGram қолдау қызметін білдіреді.</string>
+    <string name="AsteraProfileBadgeSupporter">Бұл пайдаланушы AsteraGram жобасының дамуына қолдау көрсетті.</string>
+    <string name="AsteraProfileBadgeModerator">Бұл аккаунт AsteraGram модераторына тиесілі.</string>
+    <string name="AsteraProfileBadgeTester">Бұл пайдаланушы AsteraGram жаңа нұсқаларын сынауға қатысады.</string>
+    <string name="AsteraProfileBadgeOwner">Бұл аккаунт AsteraGram жобасының иесіне тиесілі.</string>
+    <string name="AsteraProfileBadgeDesigner">Бұл пайдаланушы AsteraGram дизайнымен айналысады.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Бұл пайдаланушы AsteraGram жаңа нұсқаларына ерте қол жеткізді.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Белгіше</string>
 </resources>

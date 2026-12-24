@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">थीम लागू करण्यासाठी तिच्यावर टॅप करा. काळी किंवा पांढरी थीम निवडल्यास स्वयंचलित नाईट मोड बंद होतो.</string>
     <string name="AsteraThemePickerError">थीम लागू करता आली नाही</string>
     <string name="AsteraMainTabsNews">बातम्या</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · प्रकल्पाचा अधिकृत स्रोत</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · प्रकल्प विकसक</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · तांत्रिक सहाय्य</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · प्रकल्प समर्थक</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · मॉडरेटर</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · परीक्षक</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · प्रकल्प मालक</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · डिझायनर</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · लवकर प्रवेश</string>
+    <string name="AsteraProfileBadgeOfficial">हे चॅनल AsteraGram संस्थेने सत्यापित केले आहे.</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram प्रकल्पातील या खात्याची भूमिका: प्रकल्प विकसक.</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram प्रकल्पातील या खात्याची भूमिका: तांत्रिक सहाय्य.</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram प्रकल्पातील या खात्याची भूमिका: प्रकल्प समर्थक.</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram प्रकल्पातील या खात्याची भूमिका: मॉडरेटर.</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram प्रकल्पातील या खात्याची भूमिका: परीक्षक.</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram प्रकल्पातील या खात्याची भूमिका: प्रकल्प मालक.</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram प्रकल्पातील या खात्याची भूमिका: डिझायनर.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram प्रकल्पातील या खात्याची भूमिका: लवकर प्रवेश.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · बॅज</string>
 </resources>

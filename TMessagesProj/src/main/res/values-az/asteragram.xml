@@ -181,14 +181,14 @@
     <string name="AsteraThemePickerInfo">Mövzunu tətbiq etmək üçün üzərinə toxunun. Qara və ya ağ mövzu avtomatik gecə rejimini söndürür.</string>
     <string name="AsteraThemePickerError">Mövzunu tətbiq etmək olmadı</string>
     <string name="AsteraMainTabsNews">Xəbərlər</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Layihənin rəsmi mənbəyi</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Layihə tərtibatçısı</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Texniki dəstək</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Layihə dəstəkçisi</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Sınaqçı</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Layihə sahibi</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizayner</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Erkən giriş</string>
+    <string name="AsteraProfileBadgeOfficial">Bu kanal AsteraGram təşkilatı tərəfindən təsdiqlənib.</string>
+    <string name="AsteraProfileBadgeDeveloper">Bu hesabın AsteraGram layihəsindəki rolu: Layihə tərtibatçısı.</string>
+    <string name="AsteraProfileBadgeSupport">Bu hesabın AsteraGram layihəsindəki rolu: Texniki dəstək.</string>
+    <string name="AsteraProfileBadgeSupporter">Bu hesabın AsteraGram layihəsindəki rolu: Layihə dəstəkçisi.</string>
+    <string name="AsteraProfileBadgeModerator">Bu hesabın AsteraGram layihəsindəki rolu: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">Bu hesabın AsteraGram layihəsindəki rolu: Sınaqçı.</string>
+    <string name="AsteraProfileBadgeOwner">Bu hesabın AsteraGram layihəsindəki rolu: Layihə sahibi.</string>
+    <string name="AsteraProfileBadgeDesigner">Bu hesabın AsteraGram layihəsindəki rolu: Dizayner.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Bu hesabın AsteraGram layihəsindəki rolu: Erkən giriş.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Nişan</string>
 </resources>

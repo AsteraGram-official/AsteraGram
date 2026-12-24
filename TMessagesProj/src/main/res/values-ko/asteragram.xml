@@ -618,14 +618,14 @@
     <string name="AsteraThemePickerInfo">테마를 탭하여 적용하세요. 검정 또는 흰색 테마를 선택하면 자동 야간 모드가 꺼집니다.</string>
     <string name="AsteraThemePickerError">테마를 적용할 수 없습니다</string>
     <string name="AsteraMainTabsNews">소식</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · 프로젝트 공식 출처</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · 프로젝트 개발자</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · 기술 지원</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · 프로젝트 후원자</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · 관리자</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · 테스터</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · 프로젝트 소유자</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · 디자이너</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · 얼리 액세스</string>
+    <string name="AsteraProfileBadgeOfficial">이 채널은 AsteraGram 조직의 인증을 받았습니다.</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram 프로젝트에서 이 계정의 역할: 프로젝트 개발자.</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram 프로젝트에서 이 계정의 역할: 기술 지원.</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram 프로젝트에서 이 계정의 역할: 프로젝트 후원자.</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram 프로젝트에서 이 계정의 역할: 관리자.</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram 프로젝트에서 이 계정의 역할: 테스터.</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram 프로젝트에서 이 계정의 역할: 프로젝트 소유자.</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram 프로젝트에서 이 계정의 역할: 디자이너.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram 프로젝트에서 이 계정의 역할: 얼리 액세스.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · 배지</string>
 </resources>

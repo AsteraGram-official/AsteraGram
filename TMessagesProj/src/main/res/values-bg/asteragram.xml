@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Докоснете тема, за да я приложите. Черната и бялата тема изключват автоматичния нощен режим.</string>
     <string name="AsteraThemePickerError">Темата не можа да се приложи</string>
     <string name="AsteraMainTabsNews">Новини</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Официален източник на проекта</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Разработчик на проекта</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Техническа поддръжка</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Поддръжник на проекта</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Модератор</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Тестер</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Собственик на проекта</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Дизайнер</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Ранен достъп</string>
+    <string name="AsteraProfileBadgeOfficial">Този канал е потвърден от организацията AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Ролята на този профил в AsteraGram е: Разработчик на проекта.</string>
+    <string name="AsteraProfileBadgeSupport">Ролята на този профил в AsteraGram е: Техническа поддръжка.</string>
+    <string name="AsteraProfileBadgeSupporter">Ролята на този профил в AsteraGram е: Поддръжник на проекта.</string>
+    <string name="AsteraProfileBadgeModerator">Ролята на този профил в AsteraGram е: Модератор.</string>
+    <string name="AsteraProfileBadgeTester">Ролята на този профил в AsteraGram е: Тестер.</string>
+    <string name="AsteraProfileBadgeOwner">Ролята на този профил в AsteraGram е: Собственик на проекта.</string>
+    <string name="AsteraProfileBadgeDesigner">Ролята на този профил в AsteraGram е: Дизайнер.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Ролята на този профил в AsteraGram е: Ранен достъп.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Значка</string>
 </resources>

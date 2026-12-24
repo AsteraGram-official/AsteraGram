@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Հպեք թեմային՝ այն կիրառելու համար։ Սև կամ սպիտակ թեման ընտրելիս գիշերային ինքնաշխատ ռեժիմն անջատվում է։</string>
     <string name="AsteraThemePickerError">Չհաջողվեց կիրառել թեման</string>
     <string name="AsteraMainTabsNews">Նորություններ</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Նախագծի պաշտոնական աղբյուր</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Նախագծի մշակող</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Տեխնիկական աջակցություն</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Նախագծի աջակից</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Մոդերատոր</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Փորձարկող</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Նախագծի սեփականատեր</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Դիզայներ</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Վաղ հասանելիություն</string>
+    <string name="AsteraProfileBadgeOfficial">Այս ալիքը հաստատվել է AsteraGram կազմակերպության կողմից։</string>
+    <string name="AsteraProfileBadgeDeveloper">Այս հաշվի դերը AsteraGram նախագծում՝ Նախագծի մշակող։</string>
+    <string name="AsteraProfileBadgeSupport">Այս հաշվի դերը AsteraGram նախագծում՝ Տեխնիկական աջակցություն։</string>
+    <string name="AsteraProfileBadgeSupporter">Այս հաշվի դերը AsteraGram նախագծում՝ Նախագծի աջակից։</string>
+    <string name="AsteraProfileBadgeModerator">Այս հաշվի դերը AsteraGram նախագծում՝ Մոդերատոր։</string>
+    <string name="AsteraProfileBadgeTester">Այս հաշվի դերը AsteraGram նախագծում՝ Փորձարկող։</string>
+    <string name="AsteraProfileBadgeOwner">Այս հաշվի դերը AsteraGram նախագծում՝ Նախագծի սեփականատեր։</string>
+    <string name="AsteraProfileBadgeDesigner">Այս հաշվի դերը AsteraGram նախագծում՝ Դիզայներ։</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Այս հաշվի դերը AsteraGram նախագծում՝ Վաղ հասանելիություն։</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Նշան</string>
 </resources>

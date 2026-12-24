@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">തീം പ്രയോഗിക്കാൻ അതിൽ ടാപ്പ് ചെയ്യുക. കറുപ്പ് അല്ലെങ്കിൽ വെള്ള തീം തിരഞ്ഞെടുത്താൽ ഓട്ടോമാറ്റിക് രാത്രി മോഡ് ഓഫാകും.</string>
     <string name="AsteraThemePickerError">തീം പ്രയോഗിക്കാനായില്ല</string>
     <string name="AsteraMainTabsNews">വാർത്തകൾ</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · പദ്ധതിയുടെ ഔദ്യോഗിക ഉറവിടം</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · പദ്ധതി ഡെവലപ്പർ</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · സാങ്കേതിക പിന്തുണ</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · പദ്ധതിയുടെ പിന്തുണക്കാരൻ</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · മോഡറേറ്റർ</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · ടെസ്റ്റർ</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · പദ്ധതിയുടെ ഉടമ</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · ഡിസൈനർ</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · നേരത്തെയുള്ള പ്രവേശനം</string>
+    <string name="AsteraProfileBadgeOfficial">ഈ ചാനൽ AsteraGram സംഘടന സ്ഥിരീകരിച്ചിട്ടുണ്ട്.</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: പദ്ധതി ഡെവലപ്പർ.</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: സാങ്കേതിക പിന്തുണ.</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: പദ്ധതിയുടെ പിന്തുണക്കാരൻ.</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: മോഡറേറ്റർ.</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: ടെസ്റ്റർ.</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: പദ്ധതിയുടെ ഉടമ.</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: ഡിസൈനർ.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: നേരത്തെയുള്ള പ്രവേശനം.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ബാഡ്ജ്</string>
 </resources>

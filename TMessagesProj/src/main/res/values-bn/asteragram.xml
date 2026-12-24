@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">থিম প্রয়োগ করতে সেটিতে ট্যাপ করুন। কালো বা সাদা থিম বেছে নিলে স্বয়ংক্রিয় রাতের মোড বন্ধ হয়।</string>
     <string name="AsteraThemePickerError">থিম প্রয়োগ করা যায়নি</string>
     <string name="AsteraMainTabsNews">খবর</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · প্রকল্পের আনুষ্ঠানিক উৎস</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · প্রকল্পের ডেভেলপার</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · প্রযুক্তিগত সহায়তা</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · প্রকল্পের সমর্থক</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · মডারেটর</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · পরীক্ষক</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · প্রকল্পের মালিক</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · ডিজাইনার</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · আগাম অ্যাক্সেস</string>
+    <string name="AsteraProfileBadgeOfficial">এই চ্যানেলটি AsteraGram সংস্থা দ্বারা যাচাই করা হয়েছে।</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: প্রকল্পের ডেভেলপার।</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: প্রযুক্তিগত সহায়তা।</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: প্রকল্পের সমর্থক।</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: মডারেটর।</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: পরীক্ষক।</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: প্রকল্পের মালিক।</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: ডিজাইনার।</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: আগাম অ্যাক্সেস।</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ব্যাজ</string>
 </resources>

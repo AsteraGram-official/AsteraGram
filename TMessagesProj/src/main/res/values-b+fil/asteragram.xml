@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">I-tap ang tema para ilapat ito. Kapag pinili ang itim o puting tema, mao-off ang awtomatikong night mode.</string>
     <string name="AsteraThemePickerError">Hindi mailapat ang tema</string>
     <string name="AsteraMainTabsNews">Mga balita</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Opisyal na pinagmulan ng proyekto</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Developer ng proyekto</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Teknikal na suporta</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Tagasuporta ng proyekto</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Tagapagmoderate</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Tagasubok</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · May-ari ng proyekto</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Tagadisenyo</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Maagang pag-access</string>
+    <string name="AsteraProfileBadgeOfficial">Ang channel na ito ay beripikado ng organisasyong AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Ang katayuan ng account na ito sa AsteraGram: Developer ng proyekto.</string>
+    <string name="AsteraProfileBadgeSupport">Ang katayuan ng account na ito sa AsteraGram: Teknikal na suporta.</string>
+    <string name="AsteraProfileBadgeSupporter">Ang katayuan ng account na ito sa AsteraGram: Tagasuporta ng proyekto.</string>
+    <string name="AsteraProfileBadgeModerator">Ang katayuan ng account na ito sa AsteraGram: Tagapagmoderate.</string>
+    <string name="AsteraProfileBadgeTester">Ang katayuan ng account na ito sa AsteraGram: Tagasubok.</string>
+    <string name="AsteraProfileBadgeOwner">Ang katayuan ng account na ito sa AsteraGram: May-ari ng proyekto.</string>
+    <string name="AsteraProfileBadgeDesigner">Ang katayuan ng account na ito sa AsteraGram: Tagadisenyo.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Ang katayuan ng account na ito sa AsteraGram: Maagang pag-access.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Sagisag</string>
 </resources>

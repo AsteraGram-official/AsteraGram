@@ -612,14 +612,14 @@
     <string name="AsteraThemePickerInfo">Dodirnite temu da biste je primijenili. Crna ili bijela tema isključuje automatski noćni način.</string>
     <string name="AsteraThemePickerError">Temu nije bilo moguće primijeniti</string>
     <string name="AsteraMainTabsNews">Novosti</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Službeni izvor projekta</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Razvojni programer projekta</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Tehnička podrška</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Podupiratelj projekta</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Vlasnik projekta</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizajner</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Rani pristup</string>
+    <string name="AsteraProfileBadgeOfficial">Ovaj je kanal potvrdila organizacija AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Uloga ovog računa u projektu AsteraGram: Razvojni programer projekta.</string>
+    <string name="AsteraProfileBadgeSupport">Uloga ovog računa u projektu AsteraGram: Tehnička podrška.</string>
+    <string name="AsteraProfileBadgeSupporter">Uloga ovog računa u projektu AsteraGram: Podupiratelj projekta.</string>
+    <string name="AsteraProfileBadgeModerator">Uloga ovog računa u projektu AsteraGram: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">Uloga ovog računa u projektu AsteraGram: Tester.</string>
+    <string name="AsteraProfileBadgeOwner">Uloga ovog računa u projektu AsteraGram: Vlasnik projekta.</string>
+    <string name="AsteraProfileBadgeDesigner">Uloga ovog računa u projektu AsteraGram: Dizajner.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Uloga ovog računa u projektu AsteraGram: Rani pristup.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Značka</string>
 </resources>

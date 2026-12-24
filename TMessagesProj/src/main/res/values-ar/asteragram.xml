@@ -485,14 +485,14 @@
     <string name="AsteraBannerPhotoConfirm">ستُرفع الصورة إلى خادم اللافتات وسيشاهدها كل من يستخدم AsteraGram أو Telegyou. سيحصل بوت الخادم على اسمك واسم المستخدم ومعرّفك.</string>
     <string name="AsteraBannerVideoConfirm">سيُرفع الفيديو (حتى %1$d ثانية) إلى خادم اللافتات وسيشاهده كل من يستخدم AsteraGram أو Telegyou. سيحصل بوت الخادم على اسمك واسم المستخدم ومعرّفك.</string>
     <string name="AsteraBannerInfo">يستطيع كل من يستخدم AsteraGram أو Telegyou رؤية لافتتك. ولا تظهر في تيليجرام العادي.</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · المصدر الرسمي للمشروع</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · مطور المشروع</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · الدعم الفني</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · داعم المشروع</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · مشرف المشروع</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · مختبر المشروع</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · مالك المشروع</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · مصمم المشروع</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · الوصول المبكر</string>
+    <string name="AsteraProfileBadgeOfficial">تم التحقق من هذه القناة من قِبل منظمة AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">صفة هذا الحساب لدى AsteraGram: مطور المشروع.</string>
+    <string name="AsteraProfileBadgeSupport">صفة هذا الحساب لدى AsteraGram: الدعم الفني.</string>
+    <string name="AsteraProfileBadgeSupporter">صفة هذا الحساب لدى AsteraGram: داعم المشروع.</string>
+    <string name="AsteraProfileBadgeModerator">صفة هذا الحساب لدى AsteraGram: مشرف المشروع.</string>
+    <string name="AsteraProfileBadgeTester">صفة هذا الحساب لدى AsteraGram: مختبر المشروع.</string>
+    <string name="AsteraProfileBadgeOwner">صفة هذا الحساب لدى AsteraGram: مالك المشروع.</string>
+    <string name="AsteraProfileBadgeDesigner">صفة هذا الحساب لدى AsteraGram: مصمم المشروع.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">صفة هذا الحساب لدى AsteraGram: الوصول المبكر.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · شارة</string>
 </resources>

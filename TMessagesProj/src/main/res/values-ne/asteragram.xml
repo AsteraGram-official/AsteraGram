@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">थिम लागू गर्न त्यसमा ट्याप गर्नुहोस्। कालो वा सेतो थिम छान्दा स्वचालित रात्रि मोड बन्द हुन्छ।</string>
     <string name="AsteraThemePickerError">थिम लागू गर्न सकिएन</string>
     <string name="AsteraMainTabsNews">समाचार</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · परियोजनाको आधिकारिक स्रोत</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · परियोजना विकासकर्ता</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · प्राविधिक सहयोग</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · परियोजना समर्थक</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · मोडरेटर</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · परीक्षक</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · परियोजनाको मालिक</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · डिजाइनर</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · प्रारम्भिक पहुँच</string>
+    <string name="AsteraProfileBadgeOfficial">यो च्यानल AsteraGram संस्थाले प्रमाणित गरेको हो।</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram परियोजनामा यस खाताको भूमिका: परियोजना विकासकर्ता।</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram परियोजनामा यस खाताको भूमिका: प्राविधिक सहयोग।</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram परियोजनामा यस खाताको भूमिका: परियोजना समर्थक।</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram परियोजनामा यस खाताको भूमिका: मोडरेटर।</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram परियोजनामा यस खाताको भूमिका: परीक्षक।</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram परियोजनामा यस खाताको भूमिका: परियोजनाको मालिक।</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram परियोजनामा यस खाताको भूमिका: डिजाइनर।</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram परियोजनामा यस खाताको भूमिका: प्रारम्भिक पहुँच।</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ब्याज</string>
 </resources>

@@ -1709,14 +1709,14 @@
     <string name="AsteraAutoProxyConnected">Connected to a public proxy (%1$d ms)</string>
     <string name="AsteraAutoProxyNone">Couldn’t find a working public proxy. Try again later.</string>
     <string name="AsteraAutoProxyHint">Public proxies from an open list. They are shared and not run by AsteraGram.</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram badge: official project source.</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram badge: project developer.</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram badge: technical support.</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram badge: supported the project.</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram badge: project moderator.</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram badge: project tester.</string>
+    <string name="AsteraProfileBadgeOfficial">This channel has been verified by the AsteraGram organization.</string>
+    <string name="AsteraProfileBadgeDeveloper">This account belongs to an AsteraGram developer.</string>
+    <string name="AsteraProfileBadgeSupport">This account represents the AsteraGram support team.</string>
+    <string name="AsteraProfileBadgeSupporter">This user has supported the development of the AsteraGram project.</string>
+    <string name="AsteraProfileBadgeModerator">This account belongs to an AsteraGram moderator.</string>
+    <string name="AsteraProfileBadgeTester">This user takes part in testing new versions of AsteraGram.</string>
     <string name="AsteraProfileBadgeGeneric">This profile has an AsteraGram badge.</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram badge: project owner.</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram badge: project designer.</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram badge: early access participant.</string>
+    <string name="AsteraProfileBadgeOwner">This account belongs to the owner of the AsteraGram project.</string>
+    <string name="AsteraProfileBadgeDesigner">This user works on the design of AsteraGram.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">This user has received early access to new versions of AsteraGram.</string>
 </resources>

@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Tapáil téama chun é a chur i bhfeidhm. Má roghnaíonn tú téama dubh nó bán, múchtar mód oíche uathoibríoch.</string>
     <string name="AsteraThemePickerError">Níorbh fhéidir an téama a chur i bhfeidhm</string>
     <string name="AsteraMainTabsNews">Nuacht</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Foinse oifigiúil an tionscadail</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Forbróir an tionscadail</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Tacaíocht theicniúil</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Tacadóir an tionscadail</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Modhnóir</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Tástálaí</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Úinéir an tionscadail</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dearthóir</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Rochtain luath</string>
+    <string name="AsteraProfileBadgeOfficial">Tá an cainéal seo fíoraithe ag an eagraíocht AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Ról an chuntais seo i dtionscadal AsteraGram: Forbróir an tionscadail.</string>
+    <string name="AsteraProfileBadgeSupport">Ról an chuntais seo i dtionscadal AsteraGram: Tacaíocht theicniúil.</string>
+    <string name="AsteraProfileBadgeSupporter">Ról an chuntais seo i dtionscadal AsteraGram: Tacadóir an tionscadail.</string>
+    <string name="AsteraProfileBadgeModerator">Ról an chuntais seo i dtionscadal AsteraGram: Modhnóir.</string>
+    <string name="AsteraProfileBadgeTester">Ról an chuntais seo i dtionscadal AsteraGram: Tástálaí.</string>
+    <string name="AsteraProfileBadgeOwner">Ról an chuntais seo i dtionscadal AsteraGram: Úinéir an tionscadail.</string>
+    <string name="AsteraProfileBadgeDesigner">Ról an chuntais seo i dtionscadal AsteraGram: Dearthóir.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Ról an chuntais seo i dtionscadal AsteraGram: Rochtain luath.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Suaitheantas</string>
 </resources>

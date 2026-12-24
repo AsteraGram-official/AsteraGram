@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Chạm vào một chủ đề để áp dụng. Chọn chủ đề đen hoặc trắng sẽ tắt chế độ ban đêm tự động.</string>
     <string name="AsteraThemePickerError">Không thể áp dụng chủ đề</string>
     <string name="AsteraMainTabsNews">Tin tức</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Nguồn chính thức của dự án</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Nhà phát triển dự án</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Hỗ trợ kỹ thuật</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Người ủng hộ dự án</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Người điều hành</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Người kiểm thử</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Chủ sở hữu dự án</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Nhà thiết kế</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Truy cập sớm</string>
+    <string name="AsteraProfileBadgeOfficial">Kênh này đã được tổ chức AsteraGram xác minh.</string>
+    <string name="AsteraProfileBadgeDeveloper">Vai trò của tài khoản này trong dự án AsteraGram: Nhà phát triển dự án.</string>
+    <string name="AsteraProfileBadgeSupport">Vai trò của tài khoản này trong dự án AsteraGram: Hỗ trợ kỹ thuật.</string>
+    <string name="AsteraProfileBadgeSupporter">Vai trò của tài khoản này trong dự án AsteraGram: Người ủng hộ dự án.</string>
+    <string name="AsteraProfileBadgeModerator">Vai trò của tài khoản này trong dự án AsteraGram: Người điều hành.</string>
+    <string name="AsteraProfileBadgeTester">Vai trò của tài khoản này trong dự án AsteraGram: Người kiểm thử.</string>
+    <string name="AsteraProfileBadgeOwner">Vai trò của tài khoản này trong dự án AsteraGram: Chủ sở hữu dự án.</string>
+    <string name="AsteraProfileBadgeDesigner">Vai trò của tài khoản này trong dự án AsteraGram: Nhà thiết kế.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Vai trò của tài khoản này trong dự án AsteraGram: Truy cập sớm.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Huy hiệu</string>
 </resources>

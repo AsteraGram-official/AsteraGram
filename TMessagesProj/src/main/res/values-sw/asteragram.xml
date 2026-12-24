@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Gusa mandhari ili kuyatumia. Kuchagua mandhari meusi au meupe huzima hali otomatiki ya usiku.</string>
     <string name="AsteraThemePickerError">Imeshindikana kutumia mandhari</string>
     <string name="AsteraMainTabsNews">Habari</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Chanzo rasmi cha mradi</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Msanidi wa mradi</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Usaidizi wa kiufundi</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Mfadhili wa mradi</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Msimamizi wa jumuiya</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Mjaribu</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Mmiliki wa mradi</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Mbunifu</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Ufikiaji wa mapema</string>
+    <string name="AsteraProfileBadgeOfficial">Kituo hiki kimethibitishwa na shirika la AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Jukumu la akaunti hii katika mradi wa AsteraGram: Msanidi wa mradi.</string>
+    <string name="AsteraProfileBadgeSupport">Jukumu la akaunti hii katika mradi wa AsteraGram: Usaidizi wa kiufundi.</string>
+    <string name="AsteraProfileBadgeSupporter">Jukumu la akaunti hii katika mradi wa AsteraGram: Mfadhili wa mradi.</string>
+    <string name="AsteraProfileBadgeModerator">Jukumu la akaunti hii katika mradi wa AsteraGram: Msimamizi wa jumuiya.</string>
+    <string name="AsteraProfileBadgeTester">Jukumu la akaunti hii katika mradi wa AsteraGram: Mjaribu.</string>
+    <string name="AsteraProfileBadgeOwner">Jukumu la akaunti hii katika mradi wa AsteraGram: Mmiliki wa mradi.</string>
+    <string name="AsteraProfileBadgeDesigner">Jukumu la akaunti hii katika mradi wa AsteraGram: Mbunifu.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Jukumu la akaunti hii katika mradi wa AsteraGram: Ufikiaji wa mapema.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Beji</string>
 </resources>

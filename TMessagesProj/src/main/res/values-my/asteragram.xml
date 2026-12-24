@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">အသုံးပြုရန် အပြင်အဆင်ကို နှိပ်ပါ။ အနက် သို့မဟုတ် အဖြူကို ရွေးလျှင် အလိုအလျောက် ညမုဒ် ပိတ်သွားပါမည်။</string>
     <string name="AsteraThemePickerError">အပြင်အဆင်ကို အသုံးမပြုနိုင်ပါ</string>
     <string name="AsteraMainTabsNews">သတင်း</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · ပရောဂျက်၏ တရားဝင်ရင်းမြစ်</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · ပရောဂျက် ဖန်တီးသူ</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · နည်းပညာအကူအညီ</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · ပရောဂျက် ထောက်ပံ့သူ</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · ကြီးကြပ်သူ</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · စမ်းသပ်သူ</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · ပရောဂျက်ပိုင်ရှင်</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · ဒီဇိုင်နာ</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · စောစီးစွာ အသုံးပြုခွင့်</string>
+    <string name="AsteraProfileBadgeOfficial">ဤချန်နယ်ကို AsteraGram အဖွဲ့အစည်းက အတည်ပြုထားသည်။</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- ပရောဂျက် ဖန်တီးသူ။</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- နည်းပညာအကူအညီ။</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- ပရောဂျက် ထောက်ပံ့သူ။</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- ကြီးကြပ်သူ။</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- စမ်းသပ်သူ။</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- ပရောဂျက်ပိုင်ရှင်။</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- ဒီဇိုင်နာ။</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- စောစီးစွာ အသုံးပြုခွင့်။</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · တံဆိပ်</string>
 </resources>

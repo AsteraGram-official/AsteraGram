@@ -1664,14 +1664,14 @@
     <string name="AsteraAutoProxyConnected">Подключил публичный прокси (%1$d мс)</string>
     <string name="AsteraAutoProxyNone">Не нашёл рабочий публичный прокси. Попробуйте позже.</string>
     <string name="AsteraAutoProxyHint">Публичные прокси из открытого списка. Они общие и не принадлежат AsteraGram.</string>
-    <string name="AsteraProfileBadgeOfficial">Бейдж AsteraGram: официальный источник проекта.</string>
-    <string name="AsteraProfileBadgeDeveloper">Бейдж AsteraGram: разработчик проекта.</string>
-    <string name="AsteraProfileBadgeSupport">Бейдж AsteraGram: техническая поддержка.</string>
-    <string name="AsteraProfileBadgeSupporter">Бейдж AsteraGram: поддержка развития проекта.</string>
-    <string name="AsteraProfileBadgeModerator">Бейдж AsteraGram: модератор проекта.</string>
-    <string name="AsteraProfileBadgeTester">Бейдж AsteraGram: тестировщик проекта.</string>
+    <string name="AsteraProfileBadgeOfficial">Канал верифицирован организацией AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Этот аккаунт принадлежит разработчику AsteraGram.</string>
+    <string name="AsteraProfileBadgeSupport">Этот аккаунт представляет службу поддержки AsteraGram.</string>
+    <string name="AsteraProfileBadgeSupporter">Этот пользователь поддержал развитие проекта AsteraGram.</string>
+    <string name="AsteraProfileBadgeModerator">Этот аккаунт принадлежит модератору AsteraGram.</string>
+    <string name="AsteraProfileBadgeTester">Этот пользователь участвует в тестировании новых версий AsteraGram.</string>
     <string name="AsteraProfileBadgeGeneric">У этого профиля есть бейдж AsteraGram.</string>
-    <string name="AsteraProfileBadgeOwner">Бейдж AsteraGram: владелец проекта.</string>
-    <string name="AsteraProfileBadgeDesigner">Бейдж AsteraGram: дизайнер проекта.</string>
-    <string name="AsteraProfileBadgeEarlyAccess">Бейдж AsteraGram: участник раннего доступа.</string>
+    <string name="AsteraProfileBadgeOwner">Этот аккаунт принадлежит владельцу проекта AsteraGram.</string>
+    <string name="AsteraProfileBadgeDesigner">Этот пользователь работает над дизайном AsteraGram.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Этот пользователь получил ранний доступ к новым версиям AsteraGram.</string>
 </resources>

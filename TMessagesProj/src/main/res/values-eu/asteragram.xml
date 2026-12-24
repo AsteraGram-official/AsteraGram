@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Ukitu gai bat aplikatzeko. Gai beltza edo zuria aukeratzean gaueko modu automatikoa desaktibatzen da.</string>
     <string name="AsteraThemePickerError">Ezin izan da gaia aplikatu</string>
     <string name="AsteraMainTabsNews">Albisteak</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Proiektuaren iturri ofiziala</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Proiektuaren garatzailea</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Laguntza teknikoa</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Proiektuaren babeslea</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderatzailea</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Probatzailea</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Proiektuaren jabea</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Diseinatzailea</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Sarbide goiztiarra</string>
+    <string name="AsteraProfileBadgeOfficial">Kanal hau AsteraGram erakundeak egiaztatu du.</string>
+    <string name="AsteraProfileBadgeDeveloper">Kontu honen eginkizuna AsteraGram proiektuan: Proiektuaren garatzailea.</string>
+    <string name="AsteraProfileBadgeSupport">Kontu honen eginkizuna AsteraGram proiektuan: Laguntza teknikoa.</string>
+    <string name="AsteraProfileBadgeSupporter">Kontu honen eginkizuna AsteraGram proiektuan: Proiektuaren babeslea.</string>
+    <string name="AsteraProfileBadgeModerator">Kontu honen eginkizuna AsteraGram proiektuan: Moderatzailea.</string>
+    <string name="AsteraProfileBadgeTester">Kontu honen eginkizuna AsteraGram proiektuan: Probatzailea.</string>
+    <string name="AsteraProfileBadgeOwner">Kontu honen eginkizuna AsteraGram proiektuan: Proiektuaren jabea.</string>
+    <string name="AsteraProfileBadgeDesigner">Kontu honen eginkizuna AsteraGram proiektuan: Diseinatzailea.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Kontu honen eginkizuna AsteraGram proiektuan: Sarbide goiztiarra.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Bereizgarria</string>
 </resources>

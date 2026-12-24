@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Palieskite temą, kad ją pritaikytumėte. Pasirinkus juodą arba baltą temą automatinis nakties režimas išjungiamas.</string>
     <string name="AsteraThemePickerError">Nepavyko pritaikyti temos</string>
     <string name="AsteraMainTabsNews">Naujienos</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Oficialus projekto šaltinis</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projekto kūrėjas</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Techninė pagalba</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projekto rėmėjas</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderatorius</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testuotojas</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projekto savininkas</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizaineris</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Išankstinė prieiga</string>
+    <string name="AsteraProfileBadgeOfficial">Šį kanalą patvirtino organizacija „AsteraGram“.</string>
+    <string name="AsteraProfileBadgeDeveloper">Šios paskyros vaidmuo „AsteraGram“ projekte: Projekto kūrėjas.</string>
+    <string name="AsteraProfileBadgeSupport">Šios paskyros vaidmuo „AsteraGram“ projekte: Techninė pagalba.</string>
+    <string name="AsteraProfileBadgeSupporter">Šios paskyros vaidmuo „AsteraGram“ projekte: Projekto rėmėjas.</string>
+    <string name="AsteraProfileBadgeModerator">Šios paskyros vaidmuo „AsteraGram“ projekte: Moderatorius.</string>
+    <string name="AsteraProfileBadgeTester">Šios paskyros vaidmuo „AsteraGram“ projekte: Testuotojas.</string>
+    <string name="AsteraProfileBadgeOwner">Šios paskyros vaidmuo „AsteraGram“ projekte: Projekto savininkas.</string>
+    <string name="AsteraProfileBadgeDesigner">Šios paskyros vaidmuo „AsteraGram“ projekte: Dizaineris.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Šios paskyros vaidmuo „AsteraGram“ projekte: Išankstinė prieiga.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Ženklelis</string>
 </resources>

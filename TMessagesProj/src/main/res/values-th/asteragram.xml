@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">แตะธีมเพื่อนำไปใช้ การเลือกธีมสีดำหรือสีขาวจะปิดโหมดกลางคืนอัตโนมัติ</string>
     <string name="AsteraThemePickerError">ไม่สามารถใช้ธีมได้</string>
     <string name="AsteraMainTabsNews">ข่าวสาร</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · แหล่งข้อมูลทางการของโครงการ</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · นักพัฒนาโครงการ</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · ฝ่ายสนับสนุนด้านเทคนิค</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · ผู้สนับสนุนโครงการ</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · ผู้ดูแลชุมชน</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · ผู้ทดสอบ</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · เจ้าของโครงการ</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · นักออกแบบ</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · การเข้าถึงก่อนใคร</string>
+    <string name="AsteraProfileBadgeOfficial">ช่องนี้ได้รับการยืนยันจากองค์กร AsteraGram แล้ว</string>
+    <string name="AsteraProfileBadgeDeveloper">บทบาทของบัญชีนี้ในโครงการ AsteraGram: นักพัฒนาโครงการ</string>
+    <string name="AsteraProfileBadgeSupport">บทบาทของบัญชีนี้ในโครงการ AsteraGram: ฝ่ายสนับสนุนด้านเทคนิค</string>
+    <string name="AsteraProfileBadgeSupporter">บทบาทของบัญชีนี้ในโครงการ AsteraGram: ผู้สนับสนุนโครงการ</string>
+    <string name="AsteraProfileBadgeModerator">บทบาทของบัญชีนี้ในโครงการ AsteraGram: ผู้ดูแลชุมชน</string>
+    <string name="AsteraProfileBadgeTester">บทบาทของบัญชีนี้ในโครงการ AsteraGram: ผู้ทดสอบ</string>
+    <string name="AsteraProfileBadgeOwner">บทบาทของบัญชีนี้ในโครงการ AsteraGram: เจ้าของโครงการ</string>
+    <string name="AsteraProfileBadgeDesigner">บทบาทของบัญชีนี้ในโครงการ AsteraGram: นักออกแบบ</string>
+    <string name="AsteraProfileBadgeEarlyAccess">บทบาทของบัญชีนี้ในโครงการ AsteraGram: การเข้าถึงก่อนใคร</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ตราสัญลักษณ์</string>
 </resources>

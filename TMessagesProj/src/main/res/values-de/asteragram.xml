@@ -600,14 +600,14 @@
     <string name="AsteraBannerPhotoConfirm">Das Foto wird auf den Banner-Server hochgeladen. Alle, die AsteraGram oder Telegyou verwenden, können es sehen. Der Server-Bot erhält deinen Namen, Benutzernamen und deine ID.</string>
     <string name="AsteraBannerVideoConfirm">Das Video (bis zu %1$d Sekunden) wird auf den Banner-Server hochgeladen. Alle, die AsteraGram oder Telegyou verwenden, können es sehen. Der Server-Bot erhält deinen Namen, Benutzernamen und deine ID.</string>
     <string name="AsteraBannerInfo">Dein Banner ist für alle sichtbar, die AsteraGram oder Telegyou verwenden. Im normalen Telegram ist es nicht sichtbar.</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Offizielle Projektquelle</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projektentwickler</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Technischer Support</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projektunterstützer</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projektinhaber</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Frühzugang</string>
+    <string name="AsteraProfileBadgeOfficial">Dieser Kanal wurde von der Organisation AsteraGram verifiziert.</string>
+    <string name="AsteraProfileBadgeDeveloper">Dieses Konto gehört einem Entwickler von AsteraGram.</string>
+    <string name="AsteraProfileBadgeSupport">Dieses Konto vertritt den Kundendienst von AsteraGram.</string>
+    <string name="AsteraProfileBadgeSupporter">Dieser Nutzer hat die Entwicklung des AsteraGram-Projekts unterstützt.</string>
+    <string name="AsteraProfileBadgeModerator">Dieses Konto gehört einem Moderator von AsteraGram.</string>
+    <string name="AsteraProfileBadgeTester">Dieser Nutzer nimmt am Testen neuer AsteraGram-Versionen teil.</string>
+    <string name="AsteraProfileBadgeOwner">Dieses Konto gehört dem Inhaber des AsteraGram-Projekts.</string>
+    <string name="AsteraProfileBadgeDesigner">Dieser Nutzer arbeitet am Design von AsteraGram.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Dieser Nutzer hat frühzeitigen Zugriff auf neue AsteraGram-Versionen erhalten.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Abzeichen</string>
 </resources>

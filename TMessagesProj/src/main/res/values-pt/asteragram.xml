@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Toque num tema para o aplicar. Os temas preto e branco desativam o modo noturno automático.</string>
     <string name="AsteraThemePickerError">Não foi possível aplicar o tema</string>
     <string name="AsteraMainTabsNews">Notícias</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Fonte oficial do projeto</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Programador do projeto</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Apoio técnico</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Apoiante do projeto</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderador</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testador</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Proprietário do projeto</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Acesso antecipado</string>
+    <string name="AsteraProfileBadgeOfficial">Este canal foi verificado pela organização AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Esta conta pertence a um programador do AsteraGram.</string>
+    <string name="AsteraProfileBadgeSupport">Esta conta representa a equipa de apoio do AsteraGram.</string>
+    <string name="AsteraProfileBadgeSupporter">Este utilizador apoiou o desenvolvimento do projeto AsteraGram.</string>
+    <string name="AsteraProfileBadgeModerator">Esta conta pertence a um moderador do AsteraGram.</string>
+    <string name="AsteraProfileBadgeTester">Este utilizador participa nos testes das novas versões do AsteraGram.</string>
+    <string name="AsteraProfileBadgeOwner">Esta conta pertence ao proprietário do projeto AsteraGram.</string>
+    <string name="AsteraProfileBadgeDesigner">Este utilizador trabalha no design do AsteraGram.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Este utilizador recebeu acesso antecipado a novas versões do AsteraGram.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Distintivo</string>
 </resources>

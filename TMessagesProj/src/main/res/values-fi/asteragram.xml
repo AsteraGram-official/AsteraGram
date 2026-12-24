@@ -618,14 +618,14 @@
     <string name="AsteraThemePickerInfo">Ota teema käyttöön napauttamalla sitä. Musta tai valkoinen teema poistaa automaattisen yötilan käytöstä.</string>
     <string name="AsteraThemePickerError">Teemaa ei voitu ottaa käyttöön</string>
     <string name="AsteraMainTabsNews">Uutiset</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Projektin virallinen lähde</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projektin kehittäjä</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Tekninen tuki</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projektin tukija</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderaattori</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testaaja</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projektin omistaja</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Suunnittelija</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Varhainen käyttöoikeus</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram-organisaatio on vahvistanut tämän kanavan.</string>
+    <string name="AsteraProfileBadgeDeveloper">Tämän tilin rooli AsteraGram-projektissa: Projektin kehittäjä.</string>
+    <string name="AsteraProfileBadgeSupport">Tämän tilin rooli AsteraGram-projektissa: Tekninen tuki.</string>
+    <string name="AsteraProfileBadgeSupporter">Tämän tilin rooli AsteraGram-projektissa: Projektin tukija.</string>
+    <string name="AsteraProfileBadgeModerator">Tämän tilin rooli AsteraGram-projektissa: Moderaattori.</string>
+    <string name="AsteraProfileBadgeTester">Tämän tilin rooli AsteraGram-projektissa: Testaaja.</string>
+    <string name="AsteraProfileBadgeOwner">Tämän tilin rooli AsteraGram-projektissa: Projektin omistaja.</string>
+    <string name="AsteraProfileBadgeDesigner">Tämän tilin rooli AsteraGram-projektissa: Suunnittelija.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Tämän tilin rooli AsteraGram-projektissa: Varhainen käyttöoikeus.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Tunnus</string>
 </resources>

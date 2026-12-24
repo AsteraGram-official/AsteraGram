@@ -1194,14 +1194,14 @@
     <string name="AsteraThemePickerInfo">Націсніце на тэму, каб прымяніць яе. Чорная або белая тэма выключае аўтаматычны начны рэжым.</string>
     <string name="AsteraThemePickerError">Не ўдалося прымяніць тэму</string>
     <string name="AsteraMainTabsNews">Навіны</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Афіцыйная крыніца праекта</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Распрацоўшчык праекта</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Тэхнічная падтрымка</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Падтрымка развіцця праекта</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Мадэратар</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Тэсціроўшчык</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Уладальнік праекта</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Дызайнер</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Ранні доступ</string>
+    <string name="AsteraProfileBadgeOfficial">Канал верыфікаваны арганізацыяй AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Роля гэтага акаўнта ў праекце AsteraGram: Распрацоўшчык праекта.</string>
+    <string name="AsteraProfileBadgeSupport">Роля гэтага акаўнта ў праекце AsteraGram: Тэхнічная падтрымка.</string>
+    <string name="AsteraProfileBadgeSupporter">Роля гэтага акаўнта ў праекце AsteraGram: Падтрымка развіцця праекта.</string>
+    <string name="AsteraProfileBadgeModerator">Роля гэтага акаўнта ў праекце AsteraGram: Мадэратар.</string>
+    <string name="AsteraProfileBadgeTester">Роля гэтага акаўнта ў праекце AsteraGram: Тэсціроўшчык.</string>
+    <string name="AsteraProfileBadgeOwner">Роля гэтага акаўнта ў праекце AsteraGram: Уладальнік праекта.</string>
+    <string name="AsteraProfileBadgeDesigner">Роля гэтага акаўнта ў праекце AsteraGram: Дызайнер.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Роля гэтага акаўнта ў праекце AsteraGram: Ранні доступ.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Значок</string>
 </resources>

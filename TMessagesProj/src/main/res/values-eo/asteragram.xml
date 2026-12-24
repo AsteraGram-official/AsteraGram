@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Tuŝu etoson por apliki ĝin. Elekti nigran aŭ blankan etoson malŝaltas la aŭtomatan noktan reĝimon.</string>
     <string name="AsteraThemePickerError">Ne eblis apliki la etoson</string>
     <string name="AsteraMainTabsNews">Novaĵoj</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Oficiala fonto de la projekto</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projektprogramisto</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Teknika subteno</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Subtenanto de la projekto</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderiganto</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testanto</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projektposedanto</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizajnisto</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Frua aliro</string>
+    <string name="AsteraProfileBadgeOfficial">Ĉi tiu kanalo estas kontrolita de la organizo AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">La rolo de ĉi tiu konto en AsteraGram: Projektprogramisto.</string>
+    <string name="AsteraProfileBadgeSupport">La rolo de ĉi tiu konto en AsteraGram: Teknika subteno.</string>
+    <string name="AsteraProfileBadgeSupporter">La rolo de ĉi tiu konto en AsteraGram: Subtenanto de la projekto.</string>
+    <string name="AsteraProfileBadgeModerator">La rolo de ĉi tiu konto en AsteraGram: Moderiganto.</string>
+    <string name="AsteraProfileBadgeTester">La rolo de ĉi tiu konto en AsteraGram: Testanto.</string>
+    <string name="AsteraProfileBadgeOwner">La rolo de ĉi tiu konto en AsteraGram: Projektposedanto.</string>
+    <string name="AsteraProfileBadgeDesigner">La rolo de ĉi tiu konto en AsteraGram: Dizajnisto.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">La rolo de ĉi tiu konto en AsteraGram: Frua aliro.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Insigno</string>
 </resources>

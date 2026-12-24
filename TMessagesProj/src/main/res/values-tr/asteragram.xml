@@ -755,14 +755,14 @@
     <string name="AsteraBannerPhotoConfirm">Fotoğraf afiş sunucusuna yüklenir ve AsteraGram veya Telegyou kullanan herkes tarafından görülebilir. Sunucu botu adını, kullanıcı adını ve kimliğini alır.</string>
     <string name="AsteraBannerVideoConfirm">Video (en fazla %1$d saniye) afiş sunucusuna yüklenir ve AsteraGram veya Telegyou kullanan herkes tarafından görülebilir. Sunucu botu adını, kullanıcı adını ve kimliğini alır.</string>
     <string name="AsteraBannerInfo">Afişini AsteraGram veya Telegyou kullanan herkes görebilir. Normal Telegram’da görünmez.</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Projenin resmî kaynağı</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Proje geliştiricisi</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Teknik destek</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Proje destekçisi</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderatör</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Test uzmanı</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Proje sahibi</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Tasarımcı</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Erken erişim</string>
+    <string name="AsteraProfileBadgeOfficial">Bu kanal AsteraGram kuruluşu tarafından doğrulandı.</string>
+    <string name="AsteraProfileBadgeDeveloper">Bu hesap bir AsteraGram geliştiricisine aittir.</string>
+    <string name="AsteraProfileBadgeSupport">Bu hesap AsteraGram destek ekibini temsil ediyor.</string>
+    <string name="AsteraProfileBadgeSupporter">Bu kullanıcı AsteraGram projesinin gelişimini destekledi.</string>
+    <string name="AsteraProfileBadgeModerator">Bu hesap bir AsteraGram moderatörüne aittir.</string>
+    <string name="AsteraProfileBadgeTester">Bu kullanıcı AsteraGram’ın yeni sürümlerinin testlerine katılıyor.</string>
+    <string name="AsteraProfileBadgeOwner">Bu hesap AsteraGram projesinin sahibine aittir.</string>
+    <string name="AsteraProfileBadgeDesigner">Bu kullanıcı AsteraGram’ın tasarımı üzerinde çalışıyor.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Bu kullanıcı AsteraGram’ın yeni sürümlerine erken erişim kazandı.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Rozet</string>
 </resources>

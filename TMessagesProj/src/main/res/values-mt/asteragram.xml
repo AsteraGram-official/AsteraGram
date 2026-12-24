@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Agħfas fuq tema biex tapplikaha. L-għażla ta’ tema sewda jew bajda titfi l-modalità awtomatika ta’ billejl.</string>
     <string name="AsteraThemePickerError">Ma setgħetx tiġi applikata t-tema</string>
     <string name="AsteraMainTabsNews">Aħbarijiet</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Sors uffiċjali tal-proġett</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Żviluppatur tal-proġett</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Appoġġ tekniku</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Sostenitur tal-proġett</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderatur</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Sid il-proġett</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Disinjatur</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Aċċess bikri</string>
+    <string name="AsteraProfileBadgeOfficial">Dan il-kanal ġie vverifikat mill-organizzazzjoni AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Żviluppatur tal-proġett.</string>
+    <string name="AsteraProfileBadgeSupport">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Appoġġ tekniku.</string>
+    <string name="AsteraProfileBadgeSupporter">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Sostenitur tal-proġett.</string>
+    <string name="AsteraProfileBadgeModerator">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Moderatur.</string>
+    <string name="AsteraProfileBadgeTester">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Tester.</string>
+    <string name="AsteraProfileBadgeOwner">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Sid il-proġett.</string>
+    <string name="AsteraProfileBadgeDesigner">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Disinjatur.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Aċċess bikri.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
 </resources>

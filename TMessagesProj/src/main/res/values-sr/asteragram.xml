@@ -611,14 +611,14 @@
     <string name="AsteraThemePickerInfo">Додирните тему да бисте је применили. Црна или бела тема искључује аутоматски ноћни режим.</string>
     <string name="AsteraThemePickerError">Примена теме није успела</string>
     <string name="AsteraMainTabsNews">Вести</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Званични извор пројекта</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Програмер пројекта</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Техничка подршка</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Подржавалац пројекта</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Модератор</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Тестер</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Власник пројекта</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Дизајнер</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Рани приступ</string>
+    <string name="AsteraProfileBadgeOfficial">Овај канал је верификовала организација AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Улога овог налога у пројекту AsteraGram: Програмер пројекта.</string>
+    <string name="AsteraProfileBadgeSupport">Улога овог налога у пројекту AsteraGram: Техничка подршка.</string>
+    <string name="AsteraProfileBadgeSupporter">Улога овог налога у пројекту AsteraGram: Подржавалац пројекта.</string>
+    <string name="AsteraProfileBadgeModerator">Улога овог налога у пројекту AsteraGram: Модератор.</string>
+    <string name="AsteraProfileBadgeTester">Улога овог налога у пројекту AsteraGram: Тестер.</string>
+    <string name="AsteraProfileBadgeOwner">Улога овог налога у пројекту AsteraGram: Власник пројекта.</string>
+    <string name="AsteraProfileBadgeDesigner">Улога овог налога у пројекту AsteraGram: Дизајнер.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Улога овог налога у пројекту AsteraGram: Рани приступ.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Значка</string>
 </resources>

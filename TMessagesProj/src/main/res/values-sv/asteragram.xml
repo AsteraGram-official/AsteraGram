@@ -606,14 +606,14 @@
     <string name="AsteraThemePickerInfo">Tryck på ett tema för att använda det. Svart eller vitt stänger av automatiskt nattläge.</string>
     <string name="AsteraThemePickerError">Det gick inte att använda temat</string>
     <string name="AsteraMainTabsNews">Nyheter</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Projektets officiella källa</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projektutvecklare</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Teknisk support</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projektstödjare</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testare</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Projektägare</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Tidig åtkomst</string>
+    <string name="AsteraProfileBadgeOfficial">Den här kanalen har verifierats av organisationen AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Det här kontots roll i AsteraGram-projektet: Projektutvecklare.</string>
+    <string name="AsteraProfileBadgeSupport">Det här kontots roll i AsteraGram-projektet: Teknisk support.</string>
+    <string name="AsteraProfileBadgeSupporter">Det här kontots roll i AsteraGram-projektet: Projektstödjare.</string>
+    <string name="AsteraProfileBadgeModerator">Det här kontots roll i AsteraGram-projektet: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">Det här kontots roll i AsteraGram-projektet: Testare.</string>
+    <string name="AsteraProfileBadgeOwner">Det här kontots roll i AsteraGram-projektet: Projektägare.</string>
+    <string name="AsteraProfileBadgeDesigner">Det här kontots roll i AsteraGram-projektet: Designer.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Det här kontots roll i AsteraGram-projektet: Tidig åtkomst.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Märke</string>
 </resources>

@@ -679,14 +679,14 @@
     <string name="AsteraThemePickerInfo">Mavzuni qo‘llash uchun uni bosing. Qora yoki oq mavzuni tanlash avtomatik tungi rejimni o‘chiradi.</string>
     <string name="AsteraThemePickerError">Mavzuni qo‘llab bo‘lmadi</string>
     <string name="AsteraMainTabsNews">Yangiliklar</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Loyihaning rasmiy manbasi</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Loyiha ishlab chiquvchisi</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Texnik yordam</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Loyiha tarafdori</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Sinovchi</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Loyiha egasi</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizayner</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Erta kirish</string>
+    <string name="AsteraProfileBadgeOfficial">Bu kanal AsteraGram tashkiloti tomonidan tasdiqlangan.</string>
+    <string name="AsteraProfileBadgeDeveloper">Bu hisobning AsteraGram loyihasidagi roli: Loyiha ishlab chiquvchisi.</string>
+    <string name="AsteraProfileBadgeSupport">Bu hisobning AsteraGram loyihasidagi roli: Texnik yordam.</string>
+    <string name="AsteraProfileBadgeSupporter">Bu hisobning AsteraGram loyihasidagi roli: Loyiha tarafdori.</string>
+    <string name="AsteraProfileBadgeModerator">Bu hisobning AsteraGram loyihasidagi roli: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">Bu hisobning AsteraGram loyihasidagi roli: Sinovchi.</string>
+    <string name="AsteraProfileBadgeOwner">Bu hisobning AsteraGram loyihasidagi roli: Loyiha egasi.</string>
+    <string name="AsteraProfileBadgeDesigner">Bu hisobning AsteraGram loyihasidagi roli: Dizayner.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Bu hisobning AsteraGram loyihasidagi roli: Erta kirish.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Nishon</string>
 </resources>

@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">თემის გამოსაყენებლად შეეხეთ მას. შავი ან თეთრი თემის არჩევა ავტომატურ ღამის რეჟიმს გამორთავს.</string>
     <string name="AsteraThemePickerError">თემის გამოყენება ვერ მოხერხდა</string>
     <string name="AsteraMainTabsNews">სიახლეები</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · პროექტის ოფიციალური წყარო</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · პროექტის დეველოპერი</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · ტექნიკური მხარდაჭერა</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · პროექტის მხარდამჭერი</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · მოდერატორი</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · ტესტერი</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · პროექტის მფლობელი</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · დიზაინერი</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · ადრეული წვდომა</string>
+    <string name="AsteraProfileBadgeOfficial">ეს არხი დადასტურებულია AsteraGram ორგანიზაციის მიერ.</string>
+    <string name="AsteraProfileBadgeDeveloper">ამ ანგარიშის როლი AsteraGram პროექტში: პროექტის დეველოპერი.</string>
+    <string name="AsteraProfileBadgeSupport">ამ ანგარიშის როლი AsteraGram პროექტში: ტექნიკური მხარდაჭერა.</string>
+    <string name="AsteraProfileBadgeSupporter">ამ ანგარიშის როლი AsteraGram პროექტში: პროექტის მხარდამჭერი.</string>
+    <string name="AsteraProfileBadgeModerator">ამ ანგარიშის როლი AsteraGram პროექტში: მოდერატორი.</string>
+    <string name="AsteraProfileBadgeTester">ამ ანგარიშის როლი AsteraGram პროექტში: ტესტერი.</string>
+    <string name="AsteraProfileBadgeOwner">ამ ანგარიშის როლი AsteraGram პროექტში: პროექტის მფლობელი.</string>
+    <string name="AsteraProfileBadgeDesigner">ამ ანგარიშის როლი AsteraGram პროექტში: დიზაინერი.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">ამ ანგარიშის როლი AsteraGram პროექტში: ადრეული წვდომა.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ნიშანი</string>
 </resources>

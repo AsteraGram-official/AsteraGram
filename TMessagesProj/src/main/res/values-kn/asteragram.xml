@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">ಥೀಮ್ ಅನ್ವಯಿಸಲು ಅದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ. ಕಪ್ಪು ಅಥವಾ ಬಿಳಿ ಥೀಮ್ ಆಯ್ದರೆ ಸ್ವಯಂಚಾಲಿತ ರಾತ್ರಿ ಮೋಡ್ ಆಫ್ ಆಗುತ್ತದೆ.</string>
     <string name="AsteraThemePickerError">ಥೀಮ್ ಅನ್ವಯಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ</string>
     <string name="AsteraMainTabsNews">ಸುದ್ದಿ</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · ಯೋಜನೆಯ ಅಧಿಕೃತ ಮೂಲ</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · ಯೋಜನೆಯ ಡೆವಲಪರ್</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · ತಾಂತ್ರಿಕ ಬೆಂಬಲ</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · ಯೋಜನೆಯ ಬೆಂಬಲಿಗ</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · ಮಾಡರೇಟರ್</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · ಪರೀಕ್ಷಕ</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · ಯೋಜನೆಯ ಮಾಲೀಕ</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · ವಿನ್ಯಾಸಕ</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · ಮುಂಚಿತ ಪ್ರವೇಶ</string>
+    <string name="AsteraProfileBadgeOfficial">ಈ ಚಾನಲ್ ಅನ್ನು AsteraGram ಸಂಸ್ಥೆ ಪರಿಶೀಲಿಸಿದೆ.</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ಯೋಜನೆಯ ಡೆವಲಪರ್.</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ತಾಂತ್ರಿಕ ಬೆಂಬಲ.</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ಯೋಜನೆಯ ಬೆಂಬಲಿಗ.</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ಮಾಡರೇಟರ್.</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ಪರೀಕ್ಷಕ.</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ಯೋಜನೆಯ ಮಾಲೀಕ.</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ವಿನ್ಯಾಸಕ.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram ಯೋಜನೆಯಲ್ಲಿ ಈ ಖಾತೆಯ ಪಾತ್ರ: ಮುಂಚಿತ ಪ್ರವೇಶ.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ಬ್ಯಾಡ್ಜ್</string>
 </resources>

@@ -1196,14 +1196,14 @@
     <string name="AsteraBannerPhotoConfirm">照片将上传到横幅服务器，所有使用 AsteraGram 或 Telegyou 的人都可以看到。服务器机器人将获得你的姓名、用户名和 ID。</string>
     <string name="AsteraBannerVideoConfirm">视频（最长 %1$d 秒）将上传到横幅服务器，所有使用 AsteraGram 或 Telegyou 的人都可以看到。服务器机器人将获得你的姓名、用户名和 ID。</string>
     <string name="AsteraBannerInfo">使用 AsteraGram 或 Telegyou 的人都能看到你的横幅。普通 Telegram 中不显示。</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · 项目官方来源</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · 项目开发者</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · 技术支持</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · 项目支持者</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · 项目版主</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · 项目测试者</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · 项目所有者</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · 项目设计师</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · 抢先体验</string>
+    <string name="AsteraProfileBadgeOfficial">此频道已由 AsteraGram 组织验证。</string>
+    <string name="AsteraProfileBadgeDeveloper">此账号属于 AsteraGram 开发者。</string>
+    <string name="AsteraProfileBadgeSupport">此账号代表 AsteraGram 支持团队。</string>
+    <string name="AsteraProfileBadgeSupporter">此用户支持了 AsteraGram 项目的发展。</string>
+    <string name="AsteraProfileBadgeModerator">此账号属于 AsteraGram 版主。</string>
+    <string name="AsteraProfileBadgeTester">此用户参与 AsteraGram 新版本的测试。</string>
+    <string name="AsteraProfileBadgeOwner">此账号属于 AsteraGram 项目所有者。</string>
+    <string name="AsteraProfileBadgeDesigner">此用户负责 AsteraGram 的设计工作。</string>
+    <string name="AsteraProfileBadgeEarlyAccess">此用户获得了 AsteraGram 新版本的抢先体验资格。</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · 徽章</string>
 </resources>

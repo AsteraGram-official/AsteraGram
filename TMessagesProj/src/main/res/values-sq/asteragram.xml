@@ -25,14 +25,14 @@
     <string name="AsteraThemePickerInfo">Prekni një temë për ta zbatuar. Zgjedhja e temës së zezë ose të bardhë çaktivizon modalitetin automatik të natës.</string>
     <string name="AsteraThemePickerError">Tema nuk mund të zbatohej</string>
     <string name="AsteraMainTabsNews">Lajme</string>
-    <string name="AsteraProfileBadgeOfficial">AsteraGram · Burimi zyrtar i projektit</string>
-    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Zhvillues i projektit</string>
-    <string name="AsteraProfileBadgeSupport">AsteraGram · Mbështetje teknike</string>
-    <string name="AsteraProfileBadgeSupporter">AsteraGram · Mbështetës i projektit</string>
-    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
-    <string name="AsteraProfileBadgeTester">AsteraGram · Testues</string>
-    <string name="AsteraProfileBadgeOwner">AsteraGram · Pronari i projektit</string>
-    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizajner</string>
-    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Qasje e hershme</string>
+    <string name="AsteraProfileBadgeOfficial">Ky kanal është verifikuar nga organizata AsteraGram.</string>
+    <string name="AsteraProfileBadgeDeveloper">Roli i kësaj llogarie në projektin AsteraGram: Zhvillues i projektit.</string>
+    <string name="AsteraProfileBadgeSupport">Roli i kësaj llogarie në projektin AsteraGram: Mbështetje teknike.</string>
+    <string name="AsteraProfileBadgeSupporter">Roli i kësaj llogarie në projektin AsteraGram: Mbështetës i projektit.</string>
+    <string name="AsteraProfileBadgeModerator">Roli i kësaj llogarie në projektin AsteraGram: Moderator.</string>
+    <string name="AsteraProfileBadgeTester">Roli i kësaj llogarie në projektin AsteraGram: Testues.</string>
+    <string name="AsteraProfileBadgeOwner">Roli i kësaj llogarie në projektin AsteraGram: Pronari i projektit.</string>
+    <string name="AsteraProfileBadgeDesigner">Roli i kësaj llogarie në projektin AsteraGram: Dizajner.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Roli i kësaj llogarie në projektin AsteraGram: Qasje e hershme.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Distinktiv</string>
 </resources>
