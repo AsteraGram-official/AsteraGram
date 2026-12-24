@@ -1805,9 +1805,10 @@ public class AlertsCreator {
 
     private static void showOpenUrlAlert(@Nullable BaseFragment fragment, Context context, String url, boolean punycode, boolean tryTelegraph, boolean ask, boolean forceNotInternalForApps, long inlineReturn, Browser.Progress progress, @Nullable TLRPC.WebPage webPage, Theme.ResourcesProvider resourcesProvider) {
         if (!AndroidUtilities.isContextSafe(context)) return;
-        final String scheme = url == null ? null : Uri.parse(url).getScheme();
-        if (Browser.isInternalUrl(url, null) || !ask || "mailto".equalsIgnoreCase(scheme)) {
-            Browser.openUrl(context, Uri.parse(url), inlineReturn == 0, tryTelegraph, forceNotInternalForApps && checkInternalBotApp(url), progress, null, false, true, false);
+        if (TextUtils.isEmpty(url)) return;
+        final boolean nativeTelegram = isNativeTelegramLink(url);
+        if (nativeTelegram || !ask) {
+            Browser.openUrl(context, Uri.parse(url), inlineReturn == 0, tryTelegraph, !nativeTelegram && forceNotInternalForApps && checkInternalBotApp(url), progress, null, false, true, false);
             return;
         }
 
@@ -1884,18 +1885,25 @@ public class AlertsCreator {
         dialog[0] = builder.show();
     }
 
+    public static boolean isNativeTelegramLink(String url) {
+        if (TextUtils.isEmpty(url) || !TelegramConversationLink.isConversation(url)) return false;
+        final boolean[] forceBrowser = {false};
+        return Browser.isInternalUri(Uri.parse(url), forceBrowser) && !forceBrowser[0];
+    }
+
     public static boolean isChatLinkForConfirmation(String url) {
-        if (TextUtils.isEmpty(url)) {
-            return false;
+        if (TextUtils.isEmpty(url) || isNativeTelegramLink(url)) return false;
+        final String scheme = Uri.parse(url).getScheme();
+        return scheme != null || android.util.Patterns.WEB_URL.matcher(url).matches();
+    }
+
+    public static void openTappedLink(Context context, String url) {
+        if (TextUtils.isEmpty(url)) return;
+        if (isChatLinkForConfirmation(url)) {
+            showOpenUrlAlert(context, url, true, true, true, false, 0, null, null);
+        } else {
+            Browser.openUrl(context, url);
         }
-        final Uri uri = Uri.parse(url);
-        if (TelegramConversationLink.isConversation(url) && Browser.isInternalUri(uri, null)) {
-            return false;
-        }
-        final String scheme = uri.getScheme();
-        return "http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme)
-                || "tg".equalsIgnoreCase(scheme) || "mailto".equalsIgnoreCase(scheme)
-                || scheme == null && android.util.Patterns.WEB_URL.matcher(url).matches();
     }
 
     public static void showChatLinkConfirmation(BaseFragment fragment, String url, Runnable open, Theme.ResourcesProvider resourcesProvider) {
@@ -2007,7 +2015,7 @@ public class AlertsCreator {
 
     private static boolean checkInternalBotApp(String url) {
         String path = Uri.parse(url).getPath();
-        return path.matches("^/\\w*/[^\\d]*(?:\\?startapp=.*?|)$");
+        return path != null && path.matches("^/\\w*/[^\\d]*(?:\\?startapp=.*?|)$");
     }
 
     public static AlertDialog createSupportAlert(BaseFragment fragment, Theme.ResourcesProvider resourcesProvider) {

@@ -46,7 +46,7 @@ public class URLSpanNoUnderline extends URLSpan {
             Uri uri = Uri.parse("https://t.me/" + url.substring(1));
             Browser.openUrl(widget.getContext(), uri);
         } else {
-            Browser.openUrl(widget.getContext(), url);
+            AlertsCreator.openTappedLink(widget.getContext(), url);
         }
     }
 

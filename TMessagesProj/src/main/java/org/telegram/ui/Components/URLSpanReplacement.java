@@ -8,12 +8,10 @@
 
 package org.telegram.ui.Components;
 
-import android.net.Uri;
 import android.text.TextPaint;
 import android.text.style.URLSpan;
 import android.view.View;
 
-import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.LaunchActivity;
 
 public class URLSpanReplacement extends URLSpan {
@@ -43,8 +41,7 @@ public class URLSpanReplacement extends URLSpan {
         if (navigateToPremiumBot && widget.getContext() instanceof LaunchActivity) {
             ((LaunchActivity) widget.getContext()).setNavigateToPremiumBot(true);
         }
-        Uri uri = Uri.parse(getURL());
-        Browser.openUrl(widget.getContext(), uri);
+        AlertsCreator.openTappedLink(widget.getContext(), getURL());
     }
 
     @Override

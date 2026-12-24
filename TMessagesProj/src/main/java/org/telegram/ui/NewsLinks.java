@@ -169,7 +169,7 @@ public class NewsLinks {
     }
 
     private void processExternalUrl(int type, String url, CharacterStyle span, LinkSpanDrawable.LinksTextView view, boolean forceAlert) {
-        if (forceAlert || AndroidUtilities.shouldShowUrlInAlert(url)) {
+        if (forceAlert || AlertsCreator.isChatLinkForConfirmation(url) || AndroidUtilities.shouldShowUrlInAlert(url)) {
             boolean forceNotInternalForApps = false;
             if (span instanceof URLSpanReplacement && ((URLSpanReplacement) span).getTextStyleRun() != null && (((URLSpanReplacement) span).getTextStyleRun().flags & TextStyleSpan.FLAG_STYLE_TEXT_URL) != 0) {
                 forceNotInternalForApps = true;

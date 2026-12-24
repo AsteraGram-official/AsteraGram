@@ -550,22 +550,18 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
                 }, replacing ? 0 : 350);
             }
         } : null;
-        if (pressedLink instanceof URLSpanNoUnderline) {
-            String url = ((URLSpanNoUnderline) pressedLink).getURL();
-            if (url.startsWith("@") || url.startsWith("#") || url.startsWith("$") || url.startsWith("/")) {
+        if (pressedLink instanceof URLSpan) {
+            String url = ((URLSpan) pressedLink).getURL();
+            if (TextUtils.isEmpty(url)) return;
+            if (pressedLink instanceof URLSpanNoUnderline && (url.startsWith("@") || url.startsWith("#") || url.startsWith("$") || url.startsWith("/"))) {
                 didPressUrl(url, currentProgress);
+            } else if (AlertsCreator.isChatLinkForConfirmation(url) || AndroidUtilities.shouldShowUrlInAlert(url)) {
+                AlertsCreator.showOpenUrlAlert(parentFragment, url, true, true, true, currentProgress, resourcesProvider);
+            } else {
+                Browser.openUrl(getContext(), Uri.parse(url), true, true, currentProgress);
             }
         } else {
-            if (pressedLink instanceof URLSpan) {
-                String url = ((URLSpan) pressedLink).getURL();
-                if (AndroidUtilities.shouldShowUrlInAlert(url)) {
-                    AlertsCreator.showOpenUrlAlert(parentFragment, url, true, true, true, currentProgress, null);
-                } else {
-                    Browser.openUrl(getContext(), Uri.parse(url), true, true, currentProgress);
-                }
-            } else {
-                pressedLink.onClick(this);
-            }
+            pressedLink.onClick(this);
         }
     }
 

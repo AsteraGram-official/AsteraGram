@@ -9,24 +9,24 @@ import java.util.regex.Pattern;
 
 /** Recognizes in-app Telegram destinations, not browser pages or embedded web apps. */
 public final class TelegramConversationLink {
-    private static final Pattern USERNAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]{3,31}");
+    private static final Pattern USERNAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]{0,31}");
     private static final Pattern ID = Pattern.compile("[1-9][0-9]{0,18}");
     private static final Pattern INVITE = Pattern.compile("[A-Za-z0-9_-]{4,128}");
     private static final Pattern MINI_APP_NAME = Pattern.compile("[A-Za-z][A-Za-z0-9_]{2,31}");
-    private static final Pattern MINI_APP_WEB = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{3,31})(?:/([A-Za-z][A-Za-z0-9_]{2,31}))?/?");
+    private static final Pattern MINI_APP_WEB = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{0,31})(?:/([A-Za-z][A-Za-z0-9_]{2,31}))?/?");
     private static final Pattern MINI_APP_START = Pattern.compile("[A-Za-z0-9_-]{0,512}");
     private static final Pattern PHONE = Pattern.compile("[1-9][0-9]{5,14}");
     private static final Pattern SLUG = Pattern.compile("[A-Za-z0-9_-]{1,128}");
-    private static final Pattern NATIVE_WEB = Pattern.compile("/(?:addlist|folder|addstickers|addemoji|addtheme|setlanguage|contact|boost|m|call|bg)/([A-Za-z0-9_-]{1,128})/?");
-    private static final Pattern PROFILE_ITEM = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{3,31})/(s|a|c)/([1-9][0-9]{0,18}|live)/?");
-    private static final Pattern NATIVE_SETTINGS = Pattern.compile("settings(?:/(?:themes?|devices|folders|language|privacy|phone_privacy|auto_delete))?/?");
+    private static final Pattern NATIVE_WEB = Pattern.compile("/(?:addlist|folder|addstickers|addemoji|addtheme|setlanguage|contact|boost|m|call|bg|nft|invoice|auction|stargift_auction|stargift_preview)/([A-Za-z0-9_-]{1,128})/?");
+    private static final Pattern PROFILE_ITEM = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{0,31})/(s|a|c)/([1-9][0-9]{0,18}|live)/?");
+    private static final Pattern NATIVE_SETTINGS = Pattern.compile("settings(?:/(?:themes?|devices|folders|language|privacy|phone_privacy|auto_delete|change_number|premium_sms|login_email))?/?");
     private static final Pattern RESERVED = Pattern.compile(
             "addemoji|addlist|addstickers|addtheme|apps|auction|auth|bg|blog|boost|call|confirmphone|contact"
             + "|faq|folder|giftcode|invoice|iv|joinchat|login|msg|nft|passport|premium_offer|privacy"
             + "|oauth|proxy|redirect|resolve|secureid|setlanguage|settings|share|socks|stars|stargift_auction|stargift_preview"
-            + "|telegrampassport|tos|web|search|scanqr|calllog|addcontact|openmessage|privatepost|update|www|ton|stars_topup|send_gift", Pattern.CASE_INSENSITIVE);
+            + "|telegrampassport|tos|web|search|scanqr|calllog|addcontact|openmessage|privatepost|update|www|ton|stars_topup|send_gift|s|c", Pattern.CASE_INSENSITIVE);
     private static final Pattern PRIVATE_POST = Pattern.compile("/c/[1-9][0-9]{0,18}(?:/[1-9][0-9]{0,18}){1,2}/?");
-    private static final Pattern PUBLIC_POST = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{3,31})(?:/[1-9][0-9]{0,18}){0,2}/?");
+    private static final Pattern PUBLIC_POST = Pattern.compile("/([A-Za-z][A-Za-z0-9_]{0,31})(?:/[1-9][0-9]{0,18}){0,2}/?");
 
     private TelegramConversationLink() {}
 
@@ -49,10 +49,20 @@ public final class TelegramConversationLink {
                     case "calllog":
                     case "scanqr":
                         return params.isEmpty();
+                    case "stars":
+                    case "ton":
+                        return params.isEmpty();
+                    case "premium_offer":
+                        return params.isEmpty() || params.size() == 1 && matches(SLUG, params.get("ref"));
+                    case "send_gift":
+                        return params.isEmpty() || params.size() == 1 && (matches(ID, params.get("to")) || isUsername(params.get("to")));
                     case "search":
                         return params.isEmpty() || params.size() == 1 && params.containsKey("query");
                     case "contact":
                         return matches(SLUG, params.remove("token")) && nativeContactParams(params);
+                    case "nft":
+                    case "invoice":
+                    case "stargift_auction":
                     case "message":
                     case "addlist":
                         return params.size() == 1 && matches(SLUG, params.get("slug"));
@@ -119,6 +129,8 @@ public final class TelegramConversationLink {
                 }
                 return params.isEmpty() && matches(INVITE, invite);
             }
+            if (path.startsWith("/$")) return params.isEmpty() && matches(SLUG, path.substring(2));
+            if (path.matches("/c/[1-9][0-9]{0,18}/?")) return params.size() == 1 && params.containsKey("boost") && params.get("boost").isEmpty();
             if ("/share/url".equals(path) || "/msg/url".equals(path)) return nativeShareParams(params);
             final var nativeWeb = NATIVE_WEB.matcher(path);
             if (nativeWeb.matches()) {
@@ -228,8 +240,18 @@ public final class TelegramConversationLink {
                     if (!value.matches("[0-9]{1,8}|(?:[0-9]{1,4}h)?(?:[0-9]{1,4}m)?(?:[0-9]{1,4}s)?") || value.isEmpty()) return false;
                     break;
                 case "start":
+                case "startgroup":
+                case "startchannel":
+                case "ref":
+                case "free":
+                case "game":
+                case "voicechat":
+                case "livestream":
                 case "option":
                     if (!matches(SLUG, value) && !value.isEmpty()) return false;
+                    break;
+                case "admin":
+                    if (!value.matches("[a-z_]+(?:(?:\\+|%2[Bb])[a-z_]+)*")) return false;
                     break;
                 case "text":
                     break;
