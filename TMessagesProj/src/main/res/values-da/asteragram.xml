@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Tryk på et tema for at anvende det. Sort eller hvidt deaktiverer automatisk nattilstand.</string>
     <string name="AsteraThemePickerError">Temaet kunne ikke anvendes</string>
     <string name="AsteraMainTabsNews">Nyheder</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Projektets officielle kilde</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projektudvikler</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Teknisk support</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projektstøtte</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Projektejer</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Tidlig adgang</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
 </resources>

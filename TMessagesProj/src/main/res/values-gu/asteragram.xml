@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">થીમ લાગુ કરવા તેને ટેપ કરો. કાળી કે સફેદ થીમ પસંદ કરવાથી સ્વચાલિત રાત્રિ મોડ બંધ થાય છે.</string>
     <string name="AsteraThemePickerError">થીમ લાગુ થઈ શકી નહીં</string>
     <string name="AsteraMainTabsNews">સમાચાર</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · પ્રોજેક્ટનો અધિકૃત સ્ત્રોત</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · પ્રોજેક્ટ ડેવલપર</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · તકનીકી સહાય</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · પ્રોજેક્ટ સમર્થક</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · મોડરેટર</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · પરીક્ષક</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · પ્રોજેક્ટ માલિક</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · ડિઝાઇનર</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · વહેલો પ્રવેશ</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · બેજ</string>
 </resources>

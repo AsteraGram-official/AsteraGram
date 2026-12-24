@@ -484,6 +484,7 @@ public class PollVotesAlert extends BottomSheet {
             }
             nameTextView.setText(lastName);
             nameTextView.setRightDrawable(statusBadgeComponent.updateDrawable(currentUser, currentChat, Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider), false));
+            nameTextView.setLeftDrawable(statusBadgeComponent.getAsteraDrawable(resourcesProvider));
 
             lastAvatar = photo;
             if (currentChat != null) {

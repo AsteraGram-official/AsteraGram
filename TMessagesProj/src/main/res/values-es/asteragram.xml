@@ -638,4 +638,14 @@
     <string name="AsteraBannerPhotoConfirm">La foto se subirá al servidor de banners y cualquiera que use AsteraGram o Telegyou podrá verla. El bot del servidor recibirá tu nombre, nombre de usuario e ID.</string>
     <string name="AsteraBannerVideoConfirm">El vídeo (de hasta %1$d segundos) se subirá al servidor de banners y cualquiera que use AsteraGram o Telegyou podrá verlo. El bot del servidor recibirá tu nombre, nombre de usuario e ID.</string>
     <string name="AsteraBannerInfo">Tu banner es visible para quienes usan AsteraGram o Telegyou. No se muestra en Telegram normal.</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Fuente oficial del proyecto</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Desarrollador del proyecto</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Soporte técnico</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Colaborador del proyecto</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderador</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Probador</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Propietario del proyecto</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Diseñador</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Acceso anticipado</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Insignia</string>
 </resources>

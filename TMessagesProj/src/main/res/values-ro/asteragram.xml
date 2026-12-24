@@ -609,4 +609,14 @@
     <string name="AsteraThemePickerInfo">Atinge o temă pentru a o aplica. Tema neagră sau albă dezactivează modul de noapte automat.</string>
     <string name="AsteraThemePickerError">Tema nu a putut fi aplicată</string>
     <string name="AsteraMainTabsNews">Noutăți</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Sursa oficială a proiectului</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Dezvoltatorul proiectului</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Asistență tehnică</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Susținătorul proiectului</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Proprietarul proiectului</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Acces anticipat</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Insignă</string>
 </resources>

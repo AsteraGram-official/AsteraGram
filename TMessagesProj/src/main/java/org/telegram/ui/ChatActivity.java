@@ -43664,13 +43664,6 @@ public class ChatActivity extends BaseFragment implements
                 Browser.openUrl(getContext(), "https://" + getMessagesController().linkPrefix + "/nft/" + giftSlug);
                 return;
             }
-            if (DialogObject.getEmojiStatusDocumentId(user.emoji_status) == 0) {
-                var badge = BadgesController.INSTANCE.getBadge(user);
-                if (badge != null) {
-                    BadgesController.INSTANCE.openProfileBadge(ChatActivity.this, user, getResourceProvider(), SupporterEnterFrom.of(cell));
-                    return;
-                }
-            }
             if (!user.premium) {
                 return;
             }
@@ -43749,14 +43742,6 @@ public class ChatActivity extends BaseFragment implements
             if (pollAddOptionFieldLayout != null && pollAddOptionFieldLayout.cellToWatch == cell) {
                 pollAddOptionFieldLayout.drawInCell(canvas);
             }
-        }
-
-        @Override
-        public void didPressUserBadge(ChatMessageCell cell, TLRPC.User user, BadgeDTO badge) {
-            if (cell == null || user == null || badge == null) {
-                return;
-            }
-            BadgesController.INSTANCE.openProfileBadge(ChatActivity.this, user, getResourceProvider(), SupporterEnterFrom.ofSecondary(cell));
         }
 
         @Override

@@ -1716,4 +1716,7 @@
     <string name="AsteraProfileBadgeModerator">AsteraGram badge: project moderator.</string>
     <string name="AsteraProfileBadgeTester">AsteraGram badge: project tester.</string>
     <string name="AsteraProfileBadgeGeneric">This profile has an AsteraGram badge.</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram badge: project owner.</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram badge: project designer.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram badge: early access participant.</string>
 </resources>

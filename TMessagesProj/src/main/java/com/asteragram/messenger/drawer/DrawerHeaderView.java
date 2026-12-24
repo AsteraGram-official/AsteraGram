@@ -28,6 +28,7 @@ import android.widget.LinearLayout;
 
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 
 import org.telegram.PhoneFormat.PhoneFormat;
@@ -198,17 +199,13 @@ public class DrawerHeaderView extends FrameLayout {
         premiumStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(STATUS_DRAWABLE_SIZE_DP));
         exteraBadgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(STATUS_DRAWABLE_SIZE_DP));
         nameView.setRightDrawable(premiumStatusDrawable);
-        nameView.setRightDrawable2(exteraBadgeDrawable);
+        nameView.setRightDrawable2(null);
         nameView.setRightDrawableOnClick(v -> {
             if (onStatusClick != null) {
                 onStatusClick.run();
             }
         });
-        nameView.setRightDrawable2OnClick(v -> {
-            if (onBadgeClick != null) {
-                onBadgeClick.run();
-            }
-        });
+        nameView.setRightDrawable2OnClick(null);
 
         subtitleView = new SimpleTextView(context);
         subtitleView.setTextSize(SUBTITLE_TEXT_SIZE_DP);
@@ -361,8 +358,8 @@ public class DrawerHeaderView extends FrameLayout {
             return null;
         }
 
-        exteraBadgeDrawable.set(badge.getDocumentId(), animated);
-        exteraBadgeDrawable.setParticles(showParticles, animated);
+        exteraBadgeDrawable.set(AsteraBadgeDrawable.create(badge, STATUS_DRAWABLE_SIZE_DP, () -> Theme.getColor(COLOR_KEY_STATUS)), false);
+        exteraBadgeDrawable.setParticles(false, false);
         exteraBadgeDrawable.setColor(statusColor);
         return exteraBadgeDrawable;
     }
@@ -491,8 +488,9 @@ public class DrawerHeaderView extends FrameLayout {
         if (primaryDrawable != null && primaryDrawable == nameView.getRightDrawable2()) {
             nameView.setRightDrawable2(null);
         }
+        nameView.setLeftDrawable(secondaryDrawable);
         nameView.setRightDrawable(primaryDrawable);
-        nameView.setRightDrawable2(secondaryDrawable);
+        nameView.setRightDrawable2(null);
     }
 
     private static PorterDuffColorFilter createColorFilter(int colorKey) {

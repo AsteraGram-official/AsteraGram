@@ -635,4 +635,14 @@
     <string name="AsteraBannerPhotoConfirm">Foto akan diunggah ke server banner dan dapat dilihat oleh semua pengguna AsteraGram atau Telegyou. Bot server akan menerima nama, nama pengguna, dan ID Anda.</string>
     <string name="AsteraBannerVideoConfirm">Video (hingga %1$d detik) akan diunggah ke server banner dan dapat dilihat oleh semua pengguna AsteraGram atau Telegyou. Bot server akan menerima nama, nama pengguna, dan ID Anda.</string>
     <string name="AsteraBannerInfo">Banner Anda dapat dilihat oleh semua pengguna AsteraGram atau Telegyou. Banner tidak terlihat di Telegram biasa.</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Sumber resmi proyek</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Pengembang proyek</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Dukungan teknis</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Pendukung proyek</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Penguji</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Pemilik proyek</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Desainer</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Akses awal</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Lencana</string>
 </resources>

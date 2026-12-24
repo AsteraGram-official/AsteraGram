@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">تھیم لگانے کے لیے اسے ٹیپ کریں۔ سیاہ یا سفید تھیم منتخب کرنے سے خودکار نائٹ موڈ بند ہو جاتا ہے۔</string>
     <string name="AsteraThemePickerError">تھیم نہیں لگ سکی</string>
     <string name="AsteraMainTabsNews">خبریں</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · منصوبے کا سرکاری ذریعہ</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · منصوبے کا ڈویلپر</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · تکنیکی معاونت</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · منصوبے کا حامی</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · نگران</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · آزمائش کنندہ</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · منصوبے کا مالک</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · ڈیزائنر</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · ابتدائی رسائی</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · بیج</string>
 </resources>

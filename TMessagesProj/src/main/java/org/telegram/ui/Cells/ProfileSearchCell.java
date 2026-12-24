@@ -77,6 +77,7 @@ import java.util.HashSet;
 import com.asteragram.messenger.AvatarCornerType;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 
 public class ProfileSearchCell extends BaseCell implements NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
@@ -427,6 +428,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
     }
 
     public void buildLayout() {
+        asteraBadge = null;
         CharSequence nameString = null;
         TextPaint currentNamePaint;
 
@@ -640,7 +642,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         if (nameWidth < 0) {
             nameWidth = 0;
         }
-        CharSequence nameStringFinal = TextUtils.ellipsize(nameString, currentNamePaint, nameWidth - dp(12), TextUtils.TruncateAt.END);
+        CharSequence nameStringFinal = TextUtils.ellipsize(AsteraBadgeDrawable.prepend(nameString, asteraBadge, 17, () -> AsteraBadgeDrawable.listColor(resourcesProvider)), currentNamePaint, Math.max(0, nameWidth - dp(12)), TextUtils.TruncateAt.END);
         if (nameStringFinal != null) {
             nameStringFinal = Emoji.replaceEmoji(nameStringFinal, currentNamePaint.getFontMetricsInt(), false);
         }
@@ -794,17 +796,14 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         }
     }
 
+    private BadgeDTO asteraBadge;
+
     public void updateStatus(boolean verified, BadgeDTO badge, TLRPC.User user, TLRPC.Chat chat, boolean animated) {
         statusDrawable.center = LocaleController.isRTL;
         final long nativeVerification = user != null ? DialogObject.getBotVerificationIcon(user)
                 : chat != null ? DialogObject.getBotVerificationIcon(chat) : 0;
-        final boolean badgeInLeftSlot = badge != null && !savedMessages && allowEmojiStatus && verified && nativeVerification == 0;
-        final boolean badgeInRightSlot = badge != null && !savedMessages && !badgeInLeftSlot && !(allowEmojiStatus && verified);
-
-        if (badgeInRightSlot) {
-            statusDrawable.set(badge.getDocumentId(), animated);
-            statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
-        } else if (allowEmojiStatus && verified && badge != null) {
+        asteraBadge = savedMessages ? null : badge;
+        if (allowEmojiStatus && verified) {
             statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
             statusDrawable.setColor(null);
         } else if (allowEmojiStatus && user != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(user.emoji_status) != 0) {
@@ -813,9 +812,6 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         } else if (allowEmojiStatus && chat != null && !savedMessages && DialogObject.getEmojiStatusDocumentId(chat.emoji_status) != 0) {
             statusDrawable.set(DialogObject.getEmojiStatusDocumentId(chat.emoji_status), animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
-        } else if (allowEmojiStatus && verified) {
-            statusDrawable.set(new CombinedDrawable(Theme.dialogs_verifiedDrawable, Theme.dialogs_verifiedCheckDrawable, 0, 0), animated);
-            statusDrawable.setColor(null);
         } else if (allowEmojiStatus && user != null && !savedMessages && MessagesController.getInstance(currentAccount).isPremiumUser(user)) {
             statusDrawable.set(PremiumGradient.getInstance().premiumStarDrawableMini, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
@@ -823,8 +819,8 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             statusDrawable.set((Drawable) null, animated);
             statusDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
         }
-        statusDrawable.setParticles(badgeInRightSlot, false);
-        final long botVerificationIcon = badgeInLeftSlot ? badge.getDocumentId() : nativeVerification;
+        statusDrawable.setParticles(false, false);
+        final long botVerificationIcon = nativeVerification;
         if (botVerificationIcon == 0 || savedMessages) {
             botVerificationDrawable.set((Drawable) null, animated);
         } else {

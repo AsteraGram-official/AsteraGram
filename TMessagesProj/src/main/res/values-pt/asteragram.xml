@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Toque num tema para o aplicar. Os temas preto e branco desativam o modo noturno automático.</string>
     <string name="AsteraThemePickerError">Não foi possível aplicar o tema</string>
     <string name="AsteraMainTabsNews">Notícias</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Fonte oficial do projeto</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Programador do projeto</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Apoio técnico</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Apoiante do projeto</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderador</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Testador</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Proprietário do projeto</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Acesso antecipado</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Distintivo</string>
 </resources>

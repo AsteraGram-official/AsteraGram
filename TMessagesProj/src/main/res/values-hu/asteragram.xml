@@ -616,4 +616,14 @@
     <string name="AsteraThemePickerInfo">Koppints egy témára az alkalmazásához. A fekete vagy fehér téma kikapcsolja az automatikus éjszakai módot.</string>
     <string name="AsteraThemePickerError">Nem sikerült alkalmazni a témát</string>
     <string name="AsteraMainTabsNews">Hírek</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · A projekt hivatalos forrása</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projektfejlesztő</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Technikai támogatás</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · A projekt támogatója</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderátor</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tesztelő</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · A projekt tulajdonosa</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Tervező</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Korai hozzáférés</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Jelvény</string>
 </resources>

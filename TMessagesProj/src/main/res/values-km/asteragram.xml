@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">ចុចលើរូបរាងដើម្បីអនុវត្ត។ ការជ្រើសរើសរូបរាងខ្មៅ ឬស នឹងបិទមុខងារពេលយប់ដោយស្វ័យប្រវត្តិ។</string>
     <string name="AsteraThemePickerError">មិនអាចអនុវត្តរូបរាងបានទេ</string>
     <string name="AsteraMainTabsNews">ព័ត៌មាន</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · ប្រភពផ្លូវការរបស់គម្រោង</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · អ្នកអភិវឌ្ឍគម្រោង</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · ជំនួយបច្ចេកទេស</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · អ្នកគាំទ្រគម្រោង</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · អ្នកសម្របសម្រួល</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · អ្នកសាកល្បង</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · ម្ចាស់គម្រោង</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · អ្នករចនា</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · ចូលប្រើមុនគេ</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · ផ្លាកសញ្ញា</string>
 </resources>

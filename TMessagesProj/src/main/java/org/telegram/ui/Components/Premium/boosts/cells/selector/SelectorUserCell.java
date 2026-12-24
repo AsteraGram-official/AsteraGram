@@ -214,6 +214,7 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
             checkBox.setAlpha(1f);
         }
         titleTextView.setRightDrawable(statusBadgeComponent.updateDrawable(user, badgeColor = Theme.getColor(Theme.key_chats_verifiedBackground), false));
+        titleTextView.setLeftDrawable(statusBadgeComponent.getAsteraDrawable(resourcesProvider));
     }
 
     private int badgeColor;
@@ -256,6 +257,7 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
             checkBox.setAlpha(1f);
         }
         titleTextView.setRightDrawable(null);
+        titleTextView.setLeftDrawable(null);
     }
 
     public void setChat(TLRPC.Chat chat, int participants_count) {
@@ -269,6 +271,7 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
 
         titleTextView.setText(chat.title);
         titleTextView.setRightDrawable(null);
+        titleTextView.setLeftDrawable(null);
 
         String subtitle;
         if (participants_count <= 0) {
@@ -296,6 +299,8 @@ public class SelectorUserCell extends BaseCell implements Theme.Colorable {
         imageView.setForUserOrChat(chat, avatarDrawable);
 
         titleTextView.setText(chat.title);
+        titleTextView.setLeftDrawable(null);
+        titleTextView.setRightDrawable(null);
 
         ThemeBind.textColor(subtitleTextView, Theme.key_dialogTextGray3, resourcesProvider);
         setSubtitle(LocaleController.formatString(R.string.BoostExpireOn, LocaleController.getInstance().getFormatterBoostExpired().format(new Date(boost.expires * 1000L))));

@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.asteragram.messenger.utils.ui.AccountsUiHelper;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -631,13 +632,7 @@ public class DrawerAccountPickerView extends FrameLayout {
             premiumStatusDrawable.setParticles(DialogObject.isEmojiStatusCollectible(user.emoji_status), false);
 
             Drawable badgeDrawable = updateBadgeDrawable(badge, statusColor);
-            if (badgeDrawable != null) {
-                if (primaryDrawable != null) {
-                    secondaryDrawable = badgeDrawable;
-                } else {
-                    primaryDrawable = badgeDrawable;
-                }
-            }
+            secondaryDrawable = badgeDrawable;
 
             applyNameDrawables(primaryDrawable, secondaryDrawable);
             unreadBadge.bind(account, nameView);
@@ -684,8 +679,8 @@ public class DrawerAccountPickerView extends FrameLayout {
                 return null;
             }
 
-            exteraBadgeDrawable.set(badge.getDocumentId(), false);
-            exteraBadgeDrawable.setParticles(true, false);
+            exteraBadgeDrawable.set(AsteraBadgeDrawable.create(badge, STATUS_DRAWABLE_SIZE_DP, () -> Theme.getColor(COLOR_KEY_STATUS)), false);
+            exteraBadgeDrawable.setParticles(false, false);
             exteraBadgeDrawable.setColor(statusColor);
             return exteraBadgeDrawable;
         }
@@ -700,8 +695,9 @@ public class DrawerAccountPickerView extends FrameLayout {
             if (primaryDrawable != null && primaryDrawable == nameView.getRightDrawable2()) {
                 nameView.setRightDrawable2(null);
             }
+            nameView.setLeftDrawable(secondaryDrawable);
             nameView.setRightDrawable(primaryDrawable);
-            nameView.setRightDrawable2(secondaryDrawable);
+            nameView.setRightDrawable2(null);
         }
 
         @Override

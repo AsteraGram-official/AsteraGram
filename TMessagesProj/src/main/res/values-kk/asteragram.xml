@@ -623,4 +623,14 @@
     <string name="AsteraThemePickerInfo">Тақырыпты қолдану үшін оны түртіңіз. Қара немесе ақ тақырыпты таңдау автоматты түнгі режимді өшіреді.</string>
     <string name="AsteraThemePickerError">Тақырыпты қолдану мүмкін болмады</string>
     <string name="AsteraMainTabsNews">Жаңалықтар</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Жобаның ресми дереккөзі</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Жоба әзірлеушісі</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Техникалық қолдау</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Жобаның дамуына қолдау көрсетуші</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Жоба модераторы</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Жоба сынақшысы</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Жоба иесі</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Дизайнер</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Ерте қолжетімділік</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Белгіше</string>
 </resources>

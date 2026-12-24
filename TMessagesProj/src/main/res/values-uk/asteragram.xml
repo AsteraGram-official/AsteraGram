@@ -1144,4 +1144,14 @@
     <string name="AsteraBannerPhotoConfirm">Фото буде завантажено на сервер банерів. Його побачать усі користувачі AsteraGram і Telegyou. Бот сервера отримає ваше ім’я, ім’я користувача та ID.</string>
     <string name="AsteraBannerVideoConfirm">Відео (до %1$d с) буде завантажено на сервер банерів. Його побачать усі користувачі AsteraGram і Telegyou. Бот сервера отримає ваше ім’я, ім’я користувача та ID.</string>
     <string name="AsteraBannerInfo">Ваш банер бачать усі користувачі AsteraGram і Telegyou. У звичайному Telegram його не видно.</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Офіційне джерело проєкту</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Розробник проєкту</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Технічна підтримка</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Підтримка розвитку проєкту</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Модератор</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Тестувальник</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Власник проєкту</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Дизайнер</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Ранній доступ</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Значок</string>
 </resources>

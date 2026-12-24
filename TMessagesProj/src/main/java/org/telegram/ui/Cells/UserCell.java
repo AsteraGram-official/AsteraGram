@@ -68,6 +68,7 @@ import java.util.HashSet;
 import com.asteragram.messenger.AvatarCornerType;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.utils.folders.FolderRoles;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 
 import java.util.ArrayList;
@@ -722,12 +723,11 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
         ArrayList<Drawable> rightIcons = new ArrayList<>();
         var badge = BadgesController.INSTANCE.getBadge(currentUser != null ? currentUser : currentChat);
 
-        if (badge != null) {
-            emojiStatus2.set(badge.getDocumentId(), false);
-            emojiStatus2.setParticles(true, false);
-            emojiStatus2.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
-            rightIcons.add(emojiStatus2);
-        }
+        nameTextView.setLeftDrawable(AsteraBadgeDrawable.withNative(
+            botVerificationIcon == 0 ? null : botVerification,
+            AsteraBadgeDrawable.create(badge, 17, () -> AsteraBadgeDrawable.listColor(resourcesProvider))));
+        emojiStatus2.set((Drawable) null, false);
+        emojiStatus2.setParticles(false, false);
 
         Drawable rightDrawable1 = null;
         Drawable rightDrawable2 = null;
@@ -755,9 +755,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                     };
                     ThemeBind.drawableColorFilter(this, premiumDrawable, Theme.key_chats_verifiedBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
                 }
-                if (badge == null) {
-                    rightIcons.add(premiumDrawable);
-                }
+                rightIcons.add(premiumDrawable);
             }
             if (!rightIcons.isEmpty()) {
                 rightDrawable1 = rightIcons.get(0);

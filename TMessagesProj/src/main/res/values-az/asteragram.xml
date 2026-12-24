@@ -181,4 +181,14 @@
     <string name="AsteraThemePickerInfo">Mövzunu tətbiq etmək üçün üzərinə toxunun. Qara və ya ağ mövzu avtomatik gecə rejimini söndürür.</string>
     <string name="AsteraThemePickerError">Mövzunu tətbiq etmək olmadı</string>
     <string name="AsteraMainTabsNews">Xəbərlər</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Layihənin rəsmi mənbəyi</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Layihə tərtibatçısı</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Texniki dəstək</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Layihə dəstəkçisi</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Sınaqçı</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Layihə sahibi</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizayner</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Erkən giriş</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Nişan</string>
 </resources>

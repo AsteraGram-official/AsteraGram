@@ -1196,4 +1196,14 @@
     <string name="AsteraBannerPhotoConfirm">照片将上传到横幅服务器，所有使用 AsteraGram 或 Telegyou 的人都可以看到。服务器机器人将获得你的姓名、用户名和 ID。</string>
     <string name="AsteraBannerVideoConfirm">视频（最长 %1$d 秒）将上传到横幅服务器，所有使用 AsteraGram 或 Telegyou 的人都可以看到。服务器机器人将获得你的姓名、用户名和 ID。</string>
     <string name="AsteraBannerInfo">使用 AsteraGram 或 Telegyou 的人都能看到你的横幅。普通 Telegram 中不显示。</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · 项目官方来源</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · 项目开发者</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · 技术支持</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · 项目支持者</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · 项目版主</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · 项目测试者</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · 项目所有者</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · 项目设计师</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · 抢先体验</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · 徽章</string>
 </resources>

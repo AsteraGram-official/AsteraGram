@@ -321,6 +321,9 @@ object BadgesController {
     }
 
     fun getProfileBadgeDescription(badge: BadgeDTO): String = LocaleController.getString(when (badge.documentId) {
+        AsteraBadgeDrawable.OWNER_ID -> R.string.AsteraProfileBadgeOwner
+        AsteraBadgeDrawable.DESIGNER_ID -> R.string.AsteraProfileBadgeDesigner
+        AsteraBadgeDrawable.EARLY_ACCESS_ID -> R.string.AsteraProfileBadgeEarlyAccess
         5255861147810181680L -> R.string.AsteraProfileBadgeOfficial
         5254000177135534807L, DEV_BADGE.documentId -> R.string.AsteraProfileBadgeDeveloper
         5253746061100492865L -> R.string.AsteraProfileBadgeSupport

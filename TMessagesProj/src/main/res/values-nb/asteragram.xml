@@ -609,4 +609,14 @@
     <string name="AsteraThemePickerInfo">Trykk på et tema for å bruke det. Velger du svart eller hvitt, slås automatisk nattmodus av.</string>
     <string name="AsteraThemePickerError">Kunne ikke bruke temaet</string>
     <string name="AsteraMainTabsNews">Nyheter</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Prosjektets offisielle kilde</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Prosjektutvikler</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Teknisk støtte</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Prosjektstøttespiller</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Prosjekteier</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designer</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Tidlig tilgang</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Merke</string>
 </resources>

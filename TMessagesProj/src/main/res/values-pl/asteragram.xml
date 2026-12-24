@@ -729,4 +729,14 @@
     <string name="AsteraThemePickerInfo">Stuknij motyw, aby go zastosować. Czarny lub biały motyw wyłącza automatyczny tryb nocny.</string>
     <string name="AsteraThemePickerError">Nie udało się zastosować motywu</string>
     <string name="AsteraMainTabsNews">Aktualności</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Oficjalne źródło projektu</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Programista projektu</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Pomoc techniczna</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Wspierający projekt</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Właściciel projektu</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Projektant</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Wczesny dostęp</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Odznaka</string>
 </resources>

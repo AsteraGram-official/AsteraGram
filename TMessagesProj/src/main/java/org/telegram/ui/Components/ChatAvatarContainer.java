@@ -73,6 +73,7 @@ import me.vkryl.android.animator.BoolAnimator;
 import me.vkryl.android.animator.FactorAnimator;
 
 import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.utils.ui.ChatHeaderUiHelper;
 
 public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.Target, NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
@@ -982,10 +983,17 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private String rightDrawableContentDescription = null;
     private String rightDrawable2ContentDescription = null;
     private Drawable mutedIcon;
+    private Drawable titleNativeIcon;
+    private AsteraBadgeDrawable titleAsteraBadge;
+
+    private void updateTitlePrefix() {
+        titleTextView.setLeftDrawable(AsteraBadgeDrawable.withNative(titleNativeIcon, titleAsteraBadge));
+    }
 
     public void setTitleIcons(Drawable leftIcon, Drawable mutedIcon) {
         this.mutedIcon = mutedIcon;
-        titleTextView.setLeftDrawable(leftIcon);
+        titleNativeIcon = leftIcon;
+        updateTitlePrefix();
         if (!rightDrawableIsScamOrVerified && !rightDrawableIsScam) {
             if (mutedIcon != null) {
                 rightDrawable2ContentDescription = getString(R.string.NotificationsMuted);
@@ -1016,6 +1024,12 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
         titleTextView.setText(value);
+        if (badge == null) {
+            titleAsteraBadge = null;
+        } else if (titleAsteraBadge == null || !titleAsteraBadge.matches(badge)) {
+            titleAsteraBadge = AsteraBadgeDrawable.create(badge, 18, () -> AsteraBadgeDrawable.chatColor(resourcesProvider));
+        }
+        updateTitlePrefix();
 
         if (titleTextView.getRightDrawable() instanceof AnimatedEmojiDrawable.WrapSizeDrawable wrapSizeDrawable) {
             Drawable innerDrawable = wrapSizeDrawable.getDrawable();
@@ -1062,61 +1076,31 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             rightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
             rightDrawableIsScamOrVerified = true;
         }
-        if (badge != null) {
-            emojiStatusDrawable2.set(badge.getDocumentId(), animated);
-            emojiStatusDrawable2.setParticles(true, false);
-            emojiStatusDrawable2.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
-            if (hasStatus && !rightDrawableIsScam && !statusIcons.isEmpty()) {
-                statusIcons.remove(statusIcons.size() - 1);
-            }
-            statusIcons.add(emojiStatusDrawable2);
-            rightDrawableIsScamOrVerified = true;
-        }
-
         if (hasStatus) {
             emojiStatusDrawable.set(DialogObject.getEmojiStatusDocumentId(emojiStatus), animated);
             emojiStatusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
             drawable1 = emojiStatusDrawable;
-
-            if (!statusIcons.isEmpty()) {
-                drawable2 = statusIcons.get(0);
-            }
+            if (!statusIcons.isEmpty()) drawable2 = statusIcons.get(0);
         } else if (premium) {
-            if (badge != null) {
-                drawable1 = emojiStatusDrawable2;
-                statusIcons.remove(statusIcons.size() - 1);
-                if (!statusIcons.isEmpty()) {
-                    drawable2 = statusIcons.get(0);
-                }
-            } else {
-                emojiStatusDefaultDrawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
-                ThemeBind.drawableColorFilter(this, emojiStatusDefaultDrawable, Theme.key_profile_verifiedBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
-                emojiStatusDrawable.set(emojiStatusDefaultDrawable, animated);
-                emojiStatusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
-                drawable1 = emojiStatusDrawable;
-                rightDrawableContentDescription = getString(R.string.AccDescrPremium);
-
-                if (!statusIcons.isEmpty()) {
-                    drawable2 = statusIcons.get(0);
-                }
-            }
+            emojiStatusDefaultDrawable = ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
+            ThemeBind.drawableColorFilter(this, emojiStatusDefaultDrawable, Theme.key_profile_verifiedBackground, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            emojiStatusDrawable.set(emojiStatusDefaultDrawable, animated);
+            emojiStatusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
+            drawable1 = emojiStatusDrawable;
+            rightDrawableContentDescription = getString(R.string.AccDescrPremium);
+            if (!statusIcons.isEmpty()) drawable2 = statusIcons.get(0);
         } else {
-            if (!statusIcons.isEmpty()) {
-                drawable1 = statusIcons.get(0);
-            }
-            if (statusIcons.size() > 1) {
-                drawable2 = statusIcons.get(1);
-            }
+            if (!statusIcons.isEmpty()) drawable1 = statusIcons.get(0);
+            if (statusIcons.size() > 1) drawable2 = statusIcons.get(1);
+        }
+        if (rightDrawableIsScam) {
+            drawable1 = statusIcons.get(0);
+            drawable2 = statusIcons.size() > 1 ? statusIcons.get(1) : null;
+            rightDrawableContentDescription = getString(R.string.ScamMessage);
         }
         if (!rightDrawableIsScamOrVerified && mutedIcon != null) {
             drawable2 = mutedIcon;
             rightDrawable2ContentDescription = getString(R.string.NotificationsMuted);
-        }
-        if (badge != null && rightDrawableIsScam) {
-            drawable1 = statusIcons.get(0);
-            drawable2 = emojiStatusDrawable2;
-            rightDrawableContentDescription = getString(R.string.ScamMessage);
-            rightDrawable2ContentDescription = null;
         }
         titleTextView.setRightDrawable(drawable1);
         titleTextView.setRightDrawable2(drawable2);
@@ -1849,6 +1833,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     /** also called on every theme update (Theme.Colorable) */
     @Override
     public void updateColors() {
+        if (titleAsteraBadge != null) titleAsteraBadge.invalidateSelf();
         if (currentTypingDrawable != null) {
             currentTypingDrawable.setColor(getThemedColor(Theme.key_chat_status));
         }

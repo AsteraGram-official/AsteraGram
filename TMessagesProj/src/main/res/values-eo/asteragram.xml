@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Tuŝu etoson por apliki ĝin. Elekti nigran aŭ blankan etoson malŝaltas la aŭtomatan noktan reĝimon.</string>
     <string name="AsteraThemePickerError">Ne eblis apliki la etoson</string>
     <string name="AsteraMainTabsNews">Novaĵoj</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Oficiala fonto de la projekto</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projektprogramisto</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Teknika subteno</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Subtenanto de la projekto</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderiganto</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Testanto</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Projektposedanto</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizajnisto</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Frua aliro</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Insigno</string>
 </resources>

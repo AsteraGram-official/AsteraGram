@@ -141,13 +141,10 @@ import com.asteragram.messenger.icons.IconManager;
 import com.asteragram.messenger.api.ApiController;
 import com.asteragram.messenger.api.db.ExteraDatabase;
 import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.export.ui.ExportActivity;
 import com.asteragram.messenger.export.ui.ExportUiHelper;
-import com.asteragram.messenger.components.supporter.SupporterBadgeEditSheet;
-import com.asteragram.messenger.components.supporter.SupporterBadgeHint;
-import com.asteragram.messenger.components.supporter.SupporterBadgeLanding;
-import com.asteragram.messenger.components.supporter.SupporterEnterFrom;
 import com.asteragram.messenger.plugins.PluginsConstants;
 import com.asteragram.messenger.plugins.PluginsController;
 import com.asteragram.messenger.plugins.ui.PluginsActivity;
@@ -423,7 +420,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private Long emojiStatusGiftId;
     private AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable emojiStatusDrawable;
     private AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable botVerificationDrawable;
-    private AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable badgeDrawable;
+    private AsteraBadgeDrawable badgeDrawable;
     private Drawable verifiedCheckDrawable;
     private CrossfadeDrawable verifiedCrossfadeDrawable;
     private CrossfadeDrawable premiumCrossfadeDrawable;
@@ -3664,9 +3661,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (botVerificationDrawable != null) {
                     botVerificationDrawable.attach();
                 }
-                if (badgeDrawable != null) {
-                    badgeDrawable.attach();
-                }
             }
 
             @Override
@@ -3679,9 +3673,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (botVerificationDrawable != null) {
                     botVerificationDrawable.detach();
-                }
-                if (badgeDrawable != null) {
-                    badgeDrawable.detach();
                 }
             }
         };
@@ -5765,26 +5756,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
                     TLRPC.User user = getMessagesController().getUser(userId);
                     TLRPC.Chat chat = getMessagesController().getChat(chatId);
-                    BadgeDTO badge = null;
 
                     if (chat != null) {
                         if (ChatObject.getProfileEmojiId(chat) > 0)
                             inputSet.add(ChatUtils.getInstance().getSetFrom(chat));
-                        badge = BadgesController.INSTANCE.getBadge(chat);
                     } else if (user != null) {
                         if (UserObject.getProfileEmojiId(user) > 0)
                             inputSet.add(ChatUtils.getInstance().getSetFrom(user));
-                        badge = BadgesController.INSTANCE.getBadge(user);
                     }
 
                     if (!inputSet.isEmpty() && inputSet.get(0) == null)
                         inputSet.remove(0);
-
-                    if (badge != null) {
-                        var emojiSet = AnimatedEmojiDrawable.findStickerSet(currentAccount, badge.getDocumentId());
-                        if (emojiSet != null && emojiSet.short_name != "exteraBadges")
-                            inputSet.add(emojiSet);
-                    }
 
                     if (!inputSet.isEmpty()) {
                         itemOptions.setGapBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuSeparator));
@@ -10401,9 +10383,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (isOpen && actionsView != null) {
             actionsView.startAnimatedActions();
         }
-        if (isOpen && !backward) {
-            SupporterBadgeLanding.start(this, userId, () -> SupporterEnterFrom.of(nameTextView, badgeDrawable), supporterBadgeHint);
-        }
 
         if (!isOpen && callToActionItem != null && callToActionItem.getTag() != null) {
             if (callToActionItem.getTag() instanceof ActionBarMenuItem) {
@@ -10418,7 +10397,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (collectibleHint != null) {
                     collectibleHint.hide(true);
                 }
-                supporterBadgeHint.hide();
             }
         }
         if (isOpen) {
@@ -11958,16 +11936,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return botVerificationDrawable;
     }
 
-    private Drawable getBadgeDrawable(BadgeDTO badge, boolean animated) {
-        if (badgeDrawable == null) {
-            badgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(24), AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD);
-            if (fragmentViewAttached) {
-                badgeDrawable.attach();
-            }
+    private AsteraBadgeDrawable getBadgeDrawable(BadgeDTO badge) {
+        if (badge == null) {
+            badgeDrawable = null;
+        } else if (badgeDrawable == null || !badgeDrawable.matches(badge)) {
+            badgeDrawable = AsteraBadgeDrawable.create(badge, 21, () ->
+                peerColor != null || isPulledDown
+                    ? Color.WHITE : AsteraBadgeDrawable.chatColor(getResourceProvider()));
         }
-        badgeDrawable.set(badge.getDocumentId(), animated);
-        badgeDrawable.setParticles(true, animated);
-        updateEmojiStatusDrawableColor();
         return badgeDrawable;
     }
 
@@ -12030,9 +12006,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (botVerificationDrawable != null) {
             botVerificationDrawable.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress));
         }
-        if (badgeDrawable != null) {
-            badgeDrawable.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress));
-        }
+        if (badgeDrawable != null) badgeDrawable.invalidateSelf();
         animatedStatusView.setColor(color);
         lastEmojiStatusProgress = progress;
     }
@@ -12155,13 +12129,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updatedPeerColor();
             }
             if (topView != null) {
-                topView.setBackgroundEmojiId(UserObject.getProfileEmojiId(user), user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible || BadgesController.INSTANCE.hasBadge(user), true);
+                topView.setBackgroundEmojiId(UserObject.getProfileEmojiId(user), user != null && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible, true);
             }
             if (ratingView != null) {
                 ratingView.updateColors(peerColor);
             }
-            setCollectibleGiftStatus(!SupporterBadgeHint.hasNumber(user) && user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) user.emoji_status : null);
-            supporterBadgeHint.set(avatarContainer2, currentAccount, user, () -> BadgesController.INSTANCE.openProfileBadge(ProfileActivity.this, user, getResourceProvider()));
+            setCollectibleGiftStatus(user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) user.emoji_status : null);
 
 
             final ImageLocation imageLocation = ImageLocation.getForUserOrChat(user, ImageLocation.TYPE_BIG);
@@ -12289,55 +12262,24 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     statusIcons.add(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 }
-                if (badge != null) {
-                    if (hasStatus && !user.scam && !user.fake && !statusIcons.isEmpty()) {
-                        statusIcons.remove(statusIcons.size() - 1);
-                    }
-                    statusIcons.add(getBadgeDrawable(badge, true));
-                }
-
-                if (hasStatus) {
-                    rightDrawable1 = getEmojiStatusDrawable(user.emoji_status, true, true);
+                if (hasStatus || isPremium) {
+                    rightDrawable1 = getEmojiStatusDrawable(hasStatus ? user.emoji_status : null, true, true);
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
-
-                    if (!statusIcons.isEmpty()) {
-                        rightDrawable2 = statusIcons.get(0);
-                    }
-                } else if (isPremium) {
-                    if (badge != null) {
-                        rightDrawable1 = getBadgeDrawable(badge, true);
-                        statusIcons.remove(statusIcons.size() - 1);
-                        if (!statusIcons.isEmpty()) {
-                            rightDrawable2 = statusIcons.get(0);
-                        }
-                    } else {
-                        rightDrawable1 = getEmojiStatusDrawable(null, true, true);
-                        nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
-
-                        if (!statusIcons.isEmpty()) {
-                            rightDrawable2 = statusIcons.get(0);
-                        }
-                    }
+                    if (!statusIcons.isEmpty()) rightDrawable2 = statusIcons.get(0);
                 } else {
-                    if (!statusIcons.isEmpty()) {
-                        rightDrawable1 = statusIcons.get(0);
-                    }
-                    if (statusIcons.size() > 1) {
-                        rightDrawable2 = statusIcons.get(1);
-                    }
+                    if (!statusIcons.isEmpty()) rightDrawable1 = statusIcons.get(0);
+                    if (statusIcons.size() > 1) rightDrawable2 = statusIcons.get(1);
                 }
-
-                if (badge != null && (user.scam || user.fake)) {
+                if (user.scam || user.fake) {
                     rightDrawable1 = statusIcons.get(0);
-                    rightDrawable2 = getBadgeDrawable(badge, true);
+                    rightDrawable2 = statusIcons.size() > 1 ? statusIcons.get(1) : null;
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
-                    nameTextViewRightDrawable2ContentDescription = null;
                 }
                 nameTextView.setRightDrawable(rightDrawable1);
                 nameTextView.setRightDrawable2(rightDrawable2);
 
-                rightIconIsStatus = hasStatus;
-                rightIconIsPremium = !hasStatus && isPremium && badge == null;
+                rightIconIsStatus = hasStatus && !(user.scam || user.fake);
+                rightIconIsPremium = !hasStatus && isPremium && !(user.scam || user.fake);
 
                 if (leftIcon == null && currentEncryptedChat == null && user.bot_verification_icon != 0) {
                     nameTextView.setLeftDrawableOutside(true);
@@ -12345,16 +12287,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     nameTextView.setLeftDrawableOutside(false);
                 }
-                nameTextView.setLeftDrawable(leftIcon);
+                if (badge != null) nameTextView.setLeftDrawableOutside(true);
+                nameTextView.setLeftDrawable(AsteraBadgeDrawable.withNative(leftIcon, getBadgeDrawable(badge)));
                 if (rightIconIsStatus || rightIconIsPremium) {
                     nameTextView.setRightDrawableOutside(true);
                 }
-                if (user.self && getMessagesController().isPremiumUser(user)) {
+                nameTextView.setRightDrawableOnClick(null);
+                nameTextView.setRightDrawable2OnClick(null);
+                if (user.self && (rightIconIsStatus || rightIconIsPremium)) {
                     nameTextView.setRightDrawableOnClick(v -> {
                         showStatusSelect();
                     });
                 }
-                if (!user.self && getMessagesController().isPremiumUser(user)) {
+                if (!user.self && (rightIconIsStatus || rightIconIsPremium)) {
                     final SimpleTextView textView = nameTextView;
                     nameTextView.setRightDrawableOnClick(v -> {
                         if (user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
@@ -12412,22 +12357,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         showDialog(premiumPreviewBottomSheet);
                     });
                 }
-                if (badge != null && (rightDrawable1 == badgeDrawable || rightDrawable2 == badgeDrawable)) {
-                    final SimpleTextView badgeTextView = nameTextView;
-                    final Drawable badgeTextDrawable = badgeDrawable;
-                    Runnable onClick = () -> {
-                        if ((isSettings() || myProfile) && BadgesController.INSTANCE.canChangeBadge()) {
-                            SupporterBadgeEditSheet.show(ProfileActivity.this, null);
-                            return;
-                        }
-                        BadgesController.INSTANCE.openProfileBadge(ProfileActivity.this, user, getResourceProvider(), SupporterEnterFrom.of(badgeTextView, badgeTextDrawable));
-                    };
-                    if (rightDrawable1 == badgeDrawable) {
-                        nameTextView.setRightDrawableOnClick(v -> onClick.run());
-                    } else {
-                        nameTextView.setRightDrawable2OnClick(v -> onClick.run());
-                    }
-                }
             }
 
             if (userId == UserConfig.getInstance(currentAccount).clientUserId) {
@@ -12476,7 +12405,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updatedPeerColor();
             }
             if (topView != null) {
-                topView.setBackgroundEmojiId(ChatObject.getProfileEmojiId(chat), chat != null && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible || BadgesController.INSTANCE.hasBadge(chat), true);
+                topView.setBackgroundEmojiId(ChatObject.getProfileEmojiId(chat), chat != null && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible, true);
             }
             setCollectibleGiftStatus(chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) chat.emoji_status : null);
 
@@ -12620,50 +12549,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     statusIcons.add(getVerifiedCrossfadeDrawable());
                     nameTextViewRightDrawable2ContentDescription = LocaleController.getString(R.string.AccDescrVerified);
                 }
-                if (badge != null) {
-                    if (hasStatus && !chat.scam && !chat.fake && !statusIcons.isEmpty()) {
-                        statusIcons.remove(statusIcons.size() - 1);
-                    }
-                    statusIcons.add(getBadgeDrawable(badge, true));
-                }
-
                 if (hasStatus) {
                     rightDrawable1 = getEmojiStatusDrawable(chat.emoji_status, true, false);
                     nameTextView.setRightDrawableOutside(true);
-
-                    if (!statusIcons.isEmpty()) {
-                        rightDrawable2 = statusIcons.get(0);
-                    }
+                    if (!statusIcons.isEmpty()) rightDrawable2 = statusIcons.get(0);
                 } else {
-                    if (!statusIcons.isEmpty()) {
-                        rightDrawable1 = statusIcons.get(0);
-                    }
-                    if (statusIcons.size() > 1) {
-                        rightDrawable2 = statusIcons.get(1);
-                    }
+                    if (!statusIcons.isEmpty()) rightDrawable1 = statusIcons.get(0);
+                    if (statusIcons.size() > 1) rightDrawable2 = statusIcons.get(1);
                 }
-
-                if (badge != null && (chat.scam || chat.fake)) {
+                if (chat.scam || chat.fake) {
                     rightDrawable1 = statusIcons.get(0);
-                    rightDrawable2 = getBadgeDrawable(badge, true);
+                    rightDrawable2 = statusIcons.size() > 1 ? statusIcons.get(1) : null;
                     nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.ScamMessage);
-                    nameTextViewRightDrawable2ContentDescription = null;
                 }
                 nameTextView.setRightDrawable(rightDrawable1);
                 nameTextView.setRightDrawable2(rightDrawable2);
-
-                if (badge != null && (rightDrawable1 == badgeDrawable || rightDrawable2 == badgeDrawable)) {
-                    TLRPC.Chat finalChat = chat;
-                    Runnable badgeClickHandler = () -> {
-                        BadgesController.INSTANCE.showBadgeBulletin(ProfileActivity.this, badge, finalChat, getResourceProvider(), currentAccount);
-                    };
-
-                    if (rightDrawable1 == badgeDrawable) {
-                        nameTextView.setRightDrawableOnClick(v -> badgeClickHandler.run());
-                    } else {
-                        nameTextView.setRightDrawable2OnClick(v -> badgeClickHandler.run());
-                    }
-                }
 
                 if (hasStatus && rightDrawable1 == emojiStatusDrawable) {
                     if (ChatObject.canChangeChatInfo(chat)) {
@@ -12679,12 +12579,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
 
-                if (chat.bot_verification_icon != 0) {
-                    nameTextView.setLeftDrawableOutside(true);
-                    nameTextView.setLeftDrawable(getBotVerificationDrawable(chat.bot_verification_icon, false));
-                } else {
-                    nameTextView.setLeftDrawable(null);
-                }
+                Drawable nativeVerification = chat.bot_verification_icon != 0 ? getBotVerificationDrawable(chat.bot_verification_icon, false) : null;
+                nameTextView.setLeftDrawableOutside(nativeVerification != null || badge != null);
+                nameTextView.setLeftDrawable(AsteraBadgeDrawable.withNative(nativeVerification, getBadgeDrawable(badge)));
                 profileStatusText = appendCommunityHiddenRow(profileStatusString);
                 photoDescriptionText = null;
                 updateOnlineText(true);
@@ -15083,7 +14980,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 }
                                 int badgeStart = sb.length();
                                 sb.append("x");
-                                sb.setSpan(new AnimatedEmojiSpan(asteraBadge.getDocumentId(), cell.getTextView().getPaint().getFontMetricsInt()), badgeStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                sb.setSpan(AsteraBadgeDrawable.span(asteraBadge, 15, null), badgeStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                 sb.append(" ");
                                 sb.append(BadgesController.INSTANCE.getProfileBadgeDescription(asteraBadge));
                             }
@@ -17682,7 +17579,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
 
     private HintView2 collectibleHint;
-    private final SupporterBadgeHint supporterBadgeHint = new SupporterBadgeHint();
     private int collectibleHintBackgroundColor;
     private Boolean collectibleHintVisible;
     private TLRPC.TL_emojiStatusCollectible collectibleStatus;
@@ -17726,7 +17622,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     public void updateCollectibleHint() {
-        supporterBadgeHint.update(nameTextView, badgeDrawable, AndroidUtilities.lerp(expandAnimatorValues, currentExpanAnimatorFracture), extraHeight >= dp(82));
         if (collectibleHint == null) return;
         collectibleHint.setJointPx(0, -collectibleHint.getPaddingLeft() + nameTextView.getX() + nameTextView.getRightDrawableX() * nameTextView.getScaleX());
         final float expanded = AndroidUtilities.lerp(expandAnimatorValues, currentExpanAnimatorFracture);

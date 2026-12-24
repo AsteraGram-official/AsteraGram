@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Tik op ’n tema om dit toe te pas. Swart of wit skakel outomatiese nagmodus af.</string>
     <string name="AsteraThemePickerError">Kon nie die tema toepas nie</string>
     <string name="AsteraMainTabsNews">Nuus</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Amptelike projekbron</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projekontwikkelaar</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Tegniese ondersteuning</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projekondersteuner</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Toetser</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Projekteienaar</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Ontwerper</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Vroeë toegang</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Kenteken</string>
 </resources>

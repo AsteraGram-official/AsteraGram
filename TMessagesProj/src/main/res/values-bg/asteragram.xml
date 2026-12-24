@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Докоснете тема, за да я приложите. Черната и бялата тема изключват автоматичния нощен режим.</string>
     <string name="AsteraThemePickerError">Темата не можа да се приложи</string>
     <string name="AsteraMainTabsNews">Новини</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Официален източник на проекта</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Разработчик на проекта</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Техническа поддръжка</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Поддръжник на проекта</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Модератор</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Тестер</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Собственик на проекта</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Дизайнер</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Ранен достъп</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Значка</string>
 </resources>

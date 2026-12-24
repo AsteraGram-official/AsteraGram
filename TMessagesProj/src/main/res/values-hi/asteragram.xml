@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">थीम लगाने के लिए उस पर टैप करें। काली या सफ़ेद थीम चुनने से स्वचालित नाइट मोड बंद हो जाता है।</string>
     <string name="AsteraThemePickerError">थीम लागू नहीं हो सकी</string>
     <string name="AsteraMainTabsNews">समाचार</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · परियोजना का आधिकारिक स्रोत</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · परियोजना डेवलपर</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · तकनीकी सहायता</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · परियोजना समर्थक</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · मॉडरेटर</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · परीक्षक</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · परियोजना स्वामी</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · डिज़ाइनर</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · प्रारंभिक पहुँच</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · बैज</string>
 </resources>

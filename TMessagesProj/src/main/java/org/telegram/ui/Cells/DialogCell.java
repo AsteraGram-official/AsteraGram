@@ -151,6 +151,7 @@ import java.util.Stack;
 
 import com.asteragram.messenger.AvatarCornerType;
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.utils.text.LocaleUtils;
 
@@ -1367,6 +1368,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
 
         currentDialogFolderDialogsCount = 0;
         CharSequence nameString = "";
+        com.asteragram.messenger.api.dto.BadgeDTO asteraBadge = null;
         String timeString = "";
         String countString = null;
         String mentionString = null;
@@ -1576,8 +1578,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             } else {
                 if (currentDialogFolderId == 0 && !isTopic) {
                     long dialogBotVerificationIcon = 0;
-                    boolean dialogBotVerificationIsBadge = false;
-                    final var badge = BadgesController.INSTANCE.getBadge(user != null ? user : chat);
+                    asteraBadge = BadgesController.INSTANCE.getBadge(user != null ? user : chat);
                     final boolean scam = user != null ? user.scam : chat != null && chat.scam;
                     final boolean fake = user != null ? user.fake : chat != null && chat.fake;
                     final boolean verified = user != null ? user.verified : chat != null && chat.verified;
@@ -1594,52 +1595,24 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                                     : chat != null ? DialogObject.getBotVerificationIcon(chat) : 0;
                         }
                     }
-                    // Telegram safety labels and verified checks retain their slot.
-                    // Ordinary Premium/status emoji must not hide a granted AsteraGram badge.
-                    if (badge != null && drawScam == 0 && !drawVerified && emojiId == 0) {
-                        drawBadge = true;
-                        nameLayoutEllipsizeByGradient = true;
-                        emojiStatus.center = LocaleController.isRTL;
-                        emojiStatus.set(badge.getDocumentId(), false);
-                        emojiStatus.setParticles(true, false);
-                    } else {
-                        if (badge != null && emojiId != 0 && drawScam == 0 && !drawVerified) {
-                            // Keep the Telegram status next to the name, followed by the mod badge.
-                            // The leading bot-verification slot remains available for real verifications.
-                            drawBadgeWithEmojiStatus = true;
-                            if (pairedBadge == null) {
-                                pairedBadge = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, dp(22));
-                            }
-                            if (attachedToWindow) {
-                                pairedBadge.attach();
-                            }
-                            pairedBadge.center = LocaleController.isRTL;
-                            pairedBadge.set(badge.getDocumentId(), false);
-                            pairedBadge.setParticles(true, false);
-                        } else if (badge != null && dialogBotVerificationIcon == 0) {
-                            dialogBotVerificationIcon = badge.getDocumentId();
-                            dialogBotVerificationIsBadge = true;
-                        }
-                        if (drawScam == 0 && !drawVerified) {
-                            if (emojiId != 0) {
-                                drawPremium = true;
-                                nameLayoutEllipsizeByGradient = true;
-                                emojiStatus.center = LocaleController.isRTL;
-                                emojiStatus.set(emojiId, false);
-                                emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(
-                                        user != null ? user.emoji_status : chat.emoji_status), false);
-                            } else if (user != null && !UserObject.isUserSelf(user) &&
-                                    MessagesController.getInstance(currentAccount).isPremiumUser(user)) {
-                                drawPremium = true;
-                                nameLayoutEllipsizeByGradient = true;
-                                emojiStatus.center = LocaleController.isRTL;
-                                emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, false);
-                                emojiStatus.setParticles(false, false);
-                            }
+                    if (drawScam == 0 && !drawVerified) {
+                        if (emojiId != 0) {
+                            drawPremium = true;
+                            nameLayoutEllipsizeByGradient = true;
+                            emojiStatus.center = LocaleController.isRTL;
+                            emojiStatus.set(emojiId, false);
+                            emojiStatus.setParticles(DialogObject.isEmojiStatusCollectible(user != null ? user.emoji_status : chat.emoji_status), false);
+                        } else if (user != null && !UserObject.isUserSelf(user) &&
+                                MessagesController.getInstance(currentAccount).isPremiumUser(user)) {
+                            drawPremium = true;
+                            nameLayoutEllipsizeByGradient = true;
+                            emojiStatus.center = LocaleController.isRTL;
+                            emojiStatus.set(PremiumGradient.getInstance().premiumStarDrawableMini, false);
+                            emojiStatus.setParticles(false, false);
                         }
                     }
                     drawBotVerified = dialogBotVerificationIcon != 0;
-                    botVerification.setParticles(dialogBotVerificationIsBadge, false, 5);
+                    botVerification.setParticles(false, false, 5);
                     if (dialogBotVerificationIcon != 0 && drawBotVerified) {
                         botVerification.set(dialogBotVerificationIcon, false);
                     } else {
@@ -2579,7 +2552,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (nameString instanceof String) {
                 nameString = ((String) nameString).replace('\n', ' ');
             }
-            CharSequence nameStringFinal = nameString;
+            CharSequence nameStringFinal = AsteraBadgeDrawable.prepend(nameString, asteraBadge, 17, () -> AsteraBadgeDrawable.listColor(resourcesProvider));
             if (nameLayoutEllipsizeByGradient) {
                 nameLayoutFits = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
                 ellipsizeWidth += dp(48);
@@ -2587,7 +2560,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             } else if (isForChannelSubscriberCell) {
                 channelShouldUseLineWidth = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
             }
-            nameIsEllipsized = Theme.dialogs_namePaint[paintIndex].measureText(nameStringFinal.toString()) > ellipsizeWidth;
+            nameIsEllipsized = Layout.getDesiredWidth(nameStringFinal, Theme.dialogs_namePaint[paintIndex]) > ellipsizeWidth;
             if (!twoLinesForName) {
                 nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END);
             }

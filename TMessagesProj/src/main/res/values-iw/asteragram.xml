@@ -727,4 +727,14 @@
     <string name="AsteraThemePickerInfo">הקישו על ערכת נושא כדי להחיל אותה. בחירה בשחורה או בלבנה משביתה את מצב הלילה האוטומטי.</string>
     <string name="AsteraThemePickerError">לא ניתן היה להחיל את ערכת הנושא</string>
     <string name="AsteraMainTabsNews">חדשות</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · המקור הרשמי של הפרויקט</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · מפתח הפרויקט</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · תמיכה טכנית</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · תומך בפרויקט</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · מנהל קהילה</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · בודק</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · בעל הפרויקט</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · מעצב</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · גישה מוקדמת</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · תג</string>
 </resources>

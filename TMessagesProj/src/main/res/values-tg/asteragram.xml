@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Барои татбиқ кардани мавзӯъ онро ламс кунед. Мавзӯи сиёҳ ё сафед реҷаи шабонаи худкорро хомӯш мекунад.</string>
     <string name="AsteraThemePickerError">Татбиқи мавзӯъ муяссар нашуд</string>
     <string name="AsteraMainTabsNews">Ахбор</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Манбаи расмии лоиҳа</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Таҳиягари лоиҳа</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Дастгирии техникӣ</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Дастгири лоиҳа</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Модератор</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Озмоишгар</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Соҳиби лоиҳа</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Тарроҳ</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Дастрасии барвақт</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Нишон</string>
 </resources>

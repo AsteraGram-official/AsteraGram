@@ -598,4 +598,14 @@
     <string name="AsteraThemePickerInfo">Tik op een thema om het toe te passen. Het zwarte of witte thema schakelt de automatische nachtmodus uit.</string>
     <string name="AsteraThemePickerError">Het thema kon niet worden toegepast</string>
     <string name="AsteraMainTabsNews">Nieuws</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Officiële projectbron</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projectontwikkelaar</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Technische ondersteuning</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projectondersteuner</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Projecteigenaar</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Ontwerper</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Vroege toegang</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
 </resources>

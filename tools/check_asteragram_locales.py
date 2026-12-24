@@ -13,6 +13,16 @@ REQUIRED_KEYS = (
     "AsteraWinterSnow",
     "AsteraWinterGarland",
     "AsteraFallingCapsuleSnow",
+    "AsteraProfileBadgeOfficial",
+    "AsteraProfileBadgeDeveloper",
+    "AsteraProfileBadgeSupport",
+    "AsteraProfileBadgeSupporter",
+    "AsteraProfileBadgeModerator",
+    "AsteraProfileBadgeTester",
+    "AsteraProfileBadgeOwner",
+    "AsteraProfileBadgeDesigner",
+    "AsteraProfileBadgeEarlyAccess",
+    "AsteraProfileBadgeGeneric",
 )
 
 

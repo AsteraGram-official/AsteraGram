@@ -203,6 +203,7 @@ public class ReactedUserHolderView extends FrameLayout implements Theme.Colorabl
 
         int colorFilter = Theme.getColor(style == STYLE_STORY ? Theme.key_windowBackgroundWhiteBlackText : Theme.key_chats_verifiedBackground, resourcesProvider);
         statusBadgeComponent.updateDrawable(user, chat, colorFilter, false);
+        titleView.setLeftDrawable(statusBadgeComponent.getAsteraDrawable(resourcesProvider));
 
         avatarDrawable.setInfo(currentAccount, u);
         if (user != null) {

@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">ገጽታውን ለመተግበር ይንኩ። ጥቁር ወይም ነጭ መምረጥ ራስ-ሰር የምሽት ሁነታን ያጠፋል።</string>
     <string name="AsteraThemePickerError">ገጽታውን መተግበር አልተቻለም</string>
     <string name="AsteraMainTabsNews">ዜና</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · የፕሮጀክቱ ይፋዊ ምንጭ</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · የፕሮጀክት ገንቢ</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · ቴክኒካዊ ድጋፍ</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · የፕሮጀክት ደጋፊ</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · አወያይ</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · ሞካሪ</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · የፕሮጀክት ባለቤት</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · ዲዛይነር</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · ቀደምት መዳረሻ</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · መለያ ምልክት</string>
 </resources>

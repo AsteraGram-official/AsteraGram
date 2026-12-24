@@ -104,6 +104,7 @@ import androidx.core.math.MathUtils;
 import com.asteragram.messenger.DividerStyle;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.api.dto.BadgeDTO;
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.components.BlendedReplyFileText;
 import com.asteragram.messenger.feed.FeedMessageUtils;
@@ -1356,9 +1357,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private int boostCounterSelectorColor;
     private Drawable boostCounterLayoutSelector;
 
-    private int nameBadgeSelectorColor;
-    private Drawable nameBadgeSelector;
-    private boolean nameBadgePressed;
 
     private int nameStatusSelectorColor;
     private Drawable nameStatusSelector;
@@ -1843,7 +1841,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     private String currentNameString;
     private Object currentNameStatus;
     private long currentNameBotVerificationId;
-    private boolean currentNameBotVerificationIsBadge;
     private String nameStatusSlug;
     public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable currentNameStatusDrawable;
     public AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable currentNameEmojiStatusDrawable;
@@ -2510,31 +2507,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             nameStatusPressed = false;
         }
         return nameStatusPressed;
-    }
-
-    private boolean checkNameBadgeMotionEvent(MotionEvent event) {
-        TLRPC.User badgeUser = getOnlineStatusUser();
-        if (!isWidePostsProfileHeaderCell() || !drawNameLayout || nameLayout == null || nameBadgeSelector == null || badgeUser == null || !currentNameBotVerificationIsBadge) {
-            nameBadgePressed = false;
-            return false;
-        }
-        final boolean pressed = nameBadgeSelector.getBounds().contains((int) getEventX(event), (int) getEventY(event));
-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
-            nameBadgePressed = pressed;
-            if (nameBadgePressed) {
-                nameBadgeSelector.setHotspot((int) getEventX(event), (int) getEventY(event));
-                nameBadgeSelector.setState(pressedState);
-            }
-        } else if (event.getAction() == MotionEvent.ACTION_UP || event.getAction() == MotionEvent.ACTION_CANCEL) {
-            if (event.getAction() == MotionEvent.ACTION_UP && nameBadgePressed) {
-                if (delegate != null) {
-                    delegate.didPressUserBadge(this, badgeUser, BadgesController.INSTANCE.getBadge(badgeUser));
-                }
-            }
-            nameBadgeSelector.setState(StateSet.NOTHING);
-            nameBadgePressed = false;
-        }
-        return nameBadgePressed;
     }
 
     private final Runnable scheduleUpdateRelativeDatesRunnable = this::scheduleUpdateRelativeDates;
@@ -4822,9 +4794,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             result = checkAdminMotionEvent(event);
         }
         if (!result) {
-            result = checkNameBadgeMotionEvent(event);
-        }
-        if (!result) {
             result = checkNameStatusMotionEvent(event);
         }
         if (!result) {
@@ -4959,9 +4928,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             if (nameStatusSelector != null) {
                 nameStatusSelector.setState(StateSet.NOTHING);
-            }
-            if (nameBadgeSelector != null) {
-                nameBadgeSelector.setState(StateSet.NOTHING);
             }
             if (nameLayoutSelector != null) {
                 nameLayoutSelector.setState(StateSet.NOTHING);
@@ -11278,9 +11244,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (nameStatusSelector != null) {
             nameStatusSelector.setState(StateSet.NOTHING);
         }
-        if (nameBadgeSelector != null) {
-            nameBadgeSelector.setState(StateSet.NOTHING);
-        }
         if (nameLayoutSelector != null) {
             nameLayoutSelector.setState(StateSet.NOTHING);
         }
@@ -17145,22 +17108,17 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
 
             currentNameStatus = null;
+            BadgeDTO asteraAuthorBadge = null;
             nameStatusSlug = null;
             currentNameBotVerificationId = 0;
-            currentNameBotVerificationIsBadge = false;
             if (messageObject.customName != null) {
                 currentNameString = messageObject.customName;
             } else if (needAuthorName) {
                 currentNameString = getAuthorName();
                 currentNameStatus = getAuthorStatus();
-                BadgeDTO secondaryBadge = getAuthorSecondaryBadge();
-                if (secondaryBadge != null && currentNameStatus != null && !(currentNameStatus instanceof BadgeDTO)
-                        && getAuthorBotVerificationId() == 0) {
-                    currentNameBotVerificationId = secondaryBadge.getDocumentId();
-                    currentNameBotVerificationIsBadge = true;
-                } else {
-                    currentNameBotVerificationId = getAuthorBotVerificationId();
-                }
+                TLRPC.User authorUser = getOnlineStatusUser();
+                asteraAuthorBadge = BadgesController.INSTANCE.getBadge(authorUser != null ? authorUser : getBadgeAuthorChat());
+                currentNameBotVerificationId = getAuthorBotVerificationId();
             } else {
                 currentNameString = "";
             }
@@ -17183,6 +17141,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             try {
                 nameStringFinal = Emoji.replaceEmoji(nameStringFinal, Theme.chat_namePaint.getFontMetricsInt(), false);
             } catch (Exception ignore) {}
+            nameStringFinal = AsteraBadgeDrawable.prepend(nameStringFinal, asteraAuthorBadge, 16, null);
             nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.chat_namePaint, availableNameWidth, TextUtils.TruncateAt.END);
 
             DialogCell.FixedWidthSpan nameStatusSpan = null;
@@ -17318,12 +17277,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     currentNameStatusDrawable.set((Drawable) null, false);
                 } else if (currentNameStatus instanceof Long) {
                     currentNameStatusDrawable.set((long) currentNameStatus, false);
-                } else if (currentNameStatus instanceof BadgeDTO badge) {
-                    currentNameStatusDrawable.set(badge.getDocumentId(), false);
                 } else if (currentNameStatus instanceof Drawable) {
                     currentNameStatusDrawable.set((Drawable) currentNameStatus, false);
                 }
-                currentNameStatusDrawable.setParticles(currentNameStatus instanceof BadgeDTO, false, 5);
+                currentNameStatusDrawable.setParticles(false, false, 5);
             }
             if (currentNameEmojiStatusDrawable == null && currentNameBotVerificationId != 0) {
                 currentNameEmojiStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(this, true, dp(18));
@@ -17337,7 +17294,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 } else {
                     currentNameEmojiStatusDrawable.set(currentNameBotVerificationId, false);
                 }
-                currentNameEmojiStatusDrawable.setParticles(currentNameBotVerificationIsBadge, false, 5);
+                currentNameEmojiStatusDrawable.setParticles(false, false, 5);
             }
             if (currentNameString.length() == 0) {
                 currentNameString = null;
@@ -18311,10 +18268,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         TLRPC.User authorUser = getOnlineStatusUser();
         if (authorUser != null) {
             Long emojiStatusId = UserObject.getEmojiStatusDocumentId(authorUser);
-            BadgeDTO badge = BadgesController.INSTANCE.getBadge(authorUser);
-            if (badge != null && (emojiStatusId == null || getAuthorBotVerificationId() != 0)) {
-                return badge;
-            }
             if (emojiStatusId != null) {
                 if (authorUser.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
                     nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) authorUser.emoji_status).slug;
@@ -18327,10 +18280,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         } else {
             TLRPC.Chat authorChat = getBadgeAuthorChat();
             if (authorChat != null) {
-                BadgeDTO badge = BadgesController.INSTANCE.getBadge(authorChat);
-                if (badge != null) {
-                    return badge;
-                }
                 if (authorChat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible) {
                     nameStatusSlug = ((TLRPC.TL_emojiStatusCollectible) authorChat.emoji_status).slug;
                 }
@@ -18362,10 +18311,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         return null;
-    }
-
-    private BadgeDTO getAuthorSecondaryBadge() {
-        return BadgesController.INSTANCE.getBadge(getOnlineStatusUser());
     }
 
     private long getAuthorBotVerificationId() {
@@ -21119,7 +21064,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     nameSelectorsRadius = selectorRadius;
                     Theme.setMaskDrawableRad(nameLayoutSelector, selectorRadius, selectorRadius);
                     Theme.setMaskDrawableRad(nameStatusSelector, selectorRadius, selectorRadius);
-                    Theme.setMaskDrawableRad(nameBadgeSelector, selectorRadius, selectorRadius);
                 }
                 if (nameLayoutSelector == null) {
                     nameLayoutSelector = Theme.createRadSelectorDrawable(nameLayoutSelectorColor = selectorColor, selectorRadius, selectorRadius);
@@ -21155,23 +21099,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     );
                     nameStatusSelector.setAlpha((int) (0xFF * nameContentAlpha));
                     nameStatusSelector.draw(canvas);
-                }
-                if (currentNameBotVerificationIsBadge) {
-                    if (nameBadgeSelector == null) {
-                        nameBadgeSelector = Theme.createRadSelectorDrawable(nameBadgeSelectorColor = selectorColor, selectorRadius, selectorRadius);
-                        nameBadgeSelector.setCallback(this);
-                    } else if (nameBadgeSelectorColor != selectorColor) {
-                        Theme.setSelectorDrawableColor(nameBadgeSelector, nameBadgeSelectorColor = selectorColor, true);
-                    }
-                    final float badgeX = nx + nameOffsetX;
-                    nameBadgeSelector.setBounds(
-                        (int) (badgeX - dp(24)),
-                        (int) (ny + nameLayout.getHeight() / 2f - dp(11)),
-                        (int) (badgeX - dp(2)),
-                        (int) (ny + nameLayout.getHeight() / 2f + dp(11))
-                    );
-                    nameBadgeSelector.setAlpha((int) (0xFF * nameContentAlpha));
-                    nameBadgeSelector.draw(canvas);
                 }
             }
 

@@ -21,6 +21,7 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 
+import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.regdate.RegDateController;
 
@@ -214,8 +215,8 @@ public class UserInfoCell extends View implements NotificationCenter.Notificatio
                 if (badge != null) {
                     final SpannableStringBuilder sb = new SpannableStringBuilder("i  ");
                     footer = new Text(sb, 12);
-                    sb.setSpan(new AnimatedEmojiSpan(badge.getDocumentId(), footer.getFontMetricsInt()), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    sb.append(AndroidUtilities.replaceTags(badge.getText() != null ? badge.getText() : LocaleController.getString(R.string.DeveloperCompact)));
+                    sb.setSpan(AsteraBadgeDrawable.span(badge, 14, null), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    sb.append(BadgesController.INSTANCE.getProfileBadgeDescription(badge));
                     footer = new Text(sb, 12).align(Layout.Alignment.ALIGN_CENTER).multiline(5).setMaxWidth(Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y) * .5f).supportAnimatedEmojis(this);
                     height += dp(12) + footer.getHeight() + dp(15.33f);
                 } else {

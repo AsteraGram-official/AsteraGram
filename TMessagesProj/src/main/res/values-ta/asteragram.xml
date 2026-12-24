@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">ஒரு தோற்றத்தைப் பயன்படுத்த அதைத் தட்டவும். கருப்பு அல்லது வெள்ளையைத் தேர்ந்தெடுத்தால் தானியங்கி இரவுப் பயன்முறை முடக்கப்படும்.</string>
     <string name="AsteraThemePickerError">தோற்றத்தைப் பயன்படுத்த முடியவில்லை</string>
     <string name="AsteraMainTabsNews">செய்திகள்</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · திட்டத்தின் அதிகாரப்பூர்வ மூலம்</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · திட்ட உருவாக்குநர்</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · தொழில்நுட்ப ஆதரவு</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · திட்ட ஆதரவாளர்</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · நடுவர்</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · சோதனையாளர்</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · திட்ட உரிமையாளர்</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · வடிவமைப்பாளர்</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · முன்கூட்டிய அணுகல்</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · பதக்கம்</string>
 </resources>

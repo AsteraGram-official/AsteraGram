@@ -1671,4 +1671,7 @@
     <string name="AsteraProfileBadgeModerator">Бейдж AsteraGram: модератор проекта.</string>
     <string name="AsteraProfileBadgeTester">Бейдж AsteraGram: тестировщик проекта.</string>
     <string name="AsteraProfileBadgeGeneric">У этого профиля есть бейдж AsteraGram.</string>
+    <string name="AsteraProfileBadgeOwner">Бейдж AsteraGram: владелец проекта.</string>
+    <string name="AsteraProfileBadgeDesigner">Бейдж AsteraGram: дизайнер проекта.</string>
+    <string name="AsteraProfileBadgeEarlyAccess">Бейдж AsteraGram: участник раннего доступа.</string>
 </resources>

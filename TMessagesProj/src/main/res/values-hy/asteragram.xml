@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Հպեք թեմային՝ այն կիրառելու համար։ Սև կամ սպիտակ թեման ընտրելիս գիշերային ինքնաշխատ ռեժիմն անջատվում է։</string>
     <string name="AsteraThemePickerError">Չհաջողվեց կիրառել թեման</string>
     <string name="AsteraMainTabsNews">Նորություններ</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Նախագծի պաշտոնական աղբյուր</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Նախագծի մշակող</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Տեխնիկական աջակցություն</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Նախագծի աջակից</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Մոդերատոր</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Փորձարկող</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Նախագծի սեփականատեր</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Դիզայներ</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Վաղ հասանելիություն</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Նշան</string>
 </resources>

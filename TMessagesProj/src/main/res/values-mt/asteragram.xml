@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Agħfas fuq tema biex tapplikaha. L-għażla ta’ tema sewda jew bajda titfi l-modalità awtomatika ta’ billejl.</string>
     <string name="AsteraThemePickerError">Ma setgħetx tiġi applikata t-tema</string>
     <string name="AsteraMainTabsNews">Aħbarijiet</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Sors uffiċjali tal-proġett</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Żviluppatur tal-proġett</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Appoġġ tekniku</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Sostenitur tal-proġett</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderatur</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Sid il-proġett</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Disinjatur</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Aċċess bikri</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
 </resources>

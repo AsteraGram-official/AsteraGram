@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Temany ulanmak üçin oňa basyň. Gara ýa-da ak temany saýlamak awtomatik gije tertibini öçürýär.</string>
     <string name="AsteraThemePickerError">Temany ulanyp bolmady</string>
     <string name="AsteraMainTabsNews">Habarlar</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Taslamanyň resmi çeşmesi</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Taslamany işläp düzüji</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Tehniki goldaw</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Taslamany goldaýan</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderator</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Synagçy</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Taslamanyň eýesi</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizaýner</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Irki elýeterlilik</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Nyşan</string>
 </resources>

@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">థీమ్‌ను వర్తింపజేయడానికి దానిపై ట్యాప్ చేయండి. నలుపు లేదా తెలుపు థీమ్‌ను ఎంచుకుంటే ఆటోమేటిక్ నైట్ మోడ్ ఆఫ్ అవుతుంది.</string>
     <string name="AsteraThemePickerError">థీమ్‌ను వర్తింపజేయలేకపోయాము</string>
     <string name="AsteraMainTabsNews">వార్తలు</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · ప్రాజెక్ట్ అధికారిక మూలం</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · ప్రాజెక్ట్ డెవలపర్</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · సాంకేతిక సహాయం</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · ప్రాజెక్ట్ మద్దతుదారు</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · మోడరేటర్</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · పరీక్షకుడు</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · ప్రాజెక్ట్ యజమాని</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · డిజైనర్</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · ముందస్తు ప్రవేశం</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · బ్యాడ్జ్</string>
 </resources>

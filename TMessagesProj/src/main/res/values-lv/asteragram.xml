@@ -25,4 +25,14 @@
     <string name="AsteraThemePickerInfo">Pieskarieties motīvam, lai to lietotu. Melns vai balts motīvs izslēdz automātisko nakts režīmu.</string>
     <string name="AsteraThemePickerError">Neizdevās lietot motīvu</string>
     <string name="AsteraMainTabsNews">Jaunumi</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Projekta oficiālais avots</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Projekta izstrādātājs</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Tehniskais atbalsts</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Projekta atbalstītājs</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderators</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Testētājs</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Projekta īpašnieks</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Dizainers</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Agrīna piekļuve</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Nozīmīte</string>
 </resources>

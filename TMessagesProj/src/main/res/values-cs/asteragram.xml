@@ -612,4 +612,14 @@
     <string name="AsteraThemePickerInfo">Klepnutím motiv použijete. Výběrem černého nebo bílého motivu vypnete automatický noční režim.</string>
     <string name="AsteraThemePickerError">Motiv se nepodařilo použít</string>
     <string name="AsteraMainTabsNews">Novinky</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · Oficiální zdroj projektu</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · Vývojář projektu</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · Technická podpora</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · Podporovatel projektu</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · Moderátor</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · Tester</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · Vlastník projektu</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · Designér</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · Předběžný přístup</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · Odznak</string>
 </resources>

@@ -622,4 +622,14 @@
     <string name="AsteraThemePickerInfo">テーマをタップして適用します。黒または白を選ぶと、自動ナイトモードがオフになります。</string>
     <string name="AsteraThemePickerError">テーマを適用できませんでした</string>
     <string name="AsteraMainTabsNews">ニュース</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · プロジェクトの公式情報源</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · プロジェクト開発者</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · 技術サポート</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · プロジェクト支援者</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · モデレーター</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · テスター</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · プロジェクト所有者</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · デザイナー</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · 早期アクセス</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · バッジ</string>
 </resources>

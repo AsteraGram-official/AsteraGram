@@ -658,4 +658,14 @@
     <string name="AsteraThemePickerInfo">برای اعمال پوسته روی آن بزنید. انتخاب پوستهٔ سیاه یا سفید حالت شب خودکار را خاموش می‌کند.</string>
     <string name="AsteraThemePickerError">اعمال پوسته ممکن نبود</string>
     <string name="AsteraMainTabsNews">خبرها</string>
+    <string name="AsteraProfileBadgeOfficial">AsteraGram · منبع رسمی پروژه</string>
+    <string name="AsteraProfileBadgeDeveloper">AsteraGram · توسعه‌دهنده پروژه</string>
+    <string name="AsteraProfileBadgeSupport">AsteraGram · پشتیبانی فنی</string>
+    <string name="AsteraProfileBadgeSupporter">AsteraGram · حامی پروژه</string>
+    <string name="AsteraProfileBadgeModerator">AsteraGram · مدیر انجمن</string>
+    <string name="AsteraProfileBadgeTester">AsteraGram · آزمایش‌کننده</string>
+    <string name="AsteraProfileBadgeOwner">AsteraGram · مالک پروژه</string>
+    <string name="AsteraProfileBadgeDesigner">AsteraGram · طراح</string>
+    <string name="AsteraProfileBadgeEarlyAccess">AsteraGram · دسترسی زودهنگام</string>
+    <string name="AsteraProfileBadgeGeneric">AsteraGram · نشان</string>
 </resources>
