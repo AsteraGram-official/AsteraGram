@@ -11940,7 +11940,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (badge == null) {
             badgeDrawable = null;
         } else if (badgeDrawable == null || !badgeDrawable.matches(badge)) {
-            badgeDrawable = AsteraBadgeDrawable.create(badge, AsteraBadgeDrawable.HEADER_SIZE_DP,
+            badgeDrawable = AsteraBadgeDrawable.create(badge, AsteraBadgeDrawable.PROFILE_SIZE_DP,
                 this::getAsteraProfileBadgeColor).offsetY(1);
         }
         return badgeDrawable;

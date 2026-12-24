@@ -30,6 +30,7 @@ import java.util.function.IntSupplier;
 
 public final class AsteraBadgeDrawable extends Drawable {
     public static final int HEADER_SIZE_DP = 17;
+    public static final int PROFILE_SIZE_DP = 20;
     public static final int DIALOG_SIZE_DP = 17;
     public static final int SEARCH_SIZE_DP = 20;
     public static final int USER_SIZE_DP = 20;
