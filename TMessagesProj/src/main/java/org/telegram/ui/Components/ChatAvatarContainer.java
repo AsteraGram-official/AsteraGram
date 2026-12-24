@@ -1027,7 +1027,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (badge == null) {
             titleAsteraBadge = null;
         } else if (titleAsteraBadge == null || !titleAsteraBadge.matches(badge)) {
-            titleAsteraBadge = AsteraBadgeDrawable.create(badge, 18, () -> AsteraBadgeDrawable.chatColor(resourcesProvider));
+            titleAsteraBadge = AsteraBadgeDrawable.create(badge, AsteraBadgeDrawable.HEADER_SIZE_DP, () -> AsteraBadgeDrawable.chatColor(resourcesProvider)).offsetY(1);
         }
         updateTitlePrefix();
 

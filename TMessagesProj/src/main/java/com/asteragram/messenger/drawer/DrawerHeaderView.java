@@ -197,7 +197,7 @@ public class DrawerHeaderView extends FrameLayout {
         infoArea.addView(nameView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, NAME_HEIGHT_DP, Gravity.LEFT | Gravity.TOP, HEADER_PADDING_DP, 0, INFO_CONTENT_END_MARGIN_DP, 0));
 
         premiumStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(STATUS_DRAWABLE_SIZE_DP));
-        exteraBadgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(STATUS_DRAWABLE_SIZE_DP));
+        exteraBadgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(AsteraBadgeDrawable.COMPACT_SIZE_DP));
         nameView.setRightDrawable(premiumStatusDrawable);
         nameView.setRightDrawable2(null);
         nameView.setRightDrawableOnClick(v -> {
@@ -358,7 +358,7 @@ public class DrawerHeaderView extends FrameLayout {
             return null;
         }
 
-        exteraBadgeDrawable.set(AsteraBadgeDrawable.create(badge, STATUS_DRAWABLE_SIZE_DP, () -> Theme.getColor(COLOR_KEY_STATUS)), false);
+        exteraBadgeDrawable.set(AsteraBadgeDrawable.create(badge, AsteraBadgeDrawable.COMPACT_SIZE_DP, () -> AsteraBadgeDrawable.listColor(null)), false);
         exteraBadgeDrawable.setParticles(false, false);
         exteraBadgeDrawable.setColor(statusColor);
         return exteraBadgeDrawable;

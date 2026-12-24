@@ -589,7 +589,7 @@ public class DrawerAccountPickerView extends FrameLayout {
             addView(nameView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT, NAME_START_MARGIN_DP, 0, NAME_END_MARGIN_DP, 0));
 
             premiumStatusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(STATUS_DRAWABLE_SIZE_DP));
-            exteraBadgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(STATUS_DRAWABLE_SIZE_DP));
+            exteraBadgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameView, dp(AsteraBadgeDrawable.COMPACT_SIZE_DP));
             unreadBadge = new DrawerAccountUnreadBadge();
 
             checkPaint.setStyle(Paint.Style.STROKE);
@@ -679,7 +679,7 @@ public class DrawerAccountPickerView extends FrameLayout {
                 return null;
             }
 
-            exteraBadgeDrawable.set(AsteraBadgeDrawable.create(badge, STATUS_DRAWABLE_SIZE_DP, () -> Theme.getColor(COLOR_KEY_STATUS)), false);
+            exteraBadgeDrawable.set(AsteraBadgeDrawable.create(badge, AsteraBadgeDrawable.COMPACT_SIZE_DP, () -> AsteraBadgeDrawable.listColor(null)), false);
             exteraBadgeDrawable.setParticles(false, false);
             exteraBadgeDrawable.setColor(statusColor);
             return exteraBadgeDrawable;

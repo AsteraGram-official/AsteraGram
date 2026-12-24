@@ -725,7 +725,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
 
         nameTextView.setLeftDrawable(AsteraBadgeDrawable.withNative(
             botVerificationIcon == 0 ? null : botVerification,
-            AsteraBadgeDrawable.create(badge, 17, () -> AsteraBadgeDrawable.listColor(resourcesProvider))));
+            AsteraBadgeDrawable.create(badge, AsteraBadgeDrawable.USER_SIZE_DP, () -> AsteraBadgeDrawable.listColor(resourcesProvider))));
         emojiStatus2.set((Drawable) null, false);
         emojiStatus2.setParticles(false, false);
 

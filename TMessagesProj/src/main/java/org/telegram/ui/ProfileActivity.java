@@ -11940,11 +11940,22 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (badge == null) {
             badgeDrawable = null;
         } else if (badgeDrawable == null || !badgeDrawable.matches(badge)) {
-            badgeDrawable = AsteraBadgeDrawable.create(badge, 21, () ->
-                peerColor != null || isPulledDown
-                    ? Color.WHITE : AsteraBadgeDrawable.chatColor(getResourceProvider()));
+            badgeDrawable = AsteraBadgeDrawable.create(badge, AsteraBadgeDrawable.HEADER_SIZE_DP,
+                this::getAsteraProfileBadgeColor).offsetY(1);
         }
         return badgeDrawable;
+    }
+
+    private int getAsteraProfileBadgeColor() {
+        // The text color is resolved with the profile palette and the actual
+        // photo/gradient transition; never force white on a bright profile.
+        final int base = peerColor != null
+            ? profileColorTheme.getHeaderContentColor(lastEmojiStatusProgress)
+            : AsteraBadgeDrawable.chatColor(resourcesProvider);
+        final float photoProgress = Math.max(0f, Math.min(1f, lastEmojiStatusProgress));
+        final int expanded = ColorUtils.blendARGB(base, Color.WHITE, photoProgress);
+        return ColorUtils.blendARGB(expanded, getThemedColor(Theme.key_player_actionBarTitle),
+            Math.max(mediaHeaderAnimationProgress, headerBlurFactor));
     }
 
     private Drawable getEmojiStatusDrawable(TLRPC.EmojiStatus emojiStatus, boolean switchable, boolean animated) {
@@ -14980,7 +14991,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 }
                                 int badgeStart = sb.length();
                                 sb.append("x");
-                                sb.setSpan(AsteraBadgeDrawable.span(asteraBadge, 15, null), badgeStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                sb.setSpan(AsteraBadgeDrawable.descriptionSpan(asteraBadge, cell.getTextView().getPaint().getFontMetricsInt()), badgeStart, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                 sb.append(" ");
                                 sb.append(BadgesController.INSTANCE.getProfileBadgeDescription(asteraBadge));
                             }

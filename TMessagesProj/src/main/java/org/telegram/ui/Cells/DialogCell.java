@@ -1611,10 +1611,14 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             emojiStatus.setParticles(false, false);
                         }
                     }
-                    drawBotVerified = dialogBotVerificationIcon != 0;
+                    drawBotVerified = dialogBotVerificationIcon != 0 || asteraBadge != null;
                     botVerification.setParticles(false, false, 5);
-                    if (dialogBotVerificationIcon != 0 && drawBotVerified) {
+                    if (dialogBotVerificationIcon != 0) {
                         botVerification.set(dialogBotVerificationIcon, false);
+                    } else if (asteraBadge != null) {
+                        botVerification.set(AsteraBadgeDrawable.create(asteraBadge, AsteraBadgeDrawable.DIALOG_SIZE_DP,
+                            () -> AsteraBadgeDrawable.listColor(resourcesProvider)), false);
+                        asteraBadge = null; // native position is now occupied by the static badge
                     } else {
                         botVerification.set((Drawable) null, false);
                     }
@@ -2552,7 +2556,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (nameString instanceof String) {
                 nameString = ((String) nameString).replace('\n', ' ');
             }
-            CharSequence nameStringFinal = AsteraBadgeDrawable.prepend(nameString, asteraBadge, 17, () -> AsteraBadgeDrawable.listColor(resourcesProvider));
+            CharSequence nameStringFinal = AsteraBadgeDrawable.prepend(nameString, asteraBadge, AsteraBadgeDrawable.DIALOG_SIZE_DP, () -> AsteraBadgeDrawable.listColor(resourcesProvider));
             if (nameLayoutEllipsizeByGradient) {
                 nameLayoutFits = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
                 ellipsizeWidth += dp(48);

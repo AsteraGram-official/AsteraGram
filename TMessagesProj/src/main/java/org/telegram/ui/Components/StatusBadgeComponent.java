@@ -64,7 +64,7 @@ public class StatusBadgeComponent {
     }
 
     public Drawable getAsteraDrawable(Theme.ResourcesProvider provider) {
-        return AsteraBadgeDrawable.create(asteraBadge, sizeDp, () -> AsteraBadgeDrawable.listColor(provider));
+        return AsteraBadgeDrawable.create(asteraBadge, AsteraBadgeDrawable.COMPACT_SIZE_DP, () -> AsteraBadgeDrawable.listColor(provider));
     }
 
     public Drawable getDrawable() {

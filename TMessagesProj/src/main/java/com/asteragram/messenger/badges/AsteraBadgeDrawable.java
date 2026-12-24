@@ -8,6 +8,7 @@ import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
@@ -15,6 +16,7 @@ import android.util.SparseArray;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
 
 import com.asteragram.messenger.api.dto.BadgeDTO;
 
@@ -27,13 +29,23 @@ import org.telegram.ui.Components.ColoredImageSpan;
 import java.util.function.IntSupplier;
 
 public final class AsteraBadgeDrawable extends Drawable {
+    public static final int HEADER_SIZE_DP = 17;
+    public static final int DIALOG_SIZE_DP = 17;
+    public static final int SEARCH_SIZE_DP = 20;
+    public static final int USER_SIZE_DP = 20;
+    public static final int MESSAGE_SIZE_DP = 18;
+    public static final int COMPACT_SIZE_DP = 17;
+    private static final float OPTICAL_SCALE = .88f;
     private static final SparseArray<Bitmap> masks = new SparseArray<>();
     private final long documentId;
     private final Bitmap mask;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final int size;
     private final IntSupplier tint;
-    private int color = Color.TRANSPARENT;
+    private int color;
+    private boolean tintInitialized;
+    private int offsetY;
+    private final RectF opticalBounds = new RectF();
 
     private AsteraBadgeDrawable(long documentId, int sizeDp, IntSupplier tint) {
         this.documentId = documentId;
@@ -77,13 +89,40 @@ public final class AsteraBadgeDrawable extends Drawable {
     }
 
     public static int chatColor(Theme.ResourcesProvider provider) {
-        boolean dark = provider != null ? provider.isDark() : Theme.isCurrentThemeDark();
-        return Theme.getColor(dark ? Theme.key_actionBarDefaultSubtitle : Theme.key_profile_verifiedBackground, provider);
+        return adaptiveColor(
+            Theme.getColor(Theme.key_profile_verifiedBackground, provider),
+            Theme.getColor(Theme.key_actionBarDefault, provider),
+            Theme.getColor(Theme.key_actionBarDefaultTitle, provider));
     }
 
     public static int listColor(Theme.ResourcesProvider provider) {
-        boolean dark = provider != null ? provider.isDark() : Theme.isCurrentThemeDark();
-        return Theme.getColor(dark ? Theme.key_windowBackgroundWhiteGrayText2 : Theme.key_chats_verifiedBackground, provider);
+        return adaptiveColor(
+            Theme.getColor(Theme.key_chats_verifiedBackground, provider),
+            Theme.getColor(Theme.key_windowBackgroundWhite, provider),
+            Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, provider));
+    }
+
+    public static int adaptiveColor(int nativeColor, int surface, int foreground) {
+        final int background = ColorUtils.setAlphaComponent(surface, 255);
+        final boolean dark = ColorUtils.calculateLuminance(background) < .24;
+        if (dark) {
+            // Major-like neutral light grey on dark surfaces; resolve the actual surface,
+            // not the global day/night switch (chat and profile themes may differ).
+            final int light = ColorUtils.blendARGB(background, Color.WHITE, .78f);
+            final int gray = Math.round((Color.red(light) * .2126f + Color.green(light) * .7152f + Color.blue(light) * .0722f));
+            final int grayColor = Color.rgb(gray, gray, gray);
+            if (ColorUtils.calculateContrast(grayColor, background) >= 3) return grayColor;
+            return Color.WHITE;
+        }
+        // Match Telegram's context-specific verification key, including custom accents.
+        if (ColorUtils.calculateContrast(nativeColor, background) >= 3) return nativeColor;
+        if (ColorUtils.calculateContrast(foreground, background) >= 3) return foreground;
+        return Color.BLACK;
+    }
+
+    public AsteraBadgeDrawable offsetY(int dp) {
+        offsetY = AndroidUtilities.dp(dp);
+        return this;
     }
 
     @Override
@@ -91,12 +130,17 @@ public final class AsteraBadgeDrawable extends Drawable {
         if (mask == null) return;
         if (tint != null) {
             int next = tint.getAsInt();
-            if (color != next) {
+            if (!tintInitialized || color != next) {
+                tintInitialized = true;
                 color = next;
                 paint.setColorFilter(new android.graphics.PorterDuffColorFilter(next, android.graphics.PorterDuff.Mode.SRC_IN));
             }
         }
-        canvas.drawBitmap(mask, null, getBounds(), paint);
+        final Rect bounds = getBounds();
+        final float half = Math.min(bounds.width(), bounds.height()) * OPTICAL_SCALE / 2f;
+        final float cx = bounds.exactCenterX(), cy = bounds.exactCenterY() + offsetY;
+        opticalBounds.set(cx - half, cy - half, cx + half, cy + half);
+        canvas.drawBitmap(mask, null, opticalBounds, paint);
     }
 
     @Override
@@ -120,6 +164,16 @@ public final class AsteraBadgeDrawable extends Drawable {
     public static ColoredImageSpan span(BadgeDTO badge, int sizeDp, @Nullable IntSupplier tint) {
         ColoredImageSpan span = new ColoredImageSpan(create(badge, sizeDp, tint), ColoredImageSpan.ALIGN_CENTER);
         span.recolorDrawable = tint == null;
+        return span;
+    }
+
+    public static ColoredImageSpan descriptionSpan(BadgeDTO badge, Paint.FontMetricsInt metrics) {
+        // Match the native AnimatedEmojiSpan layout slot (1.2 × font height).
+        final int height = Math.abs(metrics.ascent) + Math.abs(metrics.descent);
+        final int size = (int) (1.2f * (height == 0 ? AndroidUtilities.dp(20) : height));
+        final ColoredImageSpan span = span(badge, 14, null);
+        span.setSize(size);
+        span.setWidth(Math.max(1, size - 1));
         return span;
     }
 

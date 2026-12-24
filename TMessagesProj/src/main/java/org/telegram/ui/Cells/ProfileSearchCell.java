@@ -642,7 +642,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         if (nameWidth < 0) {
             nameWidth = 0;
         }
-        CharSequence nameStringFinal = TextUtils.ellipsize(AsteraBadgeDrawable.prepend(nameString, asteraBadge, 17, () -> AsteraBadgeDrawable.listColor(resourcesProvider)), currentNamePaint, Math.max(0, nameWidth - dp(12)), TextUtils.TruncateAt.END);
+        CharSequence nameStringFinal = TextUtils.ellipsize(AsteraBadgeDrawable.prepend(nameString, asteraBadge, AsteraBadgeDrawable.SEARCH_SIZE_DP, () -> AsteraBadgeDrawable.listColor(resourcesProvider)), currentNamePaint, Math.max(0, nameWidth - dp(12)), TextUtils.TruncateAt.END);
         if (nameStringFinal != null) {
             nameStringFinal = Emoji.replaceEmoji(nameStringFinal, currentNamePaint.getFontMetricsInt(), false);
         }
@@ -821,10 +821,16 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         }
         statusDrawable.setParticles(false, false);
         final long botVerificationIcon = nativeVerification;
-        if (botVerificationIcon == 0 || savedMessages) {
+        if (savedMessages) {
             botVerificationDrawable.set((Drawable) null, animated);
-        } else {
+        } else if (botVerificationIcon != 0) {
             botVerificationDrawable.set(botVerificationIcon, animated);
+        } else if (asteraBadge != null) {
+            botVerificationDrawable.set(AsteraBadgeDrawable.create(asteraBadge, AsteraBadgeDrawable.SEARCH_SIZE_DP,
+                () -> AsteraBadgeDrawable.listColor(resourcesProvider)), false);
+            asteraBadge = null;
+        } else {
+            botVerificationDrawable.set((Drawable) null, false);
         }
         botVerificationDrawable.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));
     }
