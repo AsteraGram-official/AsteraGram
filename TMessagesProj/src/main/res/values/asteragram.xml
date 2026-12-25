@@ -1723,4 +1723,8 @@
     <string name="AsteraProfileBadgeOwner">This account belongs to the owner of the AsteraGram project.</string>
     <string name="AsteraProfileBadgeDesigner">This user works on the design of AsteraGram.</string>
     <string name="AsteraProfileBadgeEarlyAccess">This user has received early access to new versions of AsteraGram.</string>
+    <string name="AsteraReleaseReady">Update downloaded</string>
+    <string name="AsteraReleaseChanges">What’s new</string>
+    <string name="AsteraReleaseNoChanges">No changelog provided.</string>
+    <string name="AsteraReleaseFailed">Download or installation failed. Tap to retry.</string>
 </resources>

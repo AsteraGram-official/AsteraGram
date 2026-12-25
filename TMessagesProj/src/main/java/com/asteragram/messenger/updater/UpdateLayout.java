@@ -13,192 +13,120 @@
 
 package com.asteragram.messenger.updater;
 
-import static org.telegram.messenger.AndroidUtilities.dp;
-
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.app.Activity;
-import android.graphics.Canvas;
-import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.util.TypedValue;
+import android.text.TextUtils;
 
-import androidx.annotation.NonNull;
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.FileLoader;
-import org.telegram.messenger.ImageLoader;
-import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.R;
-import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.ActionBar.Theme;
-import org.telegram.ui.Components.AnimatedTextView;
-import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
-import org.telegram.ui.Components.MediaActionDrawable;
-import org.telegram.ui.Components.RadialProgress2;
+import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.IUpdateLayout;
+import org.telegram.ui.LaunchActivity;
 
-import java.io.File;
+import static org.telegram.messenger.AndroidUtilities.dp;
 
 public class UpdateLayout extends IUpdateLayout {
-
-    private FrameLayout updateLayout;
-    private RadialProgress2 updateLayoutIcon;
-    private AnimatedTextView updateTextView;
-    private AnimatedTextView.AnimatedTextDrawable updateSizeTextView;
-
     private final Activity activity;
-    private final ViewGroup sideMenuContainer;
+    private final ViewGroup container;
+    private FrameLayout root;
+    private LinearLayout pill;
+    private RadialProgressView progress;
+    private ImageView icon;
+    private TextView label;
+    private int lastAccent, lastTextColor;
+    private boolean colorsSet;
 
-    public UpdateLayout(Activity activity, ViewGroup sideMenuContainer) {
-        super(activity, sideMenuContainer);
+    public UpdateLayout(Activity activity, ViewGroup container) {
+        super(activity, container);
         this.activity = activity;
-        this.sideMenuContainer = sideMenuContainer;
+        this.container = container;
     }
 
-    public void updateFileProgress(Object[] args) {
-        if (updateTextView == null || args == null) return;
-        if (SharedConfig.isAppUpdateAvailable()) {
-            String location = (String) args[0];
-            String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-            if (fileName != null && fileName.equals(location)) {
-                Long loadedSize = (Long) args[1];
-                Long totalSize = (Long) args[2];
-                float loadProgress = loadedSize / (float) totalSize;
-                updateLayoutIcon.setProgress(loadProgress, true);
-                updateTextView.setText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) (loadProgress * 100)));
-            }
-        }
-    }
-
+    @Override
     public void createUpdateUI(int currentAccount) {
-        if (sideMenuContainer == null || updateLayout != null) {
-            return;
-        }
-        updateLayout = new FrameLayout(activity);
-        updateLayout.setVisibility(View.INVISIBLE);
-        updateLayout.setTranslationY(dp(44));
-        updateLayout.setBackground(Theme.getSelectorDrawable(0x40ffffff, false));
-        sideMenuContainer.addView(updateLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.LEFT | Gravity.BOTTOM));
-        updateLayout.setOnClickListener(v -> {
-            if (!SharedConfig.isAppUpdateAvailable()) {
-                return;
-            }
-            if (updateLayoutIcon.getIcon() == MediaActionDrawable.ICON_DOWNLOAD) {
-                FileLoader.getInstance(currentAccount).loadFile(SharedConfig.pendingAppUpdate.document, "update", FileLoader.PRIORITY_NORMAL, 1);
-                updateAppUpdateViews(currentAccount,  true);
-            } else if (updateLayoutIcon.getIcon() == MediaActionDrawable.ICON_CANCEL) {
-                FileLoader.getInstance(currentAccount).cancelLoadFile(SharedConfig.pendingAppUpdate.document);
-                updateAppUpdateViews(currentAccount, true);
-            } else {
-                AndroidUtilities.openForView(SharedConfig.pendingAppUpdate.document, activity);
-            }
+        if (root != null || container == null) return;
+        root = new FrameLayout(activity);
+        root.setVisibility(View.GONE);
+        root.setPadding(0, 0, 0, container.getPaddingBottom());
+        container.addView(root, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.BOTTOM));
+
+        pill = new LinearLayout(activity);
+        pill.setOrientation(LinearLayout.HORIZONTAL);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        pill.setPadding(dp(13), 0, dp(13), 0);
+        root.addView(pill, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 34, Gravity.CENTER));
+        progress = new RadialProgressView(activity);
+        progress.setSize(dp(21));
+        pill.addView(progress, LayoutHelper.createLinear(25, 25));
+        icon = new ImageView(activity);
+        icon.setScaleType(ImageView.ScaleType.CENTER);
+        pill.addView(icon, LayoutHelper.createLinear(25, 25));
+
+        label = new TextView(activity);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        label.setTypeface(AndroidUtilities.bold());
+        label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        label.setMaxWidth(dp(225));
+        LinearLayout.LayoutParams lp = LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
+        lp.setMarginStart(dp(6));
+        pill.addView(label, lp);
+        pill.setOnClickListener(v -> {
+            if (activity instanceof LaunchActivity launch) AsteraReleaseNotifier.openActiveDownload(launch);
         });
-
-        updateTextView = new AnimatedTextView(activity, true, true, true) {
-            @Override
-            protected void onDraw(Canvas canvas) {
-                updateSizeTextView.setBounds(0, 0, getMeasuredWidth() - dp(20), getMeasuredHeight());
-                updateSizeTextView.draw(canvas);
-
-                canvas.save();
-                canvas.translate(dp(15), 0);
-                super.onDraw(canvas);
-                canvas.translate((getMeasuredWidth() - width()) / 2f - dp(30), dp(11));
-                updateLayoutIcon.draw(canvas);
-                canvas.restore();
-            }
-
-            @Override
-            protected boolean verifyDrawable(@NonNull Drawable who) {
-                return super.verifyDrawable(who) || who == updateSizeTextView;
-            }
-        };
-        updateTextView.setTextSize(dp(15));
-        updateTextView.setTypeface(AndroidUtilities.bold());
-        var textColor = Theme.getColor(Theme.key_featuredStickers_buttonText);
-        updateTextView.setTextColor(textColor);
-        updateTextView.setGravity(Gravity.CENTER);
-        updateLayout.addView(updateTextView, LayoutHelper.createFrameMatchParent());
-        updateTextView.setText(LocaleController.getString(R.string.AppUpdateBeta), false);
-
-        updateLayoutIcon = new RadialProgress2(updateTextView);
-        updateLayoutIcon.setColors(textColor, textColor, Theme.getColor(Theme.key_featuredStickers_addButton), Theme.getColor(Theme.key_featuredStickers_addButton));
-        updateLayoutIcon.setProgressRect(0, 0, dp(22), dp(22));
-        updateLayoutIcon.setCircleRadius(dp(11));
-        updateLayoutIcon.setAsMini();
-
-        updateSizeTextView = new AnimatedTextView.AnimatedTextDrawable(true, true, true);
-        updateSizeTextView.setCallback(updateTextView);
-        updateSizeTextView.setTextSize(dp(14));
-        updateSizeTextView.setTypeface(AndroidUtilities.bold());
-        updateSizeTextView.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        updateSizeTextView.setTextColor(Theme.multAlpha(textColor, .75f));
     }
 
-    public void updateAppUpdateViews(int currentAccount, boolean animated) {
-        if (sideMenuContainer == null) {
+    @Override
+    public void updateAppUpdateViews(int account, boolean animated) {
+        if (container == null) return;
+        AsteraReleaseNotifier.Release release = AsteraReleaseNotifier.activeDownload(activity);
+        if (release == null) {
+            if (root != null) root.setVisibility(View.GONE);
             return;
         }
-        if (SharedConfig.isAppUpdateAvailable()) {
-            createUpdateUI(currentAccount);
-
-            String fileName = FileLoader.getAttachFileName(SharedConfig.pendingAppUpdate.document);
-            File path = FileLoader.getInstance(currentAccount).getPathToAttach(SharedConfig.pendingAppUpdate.document, true);
-            boolean showSize;
-            if (path.exists()) {
-                updateLayoutIcon.setIcon(MediaActionDrawable.ICON_UPDATE, true, animated);
-                setUpdateText(LocaleController.getString(R.string.AppUpdateNow), animated);
-                showSize = false;
-            } else {
-                if (FileLoader.getInstance(currentAccount).isLoadingFile(fileName)) {
-                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_CANCEL, true, animated);
-                    updateLayoutIcon.setProgress(0, false);
-                    Float p = ImageLoader.getInstance().getFileProgress(fileName);
-                    setUpdateText(LocaleController.formatString(R.string.AppUpdateDownloading, (int) ((p != null ? p : 0.0f) * 100)), animated);
-                    showSize = false;
-                } else {
-                    updateLayoutIcon.setIcon(MediaActionDrawable.ICON_DOWNLOAD, true, animated);
-                    setUpdateText(LocaleController.getString(R.string.AppUpdate), animated);
-                    showSize = true;
-                }
-            }
-            updateSizeTextView.setText(showSize ? AndroidUtilities.formatFileSize(SharedConfig.pendingAppUpdate.document.size) : null, animated);
-            if (updateLayout.getTag() != null) {
-                return;
-            }
-            updateLayout.setVisibility(View.VISIBLE);
-            updateLayout.setTag(1);
-            if (animated) {
-                updateLayout.animate().translationY(0).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(null).setDuration(180).start();
-            } else {
-                updateLayout.setTranslationY(0);
-            }
-        } else {
-            if (updateLayout == null || updateLayout.getTag() == null) {
-                return;
-            }
-            updateLayout.setTag(null);
-            if (animated) {
-                updateLayout.animate().translationY(dp(44)).setInterpolator(CubicBezierInterpolator.EASE_OUT).setListener(new AnimatorListenerAdapter() {
-                    @Override
-                    public void onAnimationEnd(Animator animation) {
-                        if (updateLayout.getTag() == null) {
-                            updateLayout.setVisibility(View.INVISIBLE);
-                        }
-                    }
-                }).setDuration(180).start();
-            } else {
-                updateLayout.setTranslationY(dp(44));
-                updateLayout.setVisibility(View.INVISIBLE);
-            }
+        AsteraReleaseDownload.Snapshot state = AsteraReleaseDownload.getState(activity, release.asset);
+        if (state.status == AsteraReleaseDownload.Status.IDLE) {
+            if (root != null) root.setVisibility(View.GONE);
+            return;
         }
-    }
-
-    private void setUpdateText(String text, boolean animate) {
-        updateTextView.setText(text, animate);
+        createUpdateUI(account);
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton);
+        int surface = Theme.getColor(Theme.key_windowBackgroundWhite) | 0xff000000;
+        if (ColorUtils.calculateContrast(accent, surface) < 1.3) accent = ColorUtils.blendARGB(surface, Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), .16f);
+        int accentText = AsteraReleaseUi.readableColor(Theme.getColor(Theme.key_featuredStickers_buttonText), accent);
+        if (!colorsSet || lastAccent != accent || lastTextColor != accentText) {
+            colorsSet = true;
+            lastAccent = accent;
+            lastTextColor = accentText;
+            pill.setBackground(Theme.createRoundRectDrawable(dp(17), accent));
+            label.setTextColor(accentText);
+            icon.setColorFilter(accentText);
+            progress.setProgressColor(accentText);
+        }
+        boolean busy = state.status == AsteraReleaseDownload.Status.DOWNLOADING || state.status == AsteraReleaseDownload.Status.VERIFYING;
+        progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+        icon.setVisibility(busy ? View.GONE : View.VISIBLE);
+        if (busy) {
+            progress.setNoProgress(state.status == AsteraReleaseDownload.Status.VERIFYING);
+            if (state.status == AsteraReleaseDownload.Status.DOWNLOADING) progress.setProgress(state.progress);
+        } else {
+            icon.setImageResource(state.status == AsteraReleaseDownload.Status.READY ? R.drawable.msg_text_check : R.drawable.msg_download);
+        }
+        String nextLabel = state.status == AsteraReleaseDownload.Status.READY && state.error == null ? AsteraReleaseUi.stateText(state) : AsteraReleaseUi.buttonText(state);
+        if (!TextUtils.equals(nextLabel, label.getText())) {
+            label.setText(nextLabel);
+            pill.setContentDescription(label.getText());
+        }
+        root.setVisibility(View.VISIBLE);
     }
 }

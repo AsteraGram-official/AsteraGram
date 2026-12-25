@@ -35,6 +35,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.math.MathUtils;
 import androidx.core.view.WindowInsetsCompat;
 
+import com.asteragram.messenger.updater.AsteraReleaseNotifier;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.config.BottomNavigationBar;
 import com.asteragram.messenger.feed.FeedController;
@@ -361,6 +362,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onBecomeFullyVisible() {
         super.onBecomeFullyVisible();
+        AndroidUtilities.runOnUIThread(AsteraReleaseNotifier::onHomeVisible, 350);
         refreshCapsuleSnow();
         BaseFragment fragment = getCurrentVisibleFragment();
         if (fragment instanceof TabFragmentDelegate t) {
@@ -578,6 +580,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
                 selectTab(position, true, true);
                 viewPager.scrollToPosition(position);
+                if (index == INDEX_CHATS) AndroidUtilities.runOnUIThread(AsteraReleaseNotifier::onHomeVisible, 350);
             });
         }
 
@@ -1772,6 +1775,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         try {
             super.onThemeColorsChanged();
             blur3_updateColors();
+            if (updateLayout != null) updateLayout.updateAppUpdateViews(currentAccount, false);
         } catch (Exception e) {
             FileLog.e(e);
         }

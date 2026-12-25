@@ -7089,6 +7089,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onPause() {
         super.onPause();
         isResumed = false;
+        AsteraReleaseNotifier.onBackground();
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
         PluginsController.getInstance().executeOnAppEvent(PluginsConstants.APP_PAUSE);

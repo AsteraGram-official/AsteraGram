@@ -1678,4 +1678,8 @@
     <string name="AsteraProfileBadgeOwner">Этот аккаунт принадлежит владельцу проекта AsteraGram.</string>
     <string name="AsteraProfileBadgeDesigner">Этот пользователь работает над дизайном AsteraGram.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Этот пользователь получил ранний доступ к новым версиям AsteraGram.</string>
+    <string name="AsteraReleaseReady">Обновление загружено</string>
+    <string name="AsteraReleaseChanges">Что нового</string>
+    <string name="AsteraReleaseNoChanges">Список изменений не опубликован.</string>
+    <string name="AsteraReleaseFailed">Не удалось загрузить или установить обновление. Повторите попытку.</string>
 </resources>

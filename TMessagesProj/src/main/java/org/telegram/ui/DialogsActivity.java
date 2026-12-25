@@ -817,6 +817,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private FragmentContextView fragmentContextView;
     private FrameLayout fragmentContextViewWrapper;
     private DialogsActivityTopPanelLayout topPanelLayout;
+    private View asteraReleasePanel;
     private DialogsActivityTopBubblesFadeView topBubblesFadeView;
     private ActiveGiftAuctionsHintCell activeGiftAuctionsHintCell;
     private ExportPanelCell exportPanelCell;
@@ -3685,6 +3686,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         dialogsHintCell = null;
         communityPendingRequests = null;
         topPanelLayout = null;
+        asteraReleasePanel = null;
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
@@ -15100,6 +15102,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return null;
     }
 
+    public boolean showAsteraReleasePanel(View panel) {
+        if (topPanelLayout == null || communityId != 0 || onlySelect || initialDialogsType != 0) return false;
+        if (asteraReleasePanel != null) topPanelLayout.removeView(asteraReleasePanel);
+        asteraReleasePanel = panel;
+        topPanelLayout.addView(panel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        topPanelLayout.setDebugName(panel, "asteragram release");
+        topPanelLayout.setPriority(panel, 1);
+        topPanelLayout.setViewVisible(panel, true);
+        return true;
+    }
+
+    public boolean isAsteraReleasePanelVisible(View panel) {
+        return topPanelLayout != null && asteraReleasePanel == panel && topPanelLayout.isViewVisible(panel);
+    }
+
+    public void hideAsteraReleasePanel(View panel) {
+        if (topPanelLayout != null && asteraReleasePanel == panel) topPanelLayout.setViewVisible(panel, false);
+    }
+
     public float getTopPanelAnimatedHeight() {
         return  getTopPanelAnimatedHeight(dp(14));
     }
@@ -15341,6 +15362,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
                     if (topPanelLayout != null) {
                         topPanelLayout.updateColors();
+                        if (asteraReleasePanel instanceof Theme.Colorable) ((Theme.Colorable) asteraReleasePanel).updateColors();
                     }
                     if (topBubblesFadeView != null) {
                         topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
