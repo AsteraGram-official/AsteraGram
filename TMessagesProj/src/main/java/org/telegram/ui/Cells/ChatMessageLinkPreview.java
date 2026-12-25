@@ -35,7 +35,6 @@ import android.view.SoundEffectConstants;
 
 import androidx.core.graphics.ColorUtils;
 
-import org.telegram.ui.Components.spoilers.SpoilerEffect;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MediaController;
@@ -812,7 +811,7 @@ class ChatMessageLinkPreview {
                 if (cell.instantViewLayout != null) {
                     canvas.save();
                     canvas.translate(linkX + cell.instantTextX, instantY + dp(10.5f));
-                    SpoilerEffect.layoutDrawMaybe(cell.instantViewLayout, canvas);
+                    cell.instantViewLayout.draw(canvas);
                     canvas.restore();
                 }
                 if (scaleRestore) {
