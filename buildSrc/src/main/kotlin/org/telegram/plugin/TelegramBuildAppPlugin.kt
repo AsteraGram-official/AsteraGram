@@ -1,7 +1,6 @@
 package org.telegram.plugin
 
 import com.android.build.api.artifact.SingleArtifact
-import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.variant.ApplicationAndroidComponentsExtension
 import com.android.build.api.variant.ApplicationVariant
 import com.android.build.gradle.internal.res.LinkApplicationAndroidResourcesTask
@@ -22,11 +21,6 @@ abstract class TelegramAppExtension {
 
 class TelegramBuildAppPlugin : Plugin<Project> {
 
-    private companion object {
-        // Last digit of the APK/AAB version code, by the "minApi" flavor.
-        val ABI_VERSION_CODES = mapOf("bundleAfat" to 1, "afat" to 9)
-    }
-
     override fun apply(project: Project) {
         val resourceProjects = listOf(project.project(":TMessagesProj"), project).distinct()
         val androidComponents =
@@ -34,24 +28,11 @@ class TelegramBuildAppPlugin : Plugin<Project> {
                 ?: error("Apply com.android.application before org.telegram.build-app-plugin")
         val telegramApp = project.extensions.create("telegramApp", TelegramAppExtension::class.java)
 
-        // Only release is built for every flavor; other build types only for afat.
-        androidComponents.beforeVariants { variant ->
-            val flavors = variant.productFlavors.map { it.second }
-            if (variant.buildType != "release" && "afat" !in flavors) {
-                variant.enable = false
-            }
-        }
-
+        // AsteraGram's application build.gradle owns its Full/Lite ABI flavors,
+        // variant enablement, APK names and version code suffixes.
         androidComponents.onVariants { variant ->
-            val flavor = variant.productFlavors.single { it.first == "minApi" }.second
-            val abiVersionCode = ABI_VERSION_CODES[flavor]
-                ?: error("No version code digit for flavor '$flavor' in ${project.path}")
-            val baseVersionCode = project.extensions.getByType(ApplicationExtension::class.java)
-                .defaultConfig.versionCode
-                ?: error("defaultConfig.versionCode is not set in ${project.path}")
-            (variant as ApplicationVariant).outputs.forEach { output ->
-                output.versionCode.set(baseVersionCode * 10 + abiVersionCode)
-                if (telegramApp.apkName.isPresent) {
+            if (telegramApp.apkName.isPresent) {
+                variant.outputs.forEach { output ->
                     output.outputFileName.set(telegramApp.apkName)
                 }
             }
