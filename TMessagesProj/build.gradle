@@ -118,6 +118,9 @@ android {
         buildConfigField 'int', 'APP_ID', telegramApiId
         buildConfigField 'String', 'APP_HASH', '"' + telegramApiHash + '"'
         buildConfigField 'boolean', 'DEBUG_PRIVATE_VERSION', 'false'
+        def asteraBuildNumber = System.getenv('GITHUB_RUN_NUMBER') ?: '0'
+        if (!(asteraBuildNumber ==~ /(?:0|[1-9][0-9]{0,8})/)) asteraBuildNumber = '0'
+        buildConfigField 'int', 'ASTERAGRAM_RELEASE_BUILD', asteraBuildNumber
 
         // Google Console: https://console.cloud.google.com/google/maps-apis/credentials
         resValue 'string', 'MAPS_V2_API', localProperties.getProperty("MAPS_V2_API", "")
