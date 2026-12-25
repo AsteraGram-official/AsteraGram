@@ -1240,7 +1240,87 @@ public class ReactionsLayoutInBubble {
         protected void updateColors(float progress) {
             lastDrawnTextColor = ColorUtils.blendARGB(fromTextColor, ColorUtils.blendARGB(textColor, serviceTextColor, getDrawServiceShaderBackground()), progress);
             lastDrawnBackgroundColor = ColorUtils.blendARGB(fromBackgroundColor, ColorUtils.blendARGB(backgroundColor, serviceBackgroundColor, getDrawServiceShaderBackground()), progress);
+            ensureReadableReactionText();
             lastDrawnTagDotColor = ColorUtils.blendARGB(fromTagDotColor, AndroidUtilities.computePerceivedBrightness(lastDrawnBackgroundColor) > .8f ? 0 : 0x5affffff, progress);
+        }
+
+        private int cachedContrastText, cachedContrastFill, cachedContrastLow, cachedContrastHigh, cachedContrastSurface;
+        private int cachedReadableText, cachedReadableFill;
+        private boolean contrastCached, cachedContrastNoFill;
+
+        private void ensureReadableReactionText() {
+            final int fill = lastDrawnBackgroundColor;
+            final int text = lastDrawnTextColor;
+            int surface = fill | 0xff000000;
+            int low = surface;
+            int high = surface;
+            if (Color.alpha(fill) < 255) {
+                final boolean compact = parentView instanceof ChatMessageCell && ((ChatMessageCell) parentView).isCompactMode();
+                final boolean selected = parentView instanceof ChatMessageCell && ((ChatMessageCell) parentView).isDrawSelectionBackground();
+                final boolean outgoing = isOutOwner();
+                final int base = compact
+                        ? (outgoing ? Theme.getCompactOutBubbleColor(resourcesProvider) : Theme.getColor(Theme.key_chat_compact_background, resourcesProvider))
+                        : Theme.getColor(outgoing ? (selected ? Theme.key_chat_outBubbleSelected : Theme.key_chat_outBubble) : (selected ? Theme.key_chat_inBubbleSelected : Theme.key_chat_inBubble), resourcesProvider);
+                final int window = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xff000000;
+                int under = ColorUtils.compositeColors(base, window);
+                int dark = ColorUtils.compositeColors(base, Color.BLACK);
+                int light = ColorUtils.compositeColors(base, Color.WHITE);
+                final float service = getDrawServiceShaderBackground();
+                if (service > 0 && !drawBgOnlyIfChosen) {
+                    final Paint action = Theme.getThemePaint(Theme.key_paint_chatActionBackground, resourcesProvider);
+                    final int actionAlpha = (int) (action.getAlpha() * service);
+                    final int actionColor = action.getColor();
+                    final int representative = Theme.getColor(Theme.key_chat_serviceBackground, resourcesProvider);
+                    under = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(representative, actionAlpha), under);
+                    dark = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(action.getShader() == null ? actionColor : Color.BLACK, actionAlpha), Color.BLACK);
+                    light = ColorUtils.compositeColors(ColorUtils.setAlphaComponent(action.getShader() == null ? actionColor : Color.WHITE, actionAlpha), Color.WHITE);
+                    if (resourcesProvider != null ? resourcesProvider.hasGradientService() : Theme.hasGradientService()) {
+                        final Paint shade = Theme.getThemePaint(Theme.key_paint_chatActionBackgroundDarken, resourcesProvider);
+                        final int shadeColor = ColorUtils.setAlphaComponent(shade.getColor(), (int) (shade.getAlpha() * service));
+                        dark = ColorUtils.compositeColors(shadeColor, dark);
+                        light = ColorUtils.compositeColors(shadeColor, light);
+                        under = ColorUtils.compositeColors(shadeColor, under);
+                    }
+                } else if (outgoing && !compact) {
+                    for (int key = Theme.key_chat_outBubbleGradient1; key <= Theme.key_chat_outBubbleGradient3; key++) {
+                        int stop = Theme.getColor(key, resourcesProvider);
+                        if (Color.alpha(stop) == 0) continue;
+                        stop = ColorUtils.compositeColors(stop, under);
+                        if (selected) stop = ColorUtils.compositeColors(Theme.getColor(Theme.key_chat_outBubbleGradientSelectedOverlay, resourcesProvider), stop);
+                        dark = Color.rgb(Math.min(Color.red(dark), Color.red(stop)), Math.min(Color.green(dark), Color.green(stop)), Math.min(Color.blue(dark), Color.blue(stop)));
+                        light = Color.rgb(Math.max(Color.red(light), Color.red(stop)), Math.max(Color.green(light), Color.green(stop)), Math.max(Color.blue(light), Color.blue(stop)));
+                    }
+                }
+                surface = ColorUtils.compositeColors(fill, under);
+                low = ColorUtils.compositeColors(fill, dark);
+                high = ColorUtils.compositeColors(fill, light);
+            }
+            if (contrastCached && cachedContrastText == text && cachedContrastFill == fill && cachedContrastLow == low && cachedContrastHigh == high && cachedContrastSurface == surface && cachedContrastNoFill == drawBgOnlyIfChosen) {
+                lastDrawnTextColor = cachedReadableText;
+                lastDrawnBackgroundColor = cachedReadableFill;
+                return;
+            }
+            contrastCached = true;
+            cachedContrastText = text;
+            cachedContrastFill = fill;
+            cachedContrastLow = low;
+            cachedContrastHigh = high;
+            cachedContrastSurface = surface;
+            cachedContrastNoFill = drawBgOnlyIfChosen;
+            final double textLuminance = ColorUtils.calculateLuminance(text);
+            final boolean outsideGradient = low == high || textLuminance <= ColorUtils.calculateLuminance(low) || textLuminance >= ColorUtils.calculateLuminance(high);
+            if (!outsideGradient || Math.min(ColorUtils.calculateContrast(text, low), ColorUtils.calculateContrast(text, high)) < 4.5) {
+                double black = ColorUtils.calculateContrast(Color.BLACK, low);
+                double white = ColorUtils.calculateContrast(Color.WHITE, high);
+                if (Math.max(black, white) < 4.5 && !drawBgOnlyIfChosen) {
+                    lastDrawnBackgroundColor = surface;
+                    black = ColorUtils.calculateContrast(Color.BLACK, surface);
+                    white = ColorUtils.calculateContrast(Color.WHITE, surface);
+                }
+                lastDrawnTextColor = black >= white ? Color.BLACK : Color.WHITE;
+            }
+            cachedReadableText = lastDrawnTextColor;
+            cachedReadableFill = lastDrawnBackgroundColor;
         }
 
         protected boolean isPlaying() {

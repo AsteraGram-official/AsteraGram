@@ -11947,15 +11947,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int getAsteraProfileBadgeColor() {
-        // The text color is resolved with the profile palette and the actual
-        // photo/gradient transition; never force white on a bright profile.
-        final int base = peerColor != null
-            ? profileColorTheme.getHeaderContentColor(lastEmojiStatusProgress)
-            : AsteraBadgeDrawable.chatColor(resourcesProvider);
-        final float photoProgress = Math.max(0f, Math.min(1f, lastEmojiStatusProgress));
-        final int expanded = ColorUtils.blendARGB(base, Color.WHITE, photoProgress);
-        return ColorUtils.blendARGB(expanded, getThemedColor(Theme.key_player_actionBarTitle),
-            Math.max(mediaHeaderAnimationProgress, headerBlurFactor));
+        return getProfileVerificationColor(getProfileVerificationBaseColor(), lastEmojiStatusProgress);
+    }
+
+    private int getProfileVerificationBaseColor() {
+        if (peerColor != null) {
+            return profileColorTheme.isTinted() ? profileColorTheme.getHeaderAccentColor(true) : ColorUtils.blendARGB(peerColor.getStoryColor1(Theme.isCurrentThemeDark()), 0xFFFFFFFF, 0.25f);
+        }
+        return AndroidUtilities.getOffsetColor(getThemedColor(Theme.key_profile_verifiedBackground), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress, 1.0f);
+    }
+
+    private int getProfileVerificationColor(int fromColor, float progress) {
+        return ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress);
     }
 
     private Drawable getEmojiStatusDrawable(TLRPC.EmojiStatus emojiStatus, boolean switchable, boolean animated) {
@@ -12004,18 +12007,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateEmojiStatusDrawableColor(float progress) {
-        final int fromColor;
-        if (peerColor != null) {
-            fromColor = profileColorTheme.isTinted() ? profileColorTheme.getHeaderAccentColor(true) : ColorUtils.blendARGB(peerColor.getStoryColor1(Theme.isCurrentThemeDark()), 0xFFFFFFFF, 0.25f);
-        } else {
-            fromColor = AndroidUtilities.getOffsetColor(getThemedColor(Theme.key_profile_verifiedBackground), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress, 1.0f);
-        }
+        final int fromColor = getProfileVerificationBaseColor();
         final int color = ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0xffffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), Math.max(mediaHeaderAnimationProgress, headerBlurFactor));
         if (emojiStatusDrawable != null) {
             emojiStatusDrawable.setColor(color);
         }
         if (botVerificationDrawable != null) {
-            botVerificationDrawable.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress));
+            botVerificationDrawable.setColor(getProfileVerificationColor(fromColor, progress));
         }
         if (badgeDrawable != null) badgeDrawable.invalidateSelf();
         animatedStatusView.setColor(color);
