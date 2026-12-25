@@ -367,6 +367,12 @@ if (ANDROID)
         add_library(cpufeatures STATIC "${ANDROID_CPU_FEATURES_DIR}/cpu-features.c")
         target_include_directories(cpufeatures PUBLIC "${ANDROID_CPU_FEATURES_DIR}")
         target_link_libraries(cpufeatures PUBLIC dl)
+        target_link_libraries(tgcalls PUBLIC cpufeatures)
+        target_link_libraries(voipandroid PUBLIC cpufeatures)
+        # WebRTC's third-party headers produce repetitive Clang nullability warnings.
+        # Keep compiler errors and other warnings visible in the build log.
+        target_compile_options(tgcalls PRIVATE -Wno-nullability-completeness)
+        target_compile_options(voipandroid PRIVATE -Wno-nullability-completeness)
     else()
         message(FATAL_ERROR "Android NDK cpufeatures source was not found: ${ANDROID_CPU_FEATURES_DIR}")
     endif()
