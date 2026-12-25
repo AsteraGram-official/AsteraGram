@@ -11,9 +11,8 @@ import com.asteragram.messenger.utils.ui.MonetUtils;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SvgHelper;
-import org.telegram.ui.Components.MotionBackgroundDrawable;
+import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 
-import java.io.File;
 import java.util.ArrayList;
 
 public final class MonetAccentHelper {
@@ -137,7 +136,6 @@ public final class MonetAccentHelper {
     }
 
     private static boolean fillAccentValues(Theme.ThemeInfo themeInfo, Theme.ThemeAccent accent, int index, boolean invalidatePatternCache) {
-        File oldWallpaperFile = accent.getPathToWallpaper();
         int accentColor = MonetUtils.getSystemAccentColor(index, themeInfo.isDark());
         Theme.ThemeAccent sourceAccent = getSourceAccent(themeInfo, accent.id);
 
@@ -161,10 +159,6 @@ public final class MonetAccentHelper {
             accent.patternSlug = "";
             accent.patternIntensity = 0;
             accent.patternMotion = false;
-        }
-        if (invalidatePatternCache) {
-            deleteCachedWallpaper(oldWallpaperFile);
-            deleteCachedWallpaper(accent.getPathToWallpaper());
         }
         return invalidatePatternCache && hasRemotePatternWallpaper(accent);
     }
@@ -204,12 +198,6 @@ public final class MonetAccentHelper {
         Color.colorToHSV(themeInfo.accentBaseColor, baseHsv);
         Color.colorToHSV(accentColor, accentHsv);
         return Theme.changeColorAccent(baseHsv, accentHsv, (int) color, themeInfo.isDark(), (int) color);
-    }
-
-    private static void deleteCachedWallpaper(@Nullable File wallpaperFile) {
-        if (wallpaperFile != null && wallpaperFile.exists()) {
-            wallpaperFile.delete();
-        }
     }
 
     private static Theme.ThemeAccent getSourceAccent(Theme.ThemeInfo themeInfo, int accentId) {

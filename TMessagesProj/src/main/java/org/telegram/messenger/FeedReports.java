@@ -174,7 +174,15 @@ public final class FeedReports {
                     t.active_time_in_view_ms = m.active;
                     t.height_to_viewport_ratio_permille = m.height;
                     t.seen_range_ratio_permille = m.seen;
-                    // AsteraGram: layer 233 has no surface/recommendation fields; only the basic read metric is sent.
+                    t.flags = 8 | 16;
+                    t.surface = m.surface;
+                    t.event_time = m.eventTime;
+                    if (m.attr != null) { // the rank only with an id (the API's rank 0 is "outside the slate")
+                        t.flags |= (m.attr.role != null ? 4 : 0) | (m.attr.id != null ? 1 | 2 : 0);
+                        t.recommendation_id = m.attr.id != null ? m.attr.id : 0;
+                        t.recommendation_rank = m.attr.rank;
+                        t.recommendation_role = m.attr.role;
+                    }
                     req.metrics.add(t);
                 }
                 // At most once (O7): no resend by tgnet on a server error or a flood wait, none held past the hour (the
@@ -354,25 +362,45 @@ public final class FeedReports {
                 queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.RETRY), 0);
                 return null;
             }
-            // AsteraGram: messages.reportFeedEvents is not in layer 233, so only likes and dislikes go to the server.
-            TLObject req = null;
+            TLRPC.TL_messages_reportFeedEvents events = new TLRPC.TL_messages_reportFeedEvents();
+            TLObject req = events;
             for (FeedTelemetry.Event e : batch) {
-                if (!e.isCall()) continue;
                 TLRPC.InputPeer peer = peer(account, e.dialogId, e.accessHash, e.via, e.viaMsg);
                 if (peer == null) {
                     queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.REFUSED), 0);
                     return null;
                 }
-                TL_feed.TL_feed_likePost like = new TL_feed.TL_feed_likePost();
-                TL_feed.TL_feed_dislikePost dislike = new TL_feed.TL_feed_dislikePost();
-                like.peer = dislike.peer = peer;
-                like.msg_id = dislike.msg_id = e.msgId;
-                req = e.action.equals(FeedTelemetry.Event.LIKE) ? like : dislike;
-                break;
-            }
-            if (req == null) {
-                queue.postRunnable(() -> done.done(FeedTelemetry.Outbox.ACCEPTED), 0);
-                return null;
+                if (e.isCall()) { // feed.likePost / feed.dislikePost: a call of its own (the outbox sends it alone)
+                    TL_feed.TL_feed_likePost like = new TL_feed.TL_feed_likePost();
+                    TL_feed.TL_feed_dislikePost dislike = new TL_feed.TL_feed_dislikePost();
+                    like.peer = dislike.peer = peer;
+                    like.msg_id = dislike.msg_id = e.msgId;
+                    req = e.action.equals(FeedTelemetry.Event.LIKE) ? like : dislike;
+                    break;
+                }
+                TLRPC.TL_inputFeedEvent t = new TLRPC.TL_inputFeedEvent();
+                t.peer = peer;
+                t.msg_id = e.msgId;
+                t.action = e.action;
+                t.surface = e.surface;
+                t.flags = 32 | 64;
+                if (e.attr != null) {
+                    t.flags |= (e.attr.role != null ? 4 : 0) | (e.attr.id != null ? 1 | 2 : 0);
+                    t.recommendation_id = e.attr.id != null ? e.attr.id : 0;
+                    t.recommendation_rank = e.attr.rank;
+                    t.recommendation_role = e.attr.role;
+                }
+                if (e.kind != null) {
+                    t.flags |= 8;
+                    t.kind = e.kind;
+                }
+                if (e.duration != null) {
+                    t.flags |= 16;
+                    t.duration_ms = e.duration;
+                }
+                t.event_time = e.eventTime;
+                t.random_id = e.randomId;
+                events.events.add(t);
             }
             TLObject request = req;
             // The user check and the send on the UI thread, where logouts run; the outbox's timeout cancels it.

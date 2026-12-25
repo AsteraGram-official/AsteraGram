@@ -9,6 +9,14 @@ import org.telegram.messenger.FileLog;
 import android.animation.Animator;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.style.ReplacementSpan;
+import org.telegram.messenger.DialogObject;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.Components.FolderDrawable;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
@@ -92,6 +100,7 @@ import org.telegram.ui.Stories.recorder.HintView2;
 import org.telegram.ui.Wallet.WalletActivity;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 
 import me.vkryl.android.animator.FactorAnimator;
@@ -99,6 +108,10 @@ import me.vkryl.android.animator.FactorAnimator;
 public class MainTabsActivity extends ViewPagerActivity implements NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target {
 
     private static final String ARG_DRAWER_ACCOUNT_PREVIEW = "drawer_account_preview";
+
+    private int[] activeTabOrder;
+    private boolean nativeNewsShown;
+    private boolean tabsRefreshPending;
 
     public int getTabsCount() {
         return buildTabOrder().length;
@@ -124,6 +137,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     // one slot with News and Calls sharing one with Settings. Settings and Profile are
     // always present. The visual order left-to-right is the page order.
     private int[] buildTabOrder() {
+        if (activeTabOrder == null) {
+            activeTabOrder = calculateTabOrder();
+            nativeNewsShown = getMessagesController().newsFeedAllowed();
+        }
+        return activeTabOrder;
+    }
+
+    private int[] calculateTabOrder() {
         // AsteraGram: Calls is NOT a bottom-bar slot — it lives in the Contacts screen's top
         // "Contacts | Calls" switcher. The bottom bar is Chats, News, Contacts, Settings, Profile.
         int[] order = new int[6];
@@ -565,11 +586,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 }
 
                 if (index == INDEX_FEED && isFeedTabEnabled() && AndroidUtilities.isTablet()) {
-                    presentFragment(new NewsActivity());
+                    presentFragment(createFeedFragment());
                     return;
                 }
 
                 int position = indexToPosition(index);
+                if (position < 0) return;
                 if (viewPager.getCurrentPosition() == position) {
                     final BaseFragment fragment = getCurrentVisibleFragment();
                     if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
@@ -605,7 +627,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             for (int a = 0; a < tabs.length; a++) {
                 if (tabs[a] == tab) {
                     final int position = indexToPosition(a);
-                    if (viewPager != null && viewPager.getCurrentPosition() != position) {
+                    if (viewPager != null && position >= 0 && viewPager.getCurrentPosition() != position) {
                         selectTab(position, false, false);
                         viewPager.setPosition(position);
                     }
@@ -745,15 +767,26 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     title = MessageObject.replaceAnimatedEmoji(title, filter.entities, Theme.chat_msgTextPaint.getFontMetricsInt());
                 }
 
-                final int filterId = a;
+                final int unreadCount = filter.isDefault()
+                    ? MessagesStorage.getInstance(currentAccount).getMainUnreadCount()
+                    : filter.unreadCount;
+                if (unreadCount > 0) {
+                    final SpannableStringBuilder withCounter = new SpannableStringBuilder(title);
+                    final int start = withCounter.length();
+                    withCounter.append(String.valueOf(unreadCount));
+                    withCounter.setSpan(new FolderCounterSpan(unreadCount, hasUnmutedUnreadDialogs(filter)), start, withCounter.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    title = withCounter;
+                }
+                final int filterId = filter.id;
                 ActionBarMenuSubItem subItem = options.add();
-                subItem.setTextAndIcon(title, getIcon(filter));
+                subItem.setTextAndIcon(title, 0, new FolderDrawable(getContext(), getIcon(filter), getMessagesController().folderTags ? filter.color : -1));
+                subItem.setContentDescription(TextUtils.concat(filter.isDefault() ? getString(R.string.FilterAllChats) : filter.name, unreadCount > 0 ? "\n" + LocaleController.formatPluralString("AccDescrUnreadCount", unreadCount) : ""));
                 NotificationCenter.listenEmojiLoading(subItem.textView);
                 subItem.imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 subItem.imageView.setLayoutParams(LayoutHelper.createFrame(24, 24, Gravity.CENTER_VERTICAL | (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT), 0, 0, 0, 0));
                 subItem.setOnClickListener(v1 -> {
                     options.dismiss();
-                    dialogsActivity.switchToFilter(filterId);
+                    if (dialogsActivity != null) dialogsActivity.scrollToFolder(filterId);
                 });
             }
             options.addGap();
@@ -782,6 +815,74 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 .setDismissOnMoveOutside(true)
                 .show();
         return true;
+    }
+
+    private boolean hasUnmutedUnreadDialogs(MessagesController.DialogFilter folder) {
+        final MessagesController messagesController = getMessagesController();
+        final ArrayList<TLRPC.Dialog> dialogs = folder.isDefault()
+                ? messagesController.getDialogs(0)
+                : messagesController.getAllDialogs();
+        for (int i = 0; i < dialogs.size(); i++) {
+            final TLRPC.Dialog dialog = dialogs.get(i);
+            if (!folder.isDefault()) {
+                long dialogId = dialog.id;
+                if (DialogObject.isEncryptedDialog(dialogId)) {
+                    final TLRPC.EncryptedChat encryptedChat = messagesController.getEncryptedChat(DialogObject.getEncryptedChatId(dialogId));
+                    if (encryptedChat != null) {
+                        dialogId = encryptedChat.user_id;
+                    }
+                }
+                if (!folder.includesDialog(getAccountInstance(), dialogId, dialog)) {
+                    continue;
+                }
+            }
+            if ((messagesController.getDialogUnreadCount(dialog) > 0 || dialog.unread_mark)
+                    && !messagesController.isDialogMuted(dialog.id, 0)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private class FolderCounterSpan extends ReplacementSpan {
+
+        private static final float HEIGHT_DP = 17.333f;
+        private final String count;
+        private final boolean hasUnmutedUnreadDialogs;
+        private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float counterWidth;
+
+        FolderCounterSpan(int count, boolean hasUnmutedUnreadDialogs) {
+            this.count = String.valueOf(count);
+            this.hasUnmutedUnreadDialogs = hasUnmutedUnreadDialogs;
+            textPaint.setTextSize(AndroidUtilities.dpf2(11));
+            textPaint.setTypeface(AndroidUtilities.bold());
+            counterWidth = Math.max(dp(HEIGHT_DP - 10), textPaint.measureText(this.count)) + dp(10);
+        }
+
+        @Override
+        public int getSize(@NonNull Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt fm) {
+            return (int) Math.ceil(dp(5) + counterWidth);
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, @NonNull Paint paint) {
+            final float left = x + dp(5);
+            final float centerY = (top + bottom) / 2f + dp(1);
+            final float halfHeight = dp(HEIGHT_DP) / 2f;
+            backgroundPaint.setColor(getThemedColor(
+                hasUnmutedUnreadDialogs ?
+                    Theme.key_featuredStickers_addButton :
+                    Theme.key_chats_tabUnreadUnactiveBackground
+            ));
+            textPaint.setColor(getThemedColor(Theme.key_actionBarDefault));
+            AndroidUtilities.rectTmp.set(left, centerY - halfHeight, left + counterWidth, centerY + halfHeight);
+            canvas.drawRoundRect(AndroidUtilities.rectTmp, halfHeight, halfHeight, backgroundPaint);
+            final Paint.FontMetrics fontMetrics = textPaint.getFontMetrics();
+            final float baseline = centerY - (fontMetrics.ascent + fontMetrics.descent) / 2f;
+            canvas.drawText(count, left + (counterWidth - textPaint.measureText(count)) / 2f, baseline, textPaint);
+        }
     }
 
     private static int getIcon(MessagesController.DialogFilter filter) {
@@ -935,6 +1036,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     protected void onViewPagerScrollEnd() {
+        if (tabsRefreshPending) {
+            AndroidUtilities.runOnUIThread(this::rebuildTabsAfterToggle);
+        }
         if (tabsView != null) {
             selectTab(viewPager.getCurrentPosition(), true);
             setGestureSelectedOverride(0, false);
@@ -1060,7 +1164,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
             case INDEX_FEED:
                 // AsteraGram: the News feed from Telegram 13.4 (For you / Added, search, interests).
-                return prepareTabFragment(new NewsActivity());
+                return prepareTabFragment(createFeedFragment());
             case INDEX_CONTACTS: {
                 Bundle args = new Bundle();
                 args.putBoolean("needPhonebook", true);
@@ -1145,7 +1249,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         animatorTabsVisible.setValue(visible, true);
     }
 
+    private BaseFragment createFeedFragment() {
+        return nativeNewsShown ? new NewsActivity() : new FeedActivity();
+    }
+
     private void openNewsSettings() {
+        if (!nativeNewsShown) {
+            presentFragment(new FeedChannelsActivity());
+            return;
+        }
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
             if (fragment instanceof NewsActivity) {
@@ -1370,13 +1482,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             // AsteraGram: Calls is now its own slot, so toggling it changes the page count — rebuild.
             checkUi_callTabVisible(getUserConfig().showCallsTab, true);
             rebuildTabsAfterToggle();
-        } else if (id == NotificationCenter.contactsTabVisibleToggled) {
-            checkUi_contactsOrFeedTabVisible(true);
+        } else if (id == NotificationCenter.contactsTabVisibleToggled
+                || id == NotificationCenter.feedTabVisibleToggled
+                || id == NotificationCenter.appConfigUpdated
+                || id == NotificationCenter.currentUserPremiumStatusChanged) {
             rebuildTabsAfterToggle();
-        } else if (id == NotificationCenter.feedTabVisibleToggled) {
-            checkUi_contactsOrFeedTabVisible(true);
             checkUnreadCount(false);
-            rebuildTabsAfterToggle();
         } else if (id == NotificationCenter.mainUserInfoChanged) {
             if (tabs != null && tabs[INDEX_PROFILE] != null) {
                 tabs[INDEX_PROFILE].updateUserAvatar(currentAccount);
@@ -1409,6 +1520,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             .add(NotificationCenter.callTabsVisibleToggled)
             .add(NotificationCenter.contactsTabVisibleToggled)
             .add(NotificationCenter.feedTabVisibleToggled)
+            .add(NotificationCenter.appConfigUpdated)
+            .add(NotificationCenter.currentUserPremiumStatusChanged)
             .add(NotificationCenter.mainUserInfoChanged)
             .add(NotificationCenter.didUpdateConnectionState)
             .add(NotificationCenter.contactsPermissionBadgeCheck)
@@ -1503,34 +1616,61 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.setVisibility(factor > 0 ? View.VISIBLE : View.GONE);
     }
 
-    // AsteraGram: a tab toggled on/off changes the number of pages, so rebuild the pager
-    // and keep the user on a valid page (clamped into the new range, never out of bounds).
     private void rebuildTabsAfterToggle() {
-        if (viewPager == null) {
+        if (destroyed) return;
+        if (viewPager != null && (viewPager.isTouch() || viewPager.isManualScrolling())) {
+            tabsRefreshPending = true;
             return;
         }
-        clearAllHiddenFragments();
-        final int drop = Math.max(getTabsCount(), viewPager.getCurrentPosition() + 1) + 2;
-        for (int a = 0; a < drop; a++) {
-            dropFragmentAtPosition(a);
+        tabsRefreshPending = false;
+        final int[] oldOrder = buildTabOrder();
+        final int[] newOrder = calculateTabOrder();
+        final boolean nextNativeNews = getMessagesController().newsFeedAllowed();
+        final boolean newsChanged = nativeNewsShown != nextNativeNews;
+        if (Arrays.equals(oldOrder, newOrder) && !newsChanged) return;
+        final int currentPosition = viewPager != null ? viewPager.getCurrentPosition() : 0;
+        final int currentIndex = currentPosition >= 0 && currentPosition < oldOrder.length ? oldOrder[currentPosition] : INDEX_CHATS;
+        final ArrayList<FragmentState> retained = new ArrayList<>();
+        for (int position = 0; position < oldOrder.length; position++) {
+            final int index = oldOrder[position];
+            final FragmentState state = fragmentsArr.get(position);
+            if (positionOf(newOrder, index) < 0 || index == INDEX_FEED && newsChanged) {
+                dropFragmentAtPosition(position);
+                retained.add(null);
+            } else {
+                retained.add(state);
+            }
         }
-        int newPosition = viewPager.getCurrentPosition();
-        if (newPosition >= getTabsCount()) {
-            newPosition = getTabsCount() - 1;
+        fragmentsArr.clear();
+        activeTabOrder = newOrder;
+        nativeNewsShown = nextNativeNews;
+        for (int position = 0; position < oldOrder.length; position++) {
+            final FragmentState state = retained.get(position);
+            if (state != null) fragmentsArr.put(positionOf(newOrder, oldOrder[position]), state);
         }
-        if (newPosition < 0) {
-            newPosition = 0;
+        if (tabsView != null) {
+            checkUi_contactsOrFeedTabVisible(true);
+            checkUi_callTabVisible(getUserConfig().showCallsTab, true);
         }
-        viewPager.currentPosition = newPosition;
-        viewPager.rebuild(false);
-        selectTab(newPosition, false);
+        if (viewPager != null) {
+            int position = indexToPosition(currentIndex);
+            if (position < 0) position = getPositionChats();
+            viewPager.currentPosition = position;
+            viewPager.rebuild(false);
+            selectTab(position, false);
+        }
+    }
+
+    private static int positionOf(int[] order, int index) {
+        for (int i = 0; i < order.length; i++) if (order[i] == index) return i;
+        return -1;
     }
 
     private void checkUi_contactsOrFeedTabVisible(boolean animated) {
         if (tabsView != null) {
             // AsteraGram: Contacts and News each keep their own slot now, independent of each other.
-            tabsView.setViewVisible(tabs[INDEX_FEED], isFeedTabEnabled(), animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], getUserConfig().showContactsTab, animated);
+            tabsView.setViewVisible(tabs[INDEX_FEED], getPositionFeed() >= 0, animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], getPositionContacts() >= 0, animated);
         }
     }
 
@@ -1555,15 +1695,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     /* * */
 
     private class MainTabsActivityControllerImpl implements MainTabsActivityController {
-        private final int ownerPosition;
+        private final int ownerIndex;
 
         private MainTabsActivityControllerImpl(int ownerPosition) {
-            this.ownerPosition = ownerPosition;
+            this.ownerIndex = buildTabOrder()[ownerPosition];
         }
 
         @Override
         public void setTabsVisible(boolean visible) {
-            if (viewPager != null && viewPager.getTargetPosition() != ownerPosition) {
+            if (viewPager != null && viewPager.getTargetPosition() != indexToPosition(ownerIndex)) {
                 return;
             }
             if (tabsView == null) {

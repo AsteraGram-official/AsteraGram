@@ -283,7 +283,7 @@ public class NewsSettings {
                 if (dialog == null || dialog.id >= 0) continue;
                 TLRPC.Chat chat = controller.getChat(-dialog.id);
                 if (!ChatObject.isChannelAndNotMegaGroup(chat)) continue;
-                if (filter.includesDialog(instance, dialog.id, dialog)) {
+                if (filter.includesDialog(instance, dialog.id, dialog, true)) {
                     result.add(filter);
                     break;
                 }
@@ -309,7 +309,7 @@ public class NewsSettings {
         AccountInstance instance = AccountInstance.getInstance(account);
         for (MessagesController.DialogFilter filter : controller.getDialogFilters()) {
             if (filter == null || !shown.contains(filter.id)) continue;
-            if (filter.includesDialog(instance, dialogId, dialog)) return false;
+            if (filter.includesDialog(instance, dialogId, dialog, true)) return false;
         }
         return true;
     }

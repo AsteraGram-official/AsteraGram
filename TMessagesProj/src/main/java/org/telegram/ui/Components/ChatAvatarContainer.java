@@ -60,6 +60,7 @@ import org.telegram.ui.ActionBar.SimpleTextView;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.Business.BusinessLinksController;
+import org.telegram.ui.BotProfileWidgetActivity;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.Forum.ForumUtilities;
 import org.telegram.ui.ProfileActivity;
@@ -635,6 +636,14 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 fragment.setChatInfo(parentFragment.getCurrentChatInfo());
                 parentFragment.presentFragment(fragment, removeLast);
             } else {
+                // A bot with a profile page (bot_profile_widget): the page grows out of this header.
+                if (parentFragment.getChatMode() == 0 && !monoforum && !UserObject.isBotForum(user)) {
+                    final BotProfileWidgetActivity page = BotProfileWidgetActivity.of(parentFragment.getCurrentAccount(), user.id);
+                    if (page != null) {
+                        parentFragment.presentFragment(page, removeLast);
+                        return;
+                    }
+                }
                 if (parentFragment.getChatMode() == ChatActivity.MODE_SAVED) {
                     long dialogId = parentFragment.getSavedDialogId();
                     args.putBoolean("saved", true);
@@ -985,9 +994,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
     private Drawable mutedIcon;
     private Drawable titleNativeIcon;
     private AsteraBadgeDrawable titleAsteraBadge;
+    private boolean titleSpam;
 
     private void updateTitlePrefix() {
-        titleTextView.setLeftDrawable(AsteraBadgeDrawable.withNative(titleNativeIcon, titleAsteraBadge));
+        titleTextView.setLeftDrawable(titleSpam ? null : AsteraBadgeDrawable.withNative(titleNativeIcon, titleAsteraBadge));
     }
 
     public void setTitleIcons(Drawable leftIcon, Drawable mutedIcon) {
@@ -1019,11 +1029,30 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         setTitle(value, false, false, false, false, null, null, false);
     }
 
+    public void setTitle(CharSequence value, boolean scam, boolean fake, boolean verified, boolean premium, TLRPC.EmojiStatus emojiStatus, boolean animated) {
+        setTitle(value, scam, fake, false, verified, premium, emojiStatus, animated);
+    }
+
+    public void setTitle(CharSequence value, boolean scam, boolean fake, boolean spam, boolean verified, boolean premium, TLRPC.EmojiStatus emojiStatus, boolean animated) {
+        setTitle(value, scam, fake, spam, verified, premium, null, emojiStatus, animated);
+    }
+
     public void setTitle(CharSequence value, boolean scam, boolean fake, boolean verified, boolean premium, BadgeDTO badge, TLRPC.EmojiStatus emojiStatus, boolean animated) {
+        setTitle(value, scam, fake, false, verified, premium, badge, emojiStatus, animated);
+    }
+
+    public void setTitle(CharSequence value, boolean scam, boolean fake, boolean spam, boolean verified, boolean premium, BadgeDTO badge, TLRPC.EmojiStatus emojiStatus, boolean animated) {
         if (value != null) {
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
         titleTextView.setText(value);
+        if (spam) {
+            badge = null;
+            verified = false;
+            premium = false;
+            emojiStatus = null;
+        }
+        titleSpam = spam;
         if (badge == null) {
             titleAsteraBadge = null;
         } else if (titleAsteraBadge == null || !titleAsteraBadge.matches(badge)) {
@@ -1051,18 +1080,18 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         rightDrawableContentDescription = null;
         rightDrawable2ContentDescription = null;
         rightDrawableIsScamOrVerified = false;
-        rightDrawableIsScam = scam || fake;
+        rightDrawableIsScam = scam || fake || spam;
         titleTextView.setRightDrawableTopPadding(0);
 
         boolean hasStatus = DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0;
 
         java.util.ArrayList<Drawable> statusIcons = new java.util.ArrayList<>();
 
-        if (scam || fake) {
-            ScamDrawable scamDrawable = new ScamDrawable(11, scam ? 0 : 1);
-            scamDrawable.setColor(getThemedColor(Theme.key_actionBarDefaultSubtitle));
+        if (scam || fake || spam) {
+            ScamDrawable scamDrawable = new ScamDrawable(11, scam ? ScamDrawable.TYPE_SCAM : fake ? ScamDrawable.TYPE_FAKE : ScamDrawable.TYPE_SPAM);
+            scamDrawable.setColor(getThemedColor(spam ? Theme.key_text_RedRegular : Theme.key_actionBarDefaultSubtitle));
             statusIcons.add(scamDrawable);
-            rightDrawable2ContentDescription = getString(R.string.ScamMessage);
+            rightDrawable2ContentDescription = getString(spam ? R.string.SpamBadge : R.string.ScamMessage);
             rightDrawableIsScamOrVerified = true;
         }
         if (verified) {
@@ -1096,7 +1125,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (rightDrawableIsScam) {
             drawable1 = statusIcons.get(0);
             drawable2 = statusIcons.size() > 1 ? statusIcons.get(1) : null;
-            rightDrawableContentDescription = getString(R.string.ScamMessage);
+            rightDrawableContentDescription = getString(spam ? R.string.SpamBadge : R.string.ScamMessage);
         }
         if (!rightDrawableIsScamOrVerified && mutedIcon != null) {
             drawable2 = mutedIcon;
@@ -1858,7 +1887,8 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         }
         try {
             if (titleTextView != null && titleTextView.getRightDrawable2() instanceof ScamDrawable) {
-                ((ScamDrawable) titleTextView.getRightDrawable2()).setColor(getThemedColor(Theme.key_actionBarDefaultSubtitle));
+                final ScamDrawable scamDrawable = (ScamDrawable) titleTextView.getRightDrawable2();
+                scamDrawable.setColor(getThemedColor(scamDrawable.getType() == ScamDrawable.TYPE_SPAM ? Theme.key_text_RedRegular : Theme.key_actionBarDefaultSubtitle));
             }
         } catch (Exception e) {
             FileLog.e(e);

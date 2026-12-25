@@ -135,7 +135,7 @@ public class NewsAds {
                 // first_after_posts counts from the feed's top: the first answer's is the one that matters.
                 if (!spacingSet) {
                     spacingSet = true;
-                    firstAfterPosts = Math.max(1, between); // AsteraGram: layer 233 has no first_after_posts
+                    firstAfterPosts = Math.max(1, TLObject.hasFlag(res.flags, TLObject.FLAG_3) ? res.first_after_posts : between);
                 }
                 for (TLRPC.TL_sponsoredMessage message : res.messages) {
                     if (message != null) pending.add(new Ad(message));

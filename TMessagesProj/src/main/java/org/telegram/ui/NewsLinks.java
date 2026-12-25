@@ -169,7 +169,7 @@ public class NewsLinks {
     }
 
     private void processExternalUrl(int type, String url, CharacterStyle span, LinkSpanDrawable.LinksTextView view, boolean forceAlert) {
-        if (forceAlert || AlertsCreator.isChatLinkForConfirmation(url) || AndroidUtilities.shouldShowUrlInAlert(url)) {
+        if (forceAlert || AndroidUtilities.shouldShowUrlInAlert(url)) {
             boolean forceNotInternalForApps = false;
             if (span instanceof URLSpanReplacement && ((URLSpanReplacement) span).getTextStyleRun() != null && (((URLSpanReplacement) span).getTextStyleRun().flags & TextStyleSpan.FLAG_STYLE_TEXT_URL) != 0) {
                 forceNotInternalForApps = true;
@@ -498,7 +498,7 @@ public class NewsLinks {
             });
             if (valid) {
                 options.add(R.drawable.msg_search, getString(R.string.WalletViewInExplorer), () -> {
-                    String baseUrl = controller().tonBlockchainExplorerUrl;
+                    String baseUrl = controller().config.tonBlockchainExplorerUrl.get();
                     if (TextUtils.isEmpty(baseUrl)) {
                         baseUrl = "https://tonviewer.com/";
                     } else if (!baseUrl.endsWith("/")) {

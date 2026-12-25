@@ -753,6 +753,7 @@ public class FeedAdCell extends View implements ItemOptions.ScrimView {
 
     // MARK: lifted into the menu
 
+    @Override
     public void setScrimHidden(boolean hidden) {
         if (scrimHidden == hidden) return;
         scrimHidden = hidden;

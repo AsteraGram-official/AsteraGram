@@ -278,6 +278,15 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             update(feeds[1]);
             applyTranslationSetting();
             restoreTab();
+        } else if (id == NotificationCenter.newsFeedRead) {
+            // [NEWS] updateReadFeed: Added's read position moves on (never back), and the new posts pill follows
+            TL_update.TL_updateReadFeed update = (TL_update.TL_updateReadFeed) args[0];
+            if (update.filter_id != 0 || update.max_position == null) return;
+            FeedState state = feeds[1];
+            if (!isNewer(update.max_position, state.readPosition)) return;
+            state.readPosition = update.max_position;
+            getMessagesStorage().updateNewsFeedState(1, state.offset, state.readPosition);
+            updateNewPostsPill(1, true);
         } else if (id == NotificationCenter.dialogsNeedReload) {
             // [NEWS-SOURCES] the archive's channels, as they load, are what the archive question counts
             if (NewsHints.isArchiveAnswered(currentAccount)) return;
@@ -462,7 +471,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                     }
                 };
                 // The drop wears the tabs pill's glass: its fill, rim and tight shadow.
-                state.refreshLayout.setIndicatorGlass(getBaseSimpleGlass().factory, BlurredBackgroundProviderImpl.topPanel(resourceProvider));
+                state.refreshLayout.setIndicatorGlass(getBaseSimpleGlass().factory, BlurredBackgroundProviderImpl.topPanelTabs(resourceProvider));
                 createNewPostsPill(context, viewType);
                 state.refreshLayout.addView(state.newPostsPillContainer, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 60, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
                 updateNewPostsPillPosition(viewType);
@@ -527,8 +536,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         root.addView(searchField, root.indexOfChild(headerFade), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.SEARCH_FIELD_HEIGHT, Gravity.TOP, 7, 0, 7, 0));
         simpleActionBar.setBackground(null);
         tabs = createTabs(context);
-        // a fixed height, as the chat list's folder tabs: with wrap_content the glass pill took the whole header and spilled over
-        simpleActionBar.addView(tabs, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36 + 7 + 7, Gravity.CENTER_HORIZONTAL));
+        simpleActionBar.addView(tabs, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
         BlurredBackgroundDrawableViewFactory factory = whiteIslandFactory();
         saveInterestsPill = new ProfileActivity.Button2(context);
         BlurredBackgroundDrawable background = factory.create(saveInterestsPill,
@@ -996,7 +1004,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     @Override protected boolean useSimpleActionBar() { return true; }
 
     // The feed runs under the glass header and tab bar: a lifted post passes under their pills.
-    public boolean clipsScrimUnderOccluders() { return true; }
+    @Override public boolean clipsScrimUnderOccluders() { return true; }
 
     @Override public GlassSourceRenderNode getGlassSource() {
         return getBaseSimpleGlass().getGlassSource();
@@ -1063,8 +1071,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             req.offset_position = refresh ? null : state.offset;
             request = req;
         }
-        // [ASTERA] On an older layer the server may refuse feed.*: then For you shows random channels, Added the user's own.
-        NewsFallback.Done onFeed = response -> {
+        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (destroyed) return;
             if (response instanceof TL_feed.FeedMessages) NewsSettings.apply(currentAccount, NewsSettings.settingsOf((TL_feed.FeedMessages) response));
             state.loading = false;
@@ -1169,19 +1176,6 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 placeAds(page);
                 translateVisible(page);
             });
-        };
-        final TL_feed.FeedPosition fallbackOffset = refresh ? null : state.offset;
-        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-            if (destroyed) return;
-            boolean failed = error != null || response == null;
-            boolean emptyForYou = page == 0 && response instanceof TL_feed.ForYouFeed && ((TL_feed.ForYouFeed) response).items.isEmpty();
-            if (page == 0 && (failed || emptyForYou)) {
-                NewsFallback.forYou(currentAccount, r -> onFeed.run(r != null ? r : response));
-            } else if (page == 1 && failed) {
-                NewsFallback.added(currentAccount, fallbackOffset, PAGE_SIZE, onFeed);
-            } else {
-                onFeed.run(response);
-            }
         }));
         getConnectionsManager().bindRequestToGuid(requestId, classGuid);
     }
@@ -1889,12 +1883,15 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             .setRounding(12)
             .setInnerPadding(11, 7.15f, 11, 6.85f)
             .setTextSize(14)
-            .setArrowSize(7, 6);
+            .setLineHeight(16)
+            .setArrowSize(7, 6)
+            .setFrostedTail(2.5f, 4);
         // the tail's tip on the button's centre, 4dp under its circle
         hint.setPadding(Math.round(gear.getLeft() + simpleActionBar.getLeft()), 0, dp(8), 0);
         // [TOOLTIP-GLASS] frosted over the feed (Android 12+), else the header hints' glass
         FeedState current = feeds[pager != null ? pager.getCurrentPosition() : 0];
-        hint.setGlass(getBaseSimpleGlass().factory);
+        if (Build.VERSION.SDK_INT >= 31 && current.list != null) hint.setFrostedBackdrop(current.list);
+        else hint.setGlass(getBaseSimpleGlass().factory);
         android.text.SpannableStringBuilder text = new android.text.SpannableStringBuilder(getString(R.string.NewsSettingsSaved));
         text.setSpan(new org.telegram.ui.Components.TypefaceSpan(AndroidUtilities.bold()), 0, text.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         text.append('\n').append(getString(R.string.NewsSettingsSavedText));
@@ -1934,7 +1931,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 }
                 update(feeds[0]);
                 // A compact centred pill hugging its text (glass radius 24 = half its 48dp height).
-                Bulletin saved = BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, getString(R.string.NewsInterestsSaved));
+                Bulletin saved = BulletinFactory.of(this).createSimpleBulletin(R.raw.contact_check, getString(R.string.NewsInterestsSaved)).setPillStyle(true);
                 if (saved.getLayout() instanceof Bulletin.LottieLayout) {
                     // contact_check fakes its check's cut-out with a black stroke over the white disc, which shows black on
                     // the glass toast; brightness becomes alpha, so the check is see-through and the disc takes the tint.
@@ -1965,6 +1962,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (getMessagesController().checkCanOpenChat(args, this)) {
             carryTranslation(page, message);
             ChatActivity chatActivity = new ChatActivity(args);
+            chatActivity.setNewsPreviewMessage(message);
             timed.end();
             prepareChat(page, message, chatActivity);
             presentFragment(chatActivity);
@@ -1980,7 +1978,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (page != 0 || message == null || translator.state(message.messageOwner) != NewsTranslator.STATE_TRANSLATED) return;
         final String from = translator.sourceLanguage(message.messageOwner);
         if (from == null || NewsTranslator.UNKNOWN.equals(from)) return;
-        // AsteraGram: the chat asks for its own translation (no openedNewsTranslation in this base).
+        getMessagesController().getTranslateController().openedNewsTranslation(message, from, NewsTranslator.target(currentAccount));
     }
 
     /**
@@ -1988,7 +1986,9 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
      * created (on a tablet it opens in the right pane and presentFragment says false), and a recommended post's visit.
      */
     private void prepareChat(int page, MessageObject message, ChatActivity chat) {
-        // AsteraGram: no feed visit telemetry from the chat.
+        FeedTelemetry.Event event = feedEvent(page, message, "open_post", null);
+        if (event.attr != null) chat.feedVisit = FeedReports.newVisit(event.attr, new int[] {event.msgId}, message.messageOwner.grouped_id); // no slate (Added, search today): a channel opened by itself
+        chat.feedOpenPost = event;
     }
 
     @Override public boolean canParentTabsSlide(MotionEvent event, boolean forward) {
@@ -2212,6 +2212,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             .setMenuGlassRadius(dp(22))
             .menuFollowsMovingScrim()
             .moveScrimNearPlace()
+            .setMenuGlassShadowAlpha(.5f)
             .setRoundRadius((int) radius)
             .setBlur(true)
             .allowMoveScrim()
@@ -2346,6 +2347,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         boolean opened = PhotoViewer.getInstance().openPhoto(media, index, first.getDialogId(), 0, 0, new PhotoViewer.EmptyPhotoViewerProvider() {
             /** The picture the viewer hid last: Show in Chat closes it with the feed already detached, where no place is found to show it again. */
             private ImageReceiver hidden;
+            @Override
             public void willShowInChat(ChatActivity chat) {
                 prepareChat(page, post, chat); // as a tap on the post
             }
@@ -2597,7 +2599,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (ad == null || TextUtils.isEmpty(ad.url) || getParentActivity() == null) return;
         NewsAds.Queue queue = queueOf(ad);
         if (queue != null) queue.markClicked(ad, false);
-        Browser.openUrl(getParentActivity(), Uri.parse(ad.url), true, false, false, null, null, false, getMessagesController().sponsoredLinksInappAllow, false);
+        Browser.openUrl(getParentActivity(), Uri.parse(ad.url), true, false, false, null, null, false, getMessagesController().config.sponsoredLinksInappAllow.get(), false);
     }
 
     /** Reported or hidden: the ad leaves the feed (its place still spaces the next one). */
@@ -2672,6 +2674,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         options.setScrimViewBackground(new CardBackground(getThemedColor(Theme.key_windowBackgroundWhite), radius, scale))
             .menuFollowsMovingScrim()
             .moveScrimNearPlace()
+            .setMenuGlassShadowAlpha(.5f)
             .setRoundRadius((int) radius)
             .setBlur(true)
             .allowMoveScrim()
@@ -3852,6 +3855,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         });
         field.setCloseButtonOnClickListener(this::closeSearch);
         // Leaving search, the X is gone within ~80 ms instead of the chat list's 380 ms fade.
+        field.setCloseButtonHideDuration(80);
         field.editText.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
@@ -3939,6 +3943,9 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         if (headerMenu != null) {
             headerMenu.setAlpha(header);
             headerMenu.setVisibility(header > 0 ? View.VISIBLE : View.INVISIBLE);
+            if (simpleActionBar != null) {
+                simpleActionBar.setMenuPillAlpha(header);
+            }
         }
         // The left corner island (the gear, or the ads' palette) fades with the menu: the raised field covers it.
         View back = simpleActionBar != null ? simpleActionBar.getBackButton() : null;
@@ -4011,8 +4018,8 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 return !searching;
             }
         });
-        view.addTab(0, 0, getString(R.string.NewsForYou), (String) null, false, false, false);
-        view.addTab(1, 1, getString(R.string.NewsAdded), (String) null, false, false, false);
+        view.addTab(0, 0, getString(R.string.NewsForYou), false, false, false);
+        view.addTab(1, 1, getString(R.string.Added), false, false, false);
         view.finishAddingTabs(false);
         view.selectTabWithId(0, 1f);
         return view;

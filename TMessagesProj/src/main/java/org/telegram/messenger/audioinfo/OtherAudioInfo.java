@@ -3,7 +3,6 @@ package org.telegram.messenger.audioinfo;
 import android.graphics.Bitmap;
 import android.media.MediaMetadataRetriever;
 
-import androidx.media3.exoplayer.MetadataRetriever;
 
 import com.asteragram.messenger.player.CoverDecoder;
 import com.asteragram.messenger.player.lyrics.VorbisComments;
