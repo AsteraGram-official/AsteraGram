@@ -36,6 +36,10 @@ import android.widget.ImageView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.GalleryPhotoPool;
+import org.telegram.utils.gallery.GalleryAlbum;
+import org.telegram.utils.gallery.GallerySnapshot;
+import org.telegram.utils.gallery.GalleryStore;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
@@ -152,8 +156,15 @@ public class QuickAttachMenu extends QuickTilesMenu {
 
     @Override
     protected void load() {
-        MediaController.AlbumEntry album = MediaController.allPhotosAlbumEntry;
-        ArrayList<MediaController.PhotoEntry> cached = album == null ? null : new ArrayList<>(album.photos.subList(0, Math.min(slots - 1, album.photos.size())));
+        GallerySnapshot snapshot = GalleryStore.getInstance().snapshot();
+        GalleryAlbum album = snapshot == null ? null : snapshot.allMedia;
+        ArrayList<MediaController.PhotoEntry> cached = album == null ? null : new ArrayList<>();
+        if (album != null) {
+            GalleryPhotoPool photoPool = new GalleryPhotoPool();
+            for (int i = 0; i < Math.min(slots - 1, album.items.length); i++) {
+                cached.add(photoPool.get(album.items[i]));
+            }
+        }
         File thumbFile = new File(ApplicationLoader.getFilesDirFixed(), "cthumb.jpg");
         long thumbModified = thumbFile.lastModified();
         Bitmap knownThumb = thumbModified == cameraThumbModified ? cameraThumbCache : null;
@@ -163,7 +174,7 @@ public class QuickAttachMenu extends QuickTilesMenu {
         }
         if (album == null && !galleryRequested) {
             galleryRequested = true;
-            MediaController.loadGalleryPhotosAlbums(0);
+            GalleryStore.getInstance().load(0);
         }
         int count = slots - 1;
         Utilities.globalQueue.postRunnable(() -> {

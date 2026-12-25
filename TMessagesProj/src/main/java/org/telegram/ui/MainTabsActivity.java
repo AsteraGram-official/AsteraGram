@@ -1509,6 +1509,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public boolean onFragmentCreate() {
+        destroyed = false;
         observersGroup = NotificationCenter.getInstance(currentAccount)
             .createObserversGroup(this)
             .add(NotificationCenter.fileLoaded)
@@ -1533,8 +1534,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         return super.onFragmentCreate();
     }
 
+    private boolean destroyed;
+
     @Override
     public void onFragmentDestroy() {
+        destroyed = true;
         Bulletin.removeDelegate(this);
         Bulletin.removeDelegate(contentView);
 

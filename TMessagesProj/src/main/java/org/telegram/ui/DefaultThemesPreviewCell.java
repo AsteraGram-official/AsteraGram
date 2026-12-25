@@ -47,8 +47,6 @@ public class DefaultThemesPreviewCell extends LinearLayout implements Theme.Colo
     private final ChatThemeBottomSheet.Adapter adapter;
     RLottieDrawable darkThemeDrawable;
     TextCell dayNightCell;
-    private ValueAnimator navBarAnimator;
-    private int navBarColor;
 
     TextCell browseThemesCell;
 

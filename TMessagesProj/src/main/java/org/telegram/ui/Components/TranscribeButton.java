@@ -1021,7 +1021,7 @@ public class TranscribeButton {
             NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject, null, null, (Boolean) false, null);
             return;
         }
-        transcribeLocally(messageObject, null);
+        transcribeLocally(messageObject, (ChatMessageCell.ChatMessageCellDelegate) null);
         NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.voiceTranscriptionUpdate, messageObject);
     }
 

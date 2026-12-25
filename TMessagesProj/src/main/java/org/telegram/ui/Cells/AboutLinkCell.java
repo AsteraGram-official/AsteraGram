@@ -302,7 +302,7 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
         // the collapsed text fades out by a mask, not by the background's colour over it: under the card there can be a
         // picture (the profile's colours), not one colour
         final float moreAlpha = shouldExpand && showMoreTextView.getVisibility() == View.VISIBLE ? showMoreTextBackgroundView.getAlpha() * alpha : 0f;
-        final float bottomAlpha = shouldExpand ? bottomShadow.getAlpha() : 0f;
+        final float bottomAlpha = shouldExpand ? (float) Math.pow(1f - Math.max(0f, Math.min(1f, expandT)), 2f) : 0f;
         final int layer = moreAlpha > 0 || bottomAlpha > 0 ? canvas.saveLayer(0, 0, getWidth(), getHeight(), null) : -1;
         drawText(canvas);
         if (moreAlpha > 0) {
@@ -321,17 +321,17 @@ public class AboutLinkCell extends FrameLayout implements Theme.Colorable {
             canvas.restore();
         }
         if (bottomAlpha > 0) {
-            final int height = bottomShadow.getHeight();
+            final int height = dp(12);
             if (bottomFade == null || bottomFadeHeight != height) {
                 bottomFade = new LinearGradient(0, 0, 0, height, 0, 0xFF000000, Shader.TileMode.CLAMP);
                 bottomFadeHeight = height;
             }
             canvas.save();
-            canvas.translate(0, bottomShadow.getTop());
+            canvas.translate(0, getHeight() - height);
             fadePaint.setShader(bottomFade);
             fadePaint.setXfermode(DST_OUT);
             fadePaint.setAlpha((int) (0xFF * bottomAlpha));
-            canvas.drawRect(bottomShadow.getLeft(), 0, bottomShadow.getRight(), height, fadePaint);
+            canvas.drawRect(dp(16), 0, getWidth() - dp(16), height, fadePaint);
             canvas.restore();
         }
         if (layer >= 0) {

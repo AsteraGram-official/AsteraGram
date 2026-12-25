@@ -1,5 +1,7 @@
 package org.telegram.ui.Components;
 
+import com.asteragram.messenger.camera.InstantCameraZoomSlider;
+
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Paint;

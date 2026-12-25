@@ -19385,11 +19385,6 @@ public class ChatActivity extends BaseFragment implements
         ArrayList<ChatMessageCell> drawCaptionAfter = new ArrayList<>();
         ArrayList<ChatMessageCell> drawReactionsAfter = new ArrayList<>();
 
-        @Override
-        protected boolean invalidateOptimized() {
-            return true;
-        }
-
         Paint backgroundPaint;
         int backgroundColor;
 

@@ -1169,7 +1169,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     || fragmentSearchField.getVisibility() != View.VISIBLE
                     || searching || searchAnimationProgress != 0f || progressToActionMode != 0f
                     || animatorActionModeVisible.getValue() || getRightSlidingProgress() > 0f
-                    || slideFragmentProgress != 1f || isParentPreviewActive() || SizeNotifierFrameLayout.drawingBlur) {
+                    || slideFragmentProgress != 1f || isParentPreviewActive()) {
                 return;
             }
             final float opacity = Math.min(fragmentSearchField.getAlpha(),
@@ -14731,6 +14731,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new WalletActivity());
             });
         } else {
+            final LaunchActivity launchActivity = getParentActivity() instanceof LaunchActivity ? (LaunchActivity) getParentActivity() : null;
             TLRPC.TL_attachMenuBots menuBots = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots();
             if (launchActivity != null && menuBots != null && menuBots.bots != null && !menuBots.bots.isEmpty()) {
                 for (TLRPC.TL_attachMenuBot attachMenuBot : menuBots.bots) {

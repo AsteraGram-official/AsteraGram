@@ -6633,7 +6633,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
             @Override
             public void onAnimationCancel(Animator animation) {
                 if (currentSheetAnimation != null && currentSheetAnimation.equals(animation)) {
-                    onAnimationEnd.run();
+                    runOpenAnimationEnd();
                     currentSheetAnimation = null;
                     currentSheetAnimationType = 0;
                 }

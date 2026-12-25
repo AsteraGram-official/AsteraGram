@@ -5845,8 +5845,6 @@ public class VoIPService extends Service implements SensorEventListener, AudioMa
 		if (BuildVars.LOGS_ENABLED) {
 			FileLog.d("Call " + getCallID() + " ended");
 		}
-		// exteraGram: destroy camera device
-		destroyCaptureDevice[CAPTURE_DEVICE_CAMERA] = true;
 
 		isCallEnded = true;
 		if (groupCall != null && (!playedConnectedSound || onDestroyRunnable != null)) {

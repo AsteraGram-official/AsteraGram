@@ -1725,7 +1725,7 @@ public abstract class AttachSheetDialog extends Dialog {
             super.dismiss();
         } catch (Exception e) {
             // not attached to the window manager
-            FileLog.e(e, false);
+            FileLog.e(e);
         }
     }
 
