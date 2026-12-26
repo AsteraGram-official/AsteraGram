@@ -131,7 +131,9 @@ final class AsteraReleaseUi {
             }
         };
         scroll.setVerticalScrollBarEnabled(false);
-        TextView notes = text(activity, release.notes.isEmpty() ? LocaleController.getString(R.string.AsteraReleaseNoChanges) : release.notes, 15, primary, false);
+        String language = AsteraReleaseNotes.language();
+        String releaseNotes = AsteraReleaseNotes.cached(activity, release, language);
+        TextView notes = text(activity, releaseNotes.isEmpty() ? LocaleController.getString(R.string.AsteraReleaseNoChanges) : releaseNotes, 15, primary, false);
         notes.setLineSpacing(dp(3), 1f);
         notes.setTextIsSelectable(false);
         scroll.addView(notes, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -157,7 +159,15 @@ final class AsteraReleaseUi {
             action.run();
         });
         refreshDetails(activity);
-        if (fragment.showDialog(sheet, dialog -> clearDetails(sheet)) == null) clearDetails(sheet);
+        if (fragment.showDialog(sheet, dialog -> clearDetails(sheet)) == null) {
+            clearDetails(sheet);
+        } else {
+            AsteraReleaseNotes.translate(activity, fragment.getCurrentAccount(), release, language, translated -> {
+                if (detailsSheet == sheet && detailsRelease == release && language.equals(AsteraReleaseNotes.language())) {
+                    notes.setText(translated);
+                }
+            });
+        }
     }
 
     static void refreshDetails(Activity activity) {
