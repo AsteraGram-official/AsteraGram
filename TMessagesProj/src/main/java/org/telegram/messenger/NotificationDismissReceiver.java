@@ -11,6 +11,7 @@ package org.telegram.messenger;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 
 public class NotificationDismissReceiver extends BroadcastReceiver {
 
@@ -29,12 +30,13 @@ public class NotificationDismissReceiver extends BroadcastReceiver {
             NotificationsController.getInstance(currentAccount).processIgnoreStories();
         } else if (intent.hasExtra("storyReaction") && intent.getBooleanExtra("storyReaction", false)) {
             NotificationsController.getInstance(currentAccount).processIgnoreStoryReactions();
-        } else if (dialogId == 0) {
-            FileLog.d("set dismissDate of global to " + date);
-            MessagesController.getNotificationsSettings(currentAccount).edit().putInt("dismissDate", date).apply();
-        } else {
-            FileLog.d("set dismissDate of " + dialogId + " to " + date);
-            MessagesController.getNotificationsSettings(currentAccount).edit().putInt("dismissDate" + dialogId, date).apply();
+        } else if (date > 0) {
+            String key = dialogId == 0 ? "dismissDate" : "dismissDate" + dialogId;
+            SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
+            int previous = preferences.getInt(key, 0);
+            if (date > previous) {
+                preferences.edit().putInt(key, date).apply();
+            }
         }
     }
 }
