@@ -17,7 +17,7 @@
     <string name="Website">אתר האינטרנט</string>
     <string name="Categories">קטגוריות</string>
     <string name="Developer">**%1$s** הוא חבר בצוות הפיתוח של **AsteraGram**.</string>
-    <string name="DeveloperCompact">חבר בצוות המפתחים של אקסטרה-גרם.</string>
+    <string name="DeveloperCompact">חבר בצוות הפיתוח של **AsteraGram**.</string>
     <string name="Supporter">**%1$s** תמך בפיתוח של **AsteraGram** וקיבל תג בלעדי.</string>
     <string name="OfficialChannel">**%1$s** הוא המשאב הרשמי של **AsteraGram**.</string>
     <string name="NoSuchSetting">נראה שהגדרה כזו לא קיימת.</string>
@@ -484,7 +484,7 @@
     <string name="BoostyInfo">תמכו באופן פעיל ב- **AsteraGram** ב- **Boosty**.</string>
     <string name="BoostyInfo2">תודה על תמיכתך!</string>
     <!-- Plugins -->
-    <string name="PluginsNotSupported">התקנת תוספים זמינה רק בגרסה המלאה של AsteraGram.</string>
+    <string name="PluginsNotSupported">התקנת תוספים זמינה רק בגרסת **Full** של **AsteraGram**.</string>
     <string name="Plugins">תוספים</string>
     <string name="PluginsEngine">מנוע תוספים</string>
     <string name="EnablePluginsEngine">הפעלת מנוע תוספים</string>

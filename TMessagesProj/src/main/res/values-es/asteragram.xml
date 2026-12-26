@@ -411,7 +411,7 @@
     <string name="PluginInstalled">**%1$s** instalado exitosamente.</string>
     <string name="PluginUpdated">**%1$s** actualizado exitosamente.</string>
     <string name="PluginEnableError">No se pudo habilitar **%1$s**.</string>
-    <string name="PluginDisableError">%1$s No se pudo desactivar.</string>
+    <string name="PluginDisableError">No se pudo desactivar **%1$s**.</string>
     <string name="PluginInstallError">No se pudo instalar **%1$s**.</string>
     <string name="PluginSourceTrusted">Trusted</string>
     <string name="PluginSourceTrustedInfo">Los complementos de esta fuente están **verificados** y son seguros de usar.</string>
@@ -796,7 +796,7 @@
     <string name="CustomPillErrorTooLarge">Respuesta demasiado grande</string>
     <string name="CustomPillErrorBadUrl">Dirección inválida</string>
     <string name="CustomPillErrorLocation">No hay acceso a la ubicación</string>
-    <string name="CustomPillErrorUrl">Introduzca una dirección que comience con http:// o http://</string>
+    <string name="CustomPillErrorUrl">Introduce una dirección que empiece por http:// o https://.</string>
     <string name="CustomPillErrorInsecureSecrets">Los secretos se envían sólo sobre HTTPS o a direcciones locales</string>
     <string name="CustomPillSecretRequired">Clave necesaria</string>
     <string name="CustomPillLimitReached">Puedes crear hasta %1$d pastillas.</string>

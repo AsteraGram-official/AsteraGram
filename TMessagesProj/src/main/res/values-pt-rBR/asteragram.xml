@@ -1103,7 +1103,7 @@
     <string name="SupporterBadgeCaptionInfo">Toda a gente vê a legenda quando toca no distintivo. {name} torna-se seu nome; **bold**, [links](url) e @usernames são suportados.</string>
     <string name="SupporterBadgeReset">Redefinir para Padrão</string>
     <string name="SupporterBadgeName">Arqueiro %1$s</string>
-    <string name="SupporterOtherTitle">**%1$s* suporta AsteraGram</string>
+    <string name="SupporterOtherTitle">**%1$s** apoia o AsteraGram</string>
     <string name="SupporterOtherSubtitle">Os suportes obtêm essas vantagens:</string>
     <string name="SupporterHowToGet">Como Chegar</string>
     <string name="SupporterPerkBadge">Badge numerado</string>
@@ -1146,7 +1146,7 @@
     <string name="PluginCatalogGitUnsupported">Este repositório precisa de uma versão mais recente do AsteraGram.</string>
     <string name="PluginCatalogOpenRepository">Repositório aberto</string>
     <string name="PluginCatalogRepositoryAdded">**%1$s** adicionado aos repositórios.</string>
-    <string name="PluginCatalogRepositoryRemoved">**%1$s* removido de repositórios.</string>
+    <string name="PluginCatalogRepositoryRemoved">**%1$s** foi removido dos repositórios.</string>
     <string name="PluginCatalogRepositoryExists">Este repositório já está na lista.</string>
     <string name="PluginCatalogAddRepositoryConfirm">Adicionar **%1$s** aos seus repositórios de plugins?</string>
     <string name="PluginRepositoryLinkToSavedMessages">Link de repositório enviado para ** Mensagens salvas**.</string>

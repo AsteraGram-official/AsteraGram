@@ -94,7 +94,7 @@
     <string name="CustomPillResponseMore">і ще %1$d</string>
     <string name="CustomPillMs">%1$d мс</string>
     <string name="CustomPillText">Текст віджета</string>
-    <string name="CustomPillTextHint">Текст і {значення}</string>
+    <string name="CustomPillTextHint">Текст і {values}</string>
     <string name="CustomPillTextInfo">Значення у фігурних дужках оновлюються разом із віджетом. Натисніть на значення нижче, щоб налаштувати формат.</string>
     <string name="CustomPillMetaStatus">Код відповіді</string>
     <string name="CustomPillMetaLatency">Затримка</string>
@@ -173,11 +173,11 @@
     <string name="CustomPillKeyValueEditInfo">Натисніть на запис, щоб змінити або видалити його.</string>
     <string name="CustomPillHeaderNameHint">Назва, наприклад Authorization</string>
     <string name="CustomPillHeaderValueHint">Значення</string>
-    <string name="CustomPillHeadersInfo">Заголовки надсилаються з кожним запитом. Ключі зберігайте в секретах і пишіть тут {secret.назва}.</string>
+    <string name="CustomPillHeadersInfo">Заголовки надсилаються з кожним запитом. Ключі зберігайте в секретах і пишіть тут {secret.name}.</string>
     <string name="CustomPillSecretNameHint">Назва, наприклад api_key</string>
     <string name="CustomPillSecretValueHint">Значення</string>
     <string name="CustomPillSecretNotSet">Не задано</string>
-    <string name="CustomPillSecretsInfo">Секрети зберігаються лише на цьому пристрої й не потрапляють в експорт і резервні копії. Використовуйте їх як {secret.назва}.</string>
+    <string name="CustomPillSecretsInfo">Секрети зберігаються лише на цьому пристрої й не потрапляють в експорт і резервні копії. Використовуйте їх як {secret.name}.</string>
     <string name="CustomPillIconSearch">Пошук іконок</string>
     <string name="CustomPillIconTabIcons">Іконки</string>
     <string name="CustomPillEmojiNothingFound">Емодзі не знайдено.</string>
@@ -762,7 +762,7 @@
     <string name="EnableAfterInstallation">Увімкнути після встановлення</string>
     <string name="EnterValue">Введіть значення</string>
     <string name="PluginDelete">Видалити плагін</string>
-    <string name="PluginDeleteInfo">Ви впевнені, що хочете видалити %1$s?</string>
+    <string name="PluginDeleteInfo">Ви впевнені, що хочете видалити **%1$s**?</string>
     <string name="ResetPluginSettings">Налаштування **%1$s** були скинуті.</string>
     <string name="ResetPluginSettingsInfo">Ви впевнені, що хочете скинути налаштування **%1$s** до стандартних?</string>
     <string name="PluginsUnknownSources">Невідомі джерела</string>

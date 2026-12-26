@@ -471,7 +471,7 @@
     <string name="EnableAfterInstallation">فعال‌سازی پس از نصب</string>
     <string name="EnterValue">مقدار را وارد نمایید</string>
     <string name="PluginDelete">حذف افزونه</string>
-    <string name="PluginDeleteInfo">مطمئنی می خوای \"%1$s\" رو حذف کنی؟</string>
+    <string name="PluginDeleteInfo">آیا مطمئن هستید که می‌خواهید **%1$s** را حذف کنید؟</string>
     <string name="ResetPluginSettings">تنظیمات **%1$s** بازنشانی شد.</string>
     <string name="ResetPluginSettingsInfo">آیا مطمئن هستید که می‌خواهید تنظیمات **%1$s** را به حالت پیش‌فرض بازنشانی کنید؟</string>
     <string name="PluginsSafeMode">حالت ایمن</string>

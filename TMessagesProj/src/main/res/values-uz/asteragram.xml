@@ -260,7 +260,7 @@
     <string name="Generate">Yaratish</string>
     <string name="GenerateWithHistory">Tarix bilan</string>
     <string name="GenerateWithPhoto">Surat bilan</string>
-    <string name="ClearConversationHistoryInfo">Oʻzbek1?</string>
+    <string name="ClearConversationHistoryInfo">AI bilan suhbatlarning **barcha** tarixini o‘chirib tashlamoqchimisiz?</string>
     <!-- AI Errors -->
     <string name="AIError400">Noto‘g‘ri so‘rov</string>
     <string name="AIError400Info">So‘rov noto‘g‘ri tuzilgan.</string>

@@ -21,7 +21,7 @@
     <string name="OfficialChannel">**%1$s** ist die offizielle Ressource von **AsteraGram**.</string>
     <string name="NoSuchSetting">Es scheint, dass eine solche Einstellung nicht existiert.</string>
     <string name="SettingLinkToSavedMessages">Setting link ** **.</string>
-    <string name="SettingLinkToUser">Setting link \"%1$s\"\".\"</string>
+    <string name="SettingLinkToUser">Einstellungslink an **%1$s** gesendet.</string>
     <string name="SettingLinkToChats">Setting link **%1$s**.</string>
     <string name="LiteBatteryFollowSystem">System-Batteriesparmodus verwenden</string>
     <string name="LiteBatteryFollowSystemInfo">Wird vom System-Batteriesparmodus gesteuert.</string>
@@ -149,7 +149,7 @@
     <string name="IconCount_other">%1$d Symbole</string>
     <string name="UpdatePack">Paket aktualisieren</string>
     <string name="DeletePack">Paket löschen</string>
-    <string name="DeletePackInfo">Möchten Sie „%1$s” wirklich löschen?</string>
+    <string name="DeletePackInfo">Möchten Sie **%1$s** wirklich löschen?</string>
     <string name="IconPackErrorInvalidArchive">Das Symbolpaket-Archiv ist ungültig.</string>
     <string name="IconPackErrorMissingMetadata">Dem Symbolpaket-Archiv fehlt metadata.json.</string>
     <string name="IconPackErrorMetadataTooLarge">Die Metadaten des Symbolpakets sind zu groß.</string>
@@ -645,7 +645,7 @@
     <string name="CustomPillEdit">Seite bearbeiten</string>
     <string name="CustomPillTemplates">Vorlagen</string>
     <string name="CustomPillTemplatesInfo">Jede Vorlage ist eine regelmäßige Pille: Sie können alles nach der Erstellung ändern.</string>
-    <string name="CustomPillPasteFound">Ihre Zwischenablage hat die Pille **%1$s*.</string>
+    <string name="CustomPillPasteFound">In Ihrer Zwischenablage befindet sich die Kapsel **%1$s**.</string>
     <string name="CustomPillTemplateBlank">Leer</string>
     <string name="CustomPillTemplateBlankInfo">Start von Kratzern</string>
     <string name="CustomPillTemplateCrypto">Crypto Preis</string>
@@ -744,7 +744,7 @@
     <string name="CustomPillTapNone">Nichts</string>
     <string name="CustomPillTapInfo">Die Pille halten öffnet immer ein Menü, um es zu aktualisieren, zu kopieren oder zu bearbeiten.</string>
     <string name="CustomPillTapLinkInfo">HTTP, HTTPS oder tg:// Links. Auch hier arbeiten Werte aus der Antwort wie {id}.</string>
-    <string name="CustomPillLinkHint">http://... oder tg://..</string>
+    <string name="CustomPillLinkHint">https://… oder tg://…</string>
     <string name="CustomPillDelete">Löschen Sie Pille</string>
     <string name="CustomPillShared">Pille geschickt.</string>
     <string name="CustomPillCopied">Pille kopiert in die Zwischenablage.</string>
@@ -760,7 +760,7 @@
     <string name="CustomPillErrorTooLarge">Antwort zu groß</string>
     <string name="CustomPillErrorBadUrl">Invalide Anschrift</string>
     <string name="CustomPillErrorLocation">Kein Zugang zum Standort</string>
-    <string name="CustomPillErrorUrl">Geben Sie eine Adresse ein, die mit http:// oder http:// beginnt</string>
+    <string name="CustomPillErrorUrl">Geben Sie eine Adresse ein, die mit http:// oder https:// beginnt.</string>
     <string name="CustomPillErrorInsecureSecrets">Secrets werden nur über HTTPS oder an lokale Adressen gesendet</string>
     <string name="CustomPillSecretRequired">Schlüssel erforderlich</string>
     <string name="CustomPillLimitReached">Sie können bis zu %1$d Pillen erstellen.</string>
@@ -1031,10 +1031,10 @@
     <string name="DonationIssuesInfo">Wenn das Abzeichen nicht erscheint, Nachricht **@exteraOwner**.</string>
     <string name="SupporterBadgeEditTitle">Ihr Bad</string>
     <string name="SupporterBadgeEditInfo">Tippen Sie auf die Abzeichen, um Emoji zu wählen.</string>
-    <string name="SupporterBadgeCaptionInfo">Jeder sieht die Beschriftung, wenn sie auf Ihr Abzeichen tippen. {name} wird Ihr Name; **bold*, [Links](url) und @usernames werden unterstützt.</string>
+    <string name="SupporterBadgeCaptionInfo">Jeder sieht die Beschreibung, wenn er auf Ihr Abzeichen tippt. {name} wird durch Ihren Namen ersetzt; **Fettdruck**, [Links](url) und @Benutzernamen werden unterstützt.</string>
     <string name="SupporterBadgeReset">Zurück zum Standard</string>
     <string name="SupporterBadgeNameCustom">Abzeichen %1$s</string>
-    <string name="SupporterOtherTitle">**%1$s* unterstützt AsteraGram</string>
+    <string name="SupporterOtherTitle">**%1$s** unterstützt AsteraGram</string>
     <string name="SupporterOtherSubtitle">Supporter erhalten diese Vorteile:</string>
     <string name="SupporterHowToGet">Wie man bekommt</string>
     <string name="SupporterPerkBadge">Angemeldete Abzeichen</string>
@@ -1047,13 +1047,13 @@
     <string name="SupporterPerkEarlyBuildsInfo">Ein privater Kanal mit Testversionen, bevor sie freigegeben werden.</string>
     <string name="SupporterWelcomeTitle">Vielen Dank für Ihre Unterstützung!</string>
     <string name="DeveloperPerksTitle">Deine Perks</string>
-    <string name="SupporterWelcomeInfo">Badge **%1$s* — hier ist, was Sie bekommen:</string>
+    <string name="SupporterWelcomeInfo">Abzeichen **%1$s** – das erhalten Sie:</string>
     <string name="SupporterWelcomeInfoNoNumber">Hier ist, was Sie jetzt haben:</string>
     <string name="SupporterTransfer">Transfer zu einem anderen Konto</string>
     <string name="SupporterTransferOtherAccount">Ein weiteres Konto..</string>
     <string name="SupporterTransferConfirm">Verschieben Sie die Abzeichen **%1$s** auf **%2$s**? Dieses Konto wird es verlieren, und der nächste Transfer wird in 30 Tagen verfügbar sein.</string>
-    <string name="SupporterTransferDone">Abzeichen übertragen auf **%1$s*</string>
-    <string name="SupporterTransferCooldown">Nächster Transfer ist auf **%1$s* verfügbar</string>
+    <string name="SupporterTransferDone">Abzeichen an **%1$s** übertragen</string>
+    <string name="SupporterTransferCooldown">Die nächste Übertragung ist am **%1$s** möglich</string>
     <string name="SupporterTransferTargetHasBadge">Dieses Konto hat bereits eine Abzeichen</string>
     <string name="SupporterTransferFailed">Ich konnte die Abzeichen nicht übertragen. Versuchen Sie es später noch mal.</string>
     <string name="PluginsEmptyTitle">Noch keine Plugins</string>
@@ -1074,7 +1074,7 @@
     <string name="PluginCatalogRepositoryAdded">**%1$s** zu Repositories hinzugefügt.</string>
     <string name="PluginCatalogRepositoryRemoved">**%1$s** aus Repositories entfernt.</string>
     <string name="PluginCatalogRepositoryExists">Dieses Repository ist bereits in der Liste.</string>
-    <string name="PluginCatalogAddRepositoryConfirm">Fügen Sie **%1$s* zu Ihren Plugin-Repositories hinzu?</string>
+    <string name="PluginCatalogAddRepositoryConfirm">**%1$s** zu Ihren Plugin-Repositories hinzufügen?</string>
     <string name="PluginRepositoryLinkToSavedMessages">Repository-Link an **Versandte Nachrichten**.</string>
     <string name="PluginRepositoryLinkToUser">Repository-Link an **%1$s** gesendet.</string>
     <string name="PluginRepositoryLinkToChats">Repository-Link an **%1$s** gesendet.</string>
@@ -1112,7 +1112,7 @@
     <string name="PluginCategoryIntegrations">Integration</string>
     <string name="PluginCategoryFun">Spaß</string>
     <string name="PluginCategoryLibraries">Bibliotheken</string>
-    <string name="PluginCatalogDownloadFailed">Kann nicht heruntergeladen werden **%1$s*.</string>
+    <string name="PluginCatalogDownloadFailed">**%1$s** konnte nicht heruntergeladen werden.</string>
     <string name="UpdatePlugin">Aktualisierung</string>
     <string name="PluginInstallBlocked">Installation blockiert</string>
     <string name="PluginInstallBlockedInfo">Unbekannte Quellen in Plugin-Einstellungen zulassen</string>
@@ -1241,7 +1241,7 @@
     <string name="FeedCategoryDeleteConfirm">Kategorie löschen **%1$s**? Seine Kanäle bleiben im Futter.</string>
     <string name="FeedCategoryHide">Kategorie verbergen</string>
     <string name="FeedCategoryShow">Kategorie</string>
-    <string name="FeedCategoryHiddenInfo">**%1$s* ist versteckt. Sie können es erneut in Feed-Einstellungen anzeigen.</string>
+    <string name="FeedCategoryHiddenInfo">**%1$s** ist ausgeblendet. Sie können die Kategorie in den Feed-Einstellungen wieder einblenden.</string>
     <string name="FeedCategoryUnsavedChanges">Sie haben diese Kategorie bearbeitet. Änderungen speichern?</string>
     <string name="FeedCategoryEmpty">Keine Kanäle in dieser Kategorie.</string>
     <string name="FeedHiddenFromAll">Versteckt von allen</string>
@@ -1352,8 +1352,8 @@
     <string name="MessageExportMessageHidden">Nachricht versteckt aus dem Bild.</string>
     <string name="MessageExportTextHidden">Text versteckt.</string>
     <string name="MessageExportToSavedMessages">Bild gesendet an **Versandte Nachrichten**.</string>
-    <string name="MessageExportToUser">Bild gesendet an **%1$s*.</string>
-    <string name="MessageExportToChats">Bild gesendet an **%1$s*.</string>
+    <string name="MessageExportToUser">Bild an **%1$s** gesendet.</string>
+    <string name="MessageExportToChats">Bild an **%1$s** gesendet.</string>
     <string name="MessageExportScreenshotTaken">Screenshot aufgenommen</string>
     <string name="MessageExportScreenshotHint">Nachrichten oder Text verbergen.</string>
     <string name="MessageExportCustomize">Anpassen</string>
@@ -1373,8 +1373,8 @@
     <string name="MessageExportAuthors">Autoren anzeigen</string>
     <string name="MessageExportLimit">Sie können bis zu %1$d Nachrichten zu einem Zeitpunkt exportieren.</string>
     <string name="MessageExportStickerToSavedMessages">Aufkleber an **Versandte Nachrichten**.</string>
-    <string name="MessageExportStickerToUser">Aufkleber an **%1$s*.</string>
-    <string name="MessageExportStickerToChats">Aufkleber an **%1$s*.</string>
+    <string name="MessageExportStickerToUser">Sticker an **%1$s** gesendet.</string>
+    <string name="MessageExportStickerToChats">Sticker an **%1$s** gesendet.</string>
     <string name="AsteraCardInterface">Aussehen und Chats</string>
     <string name="AsteraCardAppearanceSummary">Themen, Schriftart und Avatare</string>
     <string name="AsteraCardChatsSummary">Nachrichten und Reaktionen</string>

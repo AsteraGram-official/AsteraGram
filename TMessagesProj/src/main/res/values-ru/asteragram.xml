@@ -101,7 +101,7 @@
     <string name="CustomPillSource">Источник данных</string>
     <string name="CustomPillSourceNone">Без запроса</string>
     <string name="CustomPillSourceHttp">Веб-запрос</string>
-    <string name="CustomPillSourceInfo">В адресе, заголовках и теле можно использовать {lang}, {currency}, {lat}, {lon} и {secret.имя}. По HTTP без шифрования секреты отправляются только на локальные адреса.</string>
+    <string name="CustomPillSourceInfo">В адресе, заголовках и теле можно использовать {lang}, {currency}, {lat}, {lon} и {secret.name}. По HTTP без шифрования секреты отправляются только на локальные адреса.</string>
     <string name="CustomPillSourceNoneInfo">Виджет без запроса считается на устройстве: часы, обратный отсчёт или ярлык на ссылку.</string>
     <string name="CustomPillUrlHint">https://api.example.com/data</string>
     <string name="CustomPillMethod">Метод</string>
@@ -123,7 +123,7 @@
     <string name="CustomPillResponseMore">и ещё %1$d</string>
     <string name="CustomPillMs">%1$d мс</string>
     <string name="CustomPillText">Текст виджета</string>
-    <string name="CustomPillTextHint">Текст и {значения}</string>
+    <string name="CustomPillTextHint">Текст и {values}</string>
     <string name="CustomPillTextInfo">Значения в фигурных скобках обновляются вместе с виджетом. Нажмите на значение ниже, чтобы настроить формат.</string>
     <string name="CustomPillMetaStatus">Код ответа</string>
     <string name="CustomPillMetaLatency">Задержка</string>
@@ -211,11 +211,11 @@
     <string name="CustomPillKeyValueEditInfo">Нажмите на запись, чтобы изменить или удалить её.</string>
     <string name="CustomPillHeaderNameHint">Имя, например Authorization</string>
     <string name="CustomPillHeaderValueHint">Значение</string>
-    <string name="CustomPillHeadersInfo">Заголовки отправляются с каждым запросом. Ключи храните в секретах и пишите здесь {secret.имя}.</string>
+    <string name="CustomPillHeadersInfo">Заголовки отправляются с каждым запросом. Ключи храните в секретах и пишите здесь {secret.name}.</string>
     <string name="CustomPillSecretNameHint">Имя, например api_key</string>
     <string name="CustomPillSecretValueHint">Значение</string>
     <string name="CustomPillSecretNotSet">Не задано</string>
-    <string name="CustomPillSecretsInfo">Секреты хранятся только на этом устройстве и не попадают в экспорт и резервные копии. Используйте их как {secret.имя}.</string>
+    <string name="CustomPillSecretsInfo">Секреты хранятся только на этом устройстве и не попадают в экспорт и резервные копии. Используйте их как {secret.name}.</string>
     <string name="CustomPillIconSearch">Поиск иконок</string>
     <string name="CustomPillIconTabIcons">Иконки</string>
     <string name="CustomPillEmojiNothingFound">Эмодзи не найдены.</string>

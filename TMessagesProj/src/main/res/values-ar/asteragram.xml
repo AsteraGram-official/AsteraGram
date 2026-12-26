@@ -16,11 +16,11 @@
     <string name="Crowdin">تَرْجَمَة</string>
     <string name="Website">موقع إلكتروني</string>
     <string name="Categories">الفئات</string>
-    <string name="DeveloperCompact">Arabic.</string>
+    <string name="DeveloperCompact">عضو في فريق تطوير **AsteraGram**.</string>
     <string name="NoSuchSetting">يبدو أن مثل هذا الإعداد غير موجود.</string>
-    <string name="SettingLinkToSavedMessages">: تم إرسال رابط الإعدادات إلى الرسائل المحفوظة</string>
+    <string name="SettingLinkToSavedMessages">تم إرسال رابط الإعداد إلى **الرسائل المحفوظة**.</string>
     <string name="SettingLinkToUser">تم إرسال رابط الإعداد إلى **%1$s**.</string>
-    <string name="SettingLinkToChats">تم إرسال رابط اللغة %1$s</string>
+    <string name="SettingLinkToChats">تم إرسال رابط الإعداد إلى **%1$s**.</string>
     <string name="LiteBatteryFollowSystem">استخدام موفر بطارية النظام</string>
     <string name="LiteBatteryFollowSystemState">النظام</string>
     <string name="LiteBatteryFollowSystemInfo">التحكم بواسطة توفير البطارية للنظام.</string>
@@ -148,7 +148,7 @@
     <string name="IconCount_other">أيقونات %1$d</string>
     <string name="UpdatePack">ايوجرام</string>
     <string name="DeletePack">حذف الحزمة</string>
-    <string name="DeletePackInfo">هل أنت متأكد من أنك تريد حذف %1$s؟</string>
+    <string name="DeletePackInfo">هل أنت متأكد من أنك تريد حذف **%1$s**؟</string>
     <string name="IconPackErrorInvalidArchive">أرشيف حزمة الأيقونات غير صالح.</string>
     <string name="IconPackErrorMissingMetadata">أرشيف حزمة الأيقونات يفتقر إلى metadata.json.</string>
     <string name="IconPackErrorMetadataTooLarge">بيانات حزمة الأيقونات كبيرة جداً.</string>

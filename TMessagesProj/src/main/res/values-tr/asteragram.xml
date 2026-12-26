@@ -62,7 +62,7 @@
     <string name="TranslationProvider">Çeviri Sağlayıcısı</string>
     <string name="TranslationTarget">Hedef Dil</string>
     <string name="TranslationTargetApp">Uygulama Dilini Kullan</string>
-    <string name="ShowTranslateChatButtonLocked">İngilizce çeviri</string>
+    <string name="ShowTranslateChatButtonLocked">Başka bir çeviri sağlayıcısı seçin veya **Telegram Premium** aboneliği alın.</string>
     <!-- Formatting & Behavior -->
     <string name="DisableNumberRounding">Sayı Yuvarlamayı Kapat</string>
     <string name="FormatTimeWithSeconds">Saati Saniyeyle Göster</string>
@@ -866,7 +866,7 @@
     <string name="CustomPillTapNone">Hiçbir şey yapma</string>
     <string name="CustomPillTapInfo">Hapı her zaman yenilemek, kopyalamak veya düzenlemek için bir menü açar.</string>
     <string name="CustomPillTapLinkInfo">HTTP, HTTPS veya tg:// bağlantıları. Yanıttaki {id} gibi değerleri burada da kullanabilirsiniz.</string>
-    <string name="CustomPillLinkHint">https://... veya tg:</string>
+    <string name="CustomPillLinkHint">https://… veya tg://…</string>
     <string name="CustomPillCopied">Pill klibine kopyalanır.</string>
     <string name="CustomPillDiscardText">Bu hapdaki değişiklikleri kurtarın mı?</string>
     <string name="CustomPillDiscardNewTitle">Yeni Pill</string>
@@ -875,7 +875,7 @@
     <string name="CustomPillErrorNetwork">Sunucuya ulaşamadı.</string>
     <string name="CustomPillErrorTooLarge">Cevap çok büyük büyük büyük büyük büyük</string>
     <string name="CustomPillErrorLocation">Konuma erişim yok</string>
-    <string name="CustomPillErrorUrl">Http:// veya https:// ile başlayan bir adres girin</string>
+    <string name="CustomPillErrorUrl">http:// veya https:// ile başlayan bir adres girin.</string>
     <string name="CustomPillErrorInsecureSecrets">Sırlar sadece HTTPS\'den veya yerel adreslere gönderilir</string>
     <string name="CustomPillSecretRequired">Anahtar gerekli</string>
     <string name="CustomPillLimitReached">%1$d haplarını oluşturabilirsiniz.</string>
@@ -1053,7 +1053,7 @@
     <string name="DonationIssuesInfo">Kötülük görünmeseydi, mesaj **@exteraOwner**.</string>
     <string name="SupporterBadgeEditTitle">Your Door</string>
     <string name="SupporterBadgeEditInfo">Herhangi bir emoji seçmek için kötügeye tıklayın.</string>
-    <string name="SupporterBadgeCaptionInfo">Herkes senin kötügeye dokunduğu zaman sırayı görür. {name} sizin adınız haline gelir; **bold**, [linkler] ve @usernames desteklenmektedir.</string>
+    <string name="SupporterBadgeCaptionInfo">Rozetinize dokunan herkes açıklamayı görür. {name} yerine adınız gösterilir; **kalın yazı**, [bağlantılar](url) ve @kullanıcıadları desteklenir.</string>
     <string name="SupporterBadgeReset">Varsayılan olarak</string>
     <string name="SupporterBadgeName">Ok Girişi %1$s</string>
     <string name="SupporterBadgeNameCustom">Giriş %1$s</string>
@@ -1075,7 +1075,7 @@
     <string name="SupporterTransfer">Başka Bir Hesapa Geçiş</string>
     <string name="SupporterTransferTitle">Transfer</string>
     <string name="SupporterTransferOtherAccount">Başka bir Hesap..</string>
-    <string name="SupporterTransferConfirm">Kötüge **%1$s **\'ye %2$s **? Bu hesap onu kaybedecek ve sonraki transfer 30 gün içinde sunulacak.</string>
+    <string name="SupporterTransferConfirm">**%1$s** rozetini **%2$s** hesabına taşımak istiyor musunuz? Bu hesap rozeti kaybedecek ve sonraki aktarım 30 gün sonra yapılabilecek.</string>
     <string name="SupporterTransferDone">Giriş **%1$s**</string>
     <string name="SupporterTransferCooldown">Sonraki transfer **%1$s**</string>
     <string name="SupporterTransferTargetHasBadge">Bu hesap zaten kötü birgeye sahip</string>

@@ -16,10 +16,10 @@
     <string name="Crowdin">Аударма</string>
     <string name="Website">Веб-сайт</string>
     <string name="Categories">Санаттар</string>
-    <string name="Developer">**%1$s** AsteraGram әзірлеу тобының мүшесі.</string>
+    <string name="Developer">**%1$s** — **AsteraGram** әзірлеушілер тобының мүшесі.</string>
     <string name="DeveloperCompact">**AsteraGram** әзірлеу тобының мүшесі.</string>
-    <string name="Supporter">**%1$s** AsteraGram әзірлеуін қолдады және эксклюзивті белгіше алды.</string>
-    <string name="OfficialChannel">**%1$s** AsteraGram-ның ресми ресурсы.</string>
+    <string name="Supporter">**%1$s** **AsteraGram** жобасының дамуын қолдап, бірегей белгіше алды.</string>
+    <string name="OfficialChannel">**%1$s** — **AsteraGram** жобасының ресми ресурсы.</string>
     <string name="NoSuchSetting">Мұндай параметр жоқ сияқты.</string>
     <string name="SettingLinkToSavedMessages">**Сақталған хабарламаларға** сілтеме жіберілді.</string>
     <string name="SettingLinkToUser">**%1$s** пайдаланушысына сілтеме жіберілді.</string>

@@ -402,7 +402,7 @@
     <string name="ModelError">Wystąpił błąd podczas pobierania modelu.</string>
     <string name="ModelUnzipping">Rozpakowywanie…</string>
     <string name="DeleteRecognitionModel">Usuń model</string>
-    <string name="DeleteRecognitionModelInfo">Czy na pewno chcesz usunąć model językowy \"%1$s\"?</string>
+    <string name="DeleteRecognitionModelInfo">Czy na pewno chcesz usunąć model językowy \"**%1$s**\"?</string>
     <string name="RecognitionModelDeleted">Model został pomyślnie usunięty.</string>
     <string name="RecognitionModelDeleteError">Wystąpił błąd podczas usuwania modelu.</string>
     <string name="PostProcessingWithAi">Użyj AI do obróbki końcowej</string>

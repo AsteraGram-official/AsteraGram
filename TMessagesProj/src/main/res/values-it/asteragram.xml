@@ -436,7 +436,7 @@
     <string name="PluginsTrusted">Plug-in affidabili</string>
     <string name="PluginsDevServerLaunched">Server di sviluppo avviato.</string>
     <string name="PluginsDevServerStopped">Server di sviluppo arrestato.</string>
-    <string name="PluginEngineNotEnabled">Abilita i plug-in per accedere alla configurazione di **%1$s**.</string>
+    <string name="PluginEngineNotEnabled">Attiva il **motore dei plugin** per aprire le impostazioni di **%1$s**.</string>
     <string name="PluginNotFound">**%1$s** non trovato.</string>
     <string name="PluginHasNoSettings">**%1$s** non ha impostazioni.</string>
     <string name="PluginsPySdkAutoUpdate">Aggiorna automaticamente</string>
