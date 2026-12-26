@@ -43,4 +43,6 @@
     <string name="AsteraProfileBadgeOfficialBot">ఈ బాట్‌ను AsteraGram సంస్థ ధృవీకరించింది.</string>
     <string name="AsteraProfileBadgeOfficialGroup">ఈ గ్రూపును AsteraGram సంస్థ ధృవీకరించింది.</string>
     <string name="AsteraProfileBadgeOfficialProfile">ఈ ప్రొఫైల్‌ను AsteraGram సంస్థ ధృవీకరించింది.</string>
+    <string name="AIReplaceTelegram">Telegram</string>
+    <string name="AsteraDeletedArchiveTitle">తొలగించిన సందేశాలను చూడండి</string>
 </resources>

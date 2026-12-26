@@ -43,4 +43,6 @@
     <string name="AsteraProfileBadgeOfficialBot">Ин бот аз ҷониби ташкилоти AsteraGram тасдиқ шудааст.</string>
     <string name="AsteraProfileBadgeOfficialGroup">Ин гурӯҳ аз ҷониби ташкилоти AsteraGram тасдиқ шудааст.</string>
     <string name="AsteraProfileBadgeOfficialProfile">Ин профил аз ҷониби ташкилоти AsteraGram тасдиқ шудааст.</string>
+    <string name="AIReplaceTelegram">Telegram</string>
+    <string name="AsteraDeletedArchiveTitle">Дидани паёмҳои ҳазфшуда</string>
 </resources>

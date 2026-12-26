@@ -43,4 +43,6 @@
     <string name="AsteraProfileBadgeOfficialBot">Šį botą patvirtino organizacija „AsteraGram“.</string>
     <string name="AsteraProfileBadgeOfficialGroup">Šią grupę patvirtino organizacija „AsteraGram“.</string>
     <string name="AsteraProfileBadgeOfficialProfile">Šį profilį patvirtino organizacija „AsteraGram“.</string>
+    <string name="AIReplaceTelegram">Telegram</string>
+    <string name="AsteraDeletedArchiveTitle">Rodyti ištrintas žinutes</string>
 </resources>

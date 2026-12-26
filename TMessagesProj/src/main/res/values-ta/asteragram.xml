@@ -43,4 +43,6 @@
     <string name="AsteraProfileBadgeOfficialBot">இந்தப் போட் AsteraGram அமைப்பால் சரிபார்க்கப்பட்டுள்ளது.</string>
     <string name="AsteraProfileBadgeOfficialGroup">இந்தக் குழு AsteraGram அமைப்பால் சரிபார்க்கப்பட்டுள்ளது.</string>
     <string name="AsteraProfileBadgeOfficialProfile">இந்தச் சுயவிவரம் AsteraGram அமைப்பால் சரிபார்க்கப்பட்டுள்ளது.</string>
+    <string name="AIReplaceTelegram">Telegram</string>
+    <string name="AsteraDeletedArchiveTitle">நீக்கப்பட்ட செய்திகளைக் காண்க</string>
 </resources>

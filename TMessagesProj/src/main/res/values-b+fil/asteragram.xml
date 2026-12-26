@@ -43,4 +43,6 @@
     <string name="AsteraProfileBadgeOfficialBot">Ang bot na ito ay beripikado ng organisasyong AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialGroup">Ang grupo na ito ay beripikado ng organisasyong AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialProfile">Ang profile na ito ay beripikado ng organisasyong AsteraGram.</string>
+    <string name="AIReplaceTelegram">Telegram</string>
+    <string name="AsteraDeletedArchiveTitle">Tingnan ang mga tinanggal na mensahe</string>
 </resources>

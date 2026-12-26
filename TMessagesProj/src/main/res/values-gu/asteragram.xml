@@ -43,4 +43,6 @@
     <string name="AsteraProfileBadgeOfficialBot">આ બોટ AsteraGram સંસ્થા દ્વારા ચકાસવામાં આવ્યો છે.</string>
     <string name="AsteraProfileBadgeOfficialGroup">આ જૂથ AsteraGram સંસ્થા દ્વારા ચકાસવામાં આવ્યું છે.</string>
     <string name="AsteraProfileBadgeOfficialProfile">આ પ્રોફાઇલ AsteraGram સંસ્થા દ્વારા ચકાસવામાં આવી છે.</string>
+    <string name="AIReplaceTelegram">Telegram</string>
+    <string name="AsteraDeletedArchiveTitle">કાઢી નાખેલા સંદેશા જુઓ</string>
 </resources>

@@ -43,4 +43,6 @@
     <string name="AsteraProfileBadgeOfficialBot">Šo botu ir verificējusi organizācija AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialGroup">Šo grupu ir verificējusi organizācija AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialProfile">Šo profilu ir verificējusi organizācija AsteraGram.</string>
+    <string name="AIReplaceTelegram">Telegram</string>
+    <string name="AsteraDeletedArchiveTitle">Skatīt dzēstos ziņojumus</string>
 </resources>
