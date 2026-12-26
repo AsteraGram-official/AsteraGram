@@ -503,4 +503,18 @@
     <string name="AsteraProfileBadgeOfficialBot">تم التحقق من هذا البوت من قِبل منظمة AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialGroup">تم التحقق من هذه المجموعة من قِبل منظمة AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialProfile">تم التحقق من هذا الملف الشخصي من قِبل منظمة AsteraGram.</string>
+    <string name="CustomPillAppearance">المظهر</string>
+    <string name="AIChangeModel">تغيير</string>
+    <string name="PauseOnMinimizeVoice">الرسائل الصوتية</string>
+    <string name="ExportDateFrom">بدء</string>
+    <string name="ExportDateReset">إعادة تعيين</string>
+    <string name="ExportSectionAccount">الحساب</string>
+    <string name="SupportBannerButton">الدعم</string>
+    <string name="PluginCategoryAppearance">المظهر</string>
+    <string name="PluginAnalysisCategoryAccount">الحساب</string>
+    <string name="SensitiveRequestUser">مستخدم</string>
+    <string name="MessageExportCustomize">تخصيص</string>
+    <string name="MessageExportAsPhoto">صورة</string>
+    <string name="MessageExportAsSticker">ملصق</string>
+    <string name="NewsAdded">مُضافة</string>
 </resources>

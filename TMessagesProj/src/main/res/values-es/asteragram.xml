@@ -656,4 +656,17 @@
     <string name="AsteraProfileBadgeOfficialBot">Este bot ha sido verificado por la organización AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialGroup">Este grupo ha sido verificado por la organización AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialProfile">Este perfil ha sido verificado por la organización AsteraGram.</string>
+    <string name="CustomPillAppearance">Apariencia</string>
+    <string name="TabCounterUnmuted">Notificaciones activadas</string>
+    <string name="AIChangeModel">Cambiar</string>
+    <string name="ExportDateFrom">Iniciar</string>
+    <string name="ExportDateReset">Restablecer</string>
+    <string name="ExportSectionAccount">Cuenta</string>
+    <string name="SupportBannerButton">Soporte</string>
+    <string name="PluginCategoryAppearance">Apariencia</string>
+    <string name="PluginAnalysisCategoryAccount">Cuenta</string>
+    <string name="SensitiveRequestUser">Usuario</string>
+    <string name="MessageExportCustomize">Personalizar</string>
+    <string name="MessageExportAsPhoto">Foto</string>
+    <string name="NewsAdded">Añadido</string>
 </resources>

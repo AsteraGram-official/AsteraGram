@@ -616,4 +616,15 @@
     <string name="AsteraProfileBadgeOfficialBot">Deze bot is geverifieerd door de organisatie AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialGroup">Deze groep is geverifieerd door de organisatie AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialProfile">Dit profiel is geverifieerd door de organisatie AsteraGram.</string>
+    <string name="CustomPillAppearance">Uiterlijk</string>
+    <string name="TabCounterUnmuted">Geluid aan</string>
+    <string name="ExportDateReset">Wissen</string>
+    <string name="ExportFolder">Map</string>
+    <string name="SupportBannerButton">Ondersteuning</string>
+    <string name="PluginCategoryAppearance">Uiterlijk</string>
+    <string name="SensitiveRequestUser">Gebruiker</string>
+    <string name="MessageExportCustomize">Aanpassen</string>
+    <string name="AsteraAccentBlue">Blauw</string>
+    <string name="AsteraAccentViolet">Paars</string>
+    <string name="AsteraAccentGreen">Groen</string>
 </resources>

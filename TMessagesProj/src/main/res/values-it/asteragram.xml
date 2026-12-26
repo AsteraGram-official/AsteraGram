@@ -626,4 +626,23 @@
     <string name="AsteraProfileBadgeOfficialBot">Questo bot è stato verificato dall’organizzazione AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialGroup">Questo gruppo è stato verificato dall’organizzazione AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialProfile">Questo profilo è stato verificato dall’organizzazione AsteraGram.</string>
+    <string name="CustomPillAppearance">Aspetto</string>
+    <string name="CustomPillDuplicate">Duplica</string>
+    <string name="TabCounterUnmuted">Non silenziato</string>
+    <string name="HeaderBlurFade">Sfumatura</string>
+    <string name="AIChangeModel">Cambia</string>
+    <string name="SearchFilterVoice">Messaggi vocali</string>
+    <string name="ExportDateFrom">Avvia</string>
+    <string name="ExportDateReset">Ripristina</string>
+    <string name="ExportOptionVoiceMessages">Messaggi vocali</string>
+    <string name="ExportFolder">Cartella</string>
+    <string name="SupportBannerButton">Supporto</string>
+    <string name="PluginCategoryAppearance">Aspetto</string>
+    <string name="SensitiveRequestUser">Utente</string>
+    <string name="MessageExportCustomize">Personalizza</string>
+    <string name="MessageExportAsPhoto">Foto</string>
+    <string name="AsteraAccentBlue">Blu</string>
+    <string name="AsteraAccentViolet">Viola</string>
+    <string name="AsteraAccentGreen">Verde</string>
+    <string name="NewsAdded">Aggiunti</string>
 </resources>

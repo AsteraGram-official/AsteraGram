@@ -636,4 +636,17 @@
     <string name="AsteraProfileBadgeOfficialBot">이 봇은 AsteraGram 조직의 인증을 받았습니다.</string>
     <string name="AsteraProfileBadgeOfficialGroup">이 그룹은 AsteraGram 조직의 인증을 받았습니다.</string>
     <string name="AsteraProfileBadgeOfficialProfile">이 프로필은 AsteraGram 조직의 인증을 받았습니다.</string>
+    <string name="CustomPillAppearance">외관</string>
+    <string name="TabCounterUnmuted">알림 켬</string>
+    <string name="ExportDateReset">초기화</string>
+    <string name="ExportSectionAccount">계정</string>
+    <string name="ExportFolder">폴더</string>
+    <string name="SupportBannerButton">지원</string>
+    <string name="PluginCategoryAppearance">외관</string>
+    <string name="PluginAnalysisCategoryAccount">계정</string>
+    <string name="SensitiveRequestUser">사용자</string>
+    <string name="MessageExportCustomize">맞춤</string>
+    <string name="AsteraAccentBlue">파란색</string>
+    <string name="AsteraAccentViolet">보라색</string>
+    <string name="AsteraAccentGreen">초록색</string>
 </resources>
