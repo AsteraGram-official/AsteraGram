@@ -625,4 +625,8 @@
     <string name="AsteraReleaseChanges">Шта је ново</string>
     <string name="AsteraReleaseNoChanges">Списак промена није објављен.</string>
     <string name="AsteraReleaseFailed">Преузимање или инсталација нису успели. Додирните за поновни покушај.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Овај налог је верификовала организација AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Овог бота је верификовала организација AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Ову групу је верификовала организација AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Овај профил је верификовала организација AsteraGram.</string>
 </resources>

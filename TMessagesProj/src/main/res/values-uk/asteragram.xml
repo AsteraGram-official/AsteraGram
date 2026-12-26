@@ -1158,4 +1158,8 @@
     <string name="AsteraReleaseChanges">Що нового</string>
     <string name="AsteraReleaseNoChanges">Список змін не опубліковано.</string>
     <string name="AsteraReleaseFailed">Не вдалося завантажити або встановити оновлення. Торкніться, щоб повторити.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Акаунт верифіковано організацією AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Бота верифіковано організацією AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Групу верифіковано організацією AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Профіль верифіковано організацією AsteraGram.</string>
 </resources>

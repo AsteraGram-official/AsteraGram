@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Nyheder</string>
     <string name="AsteraReleaseNoChanges">Der er ikke offentliggjort nogen ændringslog.</string>
     <string name="AsteraReleaseFailed">Download eller installation mislykkedes. Tryk for at prøve igen.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Denne konto er bekræftet af organisationen AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Denne bot er bekræftet af organisationen AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Denne gruppe er bekræftet af organisationen AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Denne profil er bekræftet af organisationen AsteraGram.</string>
 </resources>

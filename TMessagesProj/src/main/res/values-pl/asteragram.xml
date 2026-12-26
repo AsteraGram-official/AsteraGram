@@ -743,4 +743,8 @@
     <string name="AsteraReleaseChanges">Co nowego?</string>
     <string name="AsteraReleaseNoChanges">Nie opublikowano listy zmian.</string>
     <string name="AsteraReleaseFailed">Pobieranie lub instalacja nie powiodły się. Dotknij, aby spróbować ponownie.</string>
+    <string name="AsteraProfileBadgeOfficialUser">To konto zostało zweryfikowane przez organizację AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Ten bot został zweryfikowany przez organizację AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Ta grupa została zweryfikowana przez organizację AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Ten profil został zweryfikowany przez organizację AsteraGram.</string>
 </resources>

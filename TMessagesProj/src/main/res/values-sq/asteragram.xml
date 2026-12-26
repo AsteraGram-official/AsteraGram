@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Çfarë ka të re</string>
     <string name="AsteraReleaseNoChanges">Nuk është publikuar asnjë listë ndryshimesh.</string>
     <string name="AsteraReleaseFailed">Shkarkimi ose instalimi dështoi. Prekni për të provuar përsëri.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Kjo llogari është verifikuar nga organizata AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Ky bot është verifikuar nga organizata AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Ky grup është verifikuar nga organizata AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Ky profil është verifikuar nga organizata AsteraGram.</string>
 </resources>

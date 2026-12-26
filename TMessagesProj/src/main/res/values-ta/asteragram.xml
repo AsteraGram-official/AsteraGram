@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">புதியவை</string>
     <string name="AsteraReleaseNoChanges">மாற்றங்களின் பட்டியல் வெளியிடப்படவில்லை.</string>
     <string name="AsteraReleaseFailed">பதிவிறக்கம் அல்லது நிறுவல் தோல்வியடைந்தது. மீண்டும் முயற்சிக்கத் தட்டவும்.</string>
+    <string name="AsteraProfileBadgeOfficialUser">இந்தக் கணக்கு AsteraGram அமைப்பால் சரிபார்க்கப்பட்டுள்ளது.</string>
+    <string name="AsteraProfileBadgeOfficialBot">இந்தப் போட் AsteraGram அமைப்பால் சரிபார்க்கப்பட்டுள்ளது.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">இந்தக் குழு AsteraGram அமைப்பால் சரிபார்க்கப்பட்டுள்ளது.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">இந்தச் சுயவிவரம் AsteraGram அமைப்பால் சரிபார்க்கப்பட்டுள்ளது.</string>
 </resources>

@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">X’hemm ġdid</string>
     <string name="AsteraReleaseNoChanges">Ma ġiet ippubblikata l-ebda lista ta’ bidliet.</string>
     <string name="AsteraReleaseFailed">It-tniżżil jew l-installazzjoni fallew. Tektek biex terġa’ tipprova.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Dan il-kont ġie vverifikat mill-organizzazzjoni AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Dan il-bot ġie vverifikat mill-organizzazzjoni AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Dan il-grupp ġie vverifikat mill-organizzazzjoni AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Dan il-profil ġie vverifikat mill-organizzazzjoni AsteraGram.</string>
 </resources>

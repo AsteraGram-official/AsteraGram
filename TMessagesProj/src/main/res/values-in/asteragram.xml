@@ -649,4 +649,8 @@
     <string name="AsteraReleaseChanges">Apa yang baru</string>
     <string name="AsteraReleaseNoChanges">Daftar perubahan belum dipublikasikan.</string>
     <string name="AsteraReleaseFailed">Pengunduhan atau pemasangan gagal. Ketuk untuk mencoba lagi.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Akun ini telah diverifikasi oleh organisasi AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bot ini telah diverifikasi oleh organisasi AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Grup ini telah diverifikasi oleh organisasi AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Profil ini telah diverifikasi oleh organisasi AsteraGram.</string>
 </resources>

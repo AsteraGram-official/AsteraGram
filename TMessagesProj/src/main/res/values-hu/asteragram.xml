@@ -630,4 +630,8 @@
     <string name="AsteraReleaseChanges">Újdonságok</string>
     <string name="AsteraReleaseNoChanges">Nem tettek közzé változáslistát.</string>
     <string name="AsteraReleaseFailed">A letöltés vagy a telepítés sikertelen. Koppints az újrapróbálkozáshoz.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Ezt a fiókot az AsteraGram szervezet hitelesítette.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Ezt a botot az AsteraGram szervezet hitelesítette.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Ezt a csoportot az AsteraGram szervezet hitelesítette.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Ezt a profilt az AsteraGram szervezet hitelesítette.</string>
 </resources>

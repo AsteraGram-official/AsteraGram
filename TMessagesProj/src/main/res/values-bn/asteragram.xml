@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">নতুন কী আছে</string>
     <string name="AsteraReleaseNoChanges">পরিবর্তনের তালিকা প্রকাশিত হয়নি।</string>
     <string name="AsteraReleaseFailed">ডাউনলোড বা ইনস্টল ব্যর্থ হয়েছে। আবার চেষ্টা করতে ট্যাপ করুন।</string>
+    <string name="AsteraProfileBadgeOfficialUser">এই অ্যাকাউন্টটি AsteraGram সংস্থা দ্বারা যাচাই করা হয়েছে।</string>
+    <string name="AsteraProfileBadgeOfficialBot">এই বটটি AsteraGram সংস্থা দ্বারা যাচাই করা হয়েছে।</string>
+    <string name="AsteraProfileBadgeOfficialGroup">এই গ্রুপটি AsteraGram সংস্থা দ্বারা যাচাই করা হয়েছে।</string>
+    <string name="AsteraProfileBadgeOfficialProfile">এই প্রোফাইলটি AsteraGram সংস্থা দ্বারা যাচাই করা হয়েছে।</string>
 </resources>

@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Mis on uut?</string>
     <string name="AsteraReleaseNoChanges">Muudatuste loendit pole avaldatud.</string>
     <string name="AsteraReleaseFailed">Allalaadimine või installimine nurjus. Puuduta uuesti proovimiseks.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Selle konto on kinnitanud organisatsioon AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Selle boti on kinnitanud organisatsioon AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Selle grupi on kinnitanud organisatsioon AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Selle profiili on kinnitanud organisatsioon AsteraGram.</string>
 </resources>

@@ -204,4 +204,8 @@
     <string name="AsteraReleaseChanges">更新內容</string>
     <string name="AsteraReleaseNoChanges">尚未發佈更新日誌。</string>
     <string name="AsteraReleaseFailed">下載或安裝失敗。點一下重試。</string>
+    <string name="AsteraProfileBadgeOfficialUser">此帳號已由 AsteraGram 組織驗證。</string>
+    <string name="AsteraProfileBadgeOfficialBot">此機器人已由 AsteraGram 組織驗證。</string>
+    <string name="AsteraProfileBadgeOfficialGroup">此群組已由 AsteraGram 組織驗證。</string>
+    <string name="AsteraProfileBadgeOfficialProfile">此個人資料已由 AsteraGram 組織驗證。</string>
 </resources>

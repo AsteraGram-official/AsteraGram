@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Có gì mới</string>
     <string name="AsteraReleaseNoChanges">Danh sách thay đổi chưa được công bố.</string>
     <string name="AsteraReleaseFailed">Không thể tải xuống hoặc cài đặt. Nhấn để thử lại.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Tài khoản này đã được tổ chức AsteraGram xác minh.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bot này đã được tổ chức AsteraGram xác minh.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Nhóm này đã được tổ chức AsteraGram xác minh.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Hồ sơ này đã được tổ chức AsteraGram xác minh.</string>
 </resources>

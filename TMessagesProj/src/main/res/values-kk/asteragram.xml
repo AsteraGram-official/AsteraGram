@@ -637,4 +637,8 @@
     <string name="AsteraReleaseChanges">Жаңалықтар</string>
     <string name="AsteraReleaseNoChanges">Өзгерістер тізімі жарияланбаған.</string>
     <string name="AsteraReleaseFailed">Жүктеп алу немесе орнату сәтсіз аяқталды. Қайталап көру үшін түртіңіз.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Бұл аккаунтты AsteraGram ұйымы растаған.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Бұл ботты AsteraGram ұйымы растаған.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Бұл топты AsteraGram ұйымы растаған.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Бұл профильді AsteraGram ұйымы растаған.</string>
 </resources>

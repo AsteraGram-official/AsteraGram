@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">အသစ်များ</string>
     <string name="AsteraReleaseNoChanges">ပြောင်းလဲမှုစာရင်းကို မထုတ်ပြန်ရသေးပါ။</string>
     <string name="AsteraReleaseFailed">ဒေါင်းလုဒ် သို့မဟုတ် ထည့်သွင်းမှု မအောင်မြင်ပါ။ ထပ်ကြိုးစားရန် နှိပ်ပါ။</string>
+    <string name="AsteraProfileBadgeOfficialUser">ဤအကောင့်ကို AsteraGram အဖွဲ့အစည်းက အတည်ပြုထားသည်။</string>
+    <string name="AsteraProfileBadgeOfficialBot">ဤဘော့တ်ကို AsteraGram အဖွဲ့အစည်းက အတည်ပြုထားသည်။</string>
+    <string name="AsteraProfileBadgeOfficialGroup">ဤအဖွဲ့ကို AsteraGram အဖွဲ့အစည်းက အတည်ပြုထားသည်။</string>
+    <string name="AsteraProfileBadgeOfficialProfile">ဤပရိုဖိုင်ကို AsteraGram အဖွဲ့အစည်းက အတည်ပြုထားသည်။</string>
 </resources>

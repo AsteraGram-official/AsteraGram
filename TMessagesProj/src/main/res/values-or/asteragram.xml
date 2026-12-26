@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">ନୂଆ କ’ଣ ଅଛି</string>
     <string name="AsteraReleaseNoChanges">ପରିବର୍ତ୍ତନଗୁଡ଼ିକର ତାଲିକା ପ୍ରକାଶିତ ହୋଇନାହିଁ।</string>
     <string name="AsteraReleaseFailed">ଡାଉନଲୋଡ୍ କିମ୍ବା ସଂସ୍ଥାପନ ବିଫଳ ହୋଇଛି। ପୁଣି ଚେଷ୍ଟା କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।</string>
+    <string name="AsteraProfileBadgeOfficialUser">ଏହି ଆକାଉଣ୍ଟ୍ AsteraGram ସଂସ୍ଥା ଦ୍ୱାରା ଯାଞ୍ଚ ହୋଇଛି।</string>
+    <string name="AsteraProfileBadgeOfficialBot">ଏହି ବଟ୍ AsteraGram ସଂସ୍ଥା ଦ୍ୱାରା ଯାଞ୍ଚ ହୋଇଛି।</string>
+    <string name="AsteraProfileBadgeOfficialGroup">ଏହି ଗୋଷ୍ଠୀ AsteraGram ସଂସ୍ଥା ଦ୍ୱାରା ଯାଞ୍ଚ ହୋଇଛି।</string>
+    <string name="AsteraProfileBadgeOfficialProfile">ଏହି ପ୍ରୋଫାଇଲ୍ AsteraGram ସଂସ୍ଥା ଦ୍ୱାରା ଯାଞ୍ଚ ହୋଇଛି।</string>
 </resources>

@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Wat is nuut</string>
     <string name="AsteraReleaseNoChanges">Geen lys van veranderinge is gepubliseer nie.</string>
     <string name="AsteraReleaseFailed">Aflaai of installasie het misluk. Tik om weer te probeer.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Hierdie rekening is deur die organisasie AsteraGram geverifieer.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Hierdie bot is deur die organisasie AsteraGram geverifieer.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Hierdie groep is deur die organisasie AsteraGram geverifieer.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Hierdie profiel is deur die organisasie AsteraGram geverifieer.</string>
 </resources>

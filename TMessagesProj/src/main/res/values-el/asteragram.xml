@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Τι νέο υπάρχει</string>
     <string name="AsteraReleaseNoChanges">Δεν δημοσιεύτηκε λίστα αλλαγών.</string>
     <string name="AsteraReleaseFailed">Η λήψη ή η εγκατάσταση απέτυχε. Πατήστε για να δοκιμάσετε ξανά.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Αυτός ο λογαριασμός έχει επαληθευτεί από τον οργανισμό AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Αυτό το bot έχει επαληθευτεί από τον οργανισμό AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Αυτή η ομάδα έχει επαληθευτεί από τον οργανισμό AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Αυτό το προφίλ έχει επαληθευτεί από τον οργανισμό AsteraGram.</string>
 </resources>

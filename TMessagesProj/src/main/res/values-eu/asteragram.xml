@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Berritasunak</string>
     <string name="AsteraReleaseNoChanges">Ez da aldaketen zerrendarik argitaratu.</string>
     <string name="AsteraReleaseFailed">Deskargak edo instalazioak huts egin du. Sakatu berriro saiatzeko.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Kontu hau AsteraGram erakundeak egiaztatu du.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bot hau AsteraGram erakundeak egiaztatu du.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Talde hau AsteraGram erakundeak egiaztatu du.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Profil hau AsteraGram erakundeak egiaztatu du.</string>
 </resources>

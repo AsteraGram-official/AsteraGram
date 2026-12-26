@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Kas jauns?</string>
     <string name="AsteraReleaseNoChanges">Izmaiņu saraksts nav publicēts.</string>
     <string name="AsteraReleaseFailed">Lejupielāde vai instalēšana neizdevās. Pieskarieties, lai mēģinātu vēlreiz.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Šo kontu ir verificējusi organizācija AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Šo botu ir verificējusi organizācija AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Šo grupu ir verificējusi organizācija AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Šo profilu ir verificējusi organizācija AsteraGram.</string>
 </resources>

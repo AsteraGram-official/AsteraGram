@@ -672,4 +672,8 @@
     <string name="AsteraReleaseChanges">تازه‌ها</string>
     <string name="AsteraReleaseNoChanges">فهرست تغییرات منتشر نشده است.</string>
     <string name="AsteraReleaseFailed">دانلود یا نصب ناموفق بود. برای تلاش دوباره ضربه بزنید.</string>
+    <string name="AsteraProfileBadgeOfficialUser">این حساب توسط سازمان AsteraGram تأیید شده است.</string>
+    <string name="AsteraProfileBadgeOfficialBot">این ربات توسط سازمان AsteraGram تأیید شده است.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">این گروه توسط سازمان AsteraGram تأیید شده است.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">این نمایه توسط سازمان AsteraGram تأیید شده است.</string>
 </resources>

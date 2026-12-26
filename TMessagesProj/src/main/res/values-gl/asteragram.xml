@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Novidades</string>
     <string name="AsteraReleaseNoChanges">Non se publicou unha lista de cambios.</string>
     <string name="AsteraReleaseFailed">Non se puido descargar ou instalar a actualización. Toca para tentalo de novo.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Esta conta foi verificada pola organización AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Este bot foi verificado pola organización AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Este grupo foi verificado pola organización AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Este perfil foi verificado pola organización AsteraGram.</string>
 </resources>

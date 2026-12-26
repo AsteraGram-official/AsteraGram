@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Nini kipya</string>
     <string name="AsteraReleaseNoChanges">Orodha ya mabadiliko haijachapishwa.</string>
     <string name="AsteraReleaseFailed">Upakuaji au usakinishaji umeshindwa. Gusa ili ujaribu tena.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Akaunti hii imethibitishwa na shirika la AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Boti hii imethibitishwa na shirika la AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Kundi hili limethibitishwa na shirika la AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Wasifu huu umethibitishwa na shirika la AsteraGram.</string>
 </resources>

@@ -612,4 +612,8 @@
     <string name="AsteraReleaseChanges">Wat is er nieuw?</string>
     <string name="AsteraReleaseNoChanges">Er is geen lijst met wijzigingen gepubliceerd.</string>
     <string name="AsteraReleaseFailed">Downloaden of installeren is mislukt. Tik om het opnieuw te proberen.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Dit account is geverifieerd door de organisatie AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Deze bot is geverifieerd door de organisatie AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Deze groep is geverifieerd door de organisatie AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Dit profiel is geverifieerd door de organisatie AsteraGram.</string>
 </resources>

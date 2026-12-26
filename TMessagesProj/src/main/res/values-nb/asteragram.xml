@@ -623,4 +623,8 @@
     <string name="AsteraReleaseChanges">Hva er nytt?</string>
     <string name="AsteraReleaseNoChanges">Ingen endringslogg er publisert.</string>
     <string name="AsteraReleaseFailed">Nedlasting eller installasjon mislyktes. Trykk for å prøve igjen.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Denne kontoen er verifisert av organisasjonen AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Denne boten er verifisert av organisasjonen AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Denne gruppen er verifisert av organisasjonen AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Denne profilen er verifisert av organisasjonen AsteraGram.</string>
 </resources>

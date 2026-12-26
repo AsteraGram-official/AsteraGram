@@ -622,4 +622,8 @@
     <string name="AsteraReleaseChanges">Nouveautés</string>
     <string name="AsteraReleaseNoChanges">Aucune liste des modifications n’a été publiée.</string>
     <string name="AsteraReleaseFailed">Le téléchargement ou l’installation a échoué. Appuyez pour réessayer.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Ce compte a été vérifié par l’organisation AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Ce bot a été vérifié par l’organisation AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Ce groupe a été vérifié par l’organisation AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Ce profil a été vérifié par l’organisation AsteraGram.</string>
 </resources>

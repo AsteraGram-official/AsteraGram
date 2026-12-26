@@ -499,4 +499,8 @@
     <string name="AsteraReleaseChanges">ما الجديد</string>
     <string name="AsteraReleaseNoChanges">لم تُنشر قائمة التغييرات.</string>
     <string name="AsteraReleaseFailed">تعذّر التنزيل أو التثبيت. اضغط لإعادة المحاولة.</string>
+    <string name="AsteraProfileBadgeOfficialUser">تم التحقق من هذا الحساب من قِبل منظمة AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">تم التحقق من هذا البوت من قِبل منظمة AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">تم التحقق من هذه المجموعة من قِبل منظمة AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">تم التحقق من هذا الملف الشخصي من قِبل منظمة AsteraGram.</string>
 </resources>

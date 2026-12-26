@@ -626,4 +626,8 @@
     <string name="AsteraReleaseChanges">Čo je nové</string>
     <string name="AsteraReleaseNoChanges">Zoznam zmien nebol zverejnený.</string>
     <string name="AsteraReleaseFailed">Stiahnutie alebo inštalácia zlyhali. Ťuknutím to skúste znova.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Tento účet overila organizácia AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Tohto bota overila organizácia AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Túto skupinu overila organizácia AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Tento profil overila organizácia AsteraGram.</string>
 </resources>

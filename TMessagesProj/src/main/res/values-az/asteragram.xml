@@ -195,4 +195,8 @@
     <string name="AsteraReleaseChanges">Yeniliklər</string>
     <string name="AsteraReleaseNoChanges">Dəyişikliklər siyahısı dərc edilməyib.</string>
     <string name="AsteraReleaseFailed">Endirmə və ya quraşdırma alınmadı. Yenidən cəhd etmək üçün toxunun.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Bu hesab AsteraGram təşkilatı tərəfindən təsdiqlənib.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bu bot AsteraGram təşkilatı tərəfindən təsdiqlənib.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Bu qrup AsteraGram təşkilatı tərəfindən təsdiqlənib.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Bu profil AsteraGram təşkilatı tərəfindən təsdiqlənib.</string>
 </resources>

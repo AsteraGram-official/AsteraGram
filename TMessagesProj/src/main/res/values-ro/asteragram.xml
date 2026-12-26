@@ -623,4 +623,8 @@
     <string name="AsteraReleaseChanges">Ce este nou?</string>
     <string name="AsteraReleaseNoChanges">Nu a fost publicată nicio listă a modificărilor.</string>
     <string name="AsteraReleaseFailed">Descărcarea sau instalarea a eșuat. Atingeți pentru a încerca din nou.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Acest cont a fost verificat de organizația AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Acest bot a fost verificat de organizația AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Acest grup a fost verificat de organizația AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Acest profil a fost verificat de organizația AsteraGram.</string>
 </resources>

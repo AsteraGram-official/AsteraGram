@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Kaj je novega?</string>
     <string name="AsteraReleaseNoChanges">Seznam sprememb ni bil objavljen.</string>
     <string name="AsteraReleaseFailed">Prenos ali namestitev ni uspela. Tapnite za ponovni poskus.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Ta račun je preverila organizacija AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Tega bota je preverila organizacija AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">To skupino je preverila organizacija AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Ta profil je preverila organizacija AsteraGram.</string>
 </resources>

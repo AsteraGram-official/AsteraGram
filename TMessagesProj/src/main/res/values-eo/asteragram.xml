@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Novaĵoj</string>
     <string name="AsteraReleaseNoChanges">Neniu listo de ŝanĝoj estis publikigita.</string>
     <string name="AsteraReleaseFailed">Elŝuto aŭ instalado malsukcesis. Tuŝu por reprovi.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Ĉi tiu konto estas kontrolita de la organizo AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Ĉi tiu roboto estas kontrolita de la organizo AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Ĉi tiu grupo estas kontrolita de la organizo AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Ĉi tiu profilo estas kontrolita de la organizo AsteraGram.</string>
 </resources>

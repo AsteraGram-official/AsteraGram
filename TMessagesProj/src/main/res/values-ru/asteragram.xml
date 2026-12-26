@@ -1682,4 +1682,26 @@
     <string name="AsteraReleaseChanges">Что нового</string>
     <string name="AsteraReleaseNoChanges">Список изменений не опубликован.</string>
     <string name="AsteraReleaseFailed">Не удалось загрузить или установить обновление. Повторите попытку.</string>
+    <string name="IconCount_two">%1$d иконки</string>
+    <string name="TransitionAnimationAosp">AOSP</string>
+    <string name="TransitionAnimationSpring">Пружина</string>
+    <string name="ShortStandardQuality">SD</string>
+    <string name="ImportChanges_two">**%1$d** изменения будут применены к текущим настройкам.</string>
+    <string name="ExportFilesCount_two">%1$d файла</string>
+    <string name="BoostyPeopleCount_two">%1$d человека</string>
+    <string name="PluginCatalogPlugins_two">%1$d плагина</string>
+    <string name="PluginCatalogNewVersions_two">Найдено **%1$d** новые версии.</string>
+    <string name="PluginAnalysisCriticalCount_two">%1$d критические</string>
+    <string name="PluginAnalysisDangerCount_two">%1$d опасные</string>
+    <string name="PluginAnalysisNewBadge_two">%1$d новых</string>
+    <string name="DateFormatOption">Формат:</string>
+    <string name="DateFormatOptionNone">Нет</string>
+    <string name="DateFormatOptionRelative">Относительный</string>
+    <string name="DateFormatOptionShortTime">Краткое время</string>
+    <string name="DateFormatOptionLongTime">Полное время</string>
+    <string name="DateFormatOptionShortDate">Краткая дата</string>
+    <string name="DateFormatOptionLongDate">Полная дата</string>
+    <string name="DateFormatOptionDayOfWeek">День недели</string>
+    <string name="BlockedRequests_two">%1$d заблокировано</string>
+    <string name="MaximumReactionsGroupValue_two">%d реакции на сообщение</string>
 </resources>

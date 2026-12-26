@@ -623,4 +623,8 @@
     <string name="AsteraReleaseChanges">Perkara baharu</string>
     <string name="AsteraReleaseNoChanges">Senarai perubahan belum diterbitkan.</string>
     <string name="AsteraReleaseFailed">Muat turun atau pemasangan gagal. Ketik untuk mencuba lagi.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Akaun ini telah disahkan oleh organisasi AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bot ini telah disahkan oleh organisasi AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Kumpulan ini telah disahkan oleh organisasi AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Profil ini telah disahkan oleh organisasi AsteraGram.</string>
 </resources>

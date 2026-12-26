@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">አዲስ ነገሮች</string>
     <string name="AsteraReleaseNoChanges">የለውጦች ዝርዝር አልታተመም።</string>
     <string name="AsteraReleaseFailed">ማውረድ ወይም መጫን አልተሳካም። እንደገና ለመሞከር ይንኩ።</string>
+    <string name="AsteraProfileBadgeOfficialUser">ይህ መለያ በ AsteraGram ድርጅት ተረጋግጧል።</string>
+    <string name="AsteraProfileBadgeOfficialBot">ይህ ቦት በ AsteraGram ድርጅት ተረጋግጧል።</string>
+    <string name="AsteraProfileBadgeOfficialGroup">ይህ ቡድን በ AsteraGram ድርጅት ተረጋግጧል።</string>
+    <string name="AsteraProfileBadgeOfficialProfile">ይህ መገለጫ በ AsteraGram ድርጅት ተረጋግጧል።</string>
 </resources>

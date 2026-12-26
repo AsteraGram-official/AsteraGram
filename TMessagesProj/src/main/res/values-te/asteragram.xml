@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">కొత్తగా ఏముంది</string>
     <string name="AsteraReleaseNoChanges">మార్పుల జాబితా ప్రచురించబడలేదు.</string>
     <string name="AsteraReleaseFailed">డౌన్‌లోడ్ లేదా ఇన్‌స్టాలేషన్ విఫలమైంది. మళ్లీ ప్రయత్నించడానికి నొక్కండి.</string>
+    <string name="AsteraProfileBadgeOfficialUser">ఈ ఖాతాను AsteraGram సంస్థ ధృవీకరించింది.</string>
+    <string name="AsteraProfileBadgeOfficialBot">ఈ బాట్‌ను AsteraGram సంస్థ ధృవీకరించింది.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">ఈ గ్రూపును AsteraGram సంస్థ ధృవీకరించింది.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">ఈ ప్రొఫైల్‌ను AsteraGram సంస్థ ధృవీకరించింది.</string>
 </resources>

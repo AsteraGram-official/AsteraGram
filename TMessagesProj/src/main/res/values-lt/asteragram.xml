@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Kas naujo?</string>
     <string name="AsteraReleaseNoChanges">Pakeitimų sąrašas nepaskelbtas.</string>
     <string name="AsteraReleaseFailed">Nepavyko atsisiųsti arba įdiegti naujinio. Palieskite ir bandykite dar kartą.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Šią paskyrą patvirtino organizacija „AsteraGram“.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Šį botą patvirtino organizacija „AsteraGram“.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Šią grupę patvirtino organizacija „AsteraGram“.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Šį profilį patvirtino organizacija „AsteraGram“.</string>
 </resources>

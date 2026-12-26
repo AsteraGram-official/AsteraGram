@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">नवीन काय आहे</string>
     <string name="AsteraReleaseNoChanges">बदलांची यादी प्रकाशित केलेली नाही.</string>
     <string name="AsteraReleaseFailed">डाउनलोड किंवा इंस्टॉलेशन अयशस्वी झाले. पुन्हा प्रयत्न करण्यासाठी टॅप करा.</string>
+    <string name="AsteraProfileBadgeOfficialUser">हे खाते AsteraGram संस्थेने सत्यापित केले आहे.</string>
+    <string name="AsteraProfileBadgeOfficialBot">हा बॉट AsteraGram संस्थेने सत्यापित केला आहे.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">हा गट AsteraGram संस्थेने सत्यापित केला आहे.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">हे प्रोफाइल AsteraGram संस्थेने सत्यापित केले आहे.</string>
 </resources>

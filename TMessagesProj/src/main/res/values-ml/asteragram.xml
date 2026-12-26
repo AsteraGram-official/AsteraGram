@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">പുതിയതെന്ത്</string>
     <string name="AsteraReleaseNoChanges">മാറ്റങ്ങളുടെ പട്ടിക പ്രസിദ്ധീകരിച്ചിട്ടില്ല.</string>
     <string name="AsteraReleaseFailed">ഡൗൺലോഡ് അല്ലെങ്കിൽ ഇൻസ്റ്റാളേഷൻ പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കാൻ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="AsteraProfileBadgeOfficialUser">ഈ അക്കൗണ്ട് AsteraGram സംഘടന സ്ഥിരീകരിച്ചിട്ടുണ്ട്.</string>
+    <string name="AsteraProfileBadgeOfficialBot">ഈ ബോട്ട് AsteraGram സംഘടന സ്ഥിരീകരിച്ചിട്ടുണ്ട്.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">ഈ ഗ്രൂപ്പ് AsteraGram സംഘടന സ്ഥിരീകരിച്ചിട്ടുണ്ട്.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">ഈ പ്രൊഫൈൽ AsteraGram സംഘടന സ്ഥിരീകരിച്ചിട്ടുണ്ട്.</string>
 </resources>

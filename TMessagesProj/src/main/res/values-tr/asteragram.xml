@@ -769,4 +769,8 @@
     <string name="AsteraReleaseChanges">Yenilikler</string>
     <string name="AsteraReleaseNoChanges">Değişiklik listesi yayımlanmadı.</string>
     <string name="AsteraReleaseFailed">İndirme veya yükleme başarısız oldu. Tekrar denemek için dokun.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Bu hesap AsteraGram kuruluşu tarafından doğrulandı.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bu bot AsteraGram kuruluşu tarafından doğrulandı.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Bu grup AsteraGram kuruluşu tarafından doğrulandı.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Bu profil AsteraGram kuruluşu tarafından doğrulandı.</string>
 </resources>

@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Ի՞նչ նորություններ կան</string>
     <string name="AsteraReleaseNoChanges">Փոփոխությունների ցանկը չի հրապարակվել։</string>
     <string name="AsteraReleaseFailed">Ներբեռնումը կամ տեղադրումը ձախողվեց։ Հպեք կրկին փորձելու համար։</string>
+    <string name="AsteraProfileBadgeOfficialUser">Այս հաշիվը հաստատվել է AsteraGram կազմակերպության կողմից։</string>
+    <string name="AsteraProfileBadgeOfficialBot">Այս բոտը հաստատվել է AsteraGram կազմակերպության կողմից։</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Այս խումբը հաստատվել է AsteraGram կազմակերպության կողմից։</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Այս պրոֆիլը հաստատվել է AsteraGram կազմակերպության կողմից։</string>
 </resources>

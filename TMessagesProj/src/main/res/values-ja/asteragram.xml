@@ -636,4 +636,8 @@
     <string name="AsteraReleaseChanges">新機能</string>
     <string name="AsteraReleaseNoChanges">変更履歴は公開されていません。</string>
     <string name="AsteraReleaseFailed">ダウンロードまたはインストールに失敗しました。タップして再試行してください。</string>
+    <string name="AsteraProfileBadgeOfficialUser">このアカウントはAsteraGram組織によって認証されています。</string>
+    <string name="AsteraProfileBadgeOfficialBot">このボットはAsteraGram組織によって認証されています。</string>
+    <string name="AsteraProfileBadgeOfficialGroup">このグループはAsteraGram組織によって認証されています。</string>
+    <string name="AsteraProfileBadgeOfficialProfile">このプロフィールはAsteraGram組織によって認証されています。</string>
 </resources>

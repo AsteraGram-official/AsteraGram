@@ -626,4 +626,8 @@
     <string name="AsteraReleaseChanges">Co je nového</string>
     <string name="AsteraReleaseNoChanges">Seznam změn nebyl zveřejněn.</string>
     <string name="AsteraReleaseFailed">Stažení nebo instalace se nezdařily. Klepnutím to zkuste znovu.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Tento účet byl ověřen organizací AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Tento bot byl ověřen organizací AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Tato skupina byla ověřena organizací AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Tento profil byl ověřen organizací AsteraGram.</string>
 </resources>

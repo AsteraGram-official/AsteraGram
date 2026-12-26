@@ -632,4 +632,8 @@
     <string name="AsteraReleaseChanges">Mitä uutta?</string>
     <string name="AsteraReleaseNoChanges">Muutosluetteloa ei ole julkaistu.</string>
     <string name="AsteraReleaseFailed">Lataus tai asennus epäonnistui. Yritä uudelleen napauttamalla.</string>
+    <string name="AsteraProfileBadgeOfficialUser">AsteraGram-organisaatio on vahvistanut tämän tilin.</string>
+    <string name="AsteraProfileBadgeOfficialBot">AsteraGram-organisaatio on vahvistanut tämän botin.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">AsteraGram-organisaatio on vahvistanut tämän ryhmän.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">AsteraGram-organisaatio on vahvistanut tämän profiilin.</string>
 </resources>

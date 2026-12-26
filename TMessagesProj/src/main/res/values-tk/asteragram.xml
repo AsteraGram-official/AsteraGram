@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Täzelikler</string>
     <string name="AsteraReleaseNoChanges">Üýtgeşmeleriň sanawy çap edilmedi.</string>
     <string name="AsteraReleaseFailed">Ýüklemek ýa-da gurnamak başa barmady. Täzeden synanyşmak üçin basyň.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Bu hasap AsteraGram guramasy tarapyndan tassyklandy.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bu bot AsteraGram guramasy tarapyndan tassyklandy.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Bu topar AsteraGram guramasy tarapyndan tassyklandy.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Bu profil AsteraGram guramasy tarapyndan tassyklandy.</string>
 </resources>

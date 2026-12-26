@@ -741,4 +741,8 @@
     <string name="AsteraReleaseChanges">מה חדש</string>
     <string name="AsteraReleaseNoChanges">לא פורסמה רשימת שינויים.</string>
     <string name="AsteraReleaseFailed">ההורדה או ההתקנה נכשלו. יש להקיש כדי לנסות שוב.</string>
+    <string name="AsteraProfileBadgeOfficialUser">חשבון זה אומת על ידי ארגון AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">בוט זה אומת על ידי ארגון AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">קבוצה זו אומתה על ידי ארגון AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">פרופיל זה אומת על ידי ארגון AsteraGram.</string>
 </resources>

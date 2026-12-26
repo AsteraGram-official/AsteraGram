@@ -1210,4 +1210,8 @@
     <string name="AsteraReleaseChanges">更新内容</string>
     <string name="AsteraReleaseNoChanges">尚未发布更新日志。</string>
     <string name="AsteraReleaseFailed">下载或安装失败。点击重试。</string>
+    <string name="AsteraProfileBadgeOfficialUser">此账号已由 AsteraGram 组织验证。</string>
+    <string name="AsteraProfileBadgeOfficialBot">此机器人已由 AsteraGram 组织验证。</string>
+    <string name="AsteraProfileBadgeOfficialGroup">此群组已由 AsteraGram 组织验证。</string>
+    <string name="AsteraProfileBadgeOfficialProfile">此个人资料已由 AsteraGram 组织验证。</string>
 </resources>

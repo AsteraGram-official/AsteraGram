@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">អ្វីដែលថ្មី</string>
     <string name="AsteraReleaseNoChanges">មិនមានបញ្ជីការផ្លាស់ប្តូរដែលបានបោះពុម្ពផ្សាយទេ។</string>
     <string name="AsteraReleaseFailed">ការទាញយក ឬដំឡើងបានបរាជ័យ។ ចុចដើម្បីព្យាយាមម្តងទៀត។</string>
+    <string name="AsteraProfileBadgeOfficialUser">គណនីនេះត្រូវបានផ្ទៀងផ្ទាត់ដោយអង្គការ AsteraGram។</string>
+    <string name="AsteraProfileBadgeOfficialBot">បូតនេះត្រូវបានផ្ទៀងផ្ទាត់ដោយអង្គការ AsteraGram។</string>
+    <string name="AsteraProfileBadgeOfficialGroup">ក្រុមនេះត្រូវបានផ្ទៀងផ្ទាត់ដោយអង្គការ AsteraGram។</string>
+    <string name="AsteraProfileBadgeOfficialProfile">ប្រវត្តិរូបនេះត្រូវបានផ្ទៀងផ្ទាត់ដោយអង្គការ AsteraGram។</string>
 </resources>

@@ -693,4 +693,8 @@
     <string name="AsteraReleaseChanges">Yangiliklar</string>
     <string name="AsteraReleaseNoChanges">O‘zgarishlar ro‘yxati e’lon qilinmagan.</string>
     <string name="AsteraReleaseFailed">Yuklab olish yoki o‘rnatish muvaffaqiyatsiz tugadi. Qayta urinish uchun bosing.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Bu hisob AsteraGram tashkiloti tomonidan tasdiqlangan.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Bu bot AsteraGram tashkiloti tomonidan tasdiqlangan.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Bu guruh AsteraGram tashkiloti tomonidan tasdiqlangan.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Bu profil AsteraGram tashkiloti tomonidan tasdiqlangan.</string>
 </resources>

@@ -835,4 +835,8 @@
     <string name="AsteraReleaseChanges">Novidades</string>
     <string name="AsteraReleaseNoChanges">Não foi publicada nenhuma lista de alterações.</string>
     <string name="AsteraReleaseFailed">Falha ao descarregar ou instalar. Toque para tentar novamente.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Esta conta foi verificada pela organização AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Este bot foi verificado pela organização AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Este grupo foi verificado pela organização AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Este perfil foi verificado pela organização AsteraGram.</string>
 </resources>

@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">มีอะไรใหม่</string>
     <string name="AsteraReleaseNoChanges">ยังไม่ได้เผยแพร่รายการการเปลี่ยนแปลง</string>
     <string name="AsteraReleaseFailed">ดาวน์โหลดหรือติดตั้งไม่สำเร็จ แตะเพื่อลองใหม่</string>
+    <string name="AsteraProfileBadgeOfficialUser">บัญชีนี้ได้รับการยืนยันจากองค์กร AsteraGram แล้ว</string>
+    <string name="AsteraProfileBadgeOfficialBot">บอตนี้ได้รับการยืนยันจากองค์กร AsteraGram แล้ว</string>
+    <string name="AsteraProfileBadgeOfficialGroup">กลุ่มนี้ได้รับการยืนยันจากองค์กร AsteraGram แล้ว</string>
+    <string name="AsteraProfileBadgeOfficialProfile">โปรไฟล์นี้ได้รับการยืนยันจากองค์กร AsteraGram แล้ว</string>
 </resources>

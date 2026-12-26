@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">Céard atá nua?</string>
     <string name="AsteraReleaseNoChanges">Níor foilsíodh liosta athruithe.</string>
     <string name="AsteraReleaseFailed">Theip ar an íoslódáil nó ar an tsuiteáil. Tapáil chun triail eile a bhaint as.</string>
+    <string name="AsteraProfileBadgeOfficialUser">Tá an cuntas seo fíoraithe ag an eagraíocht AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialBot">Tá an róbat seo fíoraithe ag an eagraíocht AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">Tá an grúpa seo fíoraithe ag an eagraíocht AsteraGram.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">Tá an phróifíl seo fíoraithe ag an eagraíocht AsteraGram.</string>
 </resources>

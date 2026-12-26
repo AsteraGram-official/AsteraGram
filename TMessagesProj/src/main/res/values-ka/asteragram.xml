@@ -39,4 +39,8 @@
     <string name="AsteraReleaseChanges">რა არის ახალი</string>
     <string name="AsteraReleaseNoChanges">ცვლილებების სია არ გამოქვეყნებულა.</string>
     <string name="AsteraReleaseFailed">ჩამოტვირთვა ან ინსტალაცია ვერ მოხერხდა. ხელახლა საცდელად შეეხეთ.</string>
+    <string name="AsteraProfileBadgeOfficialUser">ეს ანგარიში დადასტურებულია AsteraGram ორგანიზაციის მიერ.</string>
+    <string name="AsteraProfileBadgeOfficialBot">ეს ბოტი დადასტურებულია AsteraGram ორგანიზაციის მიერ.</string>
+    <string name="AsteraProfileBadgeOfficialGroup">ეს ჯგუფი დადასტურებულია AsteraGram ორგანიზაციის მიერ.</string>
+    <string name="AsteraProfileBadgeOfficialProfile">ეს პროფილი დადასტურებულია AsteraGram ორგანიზაციის მიერ.</string>
 </resources>
