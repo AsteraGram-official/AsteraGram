@@ -745,4 +745,8 @@
     <string name="AsteraProfileBadgeDesigner">Este usuário trabalha no design do AsteraGram.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Este usuário recebeu acesso antecipado a novas versões do AsteraGram.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Selo</string>
+    <string name="AsteraReleaseReady">Atualização baixada</string>
+    <string name="AsteraReleaseChanges">Novidades</string>
+    <string name="AsteraReleaseNoChanges">Nenhuma lista de alterações foi publicada.</string>
+    <string name="AsteraReleaseFailed">Falha ao baixar ou instalar. Toque para tentar novamente.</string>
 </resources>

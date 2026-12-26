@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Jukumu la akaunti hii katika mradi wa AsteraGram: Mbunifu.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Jukumu la akaunti hii katika mradi wa AsteraGram: Ufikiaji wa mapema.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Beji</string>
+    <string name="AsteraReleaseReady">Sasisho limepakuliwa</string>
+    <string name="AsteraReleaseChanges">Nini kipya</string>
+    <string name="AsteraReleaseNoChanges">Orodha ya mabadiliko haijachapishwa.</string>
+    <string name="AsteraReleaseFailed">Upakuaji au usakinishaji umeshindwa. Gusa ili ujaribu tena.</string>
 </resources>

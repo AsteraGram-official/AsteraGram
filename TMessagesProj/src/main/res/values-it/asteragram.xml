@@ -618,4 +618,8 @@
     <string name="AsteraProfileBadgeDesigner">Il ruolo di questo account nel progetto AsteraGram: Designer.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Il ruolo di questo account nel progetto AsteraGram: Accesso anticipato.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Distintivo</string>
+    <string name="AsteraReleaseReady">Aggiornamento scaricato</string>
+    <string name="AsteraReleaseChanges">Novità</string>
+    <string name="AsteraReleaseNoChanges">Non è stato pubblicato alcun elenco delle modifiche.</string>
+    <string name="AsteraReleaseFailed">Download o installazione non riusciti. Tocca per riprovare.</string>
 </resources>

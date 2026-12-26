@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">La rolo de ĉi tiu konto en AsteraGram: Dizajnisto.</string>
     <string name="AsteraProfileBadgeEarlyAccess">La rolo de ĉi tiu konto en AsteraGram: Frua aliro.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Insigno</string>
+    <string name="AsteraReleaseReady">Ĝisdatigo elŝutita</string>
+    <string name="AsteraReleaseChanges">Novaĵoj</string>
+    <string name="AsteraReleaseNoChanges">Neniu listo de ŝanĝoj estis publikigita.</string>
+    <string name="AsteraReleaseFailed">Elŝuto aŭ instalado malsukcesis. Tuŝu por reprovi.</string>
 </resources>

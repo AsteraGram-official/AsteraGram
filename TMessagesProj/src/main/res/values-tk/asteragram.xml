@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Bu hasabyň AsteraGram taslamasyndaky orny: Dizaýner.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Bu hasabyň AsteraGram taslamasyndaky orny: Irki elýeterlilik.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Nyşan</string>
+    <string name="AsteraReleaseReady">Täzelenme ýüklendi</string>
+    <string name="AsteraReleaseChanges">Täzelikler</string>
+    <string name="AsteraReleaseNoChanges">Üýtgeşmeleriň sanawy çap edilmedi.</string>
+    <string name="AsteraReleaseFailed">Ýüklemek ýa-da gurnamak başa barmady. Täzeden synanyşmak üçin basyň.</string>
 </resources>

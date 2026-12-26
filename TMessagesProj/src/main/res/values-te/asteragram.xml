@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram ప్రాజెక్ట్‌లో ఈ ఖాతా పాత్ర: డిజైనర్.</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram ప్రాజెక్ట్‌లో ఈ ఖాతా పాత్ర: ముందస్తు ప్రవేశం.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · బ్యాడ్జ్</string>
+    <string name="AsteraReleaseReady">అప్‌డేట్ డౌన్‌లోడ్ అయింది</string>
+    <string name="AsteraReleaseChanges">కొత్తగా ఏముంది</string>
+    <string name="AsteraReleaseNoChanges">మార్పుల జాబితా ప్రచురించబడలేదు.</string>
+    <string name="AsteraReleaseFailed">డౌన్‌లోడ్ లేదా ఇన్‌స్టాలేషన్ విఫలమైంది. మళ్లీ ప్రయత్నించడానికి నొక్కండి.</string>
 </resources>

@@ -689,4 +689,8 @@
     <string name="AsteraProfileBadgeDesigner">Bu hisobning AsteraGram loyihasidagi roli: Dizayner.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Bu hisobning AsteraGram loyihasidagi roli: Erta kirish.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Nishon</string>
+    <string name="AsteraReleaseReady">Yangilanish yuklab olindi</string>
+    <string name="AsteraReleaseChanges">Yangiliklar</string>
+    <string name="AsteraReleaseNoChanges">O‘zgarishlar ro‘yxati e’lon qilinmagan.</string>
+    <string name="AsteraReleaseFailed">Yuklab olish yoki o‘rnatish muvaffaqiyatsiz tugadi. Qayta urinish uchun bosing.</string>
 </resources>

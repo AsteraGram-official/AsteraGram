@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Kontu honen eginkizuna AsteraGram proiektuan: Diseinatzailea.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Kontu honen eginkizuna AsteraGram proiektuan: Sarbide goiztiarra.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Bereizgarria</string>
+    <string name="AsteraReleaseReady">Eguneraketa deskargatu da</string>
+    <string name="AsteraReleaseChanges">Berritasunak</string>
+    <string name="AsteraReleaseNoChanges">Ez da aldaketen zerrendarik argitaratu.</string>
+    <string name="AsteraReleaseFailed">Deskargak edo instalazioak huts egin du. Sakatu berriro saiatzeko.</string>
 </resources>

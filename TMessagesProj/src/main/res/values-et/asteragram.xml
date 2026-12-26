@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Selle konto roll projektis AsteraGram: Disainer.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Selle konto roll projektis AsteraGram: Varajane juurdepääs.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Märk</string>
+    <string name="AsteraReleaseReady">Uuendus alla laaditud</string>
+    <string name="AsteraReleaseChanges">Mis on uut?</string>
+    <string name="AsteraReleaseNoChanges">Muudatuste loendit pole avaldatud.</string>
+    <string name="AsteraReleaseFailed">Allalaadimine või installimine nurjus. Puuduta uuesti proovimiseks.</string>
 </resources>

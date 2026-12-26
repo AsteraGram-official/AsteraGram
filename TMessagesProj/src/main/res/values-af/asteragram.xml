@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Die rol van hierdie profiel in AsteraGram is: Ontwerper.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Die rol van hierdie profiel in AsteraGram is: Vroeë toegang.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Kenteken</string>
+    <string name="AsteraReleaseReady">Opdatering afgelaai</string>
+    <string name="AsteraReleaseChanges">Wat is nuut</string>
+    <string name="AsteraReleaseNoChanges">Geen lys van veranderinge is gepubliseer nie.</string>
+    <string name="AsteraReleaseFailed">Aflaai of installasie het misluk. Tik om weer te probeer.</string>
 </resources>

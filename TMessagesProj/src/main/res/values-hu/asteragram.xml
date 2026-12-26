@@ -626,4 +626,8 @@
     <string name="AsteraProfileBadgeDesigner">A fiók szerepe az AsteraGram projektben: Tervező.</string>
     <string name="AsteraProfileBadgeEarlyAccess">A fiók szerepe az AsteraGram projektben: Korai hozzáférés.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Jelvény</string>
+    <string name="AsteraReleaseReady">A frissítés letöltve</string>
+    <string name="AsteraReleaseChanges">Újdonságok</string>
+    <string name="AsteraReleaseNoChanges">Nem tettek közzé változáslistát.</string>
+    <string name="AsteraReleaseFailed">A letöltés vagy a telepítés sikertelen. Koppints az újrapróbálkozáshoz.</string>
 </resources>

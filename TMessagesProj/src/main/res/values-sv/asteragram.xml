@@ -616,4 +616,8 @@
     <string name="AsteraProfileBadgeDesigner">Det här kontots roll i AsteraGram-projektet: Designer.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Det här kontots roll i AsteraGram-projektet: Tidig åtkomst.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Märke</string>
+    <string name="AsteraReleaseReady">Uppdateringen har hämtats</string>
+    <string name="AsteraReleaseChanges">Nyheter</string>
+    <string name="AsteraReleaseNoChanges">Ingen ändringslogg har publicerats.</string>
+    <string name="AsteraReleaseFailed">Nedladdning eller installation misslyckades. Tryck för att försöka igen.</string>
 </resources>

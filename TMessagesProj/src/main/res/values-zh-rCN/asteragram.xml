@@ -1206,4 +1206,8 @@
     <string name="AsteraProfileBadgeDesigner">此用户负责 AsteraGram 的设计工作。</string>
     <string name="AsteraProfileBadgeEarlyAccess">此用户获得了 AsteraGram 新版本的抢先体验资格。</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · 徽章</string>
+    <string name="AsteraReleaseReady">更新已下载</string>
+    <string name="AsteraReleaseChanges">更新内容</string>
+    <string name="AsteraReleaseNoChanges">尚未发布更新日志。</string>
+    <string name="AsteraReleaseFailed">下载或安装失败。点击重试。</string>
 </resources>

@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">ამ ანგარიშის როლი AsteraGram პროექტში: დიზაინერი.</string>
     <string name="AsteraProfileBadgeEarlyAccess">ამ ანგარიშის როლი AsteraGram პროექტში: ადრეული წვდომა.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ნიშანი</string>
+    <string name="AsteraReleaseReady">განახლება ჩამოტვირთულია</string>
+    <string name="AsteraReleaseChanges">რა არის ახალი</string>
+    <string name="AsteraReleaseNoChanges">ცვლილებების სია არ გამოქვეყნებულა.</string>
+    <string name="AsteraReleaseFailed">ჩამოტვირთვა ან ინსტალაცია ვერ მოხერხდა. ხელახლა საცდელად შეეხეთ.</string>
 </resources>

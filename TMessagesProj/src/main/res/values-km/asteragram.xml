@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">តួនាទីគណនីនេះក្នុងគម្រោង AsteraGram៖ អ្នករចនា។</string>
     <string name="AsteraProfileBadgeEarlyAccess">តួនាទីគណនីនេះក្នុងគម្រោង AsteraGram៖ ចូលប្រើមុនគេ។</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ផ្លាកសញ្ញា</string>
+    <string name="AsteraReleaseReady">បានទាញយកបច្ចុប្បន្នភាព</string>
+    <string name="AsteraReleaseChanges">អ្វីដែលថ្មី</string>
+    <string name="AsteraReleaseNoChanges">មិនមានបញ្ជីការផ្លាស់ប្តូរដែលបានបោះពុម្ពផ្សាយទេ។</string>
+    <string name="AsteraReleaseFailed">ការទាញយក ឬដំឡើងបានបរាជ័យ។ ចុចដើម្បីព្យាយាមម្តងទៀត។</string>
 </resources>

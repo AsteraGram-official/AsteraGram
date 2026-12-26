@@ -1204,4 +1204,8 @@
     <string name="AsteraProfileBadgeDesigner">Роля гэтага акаўнта ў праекце AsteraGram: Дызайнер.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Роля гэтага акаўнта ў праекце AsteraGram: Ранні доступ.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Значок</string>
+    <string name="AsteraReleaseReady">Абнаўленне спампавана</string>
+    <string name="AsteraReleaseChanges">Што новага</string>
+    <string name="AsteraReleaseNoChanges">Спіс змен не апублікаваны.</string>
+    <string name="AsteraReleaseFailed">Не ўдалося спампаваць або ўсталяваць абнаўленне. Націсніце, каб паўтарыць спробу.</string>
 </resources>

@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Denne kontos rolle i AsteraGram: Designer.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Denne kontos rolle i AsteraGram: Tidlig adgang.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
+    <string name="AsteraReleaseReady">Opdateringen er downloadet</string>
+    <string name="AsteraReleaseChanges">Nyheder</string>
+    <string name="AsteraReleaseNoChanges">Der er ikke offentliggjort nogen ændringslog.</string>
+    <string name="AsteraReleaseFailed">Download eller installation mislykkedes. Tryk for at prøve igen.</string>
 </resources>

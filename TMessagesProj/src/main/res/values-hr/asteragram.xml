@@ -622,4 +622,8 @@
     <string name="AsteraProfileBadgeDesigner">Uloga ovog računa u projektu AsteraGram: Dizajner.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Uloga ovog računa u projektu AsteraGram: Rani pristup.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Značka</string>
+    <string name="AsteraReleaseReady">Ažuriranje je preuzeto</string>
+    <string name="AsteraReleaseChanges">Što je novo</string>
+    <string name="AsteraReleaseNoChanges">Popis promjena nije objavljen.</string>
+    <string name="AsteraReleaseFailed">Preuzimanje ili instalacija nisu uspjeli. Dodirnite za ponovni pokušaj.</string>
 </resources>

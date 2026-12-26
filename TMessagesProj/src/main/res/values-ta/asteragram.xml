@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram திட்டத்தில் இந்தக் கணக்கின் பங்கு: வடிவமைப்பாளர்.</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram திட்டத்தில் இந்தக் கணக்கின் பங்கு: முன்கூட்டிய அணுகல்.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · பதக்கம்</string>
+    <string name="AsteraReleaseReady">புதுப்பிப்பு பதிவிறக்கப்பட்டது</string>
+    <string name="AsteraReleaseChanges">புதியவை</string>
+    <string name="AsteraReleaseNoChanges">மாற்றங்களின் பட்டியல் வெளியிடப்படவில்லை.</string>
+    <string name="AsteraReleaseFailed">பதிவிறக்கம் அல்லது நிறுவல் தோல்வியடைந்தது. மீண்டும் முயற்சிக்கத் தட்டவும்.</string>
 </resources>

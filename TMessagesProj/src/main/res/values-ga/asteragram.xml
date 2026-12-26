@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Ról an chuntais seo i dtionscadal AsteraGram: Dearthóir.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Ról an chuntais seo i dtionscadal AsteraGram: Rochtain luath.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Suaitheantas</string>
+    <string name="AsteraReleaseReady">Íoslódáladh an nuashonrú</string>
+    <string name="AsteraReleaseChanges">Céard atá nua?</string>
+    <string name="AsteraReleaseNoChanges">Níor foilsíodh liosta athruithe.</string>
+    <string name="AsteraReleaseFailed">Theip ar an íoslódáil nó ar an tsuiteáil. Tapáil chun triail eile a bhaint as.</string>
 </resources>

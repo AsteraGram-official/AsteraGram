@@ -668,4 +668,8 @@
     <string name="AsteraProfileBadgeDesigner">نقش این حساب در پروژه AsteraGram: ‏طراح.</string>
     <string name="AsteraProfileBadgeEarlyAccess">نقش این حساب در پروژه AsteraGram: ‏دسترسی زودهنگام.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · نشان</string>
+    <string name="AsteraReleaseReady">به‌روزرسانی دانلود شد</string>
+    <string name="AsteraReleaseChanges">تازه‌ها</string>
+    <string name="AsteraReleaseNoChanges">فهرست تغییرات منتشر نشده است.</string>
+    <string name="AsteraReleaseFailed">دانلود یا نصب ناموفق بود. برای تلاش دوباره ضربه بزنید.</string>
 </resources>

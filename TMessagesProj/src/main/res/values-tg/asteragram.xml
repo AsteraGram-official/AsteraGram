@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Нақши ин ҳисоб дар лоиҳаи AsteraGram: Тарроҳ.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Нақши ин ҳисоб дар лоиҳаи AsteraGram: Дастрасии барвақт.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Нишон</string>
+    <string name="AsteraReleaseReady">Навсозӣ боргирӣ шуд</string>
+    <string name="AsteraReleaseChanges">Чӣ нав аст</string>
+    <string name="AsteraReleaseNoChanges">Рӯйхати тағйирот нашр нашудааст.</string>
+    <string name="AsteraReleaseFailed">Боргирӣ ё насб ноком шуд. Барои кӯшиши дубора ламс кунед.</string>
 </resources>

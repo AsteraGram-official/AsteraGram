@@ -1154,4 +1154,8 @@
     <string name="AsteraProfileBadgeDesigner">Цей користувач працює над дизайном AsteraGram.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Цей користувач отримав ранній доступ до нових версій AsteraGram.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Значок</string>
+    <string name="AsteraReleaseReady">Оновлення завантажено</string>
+    <string name="AsteraReleaseChanges">Що нового</string>
+    <string name="AsteraReleaseNoChanges">Список змін не опубліковано.</string>
+    <string name="AsteraReleaseFailed">Не вдалося завантажити або встановити оновлення. Торкніться, щоб повторити.</string>
 </resources>

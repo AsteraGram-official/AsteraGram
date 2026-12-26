@@ -610,4 +610,8 @@
     <string name="AsteraProfileBadgeDesigner">Dieser Nutzer arbeitet am Design von AsteraGram.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Dieser Nutzer hat frühzeitigen Zugriff auf neue AsteraGram-Versionen erhalten.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Abzeichen</string>
+    <string name="AsteraReleaseReady">Update heruntergeladen</string>
+    <string name="AsteraReleaseChanges">Was ist neu?</string>
+    <string name="AsteraReleaseNoChanges">Es wurde keine Änderungsliste veröffentlicht.</string>
+    <string name="AsteraReleaseFailed">Download oder Installation fehlgeschlagen. Tippe, um es erneut zu versuchen.</string>
 </resources>

@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">บทบาทของบัญชีนี้ในโครงการ AsteraGram: นักออกแบบ</string>
     <string name="AsteraProfileBadgeEarlyAccess">บทบาทของบัญชีนี้ในโครงการ AsteraGram: การเข้าถึงก่อนใคร</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ตราสัญลักษณ์</string>
+    <string name="AsteraReleaseReady">ดาวน์โหลดการอัปเดตแล้ว</string>
+    <string name="AsteraReleaseChanges">มีอะไรใหม่</string>
+    <string name="AsteraReleaseNoChanges">ยังไม่ได้เผยแพร่รายการการเปลี่ยนแปลง</string>
+    <string name="AsteraReleaseFailed">ดาวน์โหลดหรือติดตั้งไม่สำเร็จ แตะเพื่อลองใหม่</string>
 </resources>

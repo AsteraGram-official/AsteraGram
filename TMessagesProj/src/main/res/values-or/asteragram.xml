@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram ପ୍ରକଳ୍ପରେ ଏହି ଆକାଉଣ୍ଟର ଭୂମିକା: ଡିଜାଇନର୍।</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram ପ୍ରକଳ୍ପରେ ଏହି ଆକାଉଣ୍ଟର ଭୂମିକା: ଆଗୁଆ ପ୍ରବେଶ।</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ବ୍ୟାଜ୍</string>
+    <string name="AsteraReleaseReady">ଅପଡେଟ୍ ଡାଉନଲୋଡ୍ ହୋଇଛି</string>
+    <string name="AsteraReleaseChanges">ନୂଆ କ’ଣ ଅଛି</string>
+    <string name="AsteraReleaseNoChanges">ପରିବର୍ତ୍ତନଗୁଡ଼ିକର ତାଲିକା ପ୍ରକାଶିତ ହୋଇନାହିଁ।</string>
+    <string name="AsteraReleaseFailed">ଡାଉନଲୋଡ୍ କିମ୍ବା ସଂସ୍ଥାପନ ବିଫଳ ହୋଇଛି। ପୁଣି ଚେଷ୍ଟା କରିବାକୁ ଟ୍ୟାପ୍ କରନ୍ତୁ।</string>
 </resources>

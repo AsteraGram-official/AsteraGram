@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Šī konta loma AsteraGram projektā: Dizainers.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Šī konta loma AsteraGram projektā: Agrīna piekļuve.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Nozīmīte</string>
+    <string name="AsteraReleaseReady">Atjauninājums lejupielādēts</string>
+    <string name="AsteraReleaseChanges">Kas jauns?</string>
+    <string name="AsteraReleaseNoChanges">Izmaiņu saraksts nav publicēts.</string>
+    <string name="AsteraReleaseFailed">Lejupielāde vai instalēšana neizdevās. Pieskarieties, lai mēģinātu vēlreiz.</string>
 </resources>

@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram منصوبے میں اس اکاؤنٹ کا کردار: ‏ڈیزائنر۔</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram منصوبے میں اس اکاؤنٹ کا کردار: ‏ابتدائی رسائی۔</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · بیج</string>
+    <string name="AsteraReleaseReady">اپ ڈیٹ ڈاؤن لوڈ ہو گئی</string>
+    <string name="AsteraReleaseChanges">نیا کیا ہے</string>
+    <string name="AsteraReleaseNoChanges">تبدیلیوں کی فہرست شائع نہیں کی گئی۔</string>
+    <string name="AsteraReleaseFailed">ڈاؤن لوڈ یا انسٹالیشن ناکام ہو گئی۔ دوبارہ کوشش کرنے کے لیے ٹیپ کریں۔</string>
 </resources>

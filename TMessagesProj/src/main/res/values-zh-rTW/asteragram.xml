@@ -200,4 +200,8 @@
     <string name="AsteraProfileBadgeDesigner">此使用者負責 AsteraGram 的設計工作。</string>
     <string name="AsteraProfileBadgeEarlyAccess">此使用者獲得了 AsteraGram 新版本的搶先體驗資格。</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · 徽章</string>
+    <string name="AsteraReleaseReady">更新已下載</string>
+    <string name="AsteraReleaseChanges">更新內容</string>
+    <string name="AsteraReleaseNoChanges">尚未發佈更新日誌。</string>
+    <string name="AsteraReleaseFailed">下載或安裝失敗。點一下重試。</string>
 </resources>

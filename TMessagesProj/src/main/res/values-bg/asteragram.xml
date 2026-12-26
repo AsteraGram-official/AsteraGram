@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Ролята на този профил в AsteraGram е: Дизайнер.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Ролята на този профил в AsteraGram е: Ранен достъп.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Значка</string>
+    <string name="AsteraReleaseReady">Актуализацията е изтеглена</string>
+    <string name="AsteraReleaseChanges">Какво е новото</string>
+    <string name="AsteraReleaseNoChanges">Не е публикуван списък с промените.</string>
+    <string name="AsteraReleaseFailed">Неуспешно изтегляне или инсталиране. Докоснете, за да опитате отново.</string>
 </resources>

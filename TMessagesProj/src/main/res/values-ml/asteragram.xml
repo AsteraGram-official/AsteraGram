@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: ഡിസൈനർ.</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram പദ്ധതിയിലെ ഈ അക്കൗണ്ടിന്റെ പങ്ക്: നേരത്തെയുള്ള പ്രവേശനം.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ബാഡ്ജ്</string>
+    <string name="AsteraReleaseReady">അപ്‌ഡേറ്റ് ഡൗൺലോഡ് ചെയ്തു</string>
+    <string name="AsteraReleaseChanges">പുതിയതെന്ത്</string>
+    <string name="AsteraReleaseNoChanges">മാറ്റങ്ങളുടെ പട്ടിക പ്രസിദ്ധീകരിച്ചിട്ടില്ല.</string>
+    <string name="AsteraReleaseFailed">ഡൗൺലോഡ് അല്ലെങ്കിൽ ഇൻസ്റ്റാളേഷൻ പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കാൻ ടാപ്പ് ചെയ്യുക.</string>
 </resources>

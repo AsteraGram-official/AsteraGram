@@ -619,4 +619,8 @@
     <string name="AsteraProfileBadgeDesigner">Peranan akaun ini dalam projek AsteraGram: Pereka bentuk.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Peranan akaun ini dalam projek AsteraGram: Akses awal.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Lencana</string>
+    <string name="AsteraReleaseReady">Kemas kini telah dimuat turun</string>
+    <string name="AsteraReleaseChanges">Perkara baharu</string>
+    <string name="AsteraReleaseNoChanges">Senarai perubahan belum diterbitkan.</string>
+    <string name="AsteraReleaseFailed">Muat turun atau pemasangan gagal. Ketik untuk mencuba lagi.</string>
 </resources>

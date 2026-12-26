@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- ဒီဇိုင်နာ။</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram ပရောဂျက်တွင် ဤအကောင့်၏ အခန်းကဏ္ဍ- စောစီးစွာ အသုံးပြုခွင့်။</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · တံဆိပ်</string>
+    <string name="AsteraReleaseReady">အပ်ဒိတ်ကို ဒေါင်းလုဒ်လုပ်ပြီးပါပြီ</string>
+    <string name="AsteraReleaseChanges">အသစ်များ</string>
+    <string name="AsteraReleaseNoChanges">ပြောင်းလဲမှုစာရင်းကို မထုတ်ပြန်ရသေးပါ။</string>
+    <string name="AsteraReleaseFailed">ဒေါင်းလုဒ် သို့မဟုတ် ထည့်သွင်းမှု မအောင်မြင်ပါ။ ထပ်ကြိုးစားရန် နှိပ်ပါ။</string>
 </resources>

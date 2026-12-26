@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Vloga tega računa v projektu AsteraGram: Oblikovalec.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Vloga tega računa v projektu AsteraGram: Zgodnji dostop.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Značka</string>
+    <string name="AsteraReleaseReady">Posodobitev je prenesena</string>
+    <string name="AsteraReleaseChanges">Kaj je novega?</string>
+    <string name="AsteraReleaseNoChanges">Seznam sprememb ni bil objavljen.</string>
+    <string name="AsteraReleaseFailed">Prenos ali namestitev ni uspela. Tapnite za ponovni poskus.</string>
 </resources>

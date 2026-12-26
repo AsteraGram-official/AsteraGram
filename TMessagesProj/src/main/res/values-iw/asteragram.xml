@@ -737,4 +737,8 @@
     <string name="AsteraProfileBadgeDesigner">התפקיד של חשבון זה בפרויקט AsteraGram: ‏מעצב.</string>
     <string name="AsteraProfileBadgeEarlyAccess">התפקיד של חשבון זה בפרויקט AsteraGram: ‏גישה מוקדמת.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · תג</string>
+    <string name="AsteraReleaseReady">העדכון הורד</string>
+    <string name="AsteraReleaseChanges">מה חדש</string>
+    <string name="AsteraReleaseNoChanges">לא פורסמה רשימת שינויים.</string>
+    <string name="AsteraReleaseFailed">ההורדה או ההתקנה נכשלו. יש להקיש כדי לנסות שוב.</string>
 </resources>

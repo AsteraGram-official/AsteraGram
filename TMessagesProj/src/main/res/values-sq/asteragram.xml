@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Roli i kësaj llogarie në projektin AsteraGram: Dizajner.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Roli i kësaj llogarie në projektin AsteraGram: Qasje e hershme.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Distinktiv</string>
+    <string name="AsteraReleaseReady">Përditësimi u shkarkua</string>
+    <string name="AsteraReleaseChanges">Çfarë ka të re</string>
+    <string name="AsteraReleaseNoChanges">Nuk është publikuar asnjë listë ndryshimesh.</string>
+    <string name="AsteraReleaseFailed">Shkarkimi ose instalimi dështoi. Prekni për të provuar përsëri.</string>
 </resources>

@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Šios paskyros vaidmuo „AsteraGram“ projekte: Dizaineris.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Šios paskyros vaidmuo „AsteraGram“ projekte: Išankstinė prieiga.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Ženklelis</string>
+    <string name="AsteraReleaseReady">Naujinys atsisiųstas</string>
+    <string name="AsteraReleaseChanges">Kas naujo?</string>
+    <string name="AsteraReleaseNoChanges">Pakeitimų sąrašas nepaskelbtas.</string>
+    <string name="AsteraReleaseFailed">Nepavyko atsisiųsti arba įdiegti naujinio. Palieskite ir bandykite dar kartą.</string>
 </resources>

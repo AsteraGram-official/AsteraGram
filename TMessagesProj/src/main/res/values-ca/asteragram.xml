@@ -620,4 +620,8 @@
     <string name="AsteraProfileBadgeDesigner">El rol d’aquest compte a AsteraGram és: Dissenyador.</string>
     <string name="AsteraProfileBadgeEarlyAccess">El rol d’aquest compte a AsteraGram és: Accés anticipat.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Insígnia</string>
+    <string name="AsteraReleaseReady">Actualització baixada</string>
+    <string name="AsteraReleaseChanges">Novetats</string>
+    <string name="AsteraReleaseNoChanges">No s’ha publicat cap llista de canvis.</string>
+    <string name="AsteraReleaseFailed">No s’ha pogut baixar o instal·lar l’actualització. Toqueu per tornar-ho a provar.</string>
 </resources>

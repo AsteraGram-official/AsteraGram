@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">O papel desta conta no proxecto AsteraGram: Deseñador.</string>
     <string name="AsteraProfileBadgeEarlyAccess">O papel desta conta no proxecto AsteraGram: Acceso anticipado.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Insignia</string>
+    <string name="AsteraReleaseReady">Actualización descargada</string>
+    <string name="AsteraReleaseChanges">Novidades</string>
+    <string name="AsteraReleaseNoChanges">Non se publicou unha lista de cambios.</string>
+    <string name="AsteraReleaseFailed">Non se puido descargar ou instalar a actualización. Toca para tentalo de novo.</string>
 </resources>

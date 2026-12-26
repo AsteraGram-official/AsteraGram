@@ -622,4 +622,8 @@
     <string name="AsteraProfileBadgeDesigner">Role tohoto účtu v projektu AsteraGram: Designér.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Role tohoto účtu v projektu AsteraGram: Předběžný přístup.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Odznak</string>
+    <string name="AsteraReleaseReady">Aktualizace stažena</string>
+    <string name="AsteraReleaseChanges">Co je nového</string>
+    <string name="AsteraReleaseNoChanges">Seznam změn nebyl zveřejněn.</string>
+    <string name="AsteraReleaseFailed">Stažení nebo instalace se nezdařily. Klepnutím to zkuste znovu.</string>
 </resources>

@@ -191,4 +191,8 @@
     <string name="AsteraProfileBadgeDesigner">Bu hesabın AsteraGram layihəsindəki rolu: Dizayner.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Bu hesabın AsteraGram layihəsindəki rolu: Erkən giriş.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Nişan</string>
+    <string name="AsteraReleaseReady">Yeniləmə endirildi</string>
+    <string name="AsteraReleaseChanges">Yeniliklər</string>
+    <string name="AsteraReleaseNoChanges">Dəyişikliklər siyahısı dərc edilməyib.</string>
+    <string name="AsteraReleaseFailed">Endirmə və ya quraşdırma alınmadı. Yenidən cəhd etmək üçün toxunun.</string>
 </resources>

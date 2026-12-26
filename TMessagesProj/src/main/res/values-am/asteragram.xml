@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">ይህ መገለጫ በ AsteraGram ውስጥ ያለው ሚና፦ ዲዛይነር።</string>
     <string name="AsteraProfileBadgeEarlyAccess">ይህ መገለጫ በ AsteraGram ውስጥ ያለው ሚና፦ ቀደምት መዳረሻ።</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · መለያ ምልክት</string>
+    <string name="AsteraReleaseReady">ዝማኔው ወርዷል</string>
+    <string name="AsteraReleaseChanges">አዲስ ነገሮች</string>
+    <string name="AsteraReleaseNoChanges">የለውጦች ዝርዝር አልታተመም።</string>
+    <string name="AsteraReleaseFailed">ማውረድ ወይም መጫን አልተሳካም። እንደገና ለመሞከር ይንኩ።</string>
 </resources>

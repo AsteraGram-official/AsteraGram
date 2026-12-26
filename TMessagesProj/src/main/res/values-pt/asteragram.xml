@@ -831,4 +831,8 @@
     <string name="AsteraBannerVideoConfirm">O vídeo (de até %1$d segundos) será enviado ao servidor de banners e poderá ser visto por qualquer pessoa que use AsteraGram ou Telegyou. O bot do servidor receberá o seu nome, nome de utilizador e ID.</string>
     <string name="AsteraBannerInfo">Quem usa AsteraGram ou Telegyou pode ver o seu banner. Ele não aparece no Telegram normal.</string>
     <string name="NewsAdded">Adicionado</string>
+    <string name="AsteraReleaseReady">Atualização descarregada</string>
+    <string name="AsteraReleaseChanges">Novidades</string>
+    <string name="AsteraReleaseNoChanges">Não foi publicada nenhuma lista de alterações.</string>
+    <string name="AsteraReleaseFailed">Falha ao descarregar ou instalar. Toque para tentar novamente.</string>
 </resources>

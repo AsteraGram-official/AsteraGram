@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: ডিজাইনার।</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram-এ এই অ্যাকাউন্টের ভূমিকা: আগাম অ্যাক্সেস।</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ব্যাজ</string>
+    <string name="AsteraReleaseReady">আপডেট ডাউনলোড হয়েছে</string>
+    <string name="AsteraReleaseChanges">নতুন কী আছে</string>
+    <string name="AsteraReleaseNoChanges">পরিবর্তনের তালিকা প্রকাশিত হয়নি।</string>
+    <string name="AsteraReleaseFailed">ডাউনলোড বা ইনস্টল ব্যর্থ হয়েছে। আবার চেষ্টা করতে ট্যাপ করুন।</string>
 </resources>

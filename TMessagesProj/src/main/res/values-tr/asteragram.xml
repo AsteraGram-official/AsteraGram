@@ -765,4 +765,8 @@
     <string name="AsteraProfileBadgeDesigner">Bu kullanıcı AsteraGram’ın tasarımı üzerinde çalışıyor.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Bu kullanıcı AsteraGram’ın yeni sürümlerine erken erişim kazandı.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Rozet</string>
+    <string name="AsteraReleaseReady">Güncelleme indirildi</string>
+    <string name="AsteraReleaseChanges">Yenilikler</string>
+    <string name="AsteraReleaseNoChanges">Değişiklik listesi yayımlanmadı.</string>
+    <string name="AsteraReleaseFailed">İndirme veya yükleme başarısız oldu. Tekrar denemek için dokun.</string>
 </resources>

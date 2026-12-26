@@ -495,4 +495,8 @@
     <string name="AsteraProfileBadgeDesigner">صفة هذا الحساب لدى AsteraGram: مصمم المشروع.</string>
     <string name="AsteraProfileBadgeEarlyAccess">صفة هذا الحساب لدى AsteraGram: الوصول المبكر.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · شارة</string>
+    <string name="AsteraReleaseReady">تم تنزيل التحديث</string>
+    <string name="AsteraReleaseChanges">ما الجديد</string>
+    <string name="AsteraReleaseNoChanges">لم تُنشر قائمة التغييرات.</string>
+    <string name="AsteraReleaseFailed">تعذّر التنزيل أو التثبيت. اضغط لإعادة المحاولة.</string>
 </resources>

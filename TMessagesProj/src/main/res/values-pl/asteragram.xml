@@ -739,4 +739,8 @@
     <string name="AsteraProfileBadgeDesigner">Rola tego konta w projekcie AsteraGram: Projektant.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Rola tego konta w projekcie AsteraGram: Wczesny dostęp.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Odznaka</string>
+    <string name="AsteraReleaseReady">Aktualizacja pobrana</string>
+    <string name="AsteraReleaseChanges">Co nowego?</string>
+    <string name="AsteraReleaseNoChanges">Nie opublikowano listy zmian.</string>
+    <string name="AsteraReleaseFailed">Pobieranie lub instalacja nie powiodły się. Dotknij, aby spróbować ponownie.</string>
 </resources>

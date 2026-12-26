@@ -645,4 +645,8 @@
     <string name="AsteraProfileBadgeDesigner">Peran akun ini dalam proyek AsteraGram: Desainer.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Peran akun ini dalam proyek AsteraGram: Akses awal.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Lencana</string>
+    <string name="AsteraReleaseReady">Pembaruan telah diunduh</string>
+    <string name="AsteraReleaseChanges">Apa yang baru</string>
+    <string name="AsteraReleaseNoChanges">Daftar perubahan belum dipublikasikan.</string>
+    <string name="AsteraReleaseFailed">Pengunduhan atau pemasangan gagal. Ketuk untuk mencoba lagi.</string>
 </resources>

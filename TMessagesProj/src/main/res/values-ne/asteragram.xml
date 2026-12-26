@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">AsteraGram परियोजनामा यस खाताको भूमिका: डिजाइनर।</string>
     <string name="AsteraProfileBadgeEarlyAccess">AsteraGram परियोजनामा यस खाताको भूमिका: प्रारम्भिक पहुँच।</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · ब्याज</string>
+    <string name="AsteraReleaseReady">अपडेट डाउनलोड भयो</string>
+    <string name="AsteraReleaseChanges">नयाँ के छ</string>
+    <string name="AsteraReleaseNoChanges">परिवर्तनहरूको सूची प्रकाशित गरिएको छैन।</string>
+    <string name="AsteraReleaseFailed">डाउनलोड वा स्थापना असफल भयो। फेरि प्रयास गर्न ट्याप गर्नुहोस्।</string>
 </resources>

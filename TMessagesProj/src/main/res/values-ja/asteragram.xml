@@ -632,4 +632,8 @@
     <string name="AsteraProfileBadgeDesigner">このユーザーはAsteraGramのデザインを担当しています。</string>
     <string name="AsteraProfileBadgeEarlyAccess">このユーザーはAsteraGramの新バージョンへの早期アクセスを取得しました。</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · バッジ</string>
+    <string name="AsteraReleaseReady">アップデートをダウンロードしました</string>
+    <string name="AsteraReleaseChanges">新機能</string>
+    <string name="AsteraReleaseNoChanges">変更履歴は公開されていません。</string>
+    <string name="AsteraReleaseFailed">ダウンロードまたはインストールに失敗しました。タップして再試行してください。</string>
 </resources>

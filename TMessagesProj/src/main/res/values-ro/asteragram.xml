@@ -619,4 +619,8 @@
     <string name="AsteraProfileBadgeDesigner">Rolul acestui cont în proiectul AsteraGram: Designer.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Rolul acestui cont în proiectul AsteraGram: Acces anticipat.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Insignă</string>
+    <string name="AsteraReleaseReady">Actualizare descărcată</string>
+    <string name="AsteraReleaseChanges">Ce este nou?</string>
+    <string name="AsteraReleaseNoChanges">Nu a fost publicată nicio listă a modificărilor.</string>
+    <string name="AsteraReleaseFailed">Descărcarea sau instalarea a eșuat. Atingeți pentru a încerca din nou.</string>
 </resources>

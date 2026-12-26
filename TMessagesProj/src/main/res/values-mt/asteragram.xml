@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Disinjatur.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Ir-rwol ta’ dan il-kont fil-proġett AsteraGram: Aċċess bikri.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
+    <string name="AsteraReleaseReady">L-aġġornament tniżżel</string>
+    <string name="AsteraReleaseChanges">X’hemm ġdid</string>
+    <string name="AsteraReleaseNoChanges">Ma ġiet ippubblikata l-ebda lista ta’ bidliet.</string>
+    <string name="AsteraReleaseFailed">It-tniżżil jew l-installazzjoni fallew. Tektek biex terġa’ tipprova.</string>
 </resources>

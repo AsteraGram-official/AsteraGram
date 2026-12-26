@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Այս հաշվի դերը AsteraGram նախագծում՝ Դիզայներ։</string>
     <string name="AsteraProfileBadgeEarlyAccess">Այս հաշվի դերը AsteraGram նախագծում՝ Վաղ հասանելիություն։</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Նշան</string>
+    <string name="AsteraReleaseReady">Թարմացումը ներբեռնվել է</string>
+    <string name="AsteraReleaseChanges">Ի՞նչ նորություններ կան</string>
+    <string name="AsteraReleaseNoChanges">Փոփոխությունների ցանկը չի հրապարակվել։</string>
+    <string name="AsteraReleaseFailed">Ներբեռնումը կամ տեղադրումը ձախողվեց։ Հպեք կրկին փորձելու համար։</string>
 </resources>

@@ -608,4 +608,8 @@
     <string name="AsteraProfileBadgeDesigner">De rol van dit account in het AsteraGram-project: Ontwerper.</string>
     <string name="AsteraProfileBadgeEarlyAccess">De rol van dit account in het AsteraGram-project: Vroege toegang.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Badge</string>
+    <string name="AsteraReleaseReady">Update gedownload</string>
+    <string name="AsteraReleaseChanges">Wat is er nieuw?</string>
+    <string name="AsteraReleaseNoChanges">Er is geen lijst met wijzigingen gepubliceerd.</string>
+    <string name="AsteraReleaseFailed">Downloaden of installeren is mislukt. Tik om het opnieuw te proberen.</string>
 </resources>

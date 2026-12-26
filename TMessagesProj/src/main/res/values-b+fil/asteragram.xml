@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Ang katayuan ng account na ito sa AsteraGram: Tagadisenyo.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Ang katayuan ng account na ito sa AsteraGram: Maagang pag-access.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Sagisag</string>
+    <string name="AsteraReleaseReady">Na-download na ang update</string>
+    <string name="AsteraReleaseChanges">Ano ang bago</string>
+    <string name="AsteraReleaseNoChanges">Walang inilathalang listahan ng mga pagbabago.</string>
+    <string name="AsteraReleaseFailed">Nabigo ang pag-download o pag-install. I-tap para subukang muli.</string>
 </resources>

@@ -628,4 +628,8 @@
     <string name="AsteraProfileBadgeDesigner">Tämän tilin rooli AsteraGram-projektissa: Suunnittelija.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Tämän tilin rooli AsteraGram-projektissa: Varhainen käyttöoikeus.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Tunnus</string>
+    <string name="AsteraReleaseReady">Päivitys ladattu</string>
+    <string name="AsteraReleaseChanges">Mitä uutta?</string>
+    <string name="AsteraReleaseNoChanges">Muutosluetteloa ei ole julkaistu.</string>
+    <string name="AsteraReleaseFailed">Lataus tai asennus epäonnistui. Yritä uudelleen napauttamalla.</string>
 </resources>

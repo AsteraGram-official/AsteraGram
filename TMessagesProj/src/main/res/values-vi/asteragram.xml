@@ -35,4 +35,8 @@
     <string name="AsteraProfileBadgeDesigner">Vai trò của tài khoản này trong dự án AsteraGram: Nhà thiết kế.</string>
     <string name="AsteraProfileBadgeEarlyAccess">Vai trò của tài khoản này trong dự án AsteraGram: Truy cập sớm.</string>
     <string name="AsteraProfileBadgeGeneric">AsteraGram · Huy hiệu</string>
+    <string name="AsteraReleaseReady">Đã tải bản cập nhật</string>
+    <string name="AsteraReleaseChanges">Có gì mới</string>
+    <string name="AsteraReleaseNoChanges">Danh sách thay đổi chưa được công bố.</string>
+    <string name="AsteraReleaseFailed">Không thể tải xuống hoặc cài đặt. Nhấn để thử lại.</string>
 </resources>
