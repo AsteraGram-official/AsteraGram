@@ -423,6 +423,11 @@
             tools:targetApi="29" />
 
         <service
+            android:name="com.asteragram.messenger.updater.AsteraReleaseService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
+        <service
             android:name=".AuthenticatorService"
             android:exported="true"
             android:foregroundServiceType="dataSync"

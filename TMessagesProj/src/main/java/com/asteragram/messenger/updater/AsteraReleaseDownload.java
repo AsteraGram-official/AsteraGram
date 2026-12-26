@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
@@ -45,10 +46,18 @@ public final class AsteraReleaseDownload {
     private static String jobKey, pendingInstallKey, permissionKey;
     private static Snapshot snapshot = IDLE;
     private static volatile Runnable listener;
+    private static boolean workerRunning;
+    private static volatile boolean pauseRequested;
+    private static final String JOB_PREFS = "astera_release_job";
+    private static final Pattern CONTENT_RANGE = Pattern.compile("^bytes ([0-9]{1,12})-([0-9]{1,12})/([0-9]{1,12})$");
 
     private AsteraReleaseDownload() {}
 
-    public enum Status { IDLE, DOWNLOADING, VERIFYING, READY, FAILED }
+    public enum Status { IDLE, DOWNLOADING, WAITING, VERIFYING, READY, FAILED }
+
+    public static boolean isBusy(Status status) {
+        return status == Status.DOWNLOADING || status == Status.WAITING || status == Status.VERIFYING;
+    }
 
     public static final class Snapshot {
         public final Status status;
@@ -106,6 +115,10 @@ public final class AsteraReleaseDownload {
                 return new Snapshot(Status.READY, 1, asset.key.equals(jobKey) && snapshot.status == Status.READY ? snapshot.error : null);
             }
             if (asset.key.equals(jobKey) && snapshot.status == Status.FAILED) return snapshot;
+            Asset pending = pendingAsset(context);
+            if (pending != null && asset.key.equals(pending.key)) {
+                return new Snapshot(Status.WAITING, fraction(partialFile(context, asset).length(), asset.size), null);
+            }
             return IDLE;
         }
     }
@@ -113,16 +126,76 @@ public final class AsteraReleaseDownload {
     public static boolean start(Context context, Asset asset) {
         if (context == null || asset == null || BuildVars.PM_BUILD) return false;
         Context app = context.getApplicationContext();
+        if (!startWorker(app, asset, true)) return false;
+        AsteraReleaseService.ensureStarted(app);
+        return true;
+    }
+
+    static boolean resumePending(Context context) {
+        Asset asset = pendingAsset(context);
+        if (asset == null || BuildVars.PM_BUILD) return false;
+        AsteraReleaseVersion version = AsteraReleaseVersion.parse(asset.tag);
+        if (version == null || !version.newerThan(BuildVars.BUILD_VERSION_STRING, org.telegram.messenger.BuildConfig.ASTERAGRAM_RELEASE_BUILD)) {
+            clearPending(context, asset);
+            return false;
+        }
+        if (getState(context, asset).status == Status.READY) {
+            clearPending(context, asset);
+            return false;
+        }
+        return startWorker(context.getApplicationContext(), asset, false);
+    }
+
+    static void resumeInForeground(Context context) {
+        if (resumePending(context)) AsteraReleaseService.ensureStarted(context.getApplicationContext());
+    }
+
+    static Asset pendingAsset(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(JOB_PREFS, Context.MODE_PRIVATE);
+        if (!prefs.contains("tag")) return null;
+        try {
+            return new Asset(prefs.getString("tag", ""), prefs.getString("url", ""),
+                    prefs.getLong("size", 0), prefs.getString("digest", ""));
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private static void clearPending(Context context, Asset asset) {
+        Asset pending = pendingAsset(context);
+        if (pending != null && pending.key.equals(asset.key)) {
+            context.getSharedPreferences(JOB_PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        }
+    }
+
+    private static boolean startWorker(Context app, Asset asset, boolean remember) {
         synchronized (LOCK) {
-            if (busy() || getState(app, asset).status == Status.READY) return false;
+            if (workerRunning || snapshot.status == Status.VERIFYING || getState(app, asset).status == Status.READY) return false;
+            if (remember && !app.getSharedPreferences(JOB_PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("tag", asset.tag).putString("url", asset.downloadUrl)
+                    .putLong("size", asset.size).putString("digest", asset.digest).commit()) return false;
             jobKey = asset.key;
             pendingInstallKey = null;
             permissionKey = null;
-            snapshot = new Snapshot(Status.DOWNLOADING, 0, null);
+            pauseRequested = false;
+            workerRunning = true;
+            snapshot = new Snapshot(Status.DOWNLOADING, fraction(partialFile(app, asset).length(), asset.size), null);
         }
         notifyChange();
         new Thread(() -> download(app, asset), "AsteraReleaseDownload").start();
         return true;
+    }
+
+    static Snapshot currentSnapshot() {
+        synchronized (LOCK) { return snapshot; }
+    }
+
+    static boolean hasWorker() {
+        synchronized (LOCK) { return workerRunning; }
+    }
+
+    static void pauseWorker() {
+        pauseRequested = true;
     }
 
     public static boolean maybeInstall(Activity activity, Asset asset) {
@@ -161,7 +234,7 @@ public final class AsteraReleaseDownload {
     }
 
     private static boolean busy() {
-        return snapshot.status == Status.DOWNLOADING || snapshot.status == Status.VERIFYING;
+        return workerRunning || snapshot.status == Status.VERIFYING;
     }
 
     private static boolean canShow(Activity activity) {
@@ -176,85 +249,160 @@ public final class AsteraReleaseDownload {
         return new File(new File(context.getFilesDir(), "cache/astera-release-updates"), asset.key + ".apk");
     }
 
+    private static File partialFile(Context context, Asset asset) {
+        return new File(apkFile(context, asset).getParentFile(), asset.key + ".part");
+    }
+
+    private static float fraction(long received, long size) {
+        return Math.max(0f, Math.min(1f, (float) ((double) received / size)));
+    }
+
     private static void download(Context context, Asset asset) {
         File file = apkFile(context, asset);
         File directory = file.getParentFile();
-        File partial = new File(directory, asset.key + ".part");
+        File partial = partialFile(context, asset);
         File staged = new File(directory, asset.key + ".staged.apk");
-        HttpURLConnection connection = null;
         String failure = null;
+        boolean completed = false;
         try {
             if (!directory.isDirectory() && !directory.mkdirs()) throw new Failure("STORAGE");
-            partial.delete();
-            staged.delete();
-            long available = directory.getUsableSpace();
-            if (available > 0 && available < asset.size + 8L * 1024L * 1024L) throw new Failure("STORAGE");
-            connection = openDownload(asset.downloadUrl);
-            long length = connection.getHeaderFieldLong("Content-Length", -1);
-            if (length >= 0 && length != asset.size) throw new Failure("SIZE");
-            long received = 0, lastUpdate = 0;
-            MessageDigest digest = sha256();
-            try (InputStream input = new BufferedInputStream(connection.getInputStream()); FileOutputStream output = new FileOutputStream(partial)) {
-                byte[] buffer = new byte[65536];
-                int count;
-                while ((count = input.read(buffer)) != -1) {
-                    if (count == 0) continue;
-                    received += count;
-                    if (received > asset.size) throw new Failure("SIZE");
-                    output.write(buffer, 0, count);
-                    digest.update(buffer, 0, count);
-                    long now = SystemClock.elapsedRealtime();
-                    if (now - lastUpdate >= 250) {
-                        lastUpdate = now;
-                        setState(asset, Status.DOWNLOADING, (float) ((double) received / asset.size), null);
-                    }
+            if (staged.isFile() && staged.length() == asset.size && !partial.exists() && !staged.renameTo(partial)) throw new Failure("STORAGE");
+            if (staged.exists() && !staged.delete()) throw new Failure("STORAGE");
+            if (partial.length() > asset.size && !partial.delete()) throw new Failure("STORAGE");
+            long delay = 1000;
+            while (!pauseRequested && partial.length() < asset.size) {
+                long before = partial.length();
+                long available = directory.getUsableSpace();
+                if (available > 0 && available < asset.size - before + 8L * 1024L * 1024L) throw new Failure("STORAGE");
+                try {
+                    transfer(asset, partial);
+                    delay = 1000;
+                } catch (Failure e) {
+                    throw e;
+                } catch (IOException e) {
+                    if (partial.length() > before) delay = 1000;
+                    if (pauseRequested) break;
+                    setState(asset, Status.WAITING, fraction(partial.length(), asset.size), null);
+                    SystemClock.sleep(delay);
+                    delay = Math.min(30000, delay * 2);
                 }
-                output.getFD().sync();
             }
-            if (received != asset.size) throw new Failure("SIZE");
-            if (!asset.digest.isEmpty() && !asset.digest.equals(hex(digest.digest()))) throw new Failure("DIGEST");
-            setState(asset, Status.VERIFYING, 1, null);
-            if (!partial.renameTo(staged)) throw new Failure("STORAGE");
-            verifyFile(context, staged, asset, false);
-            if (file.exists() && !file.delete()) throw new Failure("STORAGE");
-            if (!staged.renameTo(file)) throw new Failure("STORAGE");
+            if (!pauseRequested) {
+                if (partial.length() != asset.size) throw new Failure("SIZE");
+                setState(asset, Status.VERIFYING, 1, null);
+                if (!partial.renameTo(staged)) throw new Failure("STORAGE");
+                verifyFile(context, staged, asset, true);
+                if (file.exists() && !file.delete()) throw new Failure("STORAGE");
+                if (!staged.renameTo(file)) throw new Failure("STORAGE");
+                completed = true;
+            }
         } catch (Exception e) {
             failure = errorCode(e, "DOWNLOAD");
         } finally {
-            if (connection != null) connection.disconnect();
-            partial.delete();
-            staged.delete();
+            if (completed || failure != null) {
+                partial.delete();
+                staged.delete();
+                clearPending(context, asset);
+            }
+            synchronized (LOCK) {
+                workerRunning = false;
+                if (completed) {
+                    pendingInstallKey = asset.key;
+                    snapshot = new Snapshot(Status.READY, 1, null);
+                } else if (failure != null) {
+                    snapshot = new Snapshot(Status.FAILED, 0, failure);
+                } else {
+                    snapshot = new Snapshot(Status.WAITING, fraction(partial.length(), asset.size), null);
+                }
+            }
+            notifyChange();
         }
-        if (failure != null) {
-            setState(asset, Status.FAILED, 0, failure);
-            return;
-        }
-        synchronized (LOCK) {
-            pendingInstallKey = asset.key;
-            snapshot = new Snapshot(Status.READY, 1, null);
-        }
-        notifyChange();
     }
 
-    private static HttpURLConnection openDownload(String directUrl) throws Exception {
+    private static void transfer(Asset asset, File partial) throws Exception {
+        long received = partial.length();
+        HttpURLConnection connection = openDownload(asset.downloadUrl, received);
+        try {
+            int status = connection.getResponseCode();
+            long length = connection.getHeaderFieldLong("Content-Length", -1);
+            long expectedEnd = asset.size - 1;
+            if (status == HttpURLConnection.HTTP_PARTIAL) {
+                java.util.regex.Matcher range = CONTENT_RANGE.matcher(String.valueOf(connection.getHeaderField("Content-Range")));
+                if (!range.matches()) throw new Failure("SIZE");
+                long first = Long.parseLong(range.group(1));
+                long last = Long.parseLong(range.group(2));
+                long total = Long.parseLong(range.group(3));
+                if (first != received || total != asset.size || last < first || last >= total ||
+                        (length >= 0 && length != last - first + 1)) throw new Failure("SIZE");
+                expectedEnd = last;
+            } else {
+                if (length >= 0 && length != asset.size) throw new Failure("SIZE");
+                received = 0;
+            }
+
+            setState(asset, Status.DOWNLOADING, fraction(received, asset.size), null);
+            try (InputStream input = new BufferedInputStream(connection.getInputStream(), 256 * 1024);
+                 FileOutputStream output = openPartial(partial, received > 0)) {
+                byte[] buffer = new byte[256 * 1024];
+                long lastUpdate = 0;
+                int count;
+                while (!pauseRequested && (count = input.read(buffer)) != -1) {
+                    if (count == 0) continue;
+                    if (received + count > expectedEnd + 1) throw new Failure("SIZE");
+                    try {
+                        output.write(buffer, 0, count);
+                    } catch (IOException e) {
+                        throw new Failure("STORAGE");
+                    }
+                    received += count;
+                    long now = SystemClock.elapsedRealtime();
+                    if (now - lastUpdate >= 500) {
+                        lastUpdate = now;
+                        setState(asset, Status.DOWNLOADING, fraction(received, asset.size), null);
+                    }
+                }
+                if (pauseRequested) return;
+                try {
+                    output.getFD().sync();
+                } catch (IOException e) {
+                    throw new Failure("STORAGE");
+                }
+            }
+            if (received != expectedEnd + 1) throw new IOException("Incomplete response");
+        } finally {
+            connection.disconnect();
+        }
+    }
+
+    private static FileOutputStream openPartial(File partial, boolean append) throws Failure {
+        try {
+            return new FileOutputStream(partial, append);
+        } catch (IOException e) {
+            throw new Failure("STORAGE");
+        }
+    }
+
+    private static HttpURLConnection openDownload(String directUrl, long received) throws Exception {
         URL current = new URL(directUrl);
         URL origin = current;
         for (int hop = 0; hop <= 5; hop++) {
             if (!trusted(current, origin)) throw new Failure("URL");
             HttpURLConnection connection = (HttpURLConnection) current.openConnection();
             connection.setInstanceFollowRedirects(false);
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(20000);
+            connection.setConnectTimeout(10000);
+            connection.setReadTimeout(15000);
             connection.setRequestProperty("User-Agent", "AsteraGram-Release-Downloader");
             connection.setRequestProperty("Accept", "application/octet-stream");
             connection.setRequestProperty("Accept-Encoding", "identity");
+            if (received > 0) connection.setRequestProperty("Range", "bytes=" + received + "-");
             boolean keep = false;
             try {
                 int status = connection.getResponseCode();
-                if (status == HttpURLConnection.HTTP_OK) {
+                if (status == HttpURLConnection.HTTP_OK || status == HttpURLConnection.HTTP_PARTIAL) {
                     keep = true;
                     return connection;
                 }
+                if (status == 408 || status == 429 || status >= 500) throw new IOException("Temporary HTTP " + status);
                 if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308) throw new Failure("DOWNLOAD");
                 String location = connection.getHeaderField("Location");
                 if (location == null || location.length() > 16384) throw new Failure("URL");

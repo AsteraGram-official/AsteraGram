@@ -22,6 +22,7 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.BottomSheet;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RadialProgressView;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -37,38 +38,47 @@ final class AsteraReleaseUi {
     static View createBanner(BaseFragment fragment, AsteraReleaseNotifier.Release release, AsteraReleaseDownload.Snapshot state, Runnable open, Runnable dismiss) {
         Activity activity = fragment.getParentActivity();
         if (activity == null) return null;
-        BannerLayout layout = new BannerLayout(activity, fragment.getResourceProvider(), release.label(), state.status == AsteraReleaseDownload.Status.READY);
+        BannerLayout layout = new BannerLayout(activity, fragment.getResourceProvider());
+        layout.update(release.label(), state);
         layout.setOnClickListener(v -> open.run());
         layout.close.setOnClickListener(v -> dismiss.run());
         return layout;
     }
 
+    static void updateBanner(View view, AsteraReleaseNotifier.Release release, AsteraReleaseDownload.Snapshot state) {
+        if (view instanceof BannerLayout) ((BannerLayout) view).update(release.label(), state);
+    }
+
     private static final class BannerLayout extends LinearLayout implements Theme.Colorable {
         final ImageView close;
         private final ImageView icon;
+        private final RadialProgressView progress;
         private final TextView title, subtitle;
         private final Theme.ResourcesProvider provider;
 
-        BannerLayout(Context context, Theme.ResourcesProvider provider, String version, boolean ready) {
+        BannerLayout(Context context, Theme.ResourcesProvider provider) {
             super(context);
             this.provider = provider;
             setOrientation(HORIZONTAL);
             setGravity(Gravity.CENTER_VERTICAL);
             setPadding(dp(8), dp(3), dp(2), dp(3));
             icon = new ImageView(context);
-            icon.setImageResource(ready ? R.drawable.msg_text_check : R.drawable.msg_download);
+            icon.setImageResource(R.drawable.msg_download);
             icon.setScaleType(ImageView.ScaleType.CENTER);
             addView(icon, LayoutHelper.createLinear(36, 36));
+            progress = new RadialProgressView(context);
+            progress.setSize(dp(23));
+            addView(progress, LayoutHelper.createLinear(36, 36));
             LinearLayout labels = new LinearLayout(context);
             labels.setOrientation(VERTICAL);
             LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             labelParams.setMarginStart(dp(6));
             labelParams.setMarginEnd(dp(6));
             addView(labels, labelParams);
-            title = text(context, LocaleController.getString(ready ? R.string.AsteraReleaseReady : R.string.UpdateAvailable), 14, Color.WHITE, true);
+            title = text(context, "", 14, Color.WHITE, true);
             title.setSingleLine(true);
             title.setEllipsize(TextUtils.TruncateAt.END);
-            subtitle = text(context, version, 12, Color.WHITE, false);
+            subtitle = text(context, "", 12, Color.WHITE, false);
             subtitle.setSingleLine(true);
             subtitle.setEllipsize(TextUtils.TruncateAt.END);
             labels.addView(title);
@@ -81,12 +91,31 @@ final class AsteraReleaseUi {
             updateColors();
         }
 
+        void update(String version, AsteraReleaseDownload.Snapshot state) {
+            boolean busy = AsteraReleaseDownload.isBusy(state.status);
+            boolean ready = state.status == AsteraReleaseDownload.Status.READY;
+            close.setVisibility(busy ? View.GONE : View.VISIBLE);
+            icon.setVisibility(busy ? View.GONE : View.VISIBLE);
+            progress.setVisibility(busy ? View.VISIBLE : View.GONE);
+            if (busy) {
+                progress.setNoProgress(state.status == AsteraReleaseDownload.Status.VERIFYING);
+                if (state.status != AsteraReleaseDownload.Status.VERIFYING) progress.setProgress(state.progress);
+            } else {
+                icon.setImageResource(ready ? R.drawable.msg_text_check : R.drawable.msg_download);
+            }
+            String next = state.status == AsteraReleaseDownload.Status.WAITING ? LocaleController.formatString(R.string.AppUpdateDownloading, Math.round(state.progress * 100)) : busy ? buttonText(state) : ready ? LocaleController.getString(R.string.AsteraReleaseReady) : state.status == AsteraReleaseDownload.Status.FAILED ? LocaleController.getString(R.string.Retry) : LocaleController.getString(R.string.UpdateAvailable);
+            if (!TextUtils.equals(title.getText(), next)) title.setText(next);
+            String secondary = state.status == AsteraReleaseDownload.Status.WAITING ? LocaleController.getString(R.string.WaitingForNetwork) : version;
+            if (!TextUtils.equals(subtitle.getText(), secondary)) subtitle.setText(secondary);
+        }
+
         @Override
         public void updateColors() {
             int surface = Theme.getColor(Theme.key_windowBackgroundWhite, provider);
             int primary = readableColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, provider), surface);
             int secondary = readableColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2, provider), surface);
             icon.setColorFilter(primary);
+            progress.setProgressColor(primary);
             title.setTextColor(primary);
             subtitle.setTextColor(secondary);
             close.setColorFilter(secondary);
@@ -154,7 +183,7 @@ final class AsteraReleaseUi {
         detailsStatus = status;
         button.setOnClickListener(v -> {
             AsteraReleaseDownload.Status state = AsteraReleaseDownload.getState(activity, release.asset).status;
-            if (state == AsteraReleaseDownload.Status.DOWNLOADING || state == AsteraReleaseDownload.Status.VERIFYING) return;
+            if (AsteraReleaseDownload.isBusy(state)) return;
             sheet.dismiss();
             action.run();
         });
@@ -173,7 +202,7 @@ final class AsteraReleaseUi {
     static void refreshDetails(Activity activity) {
         if (activity == null || detailsButton == null || detailsRelease == null) return;
         AsteraReleaseDownload.Snapshot state = AsteraReleaseDownload.getState(activity, detailsRelease.asset);
-        boolean busy = state.status == AsteraReleaseDownload.Status.DOWNLOADING || state.status == AsteraReleaseDownload.Status.VERIFYING;
+        boolean busy = AsteraReleaseDownload.isBusy(state.status);
         detailsButton.setText(buttonText(state), false);
         detailsButton.setEnabled(!busy);
         CharSequence status = stateText(state);
@@ -192,6 +221,7 @@ final class AsteraReleaseUi {
     static String buttonText(AsteraReleaseDownload.Snapshot state) {
         switch (state.status) {
             case DOWNLOADING: return LocaleController.formatString(R.string.AppUpdateDownloading, Math.round(state.progress * 100));
+            case WAITING: return LocaleController.getString(R.string.WaitingForNetwork) + " " + Math.round(state.progress * 100) + "%";
             case VERIFYING: return LocaleController.getString(R.string.Checking);
             case FAILED: return LocaleController.getString(R.string.Retry);
             default: return LocaleController.getString(R.string.AppUpdateNow);

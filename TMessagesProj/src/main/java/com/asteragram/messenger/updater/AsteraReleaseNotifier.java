@@ -45,7 +45,6 @@ public final class AsteraReleaseNotifier {
     private static WeakReference<DialogsActivity> bannerOwner = new WeakReference<>(null);
     private static WeakReference<View> bannerView = new WeakReference<>(null);
     private static String bannerTag;
-    private static AsteraReleaseDownload.Status bannerStatus;
     private static final Runnable periodicCheck = () -> {
         LaunchActivity activity = LaunchActivity.instance;
         if (canShow(activity)) check(activity, false, null);
@@ -108,10 +107,11 @@ public final class AsteraReleaseNotifier {
         }
         loadCache(prefs);
         AsteraReleaseDownload.setListener(AsteraReleaseNotifier::downloadChanged);
+        if (canShow(activity)) AsteraReleaseDownload.resumeInForeground(activity);
         Release active = activeDownload(activity);
         if (active != null) AsteraReleaseDownload.maybeInstall(activity, active.asset);
         final long now = System.currentTimeMillis();
-        if (!force && cachedRelease != null && isRecent(now, cachedAt, CACHE_INTERVAL)) maybeShowBanner(activity, prefs, cachedRelease);
+        if (!force && (active != null || cachedRelease != null && isRecent(now, cachedAt, CACHE_INTERVAL))) maybeShowBanner(activity, prefs, active != null ? active : cachedRelease);
         if (checking) {
             if (force) forceRequested = true;
             if (progress != null) {
@@ -185,16 +185,19 @@ public final class AsteraReleaseNotifier {
         bannerOwner.clear();
         bannerView.clear();
         bannerTag = null;
-        bannerStatus = null;
     }
 
     private static void dismissBanner(SharedPreferences prefs, Release release) {
+        LaunchActivity activity = LaunchActivity.instance;
+        if (activity != null && AsteraReleaseDownload.isBusy(AsteraReleaseDownload.getState(activity, release.asset).status)) return;
         prefs.edit().putString("notice_tag", release.tag).putLong("notice_time", System.currentTimeMillis()).putLong("notice_entry", prefs.getLong("entry_count", 0)).apply();
         hideBanner();
     }
 
     private static void maybeShowBanner(LaunchActivity activity, SharedPreferences prefs, Release release) {
         if (!canShow(activity)) return;
+        Release active = activeDownload(activity);
+        if (active != null) release = active;
         if (!isNewer(release)) {
             hideBanner();
             return;
@@ -202,26 +205,40 @@ public final class AsteraReleaseNotifier {
         BaseFragment current = LaunchActivity.getLastFragmentIncludeMainTabs();
         if (!(current instanceof DialogsActivity) || current.getParentActivity() != activity) return;
         long now = System.currentTimeMillis(), entries = prefs.getLong("entry_count", 0);
-        if (!reminderDue(release.tag, prefs.getString("notice_tag", ""), now, prefs.getLong("notice_time", 0), entries, prefs.getLong("notice_entry", 0))) return;
         DialogsActivity owner = (DialogsActivity) current;
         AsteraReleaseDownload.Snapshot state = AsteraReleaseDownload.getState(activity, release.asset);
-        AsteraReleaseDownload.Status displayStatus = state.status == AsteraReleaseDownload.Status.READY ? AsteraReleaseDownload.Status.READY : AsteraReleaseDownload.Status.IDLE;
+        if (!AsteraReleaseDownload.isBusy(state.status) && !reminderDue(release.tag, prefs.getString("notice_tag", ""), now, prefs.getLong("notice_time", 0), entries, prefs.getLong("notice_entry", 0))) {
+            hideBanner();
+            return;
+        }
         View previous = bannerView.get();
-        if (bannerOwner.get() == owner && previous != null && owner.isAsteraReleasePanelVisible(previous) && release.tag.equals(bannerTag) && displayStatus == bannerStatus) return;
-        View view = AsteraReleaseUi.createBanner(owner, release, state, () -> showDetails(activity, release), () -> dismissBanner(prefs, release));
+        if (bannerOwner.get() == owner && previous != null && owner.isAsteraReleasePanelVisible(previous) && release.tag.equals(bannerTag)) {
+            AsteraReleaseUi.updateBanner(previous, release, state);
+            return;
+        }
+        final Release displayed = release;
+        View view = AsteraReleaseUi.createBanner(owner, displayed, state, () -> showDetails(activity, displayed), () -> dismissBanner(prefs, displayed));
         if (view == null) return;
         if (bannerOwner.get() != owner) hideBanner();
         if (owner.showAsteraReleasePanel(view)) {
             bannerOwner = new WeakReference<>(owner);
             bannerView = new WeakReference<>(view);
             bannerTag = release.tag;
-            bannerStatus = displayStatus;
+            bannerStatus = state.status;
         }
     }
 
     static Release activeDownload(Context context) {
         if (context == null || BuildVars.PM_BUILD) return null;
         loadCache(preferences(context));
+        AsteraReleaseDownload.Asset pending = AsteraReleaseDownload.pendingAsset(context);
+        if (pending != null && (downloadRelease == null || !pending.downloadUrl.equals(downloadRelease.asset.downloadUrl) || pending.size != downloadRelease.asset.size || !pending.digest.equals(downloadRelease.asset.digest))) {
+            if (cachedRelease != null && pending.downloadUrl.equals(cachedRelease.asset.downloadUrl) && pending.size == cachedRelease.asset.size && pending.digest.equals(cachedRelease.asset.digest)) downloadRelease = cachedRelease;
+            else {
+                AsteraReleaseVersion version = AsteraReleaseVersion.parse(pending.tag);
+                if (version != null) downloadRelease = new Release(pending.tag, "", version, pending);
+            }
+        }
         if (isNewer(downloadRelease)) {
             AsteraReleaseDownload.Status state = AsteraReleaseDownload.getState(context, downloadRelease.asset).status;
             if (state != AsteraReleaseDownload.Status.IDLE) return downloadRelease;
@@ -236,14 +253,23 @@ public final class AsteraReleaseNotifier {
 
     private static void showDetails(LaunchActivity activity, Release release) {
         if (!canShow(activity) || !isNewer(release)) return;
+        Release active = activeDownload(activity);
+        if (active != null && !active.tag.equals(release.tag) && AsteraReleaseDownload.isBusy(AsteraReleaseDownload.getState(activity, active.asset).status)) {
+            showDetails(activity, active);
+            return;
+        }
         BaseFragment fragment = LaunchActivity.getLastFragment();
         if (fragment == null || fragment.getParentActivity() != activity || fragment.getVisibleDialog() != null && fragment.getVisibleDialog().isShowing()) return;
         AsteraReleaseUi.showDetails(fragment, release, () -> {
             AsteraReleaseDownload.Snapshot state = AsteraReleaseDownload.getState(activity, release.asset);
             downloadRelease = release;
+            saveDownload(preferences(activity), release);
             AsteraReleaseDownload.setListener(AsteraReleaseNotifier::downloadChanged);
             if (state.status == AsteraReleaseDownload.Status.READY) AsteraReleaseDownload.install(activity, release.asset);
-            else AsteraReleaseDownload.start(activity, release.asset);
+            else {
+                preferences(activity).edit().remove("notice_tag").remove("notice_time").remove("notice_entry").apply();
+                AsteraReleaseDownload.start(activity, release.asset);
+            }
             notifyUpdateLayout();
         });
     }
@@ -253,8 +279,9 @@ public final class AsteraReleaseNotifier {
         notifyUpdateLayout();
         AsteraReleaseUi.refreshDetails(activity);
         if (canShow(activity)) {
-            if (cachedRelease != null) maybeShowBanner(activity, preferences(activity), cachedRelease);
             Release active = activeDownload(activity);
+            if (active != null && AsteraReleaseDownload.getState(activity, active.asset).status == AsteraReleaseDownload.Status.WAITING && !AsteraReleaseDownload.hasWorker()) AsteraReleaseDownload.resumeInForeground(activity);
+            if (active != null || cachedRelease != null) maybeShowBanner(activity, preferences(activity), active != null ? active : cachedRelease);
             if (active != null && AsteraReleaseDownload.getState(activity, active.asset).status == AsteraReleaseDownload.Status.READY) {
                 AsteraReleaseDownload.maybeInstall(activity, active.asset);
             }
@@ -273,23 +300,37 @@ public final class AsteraReleaseNotifier {
     private static void loadCache(SharedPreferences prefs) {
         if (cachedLoaded) return;
         cachedLoaded = true;
+        cachedRelease = readSavedRelease(prefs, "cache");
+        cachedAt = prefs.getLong("cache_time", 0);
+        downloadRelease = readSavedRelease(prefs, "download");
+    }
+
+    private static Release readSavedRelease(SharedPreferences prefs, String prefix) {
         try {
-            String tag = prefs.getString("cache_tag", "");
+            String tag = prefs.getString(prefix + "_tag", "");
             AsteraReleaseVersion version = AsteraReleaseVersion.parse(tag);
-            if (version == null) return;
-            String url = prefs.getString("cache_url", "");
-            long size = prefs.getLong("cache_size", 0);
-            AsteraReleaseDownload.Asset asset = new AsteraReleaseDownload.Asset(tag, url, size, prefs.getString("cache_digest", ""));
-            cachedRelease = new Release(tag, prefs.getString("cache_notes", ""), version, asset);
-            cachedAt = prefs.getLong("cache_time", 0);
+            if (version == null) return null;
+            String url = prefs.getString(prefix + "_url", "");
+            long size = prefs.getLong(prefix + "_size", 0);
+            AsteraReleaseDownload.Asset asset = new AsteraReleaseDownload.Asset(tag, url, size, prefs.getString(prefix + "_digest", ""));
+            return new Release(tag, prefs.getString(prefix + "_notes", ""), version, asset);
         } catch (IllegalArgumentException ignored) {
-            cachedRelease = null;
+            return null;
         }
     }
 
+    private static SharedPreferences.Editor writeRelease(SharedPreferences prefs, String prefix, Release release) {
+        return prefs.edit().putString(prefix + "_tag", release.tag).putString(prefix + "_url", release.asset.downloadUrl)
+                .putLong(prefix + "_size", release.asset.size).putString(prefix + "_digest", release.asset.digest)
+                .putString(prefix + "_notes", release.notes);
+    }
+
     private static void saveCache(SharedPreferences prefs, Release release) {
-        prefs.edit().putString("cache_tag", release.tag).putString("cache_url", release.asset.downloadUrl).putLong("cache_size", release.asset.size)
-                .putString("cache_digest", release.asset.digest).putString("cache_notes", release.notes).putLong("cache_time", cachedAt).apply();
+        writeRelease(prefs, "cache", release).putLong("cache_time", cachedAt).apply();
+    }
+
+    private static void saveDownload(SharedPreferences prefs, Release release) {
+        writeRelease(prefs, "download", release).commit();
     }
 
     private static Release fetchRelease(boolean lite) throws Exception {
