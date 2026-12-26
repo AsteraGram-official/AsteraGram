@@ -224,7 +224,6 @@ public final class AsteraReleaseNotifier {
             bannerOwner = new WeakReference<>(owner);
             bannerView = new WeakReference<>(view);
             bannerTag = release.tag;
-            bannerStatus = state.status;
         }
     }
 
