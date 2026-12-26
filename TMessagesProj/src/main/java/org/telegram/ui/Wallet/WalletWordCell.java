@@ -5,6 +5,7 @@ import org.telegram.messenger.LocaleController;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Color;
@@ -51,7 +52,7 @@ public class WalletWordCell extends FrameLayout {
     private final int index;
     private final Theme.ResourcesProvider resourcesProvider;
     private Runnable onTextChangedListener;
-    private Runnable onPasteListener;
+    private java.util.function.Consumer<String> onPasteListener;
     private Runnable onErrorClearListener;
     private Runnable onNextListener;
 
@@ -191,9 +192,8 @@ public class WalletWordCell extends FrameLayout {
     private boolean hasClipboard() {
         try {
             ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            return clipboard != null && clipboard.hasPrimaryClip() && clipboard.getPrimaryClip() != null
-                    && clipboard.getPrimaryClip().getItemCount() > 0
-                    && !TextUtils.isEmpty(clipboard.getPrimaryClip().getItemAt(0).getText());
+            android.content.ClipDescription description = clipboard == null ? null : clipboard.getPrimaryClipDescription();
+            return description != null && description.hasMimeType("text/*");
         } catch (Exception e) {
             return false;
         }
@@ -490,15 +490,16 @@ public class WalletWordCell extends FrameLayout {
     private void pasteFromClipboard() {
         try {
             ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null && clipboard.hasPrimaryClip() && clipboard.getPrimaryClip() != null && clipboard.getPrimaryClip().getItemCount() > 0) {
-                CharSequence text = clipboard.getPrimaryClip().getItemAt(0).getText();
-                if (text != null) {
-                    editText.setText(text.toString().trim());
-                    editText.setSelection(editText.getText().length());
-                    if (onPasteListener != null) {
-                        onPasteListener.run();
-                    }
-                }
+            ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return;
+            CharSequence text = clip.getItemAt(0).getText();
+            if (text == null) return;
+            String value = text.toString().trim();
+            if (onPasteListener != null) {
+                onPasteListener.accept(value);
+            } else {
+                editText.setText(value);
+                editText.setSelection(editText.getText().length());
             }
         } catch (Exception e) {
             // ignore
@@ -534,7 +535,7 @@ public class WalletWordCell extends FrameLayout {
         this.onTextChangedListener = listener;
     }
 
-    public void setOnPasteListener(Runnable listener) {
+    public void setOnPasteListener(java.util.function.Consumer<String> listener) {
         this.onPasteListener = listener;
     }
 

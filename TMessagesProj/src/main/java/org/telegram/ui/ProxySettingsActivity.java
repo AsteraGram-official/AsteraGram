@@ -114,7 +114,6 @@ public class ProxySettingsActivity extends BaseFragment {
     private int currentType = -1;
 
     private int pasteType = -1;
-    private String pasteString;
     private String[] pasteFields;
 
     private float shareDoneProgress = 1f;
@@ -199,14 +198,14 @@ public class ProxySettingsActivity extends BaseFragment {
     public void onResume() {
         super.onResume();
         AndroidUtilities.requestAdjustResize(getParentActivity(), classGuid);
-        clipboardManager.addPrimaryClipChangedListener(clipChangedListener);
+        if (clipboardManager != null) clipboardManager.addPrimaryClipChangedListener(clipChangedListener);
         updatePasteCell();
     }
 
     @Override
     public void onPause() {
         super.onPause();
-        clipboardManager.removePrimaryClipChangedListener(clipChangedListener);
+        if (clipboardManager != null) clipboardManager.removePrimaryClipChangedListener(clipChangedListener);
     }
 
     @Override
@@ -505,7 +504,7 @@ public class ProxySettingsActivity extends BaseFragment {
         pasteCell.setText(LocaleController.getString(R.string.PasteFromClipboard), false);
         ThemeBind.textColor(pasteCell.getTextView(), Theme.key_windowBackgroundWhiteBlueText4);
         pasteCell.setOnClickListener(v -> {
-            if (pasteType != -1) {
+            if (readPasteFields()) {
                 for (int i = FIELD_NAME; i < pasteFields.length; i++) {
                     if (pasteType == TYPE_SOCKS5 && i == FIELD_SECRET) {
                         continue;
@@ -579,7 +578,6 @@ public class ProxySettingsActivity extends BaseFragment {
         setProxyType(ProxySettings.typeToInt(currentProxyInfo.settings.getType()), false);
 
         pasteType = -1;
-        pasteString = null;
         updatePasteCell();
 
         return fragmentView;
@@ -625,25 +623,29 @@ public class ProxySettingsActivity extends BaseFragment {
     }
 
     private void updatePasteCell() {
-        final ClipData clip = clipboardManager.getPrimaryClip();
-
-        String clipText;
-        if (clip != null && clip.getItemCount() > 0) {
-            try {
-                clipText = clip.getItemAt(0).coerceToText(fragmentView.getContext()).toString();
-            } catch (Exception e) {
-                clipText = null;
-            }
-        } else {
-            clipText = null;
+        boolean available = false;
+        try {
+            android.content.ClipDescription description = clipboardManager == null ? null : clipboardManager.getPrimaryClipDescription();
+            available = description != null && description.hasMimeType("text/*");
+        } catch (RuntimeException ignored) {
         }
-
-        if (TextUtils.equals(clipText, pasteString)) {
-            return;
+        if (pasteCell != null && sectionCell[2] != null) {
+            pasteCell.setVisibility(available ? View.VISIBLE : View.GONE);
+            sectionCell[2].setVisibility(available ? View.VISIBLE : View.GONE);
         }
+    }
 
+    private boolean readPasteFields() {
         pasteType = -1;
-        pasteString = clipText;
+        String clipText = null;
+        try {
+            ClipData clip = clipboardManager == null ? null : clipboardManager.getPrimaryClip();
+            if (clip != null && clip.getItemCount() > 0) {
+                CharSequence text = clip.getItemAt(0).coerceToText(fragmentView.getContext());
+                if (text != null) clipText = text.toString();
+            }
+        } catch (RuntimeException ignored) {
+        }
         pasteFields = new String[inputFields.length];
         if (clipText != null) {
             Uri proxyUri = getProxyUriFromText(clipText);
@@ -674,17 +676,11 @@ public class ProxySettingsActivity extends BaseFragment {
             }
         }
 
-        if (pasteType != -1) {
-            if (pasteCell.getVisibility() != View.VISIBLE) {
-                pasteCell.setVisibility(View.VISIBLE);
-                sectionCell[2].setVisibility(View.VISIBLE);
-            }
-        } else {
-            if (pasteCell.getVisibility() != View.GONE) {
-                pasteCell.setVisibility(View.GONE);
-                sectionCell[2].setVisibility(View.GONE);
-            }
+        if (pasteType == -1) {
+            android.widget.Toast.makeText(fragmentView.getContext(), LocaleController.getString(R.string.ErrorOccurred), android.widget.Toast.LENGTH_SHORT).show();
+            return false;
         }
+        return true;
     }
 
     private Uri getProxyUriFromText(String text) {

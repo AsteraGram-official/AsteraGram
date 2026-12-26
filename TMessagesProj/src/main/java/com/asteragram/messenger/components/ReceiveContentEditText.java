@@ -47,6 +47,8 @@ import androidx.core.widget.TextViewOnReceiveContentListener;
 
 import com.asteragram.messenger.inline.InlineMathController;
 
+import org.telegram.messenger.FileLog;
+
 @SuppressLint({"RestrictedApi", "AppCompatCustomView"})
 public class ReceiveContentEditText extends EditText implements OnReceiveContentViewBehavior {
 
@@ -200,18 +202,32 @@ public class ReceiveContentEditText extends EditText implements OnReceiveContent
         return defaultOnReceiveContentListener.onReceiveContent(this, payload);
     }
 
+    protected boolean onClipboardPaste(@NonNull ClipData clip) {
+        return false;
+    }
+
     private boolean handleMenuActionViaReceiveContent(int actionId) {
-        if (ViewCompat.getOnReceiveContentMimeTypes(this) == null
-                || !(actionId == android.R.id.paste || actionId == android.R.id.pasteAsPlainText)) {
+        if (actionId != android.R.id.paste && actionId != android.R.id.pasteAsPlainText) {
             return false;
         }
-        ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = clipboardManager == null ? null : clipboardManager.getPrimaryClip();
-        if (clip != null && clip.getItemCount() > 0) {
+
+        try {
+            ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
+            if (clip == null || clip.getItemCount() == 0) return true;
+            boolean plainText = actionId == android.R.id.pasteAsPlainText;
+            if (!plainText && onClipboardPaste(clip)) return true;
+
             ContentInfoCompat payload = new ContentInfoCompat.Builder(clip, SOURCE_CLIPBOARD)
-                    .setFlags(actionId == android.R.id.paste ? 0 : FLAG_CONVERT_TO_PLAIN_TEXT)
+                    .setFlags(plainText ? FLAG_CONVERT_TO_PLAIN_TEXT : 0)
                     .build();
-            ViewCompat.performReceiveContent(this, payload);
+            if (ViewCompat.getOnReceiveContentMimeTypes(this) != null) {
+                ViewCompat.performReceiveContent(this, payload);
+            } else {
+                onReceiveContent(payload);
+            }
+        } catch (RuntimeException e) {
+            FileLog.e(e);
         }
         return true;
     }

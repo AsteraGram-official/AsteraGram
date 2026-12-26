@@ -26,7 +26,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipDescription;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -8294,10 +8293,13 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         @Override
         public boolean onTextContextMenuItem(int id) {
-            if (id == android.R.id.paste || id == android.R.id.pasteAsPlainText) {
-                isPaste = true;
+            if (id != android.R.id.paste && id != android.R.id.pasteAsPlainText) return super.onTextContextMenuItem(id);
+            isPaste = true;
+            try {
+                return super.onTextContextMenuItem(id);
+            } finally {
+                isPaste = false;
             }
-            return super.onTextContextMenuItem(id);
         }
 
         @Override
@@ -8538,11 +8540,8 @@ public class ChatActivityEnterView extends FrameLayout implements
             }
 
             @Override
-            public boolean onTextContextMenuItem(int id) {
-                if (id == android.R.id.paste && handleRichHtmlPaste()) {
-                    return true;
-                }
-                return super.onTextContextMenuItem(id);
+            protected boolean onClipboardPaste(@NonNull ClipData clip) {
+                return handleRichHtmlPaste(clip) || super.onClipboardPaste(clip);
             }
 
             float touchX, touchY;
@@ -15760,11 +15759,10 @@ public class ChatActivityEnterView extends FrameLayout implements
         parentFragment.presentFragment(editor);
     }
 
-    private boolean handleRichHtmlPaste() {
+    private boolean handleRichHtmlPaste(ClipData clip) {
         if (messageEditText == null) return false;
+        boolean consumed = false;
         try {
-            final ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            final ClipData clip = cm == null ? null : cm.getPrimaryClip();
             if (clip == null || clip.getItemCount() < 1 || clip.getDescription() == null
                     || !clip.getDescription().hasMimeType("text/html")) {
                 return false;
@@ -15779,10 +15777,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 if (!MessagesController.getInstance(currentAccount).richEditorAvailable()) {
                     return false;
                 }
-                final int selStart = Math.max(0, messageEditText.getSelectionStart());
-                final int selEnd = Math.min(messageEditText.getText().length(), messageEditText.getSelectionEnd());
-                final CharSequence before = messageEditText.getText().subSequence(0, Math.min(selStart, selEnd));
-                final CharSequence after = messageEditText.getText().subSequence(Math.max(selStart, selEnd), messageEditText.getText().length());
+                final int selStart = messageEditText.clipboardSelectionStart();
+                final int selEnd = messageEditText.clipboardSelectionEnd();
+                final CharSequence before = messageEditText.getText().subSequence(0, selStart);
+                final CharSequence after = messageEditText.getText().subSequence(selEnd, messageEditText.getText().length());
+                consumed = true;
                 openRichEditorWithHtml(before, html, after);
                 return true;
             }
@@ -15795,8 +15794,8 @@ public class ChatActivityEnterView extends FrameLayout implements
                     span.applyFontMetrics(messageEditText.getPaint().getFontMetricsInt(), AnimatedEmojiDrawable.getCacheTypeForEnterView());
                 }
             }
-            final int start = Math.max(0, messageEditText.getSelectionStart());
-            final int end = Math.min(messageEditText.getText().length(), messageEditText.getSelectionEnd());
+            final int start = messageEditText.clipboardSelectionStart();
+            final int end = messageEditText.clipboardSelectionEnd();
             final QuoteSpan.QuoteStyleSpan[] quotesInSelection = messageEditText.getText().getSpans(start, end, QuoteSpan.QuoteStyleSpan.class);
             if (quotesInSelection != null && quotesInSelection.length > 0) {
                 final QuoteSpan.QuoteStyleSpan[] toDelete = pasted.getSpans(0, pasted.length(), QuoteSpan.QuoteStyleSpan.class);
@@ -15807,12 +15806,12 @@ public class ChatActivityEnterView extends FrameLayout implements
             } else {
                 QuoteSpan.normalizeQuotes(pasted);
             }
-            messageEditText.setText(messageEditText.getText().replace(start, end, pasted));
-            messageEditText.setSelection(Math.min(start + pasted.length(), messageEditText.getText().length()));
+            consumed = true;
+            messageEditText.replaceClipboardSelection(pasted);
             return true;
         } catch (Exception e) {
             FileLog.e(e);
-            return false;
+            return consumed;
         }
     }
 

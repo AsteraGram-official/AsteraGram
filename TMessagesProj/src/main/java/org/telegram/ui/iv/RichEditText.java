@@ -1,5 +1,6 @@
 package org.telegram.ui.iv;
 
+import android.content.ClipData;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -45,6 +46,7 @@ public class RichEditText extends EditTextCaption implements Theme.Colorable {
         default void onLockedInsert(RichEditText editText, CharSequence text) {}
         default boolean onSelectAll(RichEditText editText) { return false; }
         default boolean onPaste(RichEditText editText) { return false; }
+        default boolean onPaste(RichEditText editText, ClipData clip) { return onPaste(editText); }
     }
 
     public interface InlineButtonClickListener {
@@ -680,10 +682,12 @@ public class RichEditText extends EditTextCaption implements Theme.Colorable {
         if (id == android.R.id.selectAll && listener != null && listener.onSelectAll(this)) {
             return true;
         }
-        if (id == android.R.id.paste && listener != null && listener.onPaste(this)) {
-            return true;
-        }
         return super.onTextContextMenuItem(id);
+    }
+
+    @Override
+    protected boolean onClipboardPaste(ClipData clip) {
+        return listener != null && listener.onPaste(this, clip) || super.onClipboardPaste(clip);
     }
 
     private void updateLongClickForEmpty() {

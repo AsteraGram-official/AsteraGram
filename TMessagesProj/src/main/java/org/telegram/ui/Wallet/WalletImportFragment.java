@@ -196,7 +196,7 @@ public class WalletImportFragment extends BaseFragment {
             final int index = i;
             WalletWordCell cell = new WalletWordCell(context, i, i == 0, resourceProvider);
             cell.setOnTextChangedListener(this::updateImportButton);
-            cell.setOnPasteListener(() -> fillRemainingFromClipboard(index));
+            cell.setOnPasteListener(text -> fillRemainingFromText(index, text));
             cell.setOnNextListener(() -> {
                 if (index + 1 < cells.size()) {
                     cells.get(index + 1).requestFieldFocus();
@@ -222,15 +222,10 @@ public class WalletImportFragment extends BaseFragment {
         }
     }
 
-    private void fillRemainingFromClipboard(int startIndex) {
+    private void fillRemainingFromText(int startIndex, String text) {
         try {
-            android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard == null || clipboard.getPrimaryClip() == null || clipboard.getPrimaryClip().getItemCount() == 0) {
-                return;
-            }
-            CharSequence text = clipboard.getPrimaryClip().getItemAt(0).getText();
             if (text == null) return;
-            String[] parts = text.toString().trim().toLowerCase().split("\\s+");
+            String[] parts = text.trim().toLowerCase().split("\\s+");
             int p = 0;
             for (int c = startIndex; c < cells.size() && p < parts.length; c++, p++) {
                 cells.get(c).setText(parts[p]);

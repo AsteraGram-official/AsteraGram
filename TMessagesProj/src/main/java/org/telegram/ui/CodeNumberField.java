@@ -246,24 +246,8 @@ public class CodeNumberField extends EditTextBoldCursor {
             if (event.getAction() == MotionEvent.ACTION_UP && pressed) {
                 if (isFocused() && codeFieldContainer != null) {
                     ClipboardManager clipboard = ContextCompat.getSystemService(getContext(), ClipboardManager.class);
-                    if (clipboard == null || clipboard.getPrimaryClipDescription() == null) {
-                        return false;
-                    }
-                    ClipDescription description = clipboard.getPrimaryClipDescription();
-                    if (description == null) {
-                        return false;
-                    }
-                    description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN);
-                    ClipData.Item item = clipboard.getPrimaryClip().getItemAt(0);
-                    int i = -1;
-                    String text = item == null || item.getText() == null ? "" : item.getText().toString();
-                    try {
-                        i = Integer.parseInt(text);
-                    } catch (Exception e) {
-
-                    }
-
-                    if (i > 0) {
+                    ClipDescription description = clipboard == null ? null : clipboard.getPrimaryClipDescription();
+                    if (description != null && description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN)) {
                         startActionMode(new ActionMode.Callback() {
 
                             @Override
@@ -317,15 +301,12 @@ public class CodeNumberField extends EditTextBoldCursor {
             if (clipboard == null) {
                 return;
             }
-//            ClipDescription clipDescription = clipboard.getPrimaryClipDescription();
-//            clipDescription.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN);
             ClipData clipData = clipboard.getPrimaryClip();
-            if (clipData == null) {
-                return;
-            }
-            ClipData.Item item = clipData.getItemAt(0);
+            if (clipData == null || clipData.getItemCount() == 0) return;
+            CharSequence value = clipData.getItemAt(0).getText();
+            if (value == null) return;
             int i = -1;
-            String text = item.getText().toString();
+            String text = value.toString();
             try {
                 i = Integer.parseInt(text);
             } catch (Exception e) {

@@ -3477,7 +3477,7 @@ public class RichEditorListView extends UniversalRecyclerView {
         @Override public void onLockedInsert(CharSequence text) { if (text != null && text.length() > 0) replaceHelperSelectionWith(text.toString()); }
         @Override public void onLanguageClick(BlockRow row, View button) { RichEditorListView.this.onLanguageClick(row, button); }
         @Override public boolean onSelectAll(BlockRow row) { return tryEscalateSelectAll(); }
-        @Override public boolean onPaste(BlockRow row, RichEditText editText) { return onCellPaste(row, editText); }
+        @Override public boolean onPaste(BlockRow row, RichEditText editText, ClipData clip) { return onCellPaste(row, editText, clip); }
         @Override public int getListPaddingTop(BlockRow row) {
             final int index = rows.indexOf(row);
             return index > 0 && rows.get(index - 1).level > 0 ? dp(2) : dp(8);
@@ -7243,11 +7243,8 @@ public class RichEditorListView extends UniversalRecyclerView {
         return spliceBlocksInto(a, b, textSelectionHelper.getStartOffset(), textSelectionHelper.getEndOffset(), blocks);
     }
 
-    private boolean onCellPaste(BlockRow row, RichEditText et) {
+    private boolean onCellPaste(BlockRow row, RichEditText et, ClipData clip) {
         if (row == null || et == null) return false;
-        ClipboardManager cm = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        if (cm == null || !cm.hasPrimaryClip()) return false;
-        ClipData clip = cm.getPrimaryClip();
         if (clip == null || clip.getItemCount() == 0 || clip.getDescription() == null
             || !clip.getDescription().hasMimeType("text/html")) {
             return false;

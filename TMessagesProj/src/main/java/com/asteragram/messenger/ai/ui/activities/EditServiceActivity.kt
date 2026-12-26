@@ -81,8 +81,7 @@ class EditServiceActivity @JvmOverloads constructor(
     private val clipChangedListener = ClipboardManager.OnPrimaryClipChangedListener { updateClipboardState() }
 
     private var clipboardManager: ClipboardManager? = null
-    private var pasteString: String? = null
-    private var pasteInput: ParsedServiceInput? = null
+    private var pasteAvailable = false
 
     private lateinit var urlCell: EditTextCell
     private lateinit var modelCell: EditTextCell
@@ -164,9 +163,9 @@ class EditServiceActivity @JvmOverloads constructor(
         items.add(UItem.asShadow())
 
         var hasActions = false
-        pasteInput?.let { input ->
+        if (pasteAvailable) {
             hasActions = true
-            items.add(uButton(ServiceItem.PASTE, getString(if (input.hasServiceFields()) R.string.ServicePasteService else R.string.ServicePasteKey), R.drawable.msg_copy, accent = true, searchable = false).apply {
+            items.add(uButton(ServiceItem.PASTE, getString(R.string.PasteFromClipboard), R.drawable.msg_copy, accent = true, searchable = false).apply {
                 setEnabled(!isTesting)
             })
         }
@@ -195,8 +194,13 @@ class EditServiceActivity @JvmOverloads constructor(
             ServiceItem.PRESET_PERPLEXITY -> applyPreset(3)
             ServiceItem.PRESET_CUSTOM -> applyPreset(4)
             ServiceItem.PASTE -> {
-                val input = pasteInput ?: parseServiceInput(pasteString)
-                input?.let { applyParsedServiceInput(it) }
+                val input = parseServiceInput(readClipboardText(view.context))
+                if (input != null) {
+                    if (input.differsFrom(getFieldText(urlCell), getFieldText(modelCell), getFieldText(keyCell))) applyParsedServiceInput(input)
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin(getString(R.string.ErrorOccurred)).show()
+                }
+                updateClipboardState()
             }
             ServiceItem.SAVE -> saveConfig()
             ServiceItem.DELETE -> confirmDeleteService()
@@ -314,8 +318,7 @@ class EditServiceActivity @JvmOverloads constructor(
 
         val oldHasChanges = hasChanges
         val oldPresetIndex = selectedPresetIndex
-        val oldPasteVisible = pasteInput != null
-        val oldPasteService = pasteInput?.hasServiceFields() == true
+        val oldPasteVisible = pasteAvailable
 
         hasChanges = !TextUtils.equals(getFieldText(urlCell), safeString(initialUrl)) ||
             !TextUtils.equals(getFieldText(modelCell), safeString(initialModel)) ||
@@ -325,12 +328,8 @@ class EditServiceActivity @JvmOverloads constructor(
         selectedPresetIndex = if (forceCustomPreset) getCustomPresetIndex() else detectedPresetIndex
         updateClipboardState(false)
 
-        val newPasteVisible = pasteInput != null
-        val newPasteService = pasteInput?.hasServiceFields() == true
         if (fragmentView != null && listView.adapter != null && (oldHasChanges != hasChanges ||
-                oldPresetIndex != selectedPresetIndex ||
-                oldPasteVisible != newPasteVisible ||
-                oldPasteService != newPasteService)) {
+                oldPresetIndex != selectedPresetIndex || oldPasteVisible != pasteAvailable)) {
             listView.adapter.update(true)
         }
     }
@@ -575,34 +574,23 @@ class EditServiceActivity @JvmOverloads constructor(
         updateClipboardState(fragmentView?.context ?: context, updateList)
 
     private fun updateClipboardState(context: Context?, updateList: Boolean) {
-        if (clipboardManager == null || context == null || !hasFields()) return
-
-        val oldPasteVisible = pasteInput != null
-        val oldPasteService = pasteInput?.hasServiceFields() == true
-
-        val clipText = readClipboardText(context)
-        val input = parseServiceInput(clipText)
-        if (input != null && input.differsFrom(getFieldText(urlCell), getFieldText(modelCell), getFieldText(keyCell))) {
-            pasteInput = input
-            pasteString = clipText
-        } else {
-            pasteInput = null
-            pasteString = null
+        if (context == null || !hasFields()) return
+        val before = pasteAvailable
+        pasteAvailable = try {
+            clipboardManager?.primaryClipDescription?.hasMimeType("text/*") == true
+        } catch (_: Exception) {
+            false
         }
-
-        val newPasteVisible = pasteInput != null
-        val newPasteService = pasteInput?.hasServiceFields() == true
-        if (updateList && fragmentView != null && (oldPasteVisible != newPasteVisible || oldPasteService != newPasteService)) {
+        if (updateList && fragmentView != null && before != pasteAvailable) {
             listView.adapter?.update(true)
         }
     }
 
     private fun readClipboardText(context: Context): String? {
-        val clip = clipboardManager?.primaryClip ?: return null
-        if (clip.itemCount <= 0) return null
         return try {
-            val clipText = clip.getItemAt(0).coerceToText(context)
-            clipText?.toString()
+            val clip = clipboardManager?.primaryClip ?: return null
+            if (clip.itemCount <= 0) return null
+            clip.getItemAt(0).coerceToText(context)?.toString()
         } catch (_: Exception) {
             null
         }
@@ -645,8 +633,6 @@ class EditServiceActivity @JvmOverloads constructor(
     private class ServicePreset(val name: String?, val url: String?, val model: String?)
 
     private class ParsedServiceInput(val url: String?, val model: String?, val key: String?) {
-        fun hasServiceFields(): Boolean = !TextUtils.isEmpty(url) || !TextUtils.isEmpty(model)
-
         fun differsFrom(currentUrl: String, currentModel: String, currentKey: String): Boolean =
             (!url.isNullOrEmpty() && url != currentUrl)
                     || (!model.isNullOrEmpty() && model != currentModel)

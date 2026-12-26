@@ -15,7 +15,6 @@ import android.animation.AnimatorSet;
 import android.animation.ObjectAnimator;
 import android.annotation.SuppressLint;
 import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.PorterDuff;
@@ -153,32 +152,24 @@ public class PollEditTextCell extends FrameLayout implements SuggestEmojiView.An
             }
 
             @Override
-            public boolean onTextContextMenuItem(int id) {
-                if (id == android.R.id.paste) {
-                    ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                    ClipData clipData = clipboard.getPrimaryClip();
-                    if (clipData != null && clipData.getItemCount() == 1 && AndroidUtilities.charSequenceIndexOf(clipData.getItemAt(0).getText(), "\n") > 0) {
-                        CharSequence text = clipData.getItemAt(0).getText();
-                        ArrayList<CharSequence> parts = new ArrayList<>();
-                        StringBuilder current = new StringBuilder();
-                        for (int i = 0; i < text.length(); i++) {
-                            char c = text.charAt(i);
-                            if (c == '\n') {
-                                parts.add(current.toString());
-                                current.setLength(0);
-                            } else {
-                                current.append(c);
-                            }
-                        }
-                        if (!TextUtils.isEmpty(current)) {
-                            parts.add(current);
-                        }
-                        if (onPastedMultipleLines(parts)) {
-                            return true;
+            protected boolean onClipboardPaste(ClipData clipData) {
+                CharSequence text = clipData.getItemCount() == 1 ? clipData.getItemAt(0).getText() : null;
+                if (text != null && AndroidUtilities.charSequenceIndexOf(text, "\n") > 0) {
+                    ArrayList<CharSequence> parts = new ArrayList<>();
+                    StringBuilder current = new StringBuilder();
+                    for (int i = 0; i < text.length(); i++) {
+                        char c = text.charAt(i);
+                        if (c == '\n') {
+                            parts.add(current.toString());
+                            current.setLength(0);
+                        } else {
+                            current.append(c);
                         }
                     }
+                    if (!TextUtils.isEmpty(current)) parts.add(current);
+                    if (onPastedMultipleLines(parts)) return true;
                 }
-                return super.onTextContextMenuItem(id);
+                return super.onClipboardPaste(clipData);
             }
         };
         ((EditTextCaption) textView).setAllowTextEntitiesIntersection(true);

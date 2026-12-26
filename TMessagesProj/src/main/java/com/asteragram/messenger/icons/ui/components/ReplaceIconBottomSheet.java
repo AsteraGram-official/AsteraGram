@@ -225,29 +225,12 @@ public class ReplaceIconBottomSheet extends BottomSheet {
                 Activity activity = fragment.getParentActivity();
                 if (activity != null) {
                     ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
-                    boolean canPaste = false;
-                    if (clipboard != null && clipboard.hasPrimaryClip()) {
-                        ClipData clip = clipboard.getPrimaryClip();
-                        if (clip != null && clip.getItemCount() > 0) {
-                            ClipData.Item item = clip.getItemAt(0);
-                            if (item.getUri() != null) {
-                                canPaste = true;
-                            } else if (item.getText() != null) {
-                                String text = item.getText().toString().trim();
-                                if (!text.isEmpty() && (
-                                        text.contains("<svg") ||
-                                                text.contains("<SVG") ||
-                                                text.startsWith("/")
-                                )) {
-                                    canPaste = true;
-                                }
-                            }
-                        }
-                    }
+                    boolean canPaste = clipboard != null && clipboard.hasPrimaryClip();
                     ItemOptions.makeOptions(containerView, v)
                             .addIf(canPaste, R.drawable.msg_copy, LocaleController.getString(R.string.PasteFromClipboard), () -> {
-                                if (clipboard != null && clipboard.getPrimaryClip() != null && clipboard.getPrimaryClip().getItemCount() > 0) {
-                                    ClipData.Item item = clipboard.getPrimaryClip().getItemAt(0);
+                                ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
+                                if (clip != null && clip.getItemCount() > 0) {
+                                    ClipData.Item item = clip.getItemAt(0);
                                     Uri uri = item.getUri();
                                     if (uri != null) {
                                         processSelectedImage(context, uri);

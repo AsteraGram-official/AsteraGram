@@ -41,14 +41,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputConnection;
-import android.view.inputmethod.InputConnectionWrapper;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
-import androidx.core.view.inputmethod.EditorInfoCompat;
 
 import com.asteragram.messenger.inline.InlineMathController;
 
@@ -70,8 +67,6 @@ import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.LaunchActivity;
 
 import java.io.InputStream;
-import java.util.Collections;
-import java.util.LinkedHashSet;
 import java.util.List;
 
 public class EditTextCaption extends EditTextBoldCursor implements FloatingToolbar.StyleDelegate {
@@ -571,6 +566,7 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         Runnable checkPaste = () -> {
             ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             final boolean show = showPaste && (TextUtils.isEmpty(editText.getText()) || TextUtils.equals(editText.getText().toString(), def)) && clipboardManager != null && clipboardManager.hasPrimaryClip();
+            pasteTextView.setEnabled(show);
             pasteTextView.animate()
                 .alpha(show ? 1f : 0f)
                 .scaleX(show ? 1f : .7f)
@@ -583,7 +579,8 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
             ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
             CharSequence text = null;
             try {
-                text = clipboardManager.getPrimaryClip().getItemAt(0).coerceToText(getContext());
+                ClipData clip = clipboardManager == null ? null : clipboardManager.getPrimaryClip();
+                if (clip != null && clip.getItemCount() > 0) text = clip.getItemAt(0).coerceToText(getContext());
             } catch (Exception e) {
                 FileLog.e(e);
             }
@@ -603,20 +600,6 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
                 checkPaste.run();
             }
         });
-
-        ClipboardManager clipboardManager = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        if (showPaste && (TextUtils.equals(def, "https://") || TextUtils.equals(def, "http://")) && clipboardManager != null && clipboardManager.hasPrimaryClip()) {
-            CharSequence text = null;
-            try {
-                text = clipboardManager.getPrimaryClip().getItemAt(0).coerceToText(getContext());
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
-            if (text != null) {
-                editText.setText(text);
-                editText.setSelection(0, editText.getText().length());
-            }
-        }
 
         checkPaste.run();
 
@@ -1131,13 +1114,7 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
 
     @Override
     public boolean onTextContextMenuItem(int id) {
-        if (id == android.R.id.paste) {
-            ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            ClipData clipData = clipboard.getPrimaryClip();
-            if (handleRichPaste(clipData)) {
-                return true;
-            }
-        } else if (id == android.R.id.copy) {
+        if (id == android.R.id.copy) {
             int start = Math.max(0, getSelectionStart());
             int end = Math.min(getText().length(), getSelectionEnd());
             try {
@@ -1171,45 +1148,28 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
     }
 
     @Override
-    public InputConnection onCreateInputConnection(@NonNull EditorInfo outAttrs) {
-        InputConnection ic = super.onCreateInputConnection(outAttrs);
-        if (ic == null) {
-            return null;
+    protected boolean onClipboardPaste(@NonNull ClipData clip) {
+        return handleRichPaste(clip);
+    }
+
+    protected final int clipboardSelectionStart() {
+        return Math.max(0, Math.min(getText().length(), Math.min(getSelectionStart(), getSelectionEnd())));
+    }
+
+    protected final int clipboardSelectionEnd() {
+        return Math.max(0, Math.min(getText().length(), Math.max(getSelectionStart(), getSelectionEnd())));
+    }
+
+    protected final void replaceClipboardSelection(CharSequence pasted) {
+        int start = clipboardSelectionStart();
+        int end = clipboardSelectionEnd();
+        beginBatchEdit();
+        try {
+            getText().replace(start, end, pasted);
+            setSelection(Math.min(start + pasted.length(), getText().length()));
+        } finally {
+            endBatchEdit();
         }
-
-        String[] currentMimeTypes = EditorInfoCompat.getContentMimeTypes(outAttrs);
-        LinkedHashSet<String> mimeTypes = new LinkedHashSet<>();
-        Collections.addAll(mimeTypes, currentMimeTypes);
-        mimeTypes.add("text/html");
-        mimeTypes.add("text/plain");
-        EditorInfoCompat.setContentMimeTypes(outAttrs, mimeTypes.toArray(new String[0]));
-
-        return new InputConnectionWrapper(ic, true) {
-            @Override
-            public boolean commitText(CharSequence text, int newCursorPosition) {
-                if (text != null && text.length() > 1) {
-                    try {
-                        ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (clipboard != null && clipboard.hasPrimaryClip() &&
-                                clipboard.getPrimaryClipDescription().hasMimeType("text/html")) {
-
-                            ClipData primaryClip = clipboard.getPrimaryClip();
-                            if (primaryClip != null && primaryClip.getItemCount() > 0) {
-                                CharSequence clipText = primaryClip.getItemAt(0).coerceToText(getContext());
-                                if (clipText != null && TextUtils.equals(text, clipText)) {
-                                    if (handleRichPaste(primaryClip)) {
-                                        return true;
-                                    }
-                                }
-                            }
-                        }
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                    }
-                }
-                return super.commitText(text, newCursorPosition);
-            }
-        };
     }
 
     private boolean handleRichPaste(ClipData clipData) {
@@ -1217,16 +1177,17 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
 
         ClipDescription description = clipData.getDescription();
 
-        if (description.hasMimeType("image/*") ||
+        if (description == null || description.hasMimeType("image/*") ||
                 description.hasMimeType("video/*") ||
                 description.hasMimeType("audio/*")) {
             return false;
         }
 
-        boolean isHtml = clipData.getDescription().hasMimeType("text/html");
+        boolean isHtml = description.hasMimeType("text/html");
         boolean hasUri = clipData.getItemAt(0).getUri() != null;
 
         if (isHtml || hasUri) {
+            boolean consumed = false;
             try {
                 ClipData.Item item = clipData.getItemAt(0);
                 String html = item.getHtmlText();
@@ -1245,8 +1206,8 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
                         span.applyFontMetrics(getPaint().getFontMetricsInt(), AnimatedEmojiDrawable.getCacheTypeForEnterView());
                     }
                 }
-                int start = Math.max(0, getSelectionStart());
-                int end = Math.min(getText().length(), getSelectionEnd());
+                int start = clipboardSelectionStart();
+                int end = clipboardSelectionEnd();
                 QuoteSpan.QuoteStyleSpan[] quotesInSelection = getText().getSpans(start, end, QuoteSpan.QuoteStyleSpan.class);
                 if (quotesInSelection != null && quotesInSelection.length > 0) {
                     QuoteSpan.QuoteStyleSpan[] quotesToDelete = pasted.getSpans(0, pasted.length(), QuoteSpan.QuoteStyleSpan.class);
@@ -1257,11 +1218,12 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
                 } else {
                     QuoteSpan.normalizeQuotes(pasted);
                 }
-                setText(getText().replace(start, end, pasted));
-                setSelection(start + pasted.length(), start + pasted.length());
+                consumed = true;
+                replaceClipboardSelection(pasted);
                 return true;
             } catch (Exception e) {
                 FileLog.e(e);
+                return consumed;
             }
         }
         return false;

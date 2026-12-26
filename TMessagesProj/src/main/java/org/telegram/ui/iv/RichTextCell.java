@@ -3,6 +3,7 @@ package org.telegram.ui.iv;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import android.content.ClipData;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -75,6 +76,7 @@ public class RichTextCell extends FrameLayout implements Theme.Colorable, TextSe
         default void onLanguageClick(BlockRow row, View button) {}
         default boolean onSelectAll(BlockRow row) { return false; }
         default boolean onPaste(BlockRow row, RichEditText editText) { return false; }
+        default boolean onPaste(BlockRow row, RichEditText editText, ClipData clip) { return onPaste(row, editText); }
         default int getListPaddingTop(BlockRow row) { return dp(8); }
         default int getListPaddingBottom(BlockRow row) { return dp(11); }
         default int getOrderedListMarkerWidth(BlockRow row, Paint paint) {
@@ -301,8 +303,8 @@ public class RichTextCell extends FrameLayout implements Theme.Colorable, TextSe
             }
 
             @Override
-            public boolean onPaste(RichEditText et) {
-                if (delegate != null && currentRow != null) return delegate.onPaste(currentRow, et);
+            public boolean onPaste(RichEditText et, ClipData clip) {
+                if (delegate != null && currentRow != null) return delegate.onPaste(currentRow, et, clip);
                 return false;
             }
 
