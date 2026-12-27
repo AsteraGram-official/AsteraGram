@@ -76,6 +76,7 @@ import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.holiday.AsteraHolidayPostcardEditor;
 import com.asteragram.messenger.utils.system.SystemUtils;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -2176,7 +2177,44 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         AndroidUtilities.unlockOrientation(AndroidUtilities.findActivity(getContext()));
     }
 
+    boolean canOpenHolidayPostcard() {
+        return !cameraOpened && !takingPhoto && selectedPhotosOrder.isEmpty()
+                && selectedPhotos.isEmpty() && cameraPhotos.isEmpty();
+    }
+
+    boolean openHolidayPostcard(File file) {
+        if (!parentAlert.isHolidayPostcardAvailable() || !canOpenHolidayPostcard() || parentAlert.isDismissed()
+                || parentAlert.destroyed || !file.isFile() || file.length() == 0) {
+            return false;
+        }
+        MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, lastImageId--, 0, file.getAbsolutePath(), 0,
+                false, AsteraHolidayPostcardEditor.getImageWidth(), AsteraHolidayPostcardEditor.getImageHeight(), 0);
+        if (checkSendMediaEnabled(entry)) {
+            return false;
+        }
+        entry.canDeleteAfter = true;
+        mediaFromExternalCamera = false;
+        try {
+            if (openPhotoViewer(entry, false, true, true)) {
+                return true;
+            }
+        } catch (RuntimeException error) {
+            FileLog.e(error);
+        }
+        cameraPhotos.remove(entry);
+        selectedPhotos.remove(entry.imageId);
+        selectedPhotosOrder.remove((Object) entry.imageId);
+        adapter.notifyDataSetChanged();
+        cameraAttachAdapter.notifyDataSetChanged();
+        parentAlert.updateCountButton(0);
+        return false;
+    }
+
     protected void openPhotoViewer(MediaController.PhotoEntry entry, final boolean sameTakePictureOrientation, boolean external) {
+        openPhotoViewer(entry, sameTakePictureOrientation, external, false);
+    }
+
+    private boolean openPhotoViewer(MediaController.PhotoEntry entry, final boolean sameTakePictureOrientation, boolean external, final boolean holidayPostcard) {
         if (entry != null) {
             cameraPhotos.add(entry);
             selectedPhotos.put(entry.imageId, entry);
@@ -2193,10 +2231,10 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 cameraView.setZoom(0.0f);
                 CameraController.getInstance().startPreview(cameraView.getCameraSessionObject());
             }
-            return;
+            return true;
         }
         if (cameraPhotos.isEmpty()) {
-            return;
+            return false;
         }
         cancelTakingPhotos = true;
 
@@ -2204,8 +2242,8 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         if (fragment == null) {
             fragment = LaunchActivity.getLastFragment();
         }
-        if (fragment == null) {
-            return;
+        if (fragment == null || (holidayPostcard && fragment.getParentActivity() == null)) {
+            return false;
         }
         PhotoViewer.getInstance().setParentActivity(fragment.getParentActivity(), resourcesProvider);
         PhotoViewer.getInstance().setParentAlert(parentAlert);
@@ -2233,7 +2271,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
 
         List<Object> arrayList;
         int index;
-        if (parentAlert.avatarPicker != 0 || parentAlert.isPollAttach) {
+        if (parentAlert.avatarPicker != 0 || parentAlert.isPollAttach || holidayPostcard) {
             arrayList = new ArrayList<>();
             arrayList.add(entry);
             index = 0;
@@ -2244,7 +2282,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
         if (parentAlert.getAvatarFor() != null && entry != null) {
             parentAlert.getAvatarFor().isVideo = entry.isVideo;
         }
-        PhotoViewer.getInstance().openPhotoForSelect(arrayList, index, type, false, new BasePhotoProvider() {
+        boolean opened = PhotoViewer.getInstance().openPhotoForSelect(arrayList, index, type, false, new BasePhotoProvider() {
 
             @Override
             public void onOpen() {
@@ -2255,6 +2293,11 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
             public void onClose() {
                 resumeCameraPreview();
                 onSelectedItemsCountChanged(getSelectedCount());
+            }
+
+            @Override
+            public int getSelectedCount() {
+                return holidayPostcard ? selectedPhotos.size() : super.getSelectedCount();
             }
 
             public void onEditModeChanged(boolean isEditMode) {
@@ -2304,6 +2347,9 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
 
             @Override
             public void needAddMorePhotos() {
+                if (holidayPostcard) {
+                    return;
+                }
                 cancelTakingPhotos = false;
                 if (mediaFromExternalCamera) {
                     parentAlert.delegate.didPressedButton(0, true, true, 0, 0, 0, parentAlert.isCaptionAbove(), false, 0);
@@ -2323,11 +2369,17 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 if (cameraPhotos.isEmpty() || parentAlert.destroyed) {
                     return;
                 }
+                if (holidayPostcard && !parentAlert.isHolidayPostcardAvailable()) {
+                    BulletinFactory.of(parentAlert.sizeNotifierFrameLayout, resourcesProvider).createErrorBulletin(
+                            LocaleController.getString(R.string.AsteraPostcardError)
+                    ).show();
+                    return;
+                }
                 if (videoEditedInfo != null && index >= 0 && index < cameraPhotos.size()) {
                     MediaController.PhotoEntry photoEntry = (MediaController.PhotoEntry) cameraPhotos.get(index);
                     photoEntry.editedInfo = videoEditedInfo;
                 }
-                if (!(parentAlert.baseFragment instanceof ChatActivity) || !((ChatActivity) parentAlert.baseFragment).isSecretChat()) {
+                if (!holidayPostcard && (!(parentAlert.baseFragment instanceof ChatActivity) || !((ChatActivity) parentAlert.baseFragment).isSecretChat())) {
                     for (int a = 0, size = cameraPhotos.size(); a < size; a++) {
                         MediaController.PhotoEntry entry = (MediaController.PhotoEntry) cameraPhotos.get(a);
                         if (entry.ttl > 0) {
@@ -2342,6 +2394,9 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                     PhotoViewer.getInstance().doneButtonPressed = false;
                 }
                 AlertsCreator.ensurePaidMessageConfirmation(parentAlert.currentAccount, parentAlert.getDialogId(), getSelectedCount() + parentAlert.getAdditionalMessagesCount(), payStars -> {
+                    if (holidayPostcard && (parentAlert.isDismissed() || !parentAlert.isHolidayPostcardAvailable() || cameraPhotos.isEmpty())) {
+                        return;
+                    }
                     if (PhotoViewer.getInstance() != null) {
                         PhotoViewer.getInstance().closePhotoAfterSelect = false;
                         PhotoViewer.getInstance().doneButtonPressed = false;
@@ -2394,7 +2449,7 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
 
             @Override
             public boolean canCaptureMorePhotos() {
-                return parentAlert.maxSelectedPhotos != 1;
+                return !holidayPostcard && parentAlert.maxSelectedPhotos != 1;
             }
 
             @Override
@@ -2402,11 +2457,15 @@ public class ChatAttachAlertPhotoLayout extends ChatAttachAlert.AttachAlertLayou
                 return !parentAlert.isPhotoPicker && !parentAlert.isPollAttach;
             }
         }, chatActivity);
+        if (holidayPostcard && !opened) {
+            return false;
+        }
         PhotoViewer.getInstance().setAvatarFor(parentAlert.getAvatarFor());
         if (parentAlert.isStickerMode) {
             PhotoViewer.getInstance().enableStickerMode(null, null, false, parentAlert.customStickerHandler);
             PhotoViewer.getInstance().prepareSegmentImage();
         }
+        return opened;
     }
 
     private void showZoomControls(boolean show, boolean animated) {

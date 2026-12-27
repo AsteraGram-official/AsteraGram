@@ -79,12 +79,14 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_PROFILE_ACTIONS_STYLE,
         NEW_PLAYER_STYLE,
         FALLING_CAPSULE_SNOW,
-        CHAT_HEADER_GARLAND;
+        CHAT_HEADER_GARLAND,
+        FALLING_SNOW_STYLE;
 
         val id: Int = ordinal + 1
     }
 
     private lateinit var titles: Array<CharSequence>
+    private lateinit var snowStyles: Array<CharSequence>
     private val titleTextValues = intArrayOf(TITLE_TEXT_APP_NAME, TITLE_TEXT_CHATS)
     private val titleTextOption: Int
         get() = titleTextValues.indexOf(titleText).coerceAtLeast(0)
@@ -98,6 +100,11 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         titles = arrayOf(
             getString(R.string.exteraAppName),
             getString(R.string.FilterChats)
+        )
+        snowStyles = arrayOf(
+            getString(R.string.AsteraHolidaySnowFine),
+            getString(R.string.AsteraHolidaySnowFlakes),
+            getString(R.string.AsteraHolidaySnowSparse)
         )
     }
 
@@ -139,6 +146,10 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         ))
         items.add(uCheck(AppearanceItem.FALLING_CAPSULE_SNOW, getString(R.string.AsteraWinterSnow),
             showFallingCapsuleSnow, linkAlias = "fallingCapsuleSnow"))
+        if (showFallingCapsuleSnow) {
+            items.add(uButton(AppearanceItem.FALLING_SNOW_STYLE, getString(R.string.AsteraHolidaySnowStyle),
+                value = snowStyles[fallingCapsuleSnowStyle], linkAlias = "fallingCapsuleSnowStyle"))
+        }
         items.add(uCheck(AppearanceItem.CHAT_HEADER_GARLAND, getString(R.string.AsteraWinterGarland),
             showChatHeaderGarland, linkAlias = "chatHeaderGarland"))
         items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
@@ -180,6 +191,10 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.USE_SYSTEM_FONTS -> presentFragment(InterfaceFontsActivity())
             AppearanceItem.FALLING_CAPSULE_SNOW ->
                 toggleBooleanSettingAndRefresh(item) { showFallingCapsuleSnow = it }
+            AppearanceItem.FALLING_SNOW_STYLE ->
+                showListDialog(item, snowStyles, getString(R.string.AsteraHolidaySnowStyle), fallingCapsuleSnowStyle) { i ->
+                    fallingCapsuleSnowStyle = i
+                }
             AppearanceItem.CHAT_HEADER_GARLAND ->
                 toggleBooleanSettingAndRefresh(item) { showChatHeaderGarland = it }
             else -> {}

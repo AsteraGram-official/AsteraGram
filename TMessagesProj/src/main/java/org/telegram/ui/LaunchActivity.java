@@ -106,6 +106,7 @@ import com.asteragram.messenger.pillstack.core.PillType;
 import com.asteragram.messenger.plugins.PluginsConstants;
 import com.asteragram.messenger.plugins.PluginsController;
 import com.asteragram.messenger.updater.AsteraReleaseNotifier;
+import com.asteragram.messenger.holiday.AsteraHolidayVisuals;
 import com.asteragram.messenger.utils.IntentsController;
 import com.asteragram.messenger.utils.ui.MonetUtils;
 import com.asteragram.messenger.utils.ui.predictiveback.PredictiveBackAnimationHelper;
@@ -313,6 +314,20 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     public static boolean isActive;
     private static int activeInstanceCount;
     public static boolean isResumed;
+    private final AsteraHolidayVisuals holidayVisuals = new AsteraHolidayVisuals();
+    private final Runnable holidayResume = this::showHolidayOnRestoredChat;
+
+    private void showHolidayOnRestoredChat() {
+        if (!isResumed || isFinishing() || SharedConfig.appLocked || SharedConfig.isWaitingForPasscodeEnter
+                || !UserConfig.getInstance(currentAccount).isClientActivated() || actionBarLayout == null) {
+            return;
+        }
+        BaseFragment visible = actionBarLayout.getSafeLastFragment();
+        if ((visible instanceof ChatActivity || visible instanceof DialogsActivity)
+                && visible.getParentActivity() == this) {
+            holidayVisuals.onVisibleFragment(visible);
+        }
+    }
     public static Runnable onResumeStaticCallback;
 
     private static final String EXTRA_ACTION_TOKEN = "actions.fulfillment.extra.ACTION_TOKEN";
@@ -1642,6 +1657,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             selectAnimatedEmojiDialog = null;
         }
         SharedConfig.appLocked = true;
+        AndroidUtilities.cancelRunOnUIThread(holidayResume);
+        holidayVisuals.stop();
         if (SecretMediaViewer.hasInstance() && SecretMediaViewer.getInstance().isVisible()) {
             SecretMediaViewer.getInstance().closePhoto(false, false);
         } else if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
@@ -1699,6 +1716,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             }
             NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.passcodeDismissed, view);
             AndroidUtilities.runOnUIThread(() -> checkAppUpdate(false), 350);
+            AndroidUtilities.runOnUIThread(holidayResume, 350);
             try {
                 NotificationsController.getInstance(UserConfig.selectedAccount).showNotifications();
             } catch (Exception e) {
@@ -7109,6 +7127,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     protected void onPause() {
         super.onPause();
         isResumed = false;
+        AndroidUtilities.cancelRunOnUIThread(holidayResume);
+        holidayVisuals.stop();
         AsteraReleaseNotifier.onBackground();
         WidgetMedia.onAppPaused(true);
         PipCoordinator.getInstance().onActivityPause(this);
@@ -7314,6 +7334,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     @Override
     protected void onDestroy() {
+        AndroidUtilities.cancelRunOnUIThread(holidayResume);
+        holidayVisuals.stop();
         GramWalletStorageAuth.onActivityDestroyed(this);
         PipCoordinator.getInstance().onActivityDestroy(this);
         isActive = false;
@@ -7533,6 +7555,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         //if (refreshRateController != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         //    refreshRateController.start();
         //}
+
+        AndroidUtilities.runOnUIThread(holidayResume, 350);
 
         // Fix status bar color
         AndroidUtilities.runOnUIThread(() -> {

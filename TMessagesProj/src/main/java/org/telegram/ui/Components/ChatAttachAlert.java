@@ -90,6 +90,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.holiday.AsteraHolidayPostcardEditor;
+import com.asteragram.messenger.holiday.AsteraHolidaySeason;
 import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.system.SystemUtils;
 import com.asteragram.messenger.utils.text.LocaleUtils;
@@ -218,6 +220,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
     public static final int LAYOUT_TYPE_LINK = 15;
     public static final int LAYOUT_TYPE_RICH = 16;
     public static final int LAYOUT_TYPE_MONEY = 17;
+    private static final int HOLIDAY_POSTCARD_ACTION = 18;
 
     private static final int ANIMATOR_ID_CAPTION_ABOVE = 0;
     private static final int ANIMATOR_ID_CAPTION_VISIBLE = 1;
@@ -2732,6 +2735,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         showLayout(restrictedLayout = new ChatAttachRestrictedLayout(1, this, getContext(), resourcesProvider));
                     }
                     showLayout(photoLayout);
+                } else if (num == HOLIDAY_POSTCARD_ACTION) {
+                    openHolidayPostcardEditor();
+                    return;
                 } else if (num == LAYOUT_TYPE_MONEY) {
                     if (gramLayout == null && baseFragment instanceof ChatActivity) {
                         final TLRPC.User recipient = ((ChatActivity) baseFragment).getCurrentUser();
@@ -8507,6 +8513,57 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         return Build.VERSION.SDK_INT < 23 || ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED;
     }
 
+    boolean isHolidayPostcardAvailable() {
+        if (!AsteraHolidaySeason.isActive() || destroyed || !photosEnabled || isPhotoPicker || isPollAttach || isStickerMode
+                || avatarPicker != 0 || maxSelectedPhotos == 0 || editingMessageObject != null || !(baseFragment instanceof ChatActivity)) {
+            return false;
+        }
+        ChatActivity chat = (ChatActivity) baseFragment;
+        TLRPC.Chat peer = chat.getCurrentChat();
+        return chat.getParentActivity() != null
+                && !chat.getParentActivity().isFinishing()
+                && UserConfig.selectedAccount == currentAccount
+                && chat.getCurrentAccount() == currentAccount
+                && chat.getChatMode() == ChatActivity.MODE_DEFAULT
+                && getAdditionalMessagesCount() == 0
+                && !chat.isInScheduleMode()
+                && !chat.isSecretChat()
+                && (peer == null || (!ChatObject.isMonoForum(peer) && ChatObject.canSendPhoto(peer)));
+    }
+
+    private boolean hasExistingHolidayPostcardSelection() {
+        return photoLayout == null || !photoLayout.canOpenHolidayPostcard()
+                || currentAttachLayout != null && currentAttachLayout.getSelectedItemsCount() > 0;
+    }
+
+    private void openHolidayPostcardEditor() {
+        if (!isHolidayPostcardAvailable() || !isShowing() || isDismissed()) {
+            return;
+        }
+        if (hasExistingHolidayPostcardSelection()) {
+            new AlertDialog.Builder(getContext(), resourcesProvider)
+                    .setTitle(getString(R.string.AsteraPostcardTitle))
+                    .setMessage(getString(R.string.AsteraPostcardFinishSelection))
+                    .setPositiveButton(getString(R.string.OK), null)
+                    .show();
+            return;
+        }
+        if (currentAttachLayout != photoLayout) {
+            showLayout(photoLayout);
+        }
+        ChatActivity chat = (ChatActivity) baseFragment;
+        final long targetDialog = chat.getDialogId();
+        TLRPC.User user = chat.getCurrentUser();
+        String recipient = user == null || UserObject.isBot(user) || UserObject.isUserSelf(user) ? "" : UserObject.getFirstName(user);
+        AsteraHolidayPostcardEditor.show(chat.getParentActivity(), resourcesProvider, recipient, file -> {
+            if (!isHolidayPostcardAvailable() || !isShowing() || isDismissed() || chat.isPaused()
+                    || chat.getDialogId() != targetDialog || currentAttachLayout != photoLayout || hasExistingHolidayPostcardSelection()) {
+                return false;
+            }
+            return photoLayout.openHolidayPostcard(file);
+        });
+    }
+
     private static boolean isMoneyTabRecipient(TLRPC.User user) {
         return user != null
                 && !UserObject.isUserSelf(user)
@@ -8545,6 +8602,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         private int emojiButton;
         private int linksButton;
         private int richButton;
+        private int holidayPostcardButton;
         private int buttonsCount;
 
         public ButtonsAdapter(Context context) {
@@ -8580,6 +8638,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
             if (position == linksButton) return getString(R.string.ChatLink);
             if (position == emojiButton) return getString(R.string.ChatEmoji);
             if (position == richButton) return getString(R.string.AttachArticle);
+            if (position == holidayPostcardButton) return getString(R.string.AsteraPostcardTab);
             return "";
         }
 
@@ -8695,6 +8754,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         attachButton.setTextAndIcon(LAYOUT_TYPE_RICH, getString(R.string.AttachArticle), GlassTabView.TabAnimation.ARTICLE);
                         attachButton.setTag(LAYOUT_TYPE_RICH);
                         needPremium = !MessagesController.getInstance(currentAccount).storyEntitiesAllowed();
+                    } else if (position == holidayPostcardButton) {
+                        attachButton.setTextAndIcon(HOLIDAY_POSTCARD_ACTION, getString(R.string.AsteraPostcardTab), GlassTabView.TabAnimation.HOLIDAY_POSTCARD);
+                        attachButton.setTag(HOLIDAY_POSTCARD_ACTION);
                     }
                     naturalWidths.put(position, (int) attachButton.glassTabView.measureAttachTabWidth());
                     attachButton.glassTabView.setAdditionalWidth(getAdditionalWidth(position));
@@ -8761,6 +8823,7 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
             stickerButton = -1;
             linksButton = -1;
             richButton = -1;
+            holidayPostcardButton = -1;
             emojiButton = -1;
             attachBotsStartRow = -1;
             attachBotsEndRow = -1;
@@ -8854,6 +8917,9 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                         buttonsCount += attachMenuBots.size();
                         attachBotsEndRow = buttonsCount;
                     }
+                }
+                if (isHolidayPostcardAvailable()) {
+                    holidayPostcardButton = buttonsCount++;
                 }
             }
             naturalWidths.clear();

@@ -44,6 +44,7 @@ import androidx.core.math.MathUtils;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.asteragram.messenger.updater.AsteraReleaseNotifier;
+import com.asteragram.messenger.holiday.AsteraHolidayVisuals;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.config.BottomNavigationBar;
 import com.asteragram.messenger.feed.FeedController;
@@ -106,6 +107,8 @@ import java.util.HashSet;
 import me.vkryl.android.animator.FactorAnimator;
 
 public class MainTabsActivity extends ViewPagerActivity implements NotificationCenter.NotificationCenterDelegate, FactorAnimator.Target {
+
+    private final AsteraHolidayVisuals holidayVisuals = new AsteraHolidayVisuals();
 
     private static final String ARG_DRAWER_ACCOUNT_PREVIEW = "drawer_account_preview";
 
@@ -369,6 +372,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onResume() {
         super.onResume();
+        holidayVisuals.onVisibleFragment(this);
         refreshCapsuleSnow();
         blur3_updateColors();
         checkUi_tabsPosition();
@@ -383,12 +387,19 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onBecomeFullyVisible() {
         super.onBecomeFullyVisible();
+        holidayVisuals.onVisibleFragment(this);
         AndroidUtilities.runOnUIThread(AsteraReleaseNotifier::onHomeVisible, 350);
         refreshCapsuleSnow();
         BaseFragment fragment = getCurrentVisibleFragment();
         if (fragment instanceof TabFragmentDelegate t) {
             t.onParentBecomeFullyVisible();
         }
+    }
+
+    @Override
+    public void onBecomeFullyHidden() {
+        holidayVisuals.stop();
+        super.onBecomeFullyHidden();
     }
 
     private static final String CAPSULE_SNOW_PREFERENCE = "showFallingCapsuleSnow";
@@ -419,6 +430,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public void onPause() {
+        holidayVisuals.stop();
         super.onPause();
         if (accountSwitchHint != null) {
             accountSwitchHint.hide();
@@ -1538,6 +1550,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     @Override
     public void onFragmentDestroy() {
+        holidayVisuals.stop();
         destroyed = true;
         Bulletin.removeDelegate(this);
         Bulletin.removeDelegate(contentView);

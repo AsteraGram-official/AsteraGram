@@ -1,22 +1,26 @@
 package org.telegram.ui.Components;
 
-import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Application;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
-import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.holiday.AsteraHolidayVisuals;
+
+import org.telegram.messenger.LiteMode;
+import org.telegram.messenger.Utilities;
 
 import java.util.WeakHashMap;
 
@@ -25,6 +29,13 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
         View.OnLayoutChangeListener, ViewTreeObserver.OnWindowFocusChangeListener,
         SharedPreferences.OnSharedPreferenceChangeListener {
     private static final WeakHashMap<View, Boolean> installed = new WeakHashMap<>();
+    private static final String SNOW_ENABLED = "showFallingCapsuleSnow";
+    private static final String SNOW_STYLE = "fallingCapsuleSnowStyle";
+    private static final int FLAKES = 1;
+    private static final int SPARSE = 2;
+    private static final long MOTION_CHECK_INTERVAL_MS = 1000L;
+    private static final float[] FLAKE_X = {1f, .5f, -.5f, -1f, -.5f, .5f};
+    private static final float[] FLAKE_Y = {0f, .8660254f, .8660254f, 0f, -.8660254f, -.8660254f};
 
     public static void installActivityHooks(Application app) {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -55,18 +66,27 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
     private final float density;
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path flakePath = new Path();
     private final Choreographer choreographer = Choreographer.getInstance();
     private final Choreographer.FrameCallback nextFrame = this::onFrame;
     private ViewTreeObserver observer;
     private boolean frameScheduled;
     private long lastFrameNanos;
     private long animationTimeNanos;
+    private long lastMotionCheck = -1;
+    private boolean motionAllowed;
+    private final Utilities.Callback<Boolean> powerSaverListener = ignored -> {
+        lastMotionCheck = -1;
+        invalidateSelf();
+    };
 
     private AsteraSnowOverlay(View host) {
         this.host = host;
         density = host.getResources().getDisplayMetrics().density;
         edgePaint.setColor(0x88556880);
+        edgePaint.setStrokeCap(Paint.Cap.ROUND);
         snowPaint.setColor(0xFFFFFFFF);
+        snowPaint.setStrokeCap(Paint.Cap.ROUND);
         setBounds(0, 0, host.getWidth(), host.getHeight());
     }
 
@@ -75,6 +95,8 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
         observer = view.getViewTreeObserver();
         observer.addOnWindowFocusChangeListener(this);
         ExteraConfig.getPreferences().registerOnSharedPreferenceChangeListener(this);
+        LiteMode.addOnPowerSaverAppliedListener(powerSaverListener);
+        lastMotionCheck = -1;
         invalidateSelf();
     }
 
@@ -84,10 +106,12 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
         if (observer != null && observer.isAlive()) observer.removeOnWindowFocusChangeListener(this);
         observer = null;
         ExteraConfig.getPreferences().unregisterOnSharedPreferenceChangeListener(this);
+        LiteMode.removeOnPowerSaverAppliedListener(powerSaverListener);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
+        lastMotionCheck = -1;
         if (hasFocus) invalidateSelf();
         else stopFrames();
     }
@@ -99,8 +123,7 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-        if (key == null || "showFallingCapsuleSnow".equals(key)) {
-            // Let delegated preferences finish updating their cached value first.
+        if (key == null || SNOW_ENABLED.equals(key) || SNOW_STYLE.equals(key)) {
             host.post(this::invalidateSelf);
         }
     }
@@ -144,26 +167,75 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
             return;
         }
 
-        final boolean motion = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
+        final boolean motion = shouldAnimate();
         final double frame = motion ? animationTimeNanos / 1_000_000.0 : 0.0;
-        final float offscreen = 2f * density;
+        final int style = ExteraConfig.getFallingCapsuleSnowStyle();
+        final float offscreen = (style == FLAKES ? 6f : 2f) * density;
         final float distance = height + 2f * offscreen;
-        final int count = Math.max(14, Math.min(36, Math.round(width / (17f * density))));
+        final int count = switch (style) {
+            case FLAKES -> Math.max(8, Math.min(18, Math.round(width / (27f * density))));
+            case SPARSE -> Math.max(7, Math.min(16, Math.round(width / (34f * density))));
+            default -> Math.max(14, Math.min(36, Math.round(width / (17f * density))));
+        };
         for (int i = 0; i < count; i++) {
-            final int cycle = Math.round(distance * 1000f / ((27f + (i % 7) * 4f) * density));
+            final float speed = style == FLAKES ? 19f + (i % 5) * 3f
+                    : style == SPARSE ? 18f + (i % 7) * 2f : 27f + (i % 7) * 4f;
+            final int cycle = Math.round(distance * 1000f / (speed * density));
             final long offset = (long) cycle * ((i * 73) % 101) / 101L;
             final float phase = (float) (((frame + offset) % cycle) / cycle);
-            final float x = width * (i + .5f) / count + (float) Math.sin(phase * 12f + i * 2.4f) * 2.8f * density;
+            final float drift = (style == FLAKES ? 5f : 2.8f) * density;
+            final float x = width * (i + .5f) / count + (float) Math.sin(phase * 12f + i * 2.4f) * drift;
             final float y = distance * phase - offscreen;
-            final float radius = (.75f + (i % 4) * .19f) * density;
-            canvas.drawCircle(x, y, radius + .36f * density, edgePaint);
-            canvas.drawCircle(x, y, radius, snowPaint);
+            if (style == FLAKES) {
+                drawFlake(canvas, x, y, (2f + (i % 4) * .35f) * density);
+            } else {
+                final float radius = (style == SPARSE ? .65f + (i % 4) * .17f : .75f + (i % 4) * .19f) * density;
+                canvas.drawCircle(x, y, radius + .36f * density, edgePaint);
+                canvas.drawCircle(x, y, radius, snowPaint);
+            }
         }
         if (motion && host.hasWindowFocus()) {
             requestFrame();
         } else {
             stopFrames();
         }
+    }
+
+    private boolean shouldAnimate() {
+        long now = SystemClock.elapsedRealtime();
+        if (lastMotionCheck < 0 || now - lastMotionCheck >= MOTION_CHECK_INTERVAL_MS) {
+            motionAllowed = AsteraHolidayVisuals.animationsAllowed(host.getContext());
+            lastMotionCheck = now;
+        }
+        return motionAllowed;
+    }
+
+    private void drawFlake(Canvas canvas, float x, float y, float radius) {
+        flakePath.rewind();
+        for (int i = 0; i < FLAKE_X.length; i++) {
+            float dx = FLAKE_X[i];
+            float dy = FLAKE_Y[i];
+            float tipX = x + radius * dx;
+            float tipY = y + radius * dy;
+            float bendX = x + radius * .58f * dx;
+            float bendY = y + radius * .58f * dy;
+            float branch = .32f * radius;
+            float branchX = bendX + branch * dx;
+            float branchY = bendY + branch * dy;
+            flakePath.moveTo(x, y);
+            flakePath.lineTo(tipX, tipY);
+            flakePath.moveTo(branchX - branch * dy, branchY + branch * dx);
+            flakePath.lineTo(bendX, bendY);
+            flakePath.lineTo(branchX + branch * dy, branchY - branch * dx);
+        }
+        edgePaint.setStyle(Paint.Style.STROKE);
+        snowPaint.setStyle(Paint.Style.STROKE);
+        edgePaint.setStrokeWidth(1.2f * density);
+        snowPaint.setStrokeWidth(.75f * density);
+        canvas.drawPath(flakePath, edgePaint);
+        canvas.drawPath(flakePath, snowPaint);
+        edgePaint.setStyle(Paint.Style.FILL);
+        snowPaint.setStyle(Paint.Style.FILL);
     }
 
     @Override public void setAlpha(int alpha) {}

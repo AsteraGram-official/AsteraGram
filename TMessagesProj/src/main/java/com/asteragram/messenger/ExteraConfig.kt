@@ -374,6 +374,7 @@ var tabletMode by FixedModSetting(0)
 var tabletLeftFraction by FixedModSetting(0.35f)
 var useSystemFonts by BooleanPref(true)
 var showFallingCapsuleSnow by BooleanPref(true)
+var fallingCapsuleSnowStyle by SanitizedIntegerPref(0) { it.coerceIn(0, 2) }
 var showChatHeaderGarland by BooleanPref(true)
 var gooeyAvatarAnimation by FixedModSetting(false)
 var customThemes by FixedModSetting(false)
