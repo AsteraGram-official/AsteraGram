@@ -42,10 +42,7 @@ public class RemoteUtils {
 
     public static final String REMOTE_CONFIG_TAG = "remote_config";
     public static final String TAG = "RemoteUtils";
-    public static final String ROUND_VIDEO_RESOLUTION = "round_video_resolution",
-            ROUND_VIDEO_BITRATE = "round_video_bitrate",
-            ROUND_AUDIO_BITRATE = "round_audio_bitrate",
-            USE_ADBLOCK = "use_adblock",
+    public static final String USE_ADBLOCK = "use_adblock",
             LOCAL_PREMIUM_EMOJIS = "local_premium_emojis",
             DNS_URL = "dns_url",
             HIDE_ADS = "hide_ads",

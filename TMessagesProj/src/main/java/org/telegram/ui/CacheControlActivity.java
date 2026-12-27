@@ -50,8 +50,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.asteragram.messenger.pillstack.core.PillStackConfig;
-import com.asteragram.messenger.pillstack.core.PillType;
 import com.asteragram.messenger.utils.ui.GlassUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -1153,7 +1151,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
             loadDialogEntities();
 
-            PillStackConfig.notifySettingsChanged(PillType.CACHE.getId());
 
             if (onDone != null) {
                 onDone.run();
@@ -1621,7 +1618,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                 } catch (Exception e) {
                     FileLog.e(e);
                 }
-                PillStackConfig.notifySettingsChanged(PillType.CACHE.getId());
             });
         });
     }

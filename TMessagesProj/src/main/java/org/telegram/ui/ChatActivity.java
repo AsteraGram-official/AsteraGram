@@ -136,7 +136,6 @@ import androidx.viewpager.widget.PagerAdapter;
 import androidx.viewpager.widget.ViewPager;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.export.ui.ExportActivity;
 import com.asteragram.messenger.player.PlayerLauncher;
 import com.asteragram.messenger.player.mini.MiniPlayerUiHelper;
 import com.asteragram.messenger.config.BottomNavigationBar;
@@ -146,19 +145,12 @@ import com.asteragram.messenger.feed.FeedController;
 import com.asteragram.messenger.feed.FeedChatIntegration;
 import com.asteragram.messenger.feed.FeedMessageUtils;
 import com.asteragram.messenger.feed.ui.FeedEmptyState;
-import com.asteragram.messenger.messageexport.ChatScreenshotExportBridge;
-import com.asteragram.messenger.messageexport.MessageExport;
-import com.asteragram.messenger.messageexport.ui.MessageExportSheet;
 import com.asteragram.messenger.utils.chats.MessageEmojiPacks;
 import com.asteragram.messenger.utils.chats.WidePosts;
 import com.asteragram.messenger.ExteraFileHandler;
-import com.asteragram.messenger.ai.AiController;
-import com.asteragram.messenger.ai.ui.GenerateFromMessageBottomSheet;
-import com.asteragram.messenger.ai.ui.AiResponseAlert;
 import com.asteragram.messenger.api.dto.BadgeDTO;
 import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.api.ApiController;
-import com.asteragram.messenger.camera.InstantCameraZoomSlider;
 import com.asteragram.messenger.components.ActionRow;
 import com.asteragram.messenger.components.MessageDetailsPopupWrapper;
 import com.asteragram.messenger.components.QuickAttachMenu;
@@ -166,8 +158,6 @@ import com.asteragram.messenger.components.QuickStickersMenu;
 import com.asteragram.messenger.components.QuickTilesMenu;
 import com.asteragram.messenger.components.supporter.SupporterEnterFrom;
 import com.asteragram.messenger.utils.chats.ForwardContext;
-import com.asteragram.messenger.ai.network.Client;
-import com.asteragram.messenger.pdf.ui.PdfViewerActivity;
 import com.asteragram.messenger.plugins.PluginsConstants;
 import com.asteragram.messenger.plugins.PluginsController;
 import com.asteragram.messenger.plugins.hooks.MenuItemRecord;
@@ -176,7 +166,6 @@ import com.asteragram.messenger.drawer.MainMenuHelper;
 import com.asteragram.messenger.plugins.ui.components.PluginsMenuWrapper;
 import com.asteragram.messenger.plugins.utils.MenuContextBuilder;
 import com.asteragram.messenger.proxy.IpAddressInfoController;
-import com.asteragram.messenger.speech.VoiceRecognitionController;
 import com.asteragram.messenger.utils.MarkdownUtils;
 import com.asteragram.messenger.utils.chats.DoubleTapUtils;
 import com.asteragram.messenger.utils.chats.ChatUtils;
@@ -1497,19 +1486,12 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_COPY_PHOTO = 203;
     private final static int OPTION_DETAILS = 204;
     private final static int OPTION_HISTORY = 205;
-    public final static int OPTION_GENERATE = 206;
     public final static int OPTION_ASTERA_TRANSCRIBE = 900;
     public final static int OPTION_ASTERA_SUMMARIZE = 901;
     public final static int OPTION_ASTERA_TRANSLATE = 902;
     public final static int OPTION_ASTERA_SAVE = 903;
     private final static int OPTION_PLUGINS_ITEMS = 208;
     private final static int OPTION_GO_TO_POST = 209;
-
-    private final Client client = new Client.Builder().build();
-
-    public Client getClient() {
-        return client;
-    }
 
     private ActionBarMenuItem.Item pluginsMenuItem;
     private PluginsMenuWrapper pluginsMenuWrapper;
@@ -1906,7 +1888,6 @@ public class ChatActivity extends BaseFragment implements
     private final static int copy = 10;
     private final static int forward = 11;
     private final static int forward_noquote = 96;
-    private final static int export_image = 97;
     private final static int delete = 12;
     private final static int chat_enc_timer = 13;
     private final static int chat_menu_attach = 14;
@@ -1966,7 +1947,6 @@ public class ChatActivity extends BaseFragment implements
     private final static int members = 92;
     private final static int recent_actions = 93;
     private final static int show_pinned = 94;
-    private final static int export_history = 98;
     private final static int astera_improve_draft = 951; // asteragram: improve the draft with AI
 
     private final static int id_chat_compose_panel = 1000;
@@ -2462,7 +2442,7 @@ public class ChatActivity extends BaseFragment implements
                 chatActivityEnterView.getEmojiView().onMessageSend();
             }
 
-            if (!getMessagesController().premiumFeaturesBlocked() && getMessagesController().transcribeAudioTrialWeeklyNumber <= 0 && !getMessagesController().didPressTranscribeButtonEnough() && !getUserConfig().isPremium() && !TextUtils.isEmpty(message) && messages != null && !VoiceRecognitionController.isCustomRecognitionEnabled()) {
+            if (!getMessagesController().premiumFeaturesBlocked() && getMessagesController().transcribeAudioTrialWeeklyNumber <= 0 && !getMessagesController().didPressTranscribeButtonEnough() && !getUserConfig().isPremium() && !TextUtils.isEmpty(message) && messages != null) {
                 for (int i = 1; i < Math.min(5, messages.size()); ++i) {
                     MessageObject msg = messages.get(i);
                     if (msg != null && !msg.isOutOwner() && (msg.isVoice() || msg.isRoundVideo()) && msg.isContentUnread()) {
@@ -3801,10 +3781,6 @@ public class ChatActivity extends BaseFragment implements
         if (chatAttachAlert != null) {
             chatAttachAlert.dismissInternal();
         }
-        if (visibleDialog instanceof AiResponseAlert) {
-            visibleDialog.dismiss();
-            visibleDialog = null;
-        }
         if (instantCameraView != null) {
             // Closing the chat mid-recording or before the send animation ends must not keep the camera.
             instantCameraView.destroy(true);
@@ -4323,8 +4299,6 @@ public class ChatActivity extends BaseFragment implements
                     openForward(true);
                 } else if (id == share) {
                     share();
-                } else if (id == export_image) {
-                    MessageExport.open(ChatActivity.this, selectedMessagesIds);
                 } else if (id == open_direct) {
                     if (currentChat == null) return;
                     presentFragment(ChatActivity.of(-currentChat.linked_monoforum_id));
@@ -4460,8 +4434,6 @@ public class ChatActivity extends BaseFragment implements
                     }
                 } else if (id == mute) {
                     toggleMute(false);
-                } else if (id == export_history) {
-                    ExportActivity.open(ChatActivity.this, getMessagesController().getInputPeer(getDialogId()), 0, null);
                 } else if (id == add_shortcut) {
                     try {
                         getMediaDataController().installShortcut(currentUser.id, MediaDataController.SHORTCUT_TYPE_USER_OR_CHAT);
@@ -4983,9 +4955,6 @@ public class ChatActivity extends BaseFragment implements
             }
             if (currentUser != null && currentUser.self && getDialogId() != UserObject.VERIFY) {
                 headerItem.lazilyAddSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
-            }
-            if (currentUser != null && currentUser.self && chatMode == MODE_DEFAULT) {
-                headerItem.lazilyAddSubItem(export_history, R.drawable.msg_download, LocaleController.getString(R.string.ExportChatHistory));
             }
             if (!isTopic && !ChatObject.isMonoForum(currentChat)) {
                 clearHistoryItem = headerItem.lazilyAddSubItem(clear_history, R.drawable.msg_clear,
@@ -9348,20 +9317,6 @@ public class ChatActivity extends BaseFragment implements
             TranslateAlert2.showAlert(getParentActivity(), this, currentAccount, fromLang, toLang, text, null, false, null, onAlertDismiss);
         });
 
-        if (AiController.canUseAI()) {
-            textSelectionHelper.setOnAiGenerate((text) -> {
-                var alert = AiResponseAlert.showAlert(ChatActivity.this, getClient(), text.toString(), false,
-                        isPeerNoForwards(),
-                        (link) -> {
-                            didPressMessageUrl(link, false, null, null);
-                            return true;
-                        },
-                        () -> dimBehindView(false),
-                        canSendMessage() ? (prompt, response, richMessage) -> chatActivityEnterView.insertAiResponse(prompt, response, richMessage) : null);
-                alert.setDimBehind(true);
-            });
-        }
-
         View overlay = textSelectionHelper.getOverlayView(context);
         if (overlay != null) {
             if (overlay.getParent() instanceof ViewGroup) {
@@ -11528,7 +11483,6 @@ public class ChatActivity extends BaseFragment implements
                 }
             }
             actionModeViews.add(actionMode.addItemWithWidth(share, R.drawable.msg_shareout, dp(48), LocaleController.getString(R.string.ShareFile)));
-            actionModeViews.add(actionMode.addItemWithWidth(export_image, R.drawable.msg_photos, dp(48), LocaleController.getString(R.string.MessageExport)));
             actionModeViews.add(actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete)));
         } else {
             actionModeViews.add(actionMode.addItemWithWidth(edit, R.drawable.msg_edit, dp(48), LocaleController.getString(R.string.Edit)));
@@ -11542,7 +11496,6 @@ public class ChatActivity extends BaseFragment implements
         actionMode.setItemVisibility(delete, cantDeleteMessagesCount == 0 ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(tag_message, getUserConfig().isPremium() ? View.VISIBLE : View.GONE);
         actionMode.setItemVisibility(share, View.GONE);
-        actionMode.setItemVisibility(export_image, View.GONE);
     }
 
     private void hideTagSelector() {
@@ -15667,7 +15620,7 @@ public class ChatActivity extends BaseFragment implements
 
     @Override
     public boolean dismissDialogOnPause(Dialog dialog) {
-        return dialog != chatAttachAlert && dialog != chatThemeBottomSheet && !(dialog instanceof BotWebViewSheet) && !(dialog instanceof AiResponseAlert) && !(dialog instanceof MessageExportSheet) && super.dismissDialogOnPause(dialog);
+        return dialog != chatAttachAlert && dialog != chatThemeBottomSheet && !(dialog instanceof BotWebViewSheet) && super.dismissDialogOnPause(dialog);
     }
 
     int waitingForWebpageId;
@@ -21406,10 +21359,6 @@ public class ChatActivity extends BaseFragment implements
 
                 if (deleteItem != null) {
                     deleteItem.setVisibility(!isFeedSearch() && cantDeleteMessagesCount == 0 ? View.VISIBLE : View.GONE);
-                }
-                ActionBarMenuItem exportItem = actionBar.createActionMode().getItem(export_image);
-                if (exportItem != null) {
-                    exportItem.setVisibility(!isFeedSearch() && MessageExport.canExport(this, selectedMessagesIds) ? View.VISIBLE : View.GONE);
                 }
                 hasUnfavedSelected = false;
                 for (int a = 0; a < 2; a++) {
@@ -30503,7 +30452,7 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onBecomeFullyHidden() {
         hideTagSelector();
-        if (!getMessagesController().premiumFeaturesBlocked() && getMessagesController().transcribeAudioTrialWeeklyNumber <= 0 && !getMessagesController().didPressTranscribeButtonEnough() && !getUserConfig().isPremium() && messages != null && !VoiceRecognitionController.isCustomRecognitionEnabled()) {
+        if (!getMessagesController().premiumFeaturesBlocked() && getMessagesController().transcribeAudioTrialWeeklyNumber <= 0 && !getMessagesController().didPressTranscribeButtonEnough() && !getUserConfig().isPremium() && messages != null) {
             for (int i = 0; i < messages.size(); ++i) {
                 MessageObject msg = messages.get(i);
                 if (msg != null && !msg.isOutOwner() && (msg.isVoice() || msg.isRoundVideo()) && !msg.isUnread() && (msg.isContentUnread() || ChatObject.isChannelAndNotMegaGroup(currentChat))) {
@@ -33182,7 +33131,6 @@ public class ChatActivity extends BaseFragment implements
     @Override
     public void onResume() {
         super.onResume();
-        ChatScreenshotExportBridge.onChatResumed(this);
         if (visibleBadgeRefresh == null && (currentUser != null || currentChat != null)) {
             visibleBadgeRefresh = ApiController.watchVisibleProfileBadges(
                     BadgesController.getApiProfileId(currentUser != null ? currentUser : currentChat));
@@ -33430,7 +33378,6 @@ public class ChatActivity extends BaseFragment implements
         if (channelMembershipMenu != null) channelMembershipMenu.dismissImmediately();
         org.telegram.messenger.FeedReports.pendingLink.left(); // a link cancelled here sends nothing later
         super.onPause();
-        ChatScreenshotExportBridge.onChatPaused(this);
         if (visibleBadgeRefresh != null) {
             visibleBadgeRefresh.cancel((java.util.concurrent.CancellationException) null);
             visibleBadgeRefresh = null;
@@ -37415,21 +37362,6 @@ public class ChatActivity extends BaseFragment implements
                 showMessagesSearchListView(true);
                 break;
             }
-            case OPTION_GENERATE: {
-                new GenerateFromMessageBottomSheet(selectedObject, selectedObjectGroup, ChatActivity.this, getContext(), data -> {
-                    Utilities.CallbackReturn<URLSpan, Boolean> onLinkPress = (link) -> {
-                        didPressMessageUrl(link, false, selectedObject, null);
-                        return true;
-                    };
-                    var alert = AiResponseAlert.showAlert(ChatActivity.this, getClient(), data.prompt(), data.imagePath(), data.useHistory(),
-                            getMessagesController().isPeerNoForwards(getDialogId()) || selectedObject != null && selectedObject.messageOwner != null && selectedObject.messageOwner.noforwards,
-                            onLinkPress,
-                            () -> dimBehindView(false),
-                            canSendMessage() ? (prompt, response, richMessage) -> chatActivityEnterView.insertAiResponse(prompt, response, richMessage) : null);
-                    alert.setDimBehind(true);
-                }).show();
-                break;
-            }
             case OPTION_DELETE: {
                 if (getParentActivity() == null) {
                     selectedObject = null;
@@ -40223,9 +40155,6 @@ public class ChatActivity extends BaseFragment implements
                 ObjectAnimator.ofInt(instantCameraView.getPaint(), AnimationProperties.PAINT_ALPHA, 0),
                 ObjectAnimator.ofFloat(instantCameraView.getMuteImageView(), View.ALPHA, 0.0f)
         );
-        if (instantCameraView.getZoomSlider() != null) {
-            allAnimators.play(ObjectAnimator.ofFloat(instantCameraView.getZoomSlider(), InstantCameraZoomSlider.OPEN_ALPHA, 0.0f));
-        }
         allAnimators.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -42551,9 +42480,6 @@ public class ChatActivity extends BaseFragment implements
                                             ObjectAnimator.ofInt(instantCameraView.getPaint(), AnimationProperties.PAINT_ALPHA, 0),
                                             ObjectAnimator.ofFloat(instantCameraView.getMuteImageView(), View.ALPHA, 0.0f)
                                     );
-                                    if (instantCameraView.getZoomSlider() != null) {
-                                        animatorSet.play(ObjectAnimator.ofFloat(instantCameraView.getZoomSlider(), InstantCameraZoomSlider.OPEN_ALPHA, 0.0f));
-                                    }
                                     animatorSet.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
                                     ObjectAnimator o = ObjectAnimator.ofFloat(cameraContainer, View.TRANSLATION_X, position[0] - rect.left);
                                     o.setInterpolator(CubicBezierInterpolator.DEFAULT);
@@ -45731,9 +45657,6 @@ public class ChatActivity extends BaseFragment implements
             if (url == null) {
                 return;
             }
-            if (cell != null && webpage != null && webpage.document != null && PdfViewerActivity.openWebPageDocument(ChatActivity.this, cell.getMessageObject())) {
-                return;
-            }
             Uri uri = Uri.parse(url);
             if (uri == null) {
                 return;
@@ -46567,9 +46490,6 @@ public class ChatActivity extends BaseFragment implements
                     PhotoViewer.getInstance().setParentActivity(ChatActivity.this, themeDelegate);
                     PhotoViewer.getInstance().openPhoto(message, ChatActivity.this, message.type != 0 ? dialog_id : 0, message.type != 0 ? mergeDialogId : 0, message.type != 0 ? getTopicId() : 0, photoViewerProvider);
                     handled = true;
-                }
-                if (!handled && PdfViewerActivity.isPdf(message)) {
-                    handled = PdfViewerActivity.open(ChatActivity.this, message);
                 }
                 if (!handled && (MarkdownParser.isMarkdown(message) || MarkdownParser.isDiff(message))) {
                     parseMarkdownAsync(message);
@@ -51264,11 +51184,6 @@ public class ChatActivity extends BaseFragment implements
                 items.add(LocaleController.getString(R.string.Clear));
                 options.add(OPTION_CLEAR_FROM_CACHE);
                 icons.add(R.drawable.msg_clear);
-            }
-            if (AiController.canUseAI() && ExteraConfig.getShowGenerateButton() && (!TextUtils.isEmpty(ChatUtils.getInstance().getMessageText(selectedObject, selectedObjectGroup)) || AiController.canSendImage(selectedObject)) && selectedObject.messageOwner != null && selectedObject.messageOwner.action == null && selectedObject.isSent()) {
-                items.add(LocaleController.getString(R.string.Generate));
-                options.add(OPTION_GENERATE);
-                icons.add(R.drawable.ai_chat);
             }
             if (!selectedObject.isSponsored() && ExteraConfig.getShowDetailsButton()) {
                 items.add(LocaleController.getString(R.string.Details));

@@ -143,8 +143,6 @@ import com.asteragram.messenger.api.db.ExteraDatabase;
 import com.asteragram.messenger.api.dto.BadgeDTO;
 import com.asteragram.messenger.badges.AsteraBadgeDrawable;
 import com.asteragram.messenger.badges.BadgesController;
-import com.asteragram.messenger.export.ui.ExportActivity;
-import com.asteragram.messenger.export.ui.ExportUiHelper;
 import com.asteragram.messenger.plugins.PluginsConstants;
 import com.asteragram.messenger.plugins.PluginsController;
 import com.asteragram.messenger.plugins.ui.PluginsActivity;
@@ -680,7 +678,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int enable_no_forwards = 46;
     private final static int disable_no_forwards = 47;
     private final static int send_money = 48;
-    private final static int export_history = 49;
 
     private final static int add_to_folder = 99;
 
@@ -3607,9 +3604,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     onWriteButtonClick();
                 } else if (id == add_to_folder) {
                     showAddCurrentChatToFolderSheet();
-                } else if (id == export_history) {
-                    TLRPC.TL_forumTopic topic = isTopic ? getMessagesController().getTopicsController().findTopic(chatId, topicId) : null;
-                    ExportActivity.open(ProfileActivity.this, getMessagesController().getInputPeer(getDialogId()), isTopic ? (int) topicId : 0, topic != null ? topic.title : null);
                 }
             }
         });
@@ -13818,10 +13812,6 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 otherItem.addSubItem(leave_group, R.drawable.msg_leave, LocaleController.getString(R.string.DeleteAndExit));
                 leaveAction = true;
             }
-        }
-
-        if (!myProfile && currentEncryptedChat == null && ExportUiHelper.canExportHistory(chatId != 0 ? getMessagesController().getChat(chatId) : null, isTopic)) {
-            ExportUiHelper.addHistoryMenuItem(otherItem, export_history, isTopic, add_shortcut, delete_topic, leave_group, delete_group);
         }
 
         if (imageUpdater != null) {

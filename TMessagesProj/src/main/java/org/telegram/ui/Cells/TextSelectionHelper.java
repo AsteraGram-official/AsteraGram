@@ -332,14 +332,6 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
         onTranslateListener = listener;
     }
 
-    public interface OnAiGenerateListener {
-        public void run(CharSequence text);
-    }
-    private OnAiGenerateListener onAiGenerateListener = null;
-    public void setOnAiGenerate(OnAiGenerateListener listener) {
-        onAiGenerateListener = listener;
-    }
-
     public void setParentView(ViewGroup view) {
         if (view instanceof RecyclerListView) {
             parentRecyclerView = (RecyclerListView) view;
@@ -1602,7 +1594,6 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
     }
 
     private static final int TRANSLATE = 3;
-    private static final int AI_GENERATE = 4;
     private ActionMode.Callback createActionCallback() {
         final ActionMode.Callback callback = new ActionMode.Callback() {
             @Override
@@ -1613,7 +1604,6 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                 menu.add(Menu.NONE, android.R.id.cut, 3, android.R.string.cut);
                 menu.add(Menu.NONE, android.R.id.paste, 4, android.R.string.paste);
                 menu.add(Menu.NONE, android.R.id.selectAll, 5, android.R.string.selectAll);
-                menu.add(Menu.NONE, AI_GENERATE, 4, LocaleController.getString(R.string.Generate));
                 return true;
             }
 
@@ -1680,10 +1670,6 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                         ) || !LanguageDetector.hasSupport()
                     )
                 );
-                MenuItem aiItem = menu.findItem(AI_GENERATE);
-                if (aiItem != null) {
-                    aiItem.setVisible(onAiGenerateListener != null);
-                }
             }
 
             @Override
@@ -1719,12 +1705,6 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     return true;
                 } else if (itemId == R.id.menu_quote) {
                     quoteText();
-                    hideActions();
-                    return true;
-                } else if (itemId == AI_GENERATE) {
-                    if (onAiGenerateListener != null) {
-                        onAiGenerateListener.run(getSelectedText());
-                    }
                     hideActions();
                     return true;
                 } else if (itemId == android.R.id.cut) {

@@ -33,7 +33,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.core.graphics.drawable.toDrawable
 import androidx.core.graphics.scale
-import com.asteragram.messenger.export.output.ExportFiles
+import com.asteragram.messenger.utils.text.FileNameUtils
 import com.asteragram.messenger.icons.ui.components.InstallIconPackBottomSheet
 import com.asteragram.messenger.icons.ui.components.ReplaceIconBottomSheet
 import com.asteragram.messenger.icons.ui.picker.IconPickerController
@@ -656,7 +656,7 @@ object IconManager {
             try {
                 val packToEdit = IconPackStorage.findPackById(packId) ?: return@launch
                 val ext = tempFile.extension
-                val sanitized = originalName?.let(ExportFiles::fileNameFromUserString).orEmpty()
+                val sanitized = originalName?.let(FileNameUtils::fileNameFromUserString).orEmpty()
                 val baseName = sanitized.ifEmpty { resourceName }
                 val stem = baseName.substringBeforeLast('.', baseName).ifEmpty { resourceName }
                     .take(64).dropLastWhile { it.isHighSurrogate() }

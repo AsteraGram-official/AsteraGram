@@ -109,7 +109,6 @@ import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.components.BlendedReplyFileText;
 import com.asteragram.messenger.feed.FeedMessageUtils;
 import com.asteragram.messenger.icons.SvgDocumentPreview;
-import com.asteragram.messenger.speech.VoiceRecognitionController;
 import com.asteragram.messenger.utils.chats.StickerTime;
 import com.asteragram.messenger.utils.chats.ChatUtils;
 import com.asteragram.messenger.ExteraFileHandler;
@@ -11813,8 +11812,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             (!currentMessageObject.isOutOwner() || currentMessageObject.isSent()) &&
             (!TranscribeButton.isSecret(currentMessageObject) || TranscribeButton.useLocal(currentMessageObject)) && // [DICTATION] a secret chat: on the device only
             (
-                VoiceRecognitionController.isCustomRecognitionEnabled()
-                ||
                 UserConfig.getInstance(currentAccount).isPremium()
                 ||
                 !TextUtils.isEmpty(currentMessageObject.messageOwner.voiceTranscription) &&

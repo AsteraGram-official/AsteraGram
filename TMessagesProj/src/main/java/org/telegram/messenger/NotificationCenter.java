@@ -405,8 +405,8 @@ public class NotificationCenter {
     public static int pluginSettingsUnregistered = totalEvents++;
     public static int pluginMenuItemsUpdated = totalEvents++;
     public static int iconPackUpdated = totalEvents++;
-    public static int pillStackSettingsChanged = totalEvents++;
-    public static int pillStackLayoutChanged = totalEvents++;
+    @Deprecated public static int pillStackSettingsChanged = totalEvents++;
+    @Deprecated public static int pillStackLayoutChanged = totalEvents++;
     public static int pluginsPySdkInfoChanged = totalEvents++;
     public static int pluginAnalyzerUpdateChanged = totalEvents++;
     public static int pluginCatalogUpdated = totalEvents++;

@@ -167,7 +167,6 @@ import com.asteragram.messenger.utils.AppUtils;
 import com.asteragram.messenger.utils.media.JpegFingerprint;
 import com.asteragram.messenger.utils.media.MediaUtils;
 import com.asteragram.messenger.utils.media.VideoSubtitlesHelper;
-import com.asteragram.messenger.translator.TranslatorUtils;
 import com.asteragram.messenger.utils.ui.PopupUtils;
 import com.asteragram.messenger.utils.ui.predictiveback.PredictiveBackAnimationHelper;
 import com.asteragram.messenger.utils.system.SystemUtils;
@@ -7965,7 +7964,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             final Object currentObject = imagesArrLocals.get(currentIndex);
             final boolean canSpoiler = currentObject instanceof MediaController.PhotoEntry && (parentChatActivity == null || !parentChatActivity.isSecretChat());
             final boolean spoilerEnabled = canSpoiler && ((MediaController.PhotoEntry) currentObject).hasSpoiler;
-            final boolean showTranslate = !TextUtils.isEmpty(captionEdit.getText());
             final boolean showVideoWithoutCompression = isCurrentVideo;
 
             boolean hasTtl = false;
@@ -8013,50 +8011,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                     }
                 );
-            }
-
-            if (showTranslate) {
-                final ActionBarMenuSubItem translateItem = new ActionBarMenuSubItem(parentActivity, false, false, new DarkThemeResourceProvider());
-                translateItem.setTextAndIcon(LocaleController.getString(R.string.TranslateTo), R.drawable.msg_translate);
-                translateItem.setSubtext(TranslatorUtils.getSendTargetLanguageTitle());
-                translateItem.setItemHeight(56);
-                translateItem.setRightIcon(R.drawable.msg_arrowright);
-                translateItem.getRightIcon().setOnClickListener(v -> {
-                    CharSequence[] titles = TranslatorUtils.getTargetLanguageTitles();
-                    PopupUtils.showDialog(titles, LocaleController.getString(R.string.Language), TranslatorUtils.getSendTargetLanguageIndex(), parentActivity, i2 -> {
-                        TranslatorUtils.setSendTargetLanguage(TranslatorUtils.getTargetLanguageCodeByIndex(i2));
-                        translateItem.setSubtext(TranslatorUtils.getSendTargetLanguageTitle());
-                    });
-                });
-                translateItem.setOnClickListener(v -> {
-                    options.dismiss();
-                    final AlertDialog progressDialog = new AlertDialog(parentActivity, AlertDialog.ALERT_TYPE_SPINNER, resourcesProvider);
-                    progressDialog.showDelayed(150);
-                    CharSequence text = captionEdit.getText();
-                    TranslatorUtils.translate(text, TranslatorUtils.getResolvedSendTargetLanguageCode(), MediaDataController.getInstance(currentAccount).getEntities(new CharSequence[]{text}, supportsSendingNewEntities()), new TranslatorUtils.TranslateCallback() {
-                        @Override
-                        public void onSuccess(TLRPC.TL_textWithEntities translatedTextWithEntities) {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {
-                            }
-                            CharSequence translated = SpannableStringBuilder.valueOf(translatedTextWithEntities.text);
-                            MessageObject.addEntitiesToText(translated, translatedTextWithEntities.entities, true, true, true, true);
-                            captionEdit.setText(translated);
-                            setCaption(translated);
-                        }
-
-                        @Override
-                        public void onFailed() {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {
-                            }
-                            BulletinFactory.of(containerView, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
-                        }
-                    });
-                });
-                options.add(translateItem);
             }
 
             if (showVideoWithoutCompression) {

@@ -21,8 +21,6 @@ import androidx.annotation.Nullable;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.translator.core.BaseTranslator;
 import com.asteragram.messenger.translator.core.TranslationError;
-import com.asteragram.messenger.translator.core.HttpTranslator;
-import com.asteragram.messenger.translator.providers.GoogleTranslator;
 import com.asteragram.messenger.translator.providers.TelegramTranslator;
 import com.asteragram.messenger.utils.chats.ChatUtils;
 
@@ -567,9 +565,7 @@ public class TranslatorUtils {
         req.to_lang = lang;
 
         int reqId = ConnectionsManager.getInstance(UserConfig.selectedAccount).sendRequest(req, (res, err) -> {
-            if (err != null && "TRANSLATIONS_DISABLED_ALT".equalsIgnoreCase(err.text)) {
-                GoogleTranslator.getInstance().translate(textWithEntities.text, "auto", resolvedToLang, entities, callback);
-            } else if (res instanceof TLRPC.TL_messages_translateResult tr &&
+            if (res instanceof TLRPC.TL_messages_translateResult tr &&
                     !tr.result.isEmpty() &&
                     tr.result.get(0) != null &&
                     tr.result.get(0).text != null
@@ -640,52 +636,7 @@ public class TranslatorUtils {
     }
 
     public static void translate(CharSequence text, String fromLang, String toLang, ArrayList<TLRPC.MessageEntity> entities, TranslateCallback callback) {
-        BaseTranslator translator = getCurrentTranslator();
-        if (translator == TelegramTranslator.getInstance()) {
-            translateWithDefault(text, null, 0, toLang, entities, callback);
-            return;
-        }
-        if (!translator.isLanguageSupported(toLang)) {
-            translator = GoogleTranslator.getInstance();
-        }
-        if (translator instanceof HttpTranslator httpTranslator && entities != null && !entities.isEmpty()) {
-            httpTranslator.translate(text.toString(), fromLang, toLang, entities, callback);
-            return;
-        }
-        BaseTranslator selectedTranslator = translator;
-        selectedTranslator.translate(text.toString(), fromLang, toLang, new TranslateCallback() {
-            @Override
-            public void onSuccess(String translatedText) {
-                if (TextUtils.isEmpty(translatedText)) {
-                    callback.onFailed();
-                    return;
-                }
-                callback.onSuccess(translatedText);
-                TLRPC.TL_textWithEntities textWithEntities = new TLRPC.TL_textWithEntities();
-                textWithEntities.text = translatedText;
-                callback.onSuccess(textWithEntities);
-            }
-
-            @Override
-            public void onSuccess(TLObject object, TLRPC.TL_error error) {
-                callback.onSuccess(object, error);
-            }
-
-            @Override
-            public void onFailed() {
-                callback.onFailed();
-            }
-
-            @Override
-            public void onFailed(TranslationError error) {
-                callback.onFailed(error);
-            }
-
-            @Override
-            public void onReqId(int reqId) {
-                callback.onReqId(reqId);
-            }
-        });
+        translateWithDefault(text, null, 0, toLang, entities, callback);
     }
 
     public static BaseTranslator getCurrentTranslator() {

@@ -23,14 +23,11 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.graphics.Rect;
 import android.os.Build;
 import android.text.Editable;
 import android.text.Selection;
 import android.util.AttributeSet;
 import android.view.DragEvent;
-import android.view.KeyEvent;
-import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.EditText;
@@ -45,16 +42,12 @@ import androidx.core.view.inputmethod.EditorInfoCompat;
 import androidx.core.view.inputmethod.InputConnectionCompat;
 import androidx.core.widget.TextViewOnReceiveContentListener;
 
-import com.asteragram.messenger.inline.InlineMathController;
-
 import org.telegram.messenger.FileLog;
 
 @SuppressLint({"RestrictedApi", "AppCompatCustomView"})
 public class ReceiveContentEditText extends EditText implements OnReceiveContentViewBehavior {
 
     private final TextViewOnReceiveContentListener defaultOnReceiveContentListener;
-
-    private InlineMathController inlineMath;
 
     public ReceiveContentEditText(@NonNull Context context) {
         super(context);
@@ -96,88 +89,7 @@ public class ReceiveContentEditText extends EditText implements OnReceiveContent
                 ic = InputConnectionCompat.createWrapper(this, ic, outAttrs);
             }
         }
-        if (ic != null && inlineMath != null) {
-            ic = inlineMath.wrap(ic);
-        }
         return ic;
-    }
-
-    public void setInlineMath(InlineMathController controller) {
-        inlineMath = controller;
-        requestLayout();
-    }
-
-    protected InlineMathController getInlineMath() {
-        return inlineMath;
-    }
-
-    @Override
-    public int getCompoundPaddingBottom() {
-        return super.getCompoundPaddingBottom() + (inlineMath != null ? inlineMath.getExtraBottom() : 0);
-    }
-
-    @Override
-    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-        if (inlineMath != null && inlineMath.updateOnMeasure()) {
-            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-        }
-    }
-
-    @Override
-    protected void onTextChanged(CharSequence text, int start, int lengthBefore, int lengthAfter) {
-        super.onTextChanged(text, start, lengthBefore, lengthAfter);
-        if (inlineMath != null) {
-            inlineMath.onTextChanged();
-        }
-    }
-
-    @Override
-    protected void onSelectionChanged(int selStart, int selEnd) {
-        super.onSelectionChanged(selStart, selEnd);
-        if (inlineMath != null) {
-            inlineMath.invalidateState();
-        }
-    }
-
-    @Override
-    protected void onFocusChanged(boolean focused, int direction, Rect previouslyFocusedRect) {
-        super.onFocusChanged(focused, direction, previouslyFocusedRect);
-        if (inlineMath != null) {
-            inlineMath.onFocusChanged(focused);
-        }
-    }
-
-    @Override
-    public void setText(CharSequence text, BufferType type) {
-        super.setText(text, type);
-        if (inlineMath != null) {
-            inlineMath.cancel();
-        }
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        if (inlineMath != null) {
-            inlineMath.cancel();
-        }
-    }
-
-    @Override
-    public boolean onTouchEvent(MotionEvent event) {
-        if (inlineMath != null && event.getAction() == MotionEvent.ACTION_DOWN) {
-            inlineMath.onTouchDown();
-        }
-        return super.onTouchEvent(event);
-    }
-
-    @Override
-    public boolean dispatchKeyEvent(KeyEvent event) {
-        if (inlineMath != null && inlineMath.onKeyEvent(event)) {
-            return true;
-        }
-        return super.dispatchKeyEvent(event);
     }
 
     @Override

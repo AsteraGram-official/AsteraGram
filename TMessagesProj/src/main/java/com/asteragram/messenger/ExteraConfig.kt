@@ -36,7 +36,6 @@ import com.asteragram.messenger.config.allDelegates
 import com.asteragram.messenger.config.registeredKeys
 import com.asteragram.messenger.config.setMode
 import com.asteragram.messenger.drawer.loadMainMenuLayout
-import com.asteragram.messenger.export.ExportSettings
 import com.asteragram.messenger.icons.loadIconPacksLayout
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.translator.TranslatorUtils
@@ -62,12 +61,6 @@ private const val DEFAULT_BOT_ID = 8083294286L
 private const val DEFAULT_BOT_NAME = "exteraAuthBot"
 private const val DEFAULT_SECTION_RADIUS_DP = 16
 const val SECTION_RADIUS_MAX_DP = 28
-
-enum class CameraType(override val prefId: Int) : PrefEnum {
-    CAMERA_1(0),
-    CAMERA_2(1),
-    CAMERA_X(2)
-}
 
 enum class IconPackType(override val prefId: Int) : PrefEnum {
     DEFAULT(0),
@@ -121,23 +114,6 @@ enum class StickerTimeMode(override val prefId: Int) : PrefEnum {
     DEFAULT(0),
     SIDE(1),
     HIDDEN(2)
-}
-
-enum class VideoMessagesCamera(override val prefId: Int) : PrefEnum {
-    FRONT(0),
-    REAR(1),
-    ASK(2)
-}
-
-enum class AngleUnit(override val prefId: Int) : PrefEnum {
-    DEGREES(0),
-    RADIANS(1)
-}
-
-enum class MeasureSystem(override val prefId: Int) : PrefEnum {
-    AUTO(0),
-    METRIC(1),
-    IMPERIAL(2)
 }
 
 enum class DefaultProfileTab(override val prefId: Int) : PrefEnum {
@@ -213,7 +189,8 @@ private class FixedModSetting<T>(private val value: T) {
 }
 
 // General
-var translationProvider by IntegerPref(0)
+// Legacy plugin API: official Telegram translation is the only provider.
+var translationProvider by FixedModSetting(0)
 var disableNumberRounding by FixedModSetting(false)
 var formatTimeWithSeconds by FixedModSetting(false)
 var relativeLastSeen by BooleanPref(false)
@@ -431,15 +408,6 @@ var disableGreetingSticker by BooleanPref(false)
 var autoRunWidgets by BooleanPref(false)
 var hideKeyboardOnScroll by BooleanPref(true)
 var addCommaAfterMention by BooleanPref(true)
-var inlineResults by FixedModSetting(false)
-var inlineMathResult by FixedModSetting(false)
-var inlineCurrencyRates by FixedModSetting(false)
-var inlineUnitConversion by FixedModSetting(false)
-var inlineTimeZones by FixedModSetting(false)
-var inlineTargetCurrency by StringPref("")
-var inlineAngleUnit by EnumPref(AngleUnit.DEGREES)
-var inlineMeasureSystem by EnumPref(MeasureSystem.AUTO)
-var inlineDigitGrouping by BooleanPref(true)
 var disableMarkdown by BooleanPref(false)
 var hideSendAsPeer by BooleanPref(false)
 var removeMessageTail by BooleanPref(true)
@@ -454,21 +422,9 @@ var showRepeatMessageButton by BooleanPref(false)
 var showClearButton by BooleanPref(true)
 var showHistoryButton by BooleanPref(false)
 var showReportButton by BooleanPref(true)
-var showGenerateButton by FixedModSetting(false)
 var showDetailsButton by BooleanPref(false)
 var groupMessageMenu by FixedModSetting(false)
-var recognitionLanguage by FixedModSetting("none")
-var postprocessingWithAi by FixedModSetting(false)
 
-var cameraType by FixedModSetting(CameraType.CAMERA_1)
-var extendedFramesPerSecond by FixedModSetting(false)
-var cameraStabilization by FixedModSetting(false)
-var cameraMirrorMode by FixedModSetting(true)
-var videoMessagesCamera by FixedModSetting(VideoMessagesCamera.FRONT)
-var rememberLastUsedCamera by FixedModSetting(false)
-var startWithWideAngleCamera by FixedModSetting(false)
-var zoomSlider by FixedModSetting(false)
-var staticZoom by FixedModSetting(false)
 var alwaysSendInHD by FixedModSetting(false)
 var hideCameraTile by FixedModSetting(false)
 
@@ -480,21 +436,8 @@ var pauseOnMinimizeVideo by FixedModSetting(false)
 var pauseOnMinimizeVoice by FixedModSetting(false)
 var pauseOnMinimizeRound by FixedModSetting(false)
 
-var messageExportWatermark by BooleanPref(true)
-var messageExportSource by BooleanPref(true)
-var messageExportAuthors by BooleanPref(false)
-var messageExportTime by BooleanPref(true)
-
 // Other
 var enableAdBlock by BooleanPref(true)
-
-// Data export
-var exportTypes by IntegerPref(ExportSettings.DefaultTypes)
-var exportFullChats by IntegerPref(ExportSettings.DefaultFullChats)
-var exportMediaTypes by IntegerPref(ExportSettings.MediaSettings.Photo)
-var exportSizeLimit by LongPref(8L * 1024 * 1024)
-var exportFormat by EnumPref(ExportSettings.Format.Html)
-var exportFolder by StringPref("")
 
 // Updates
 var updateScheduleTimestamp by LongPref(0L)
@@ -502,8 +445,6 @@ var sdkUpdateScheduleTimestamp by LongPref(0L)
 
 // Misc
 var targetLang by StringPref(TranslatorUtils.TARGET_LANG_FOLLOW_APP)
-var flashWarmth by FloatPref(0.5f)
-var flashIntensity by FloatPref(1f)
 
 val yandexSearchEngine = SearchEngine(
     "Yandex",

@@ -120,16 +120,12 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.asteragram.messenger.components.QuickTilesMenu;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.IconPackType;
-import com.asteragram.messenger.VideoMessagesCamera;
 import com.asteragram.messenger.icons.IconManager;
-import com.asteragram.messenger.ai.AiConfig;
 import com.asteragram.messenger.components.ActionRow;
-import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.system.SystemUtils;
 import com.asteragram.messenger.utils.text.LocaleUtils;
 import com.asteragram.messenger.utils.ui.ChatInputIconUiHelper;
 import com.asteragram.messenger.utils.ui.predictiveback.PredictiveBackHandler;
-import com.asteragram.messenger.translator.TranslatorUtils;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
@@ -164,6 +160,7 @@ import org.telegram.messenger.SharedPrefsHelper;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
+import org.telegram.utils.recorder.round.RoundVideoSession;
 import org.telegram.messenger.VideoEditedInfo;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.camera.CameraController;
@@ -228,7 +225,6 @@ import org.telegram.ui.bots.ChatActivityBotWebViewButton;
 import org.telegram.ui.bots.WebViewRequestProps;
 import org.telegram.ui.iv.BlockRow;
 import org.telegram.ui.iv.RichEditor;
-import org.telegram.ui.iv.RichEditorListView;
 import org.telegram.ui.iv.RichHtml;
 import org.telegram.ui.iv.RichMessageConvert;
 
@@ -1042,7 +1038,6 @@ public class ChatActivityEnterView extends FrameLayout implements
     private ValueAnimator doneButtonColorAnimator;
 
     private ItemOptions sendButtonItemOptions = null;
-    private ItemOptions cameraChooserItemOptions = null;
 
     private Runnable openKeyboardRunnable = new Runnable() {
         @Override
@@ -1177,10 +1172,6 @@ public class ChatActivityEnterView extends FrameLayout implements
                         parentActivity.requestPermissions(permissions, BasePermissionsActivity.REQUEST_CODE_VIDEO_MESSAGE);
                         return;
                     }
-                }
-                if (ExteraConfig.getVideoMessagesCamera() == VideoMessagesCamera.ASK) {
-                    onAudioLongClick();
-                    return;
                 }
                 delegate.needStartRecordVideo(0, true, 0, 0, 0, 0, 0);
                 if (!recordingAudioVideo) {
@@ -4461,11 +4452,6 @@ public class ChatActivityEnterView extends FrameLayout implements
             @Override
             public boolean onTouchEvent(MotionEvent motionEvent) {
                 if (isLiveComment) return false;
-                if (cameraChooserItemOptions != null && cameraChooserItemOptions.isShown()) {
-                    getParent().requestDisallowInterceptTouchEvent(true);
-                    cameraChooserItemOptions.dispatchCapturedTouchEvent(motionEvent);
-                    return true;
-                }
                 if (dictGestureCommitted) { // [DICTATION] after the commit: moving back or lifting does nothing (no send, no cancel)
                     final int am = motionEvent.getActionMasked();
                     if (am == MotionEvent.ACTION_UP || am == MotionEvent.ACTION_CANCEL || am == MotionEvent.ACTION_DOWN) {
@@ -7478,51 +7464,11 @@ public class ChatActivityEnterView extends FrameLayout implements
                 });
                 sendPopupLayout.setShownFromBottom(false);
 
-                boolean containsText = !TextUtils.isEmpty(getEditText());
                 boolean scheduleButtonValue = parentFragment != null && parentFragment.canScheduleMessage();
                 boolean sendWithoutSoundButtonValue = !(self || slowModeTimer > 0 && !isInScheduleMode());
 
-                if (containsText) {
-                    ActionBarMenuSubItem translateButton = new TranslateBeforeSendWrapper(getContext(), true, !scheduleButtonValue && !sendWithoutSoundButtonValue, resourcesProvider) {
-                        @Override
-                        protected void onClick() {
-                            if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
-                                sendPopupWindow.dismiss();
-                            }
-                            final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER, resourcesProvider);
-                            progressDialog.showDelayed(150);
-                            CharSequence[] text = new CharSequence[]{getEditField().getText()};
-                            String resolvedSendToLang = TranslatorUtils.getResolvedSendTargetLanguageCode();
-                            TranslatorUtils.translate(text[0], resolvedSendToLang, MediaDataController.getInstance(currentAccount).getEntities(text, true), new TranslatorUtils.TranslateCallback() {
-                                @Override
-                                public void onSuccess(TLRPC.TL_textWithEntities translatedTextWithEntities) {
-                                    try {
-                                        progressDialog.dismiss();
-                                    } catch (Exception ignored) {}
-                                    CharSequence translated = SpannableStringBuilder.valueOf(translatedTextWithEntities.text);
-                                    MessageObject.addEntitiesToText(translated, translatedTextWithEntities.entities, true, true, false, true);
-                                    getEditField().setText(translated);
-                                    getEditField().setSelection(translated.length());
-                                    if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
-                                        sendPopupWindow.dismiss();
-                                    }
-                                }
-
-                                @Override
-                                public void onFailed() {
-                                    try {
-                                        progressDialog.dismiss();
-                                    } catch (Exception ignored) {}
-                                    BulletinFactory.of(parentFragment).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
-                                }
-                            });
-                        }
-                    };
-                    sendPopupLayout.addView(translateButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-                }
-
                 if (scheduleButtonValue) {
-                    actionScheduleButton = new ActionBarMenuSubItem(getContext(), !containsText, !sendWithoutSoundButtonValue, resourcesProvider);
+                    actionScheduleButton = new ActionBarMenuSubItem(getContext(), true, !sendWithoutSoundButtonValue, resourcesProvider);
                     if (self) {
                         actionScheduleButton.setTextAndIcon(LocaleController.getString(R.string.SetReminder), R.drawable.msg_calendar2);
                     } else {
@@ -7818,47 +7764,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         boolean scheduleButtonValue = parentFragment != null && parentFragment.canScheduleMessage();
         boolean sendWithoutSoundButtonValue = !(self || slowModeTimer > 0 && !isInScheduleMode());
         options.addGapIf(aiItem && (scheduleButtonValue || sendWithoutSoundButtonValue
-            || messageEditText != null && !TextUtils.isEmpty(messageEditText.getText())
             || parentFragment != null && delegate != null && ChatObject.isMonoForum(parentFragment.getCurrentChat())));
-        if (messageEditText != null && !TextUtils.isEmpty(messageEditText.getText()) && !richDraftActive) {
-            ActionBarMenuSubItem translateButton = new TranslateBeforeSendWrapper(getContext(), true, !scheduleButtonValue && !sendWithoutSoundButtonValue, resourcesProvider) {
-                @Override
-                protected void onClick() {
-                    if (messageSendPreview != null) {
-                        messageSendPreview.dismiss(false);
-                    }
-                    final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER, resourcesProvider);
-                    progressDialog.showDelayed(150);
-                    CharSequence[] text = new CharSequence[]{getEditField().getText()};
-                    String resolvedSendToLang = TranslatorUtils.getResolvedSendTargetLanguageCode();
-                    TranslatorUtils.translate(text[0], resolvedSendToLang, MediaDataController.getInstance(currentAccount).getEntities(text, true), new TranslatorUtils.TranslateCallback() {
-                        @Override
-                        public void onSuccess(TLRPC.TL_textWithEntities translatedTextWithEntities) {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {}
-                            CharSequence translated = SpannableStringBuilder.valueOf(translatedTextWithEntities.text);
-                            MessageObject.addEntitiesToText(translated, translatedTextWithEntities.entities, true, true, false, true);
-                            getEditField().setText(translated);
-                            getEditField().setSelection(translated.length());
-                            if (messageSendPreview != null) {
-                                messageSendPreview.dismiss(false);
-                            }
-                        }
-
-                        @Override
-                        public void onFailed() {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {}
-                            BulletinFactory.of(parentFragment).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
-                        }
-                    });
-                }
-            };
-            options.addView(translateButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-        }
-
         if (scheduleButtonValue) {
             options.add(R.drawable.msg_calendar2, getString(self ? R.string.SetReminder : R.string.ScheduleMessage), () -> {
                 AlertsCreator.createScheduleDatePickerDialog(parentActivity, parentFragment.getDialogId(), new AlertsCreator.ScheduleDatePickerDelegate() {
@@ -16007,61 +15913,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         setRichDraftPreview(rich);
     }
 
-    private TL_iv.RichMessage buildAiRichInsert(TL_iv.RichMessage richMessage, String prompt) {
-        if (richMessage == null || editingMessageObject != null || parentFragment != null && parentFragment.isSecretChat()) {
-            return null;
-        }
-        if (!RichMessageConvert.isLossy(RichEditorListView.flattenForCopy(richMessage))) {
-            return null;
-        }
-        final MessagesController messagesController = MessagesController.getInstance(currentAccount);
-        if (!messagesController.richEditorAvailable() || !messagesController.richEditorAllowed()) {
-            return null;
-        }
-        final TL_iv.RichMessage result = new TL_iv.RichMessage();
-        result.rtl = richMessage.rtl;
-        result.photos = new ArrayList<>(richMessage.photos);
-        result.documents = new ArrayList<>(richMessage.documents);
-        result.blocks = new ArrayList<>(richMessage.blocks);
-        if (AiConfig.getInsertAsQuote()) {
-            final TL_iv.pageBlockBlockquoteBlocks quote = new TL_iv.pageBlockBlockquoteBlocks();
-            quote.blocks = result.blocks;
-            quote.caption = new TL_iv.textEmpty();
-            result.blocks = new ArrayList<>();
-            result.blocks.add(quote);
-        }
-        if (!AiConfig.getShowResponseOnly() && !TextUtils.isEmpty(prompt)) {
-            final TL_iv.pageBlockParagraph promptBlock = new TL_iv.pageBlockParagraph();
-            final TL_iv.textPlain promptText = new TL_iv.textPlain();
-            promptText.text = "→ " + prompt;
-            promptBlock.text = promptText;
-            result.blocks.add(0, promptBlock);
-        }
-        return result;
-    }
-
-    public void insertAiResponse(String prompt, CharSequence response, TL_iv.RichMessage richMessage) {
-        if (richDraftPreview != null) {
-            final TL_iv.RichMessage rich = buildAiRichInsert(richMessage, prompt);
-            if (rich != null) {
-                saveRichDraft(rich);
-                return;
-            }
-        }
-        if (TextUtils.isEmpty(response)) {
-            return;
-        }
-        if (AiConfig.getInsertAsQuote()) {
-            getEditField().setText(AndroidUtilities.concat(response, "\n"));
-            int start = AiConfig.getShowResponseOnly() || TextUtils.isEmpty(prompt) ? 0 : prompt.length() + 4;
-            QuoteSpan.putQuoteToEditable(getEditText(), start, response.length(), true);
-        } else {
-            getEditField().setText(response);
-        }
-        getEditField().setSelection(getEditField().length());
-        openKeyboard();
-    }
-
     public void applyConvertedSimpleDraft(CharSequence simple) {
         if (messageEditText == null) return;
         final SpannableStringBuilder text = new SpannableStringBuilder(simple == null ? "" : simple);
@@ -19694,7 +19545,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             int ms = (int) (t % 1000L) / 10;
 
             if (isInVideoMode()) {
-                if (t >= Math.max(0, SystemUtils.getRoundVideoMaxDurationMs() - 500) && !stoppedInternal) {
+                if (t >= Math.max(0, RoundVideoSession.DEFAULT_MAXIMUM_DURATION_MS - 500) && !stoppedInternal) {
                     startedDraggingX = -1;
                     delegate.needStartRecordVideo(3, true, 0, 0, voiceOnce ? 0x7FFFFFFF : 0, effectId, 0);
                     sendButton.setEffect(effectId = 0);
@@ -20352,44 +20203,6 @@ public class ChatActivityEnterView extends FrameLayout implements
         } catch (Exception ignore) {
         }
         return true;
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private void onAudioLongClick() {
-        if (parentActivity == null || parentFragment == null || delegate == null) {
-            return;
-        }
-        cameraChooserItemOptions = ItemOptions.makeOptions(parentFragment, audioVideoSendButton);
-        cameraChooserItemOptions
-                .add(R.drawable.msg_openprofile, getString(R.string.FrontCamera), () -> openCamera(true))
-                .add(R.drawable.msg_rear_camera, getString(R.string.RearCamera), () -> openCamera(false))
-                .setMinWidth(AndroidUtilities.dp(196))
-                .setDimAlpha(0)
-                .forceTop(true)
-                .setDismissOnMoveOutside(true)
-                .setOnDismiss(() -> cameraChooserItemOptions = null)
-                .show();
-        try {
-            performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP, HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING);
-        } catch (Exception ignore) {
-        }
-    }
-
-    private void openCamera(boolean frontface) {
-        if (delegate == null) return;
-        delegate.setFrontface(frontface);
-        delegate.needStartRecordVideo(0, true, 0, 0, 0, 0, 0);
-        if (!recordingAudioVideo) {
-            recordingAudioVideo = true;
-            updateRecordInterface(RECORD_STATE_ENTER, true);
-            if (recordCircle != null) {
-                recordCircle.showWaves(false, false);
-                recordCircle.setLockTranslation(666);
-            }
-            if (recordTimerView != null) {
-                recordTimerView.reset();
-            }
-        }
     }
 
     @SuppressLint("ViewConstructor")

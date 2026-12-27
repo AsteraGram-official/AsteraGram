@@ -101,8 +101,6 @@ import androidx.viewpager.widget.ViewPager;
 
 import com.asteragram.messenger.AvatarCornerType;
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.export.ui.ExportPanelCell;
-import com.asteragram.messenger.export.ui.ExportUiHelper;
 import com.asteragram.messenger.config.BottomNavigationBar;
 import com.asteragram.messenger.TabCounterMode;
 import com.asteragram.messenger.TabIconsMode;
@@ -111,14 +109,12 @@ import com.asteragram.messenger.utils.folders.FolderCounters;
 import com.asteragram.messenger.drawer.MainMenuHelper;
 import com.asteragram.messenger.drawer.MainMenuItem;
 import com.asteragram.messenger.preferences.GhostPreferencesActivity;
-import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.AppUtils;
 import com.asteragram.messenger.utils.ui.AccountsUiHelper;
 import com.asteragram.messenger.utils.ui.tabs.HideOnScrollTracker;
 import com.asteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
 import com.asteragram.messenger.utils.ui.tabs.TabsVisibilityAnimator;
 import com.asteragram.messenger.utils.text.LocaleUtils;
-import com.asteragram.messenger.translator.TranslatorUtils;
 import com.asteragram.messenger.utils.system.VibratorUtils;
 
 import org.telegram.messenger.AccountInstance;
@@ -821,7 +817,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private View asteraReleasePanel;
     private DialogsActivityTopBubblesFadeView topBubblesFadeView;
     private ActiveGiftAuctionsHintCell activeGiftAuctionsHintCell;
-    private ExportPanelCell exportPanelCell;
     private DialogsHintCell dialogsHintCell;
     private UnconfirmedAuthHintCell authHintCell;
     private Long cacheSize, deviceSize;
@@ -3685,7 +3680,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         authHintCell = null;
         activeGiftAuctionsHintCell = null;
-        exportPanelCell = null;
         dialogsHintCell = null;
         communityPendingRequests = null;
         topPanelLayout = null;
@@ -3771,9 +3765,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return super.dispatchTouchEvent(ev);
             }
         };
-        if (initialDialogsType == 0 && !isArchive()) {
-            fragmentSearchField.showPillStack();
-        }
         fragmentSearchField.setPadding(dp(4), dp(4), dp(4), dp(4));
         fragmentSearchField.setPivotX(0);
         fragmentSearchField.setPivotY(0);
@@ -5415,9 +5406,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             });
             topPanelLayout.addView(dialogsHintCell);
 
-            exportPanelCell = new ExportPanelCell(context, this, this::checkExportPanelVisibility);
-            topPanelLayout.addView(exportPanelCell);
-
             if (communityId != 0) {
                 communityPendingRequests = new CommunityRequestsCell(context, resourceProvider, true);
                 communityPendingRequests.set(IconBackgroundColors.BLUE_ALT.top, IconBackgroundColors.BLUE_ALT.bottom,
@@ -6934,7 +6922,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         checkCommunityPendingRequestsVisible(true);
         checkUnconfirmedAuthHintCellVisibility();
         checkActiveGiftAuctionsHintCellVisibility();
-        checkExportPanelVisibility();
     }
 
     private void checkUnconfirmedAuthHintCellVisibility() {
@@ -6978,18 +6965,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (activeGiftAuctionsHintCell != null) {
             topPanelLayout.setViewVisible(activeGiftAuctionsHintCell, isVisible);
         }
-    }
-
-    private void checkExportPanelVisibility() {
-        if (fragmentView == null || topPanelLayout == null || exportPanelCell == null) {
-            return;
-        }
-        final boolean isVisible = !isInPreviewMode()
-            && folderId == 0 && communityId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT
-            && ExportUiHelper.hasVisibleState(currentAccount)
-            && (rightSlidingDialogContainer == null || !rightSlidingDialogContainer.hasFragment())
-            && !animatorSearchVisible.getValue();
-        topPanelLayout.setViewVisible(exportPanelCell, isVisible);
     }
 
     private void createGroupForThis() {
@@ -13147,42 +13122,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         final boolean onlyMyselfFinal = onlyMyself;
         final ItemOptions options = ItemOptions.makeOptions(this, view);
-        final CharSequence commentText = commentView != null ? commentView.getFieldText() : null;
-        if (!TextUtils.isEmpty(commentText)) {
-            ActionBarMenuSubItem translateButton = new TranslateBeforeSendWrapper(getContext(), true, false, resourcesProvider) {
-                @Override
-                protected void onClick() {
-                    options.dismiss();
-                    final AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER, resourcesProvider);
-                    progressDialog.showDelayed(150);
-                    CharSequence currentCommentText = commentView != null ? commentView.getFieldText() : commentText;
-                    TranslatorUtils.translate(currentCommentText, TranslatorUtils.getResolvedSendTargetLanguageCode(), MediaDataController.getInstance(currentAccount).getEntities(new CharSequence[]{currentCommentText}, true), new TranslatorUtils.TranslateCallback() {
-                        @Override
-                        public void onSuccess(TLRPC.TL_textWithEntities translatedTextWithEntities) {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {
-                            }
-                            CharSequence translated = SpannableStringBuilder.valueOf(translatedTextWithEntities.text);
-                            MessageObject.addEntitiesToText(translated, translatedTextWithEntities.entities, true, true, false, true);
-                            commentView.setFieldText(translated);
-                            commentView.setSelection(translated.length());
-                        }
-
-                        @Override
-                        public void onFailed() {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {
-                            }
-                            BulletinFactory.of(DialogsActivity.this).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
-                        }
-                    });
-                }
-            };
-            options.add(translateButton);
-        }
-
         boolean canSendDocs = hasSharedMediaEntries() && canSendDocumentsToSelectedDialogs();
         if (canSendDocs) {
             for (MediaController.PhotoEntry entry : sharedMediaEntries) {

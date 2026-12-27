@@ -21,12 +21,7 @@ import android.text.TextUtils;
 import androidx.annotation.Nullable;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.ai.AiConfig;
-import com.asteragram.messenger.ai.network.backend.OnDeviceAvailability;
-import com.asteragram.messenger.pillstack.core.PillStackConfig;
-import com.asteragram.messenger.pillstack.custom.CustomPillStore;
 import com.asteragram.messenger.plugins.PluginsController;
-import com.asteragram.messenger.translator.TranslationProviders;
 import com.asteragram.messenger.utils.chats.ChatUtils;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
@@ -98,6 +93,7 @@ public class PreferencesUtils {
             new BackupItem("mainMenuLayout", String.class),
             new BackupItem("mainMenuHiddenItems", String.class),
             new BackupItem("targetLangSend", String.class),
+
             new BackupItem("pluginsEngine", Boolean.class),
             new BackupItem("pinnedPlugins", Set.class),
             new BackupItem("hideStickerTime", Boolean.class),
@@ -106,33 +102,6 @@ public class PreferencesUtils {
             new BackupItem("aospTransitions", Boolean.class),
             new BackupItem("stickerCornerRoundness", Integer.class),
 
-            new BackupItem("saveHistory", Boolean.class),
-            new BackupItem("responseStreaming", Boolean.class),
-            new BackupItem("temperature", Integer.class),
-            new BackupItem("showResponseOnly", Boolean.class),
-            new BackupItem("insertAsQuote", Boolean.class),
-            new BackupItem("onDeviceReasoning", Boolean.class),
-            new BackupItem("onDevicePreviewModel", Boolean.class),
-            new BackupItem("onDeviceFastModel", Boolean.class),
-            new BackupItem("replaceTelegramEditor", Boolean.class),
-            new BackupItem("replaceTelegramSummaries", Boolean.class),
-            new BackupItem("selectedRole", String.class),
-
-            new BackupItem("infiniteScrolling", Boolean.class),
-            new BackupItem("useCurrentLocation", Boolean.class),
-            new BackupItem("gramTargetCurrency", String.class),
-            new BackupItem("btcTargetCurrency", String.class),
-            new BackupItem("usdTargetCurrency", String.class),
-    };
-    private static final BackupItem[] aiConfigKeys = new BackupItem[]{
-            new BackupItem("roles", String.class),
-    };
-    private static final BackupItem[] pillStackConfigKeys = new BackupItem[]{
-            new BackupItem("activePills", String.class),
-            new BackupItem("hiddenPills", String.class),
-    };
-    private static final BackupItem[] customPillsKeys = new BackupItem[]{
-            new BackupItem(CustomPillStore.KEY_PILLS, String.class),
     };
     private static final BackupItem[] mainConfigKeys = new BackupItem[]{
             new BackupItem("ChatSwipeAction", Integer.class),
@@ -142,9 +111,6 @@ public class PreferencesUtils {
     };
     private final static String[] configs = new String[]{
             ExteraConfig.CONFIG_NAME,
-            AiConfig.CONFIG_NAME,
-            PillStackConfig.CONFIG_NAME,
-            CustomPillStore.CONFIG_NAME,
             MAIN_CONFIG,
     };
     private static PreferencesUtils instance;
@@ -158,11 +124,8 @@ public class PreferencesUtils {
     }
 
     public static void clearPreferences() {
-        AiConfig.getEditor().clear().apply();
-        PillStackConfig.getEditor().clear().apply();
         ExteraConfig.getEditor().clear().apply();
         ExteraConfig.reloadConfig();
-        PillStackConfig.reloadConfig();
     }
 
     private static Context getContext() {
@@ -206,15 +169,6 @@ public class PreferencesUtils {
                     }
                 }
                 return null;
-            }
-            case AiConfig.CONFIG_NAME -> {
-                return findBackupItem(aiConfigKeys, key);
-            }
-            case PillStackConfig.CONFIG_NAME -> {
-                return findBackupItem(pillStackConfigKeys, key);
-            }
-            case CustomPillStore.CONFIG_NAME -> {
-                return findBackupItem(customPillsKeys, key);
             }
             case MAIN_CONFIG -> {
                 return findBackupItem(mainConfigKeys, key);
@@ -282,17 +236,6 @@ public class PreferencesUtils {
         }
     }
 
-    private Long getExactLong(JsonElement element) {
-        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isNumber()) {
-            return null;
-        }
-        try {
-            return new BigDecimal(element.getAsString()).longValueExact();
-        } catch (ArithmeticException | NumberFormatException e) {
-            return null;
-        }
-    }
-
     private boolean isExpectedFloat(String key, float f) {
         if (!Float.isFinite(f)) {
             return false;
@@ -302,7 +245,6 @@ public class PreferencesUtils {
             case "sectionRadius" -> f >= 0 && f <= ExteraConfig.SECTION_RADIUS_MAX_DP;
             case "stickerSize" -> f >= 4 && f <= 20f;
             case "predictiveBackIntensity" -> f >= 0 && f <= 5f;
-            case "flashWarmth", "flashIntensity" -> f >= 0 && f <= 1;
             default -> false;
         };
     }
@@ -310,17 +252,16 @@ public class PreferencesUtils {
     private boolean isExpectedInteger(String key, int n) {
         return switch (key) {
             case "tabIcons", "tabletMode", "downloadSpeedBoost", "showIdAndDc", "stickerShape", "bottomButton",
-                 "videoMessagesCamera", "cameraType", "iconPack", "bottomNavigationBarMode",
+                 "iconPack", "bottomNavigationBarMode",
                  "dividerStyle", "glassOutlineStyle", "stickerTimeMode", "transitionAnimation" ->
                     n >= 0 && n <= 2;
-            case "translationProvider" -> n >= 0 && n <= TranslationProviders.getLastIndex();
+            case "translationProvider" -> n == 0;
             case "titleText", "doubleTapSeekDuration", "stickerCornerRoundness" -> n >= 0 && n <= 3;
             case "eventType" -> n >= 0 && n <= 4;
             case "ChatSwipeAction" -> n >= 0 && n <= 5;
             case "doNotUseProxy" -> n >= 0 && n <= 7;
             case "doubleTapAction" -> n >= 0 && n <= 8;
             case "doubleTapActionOutOwner" -> n >= 0 && n <= 9;
-            case "temperature" -> n >= 0 && n <= 20;
             case "mediaColumnsCount" -> n >= 2 && n <= 9;
             case "bubbleRadius" -> n >= 0 && n <= 17;
             case "fons_size" -> n >= 12 && n <= 30;
@@ -343,30 +284,12 @@ public class PreferencesUtils {
             case "customSavePath" -> {
                 return value.matches("^(?!\\.{1,2}$)[A-Za-z0-9._ -]{1,255}$");
             }
-            case "selectedRole" -> {
-                return !TextUtils.isEmpty(value) && value.length() <= 256;
-            }
             case "mainMenuLayout" -> {
                 return isExpectedMainMenuLayout(value, true);
             }
             case "mainMenuHiddenItems" -> {
                 return isExpectedMainMenuLayout(value, false);
             }
-        }
-        if (AiConfig.CONFIG_NAME.equals(config) && key.equals("roles")) {
-            return isExpectedRoles(value);
-        }
-        if (PillStackConfig.CONFIG_NAME.equals(config)
-                && (key.equals("activePills") || key.equals("hiddenPills"))) {
-            return isExpectedPillsLayout(value);
-        }
-        if (CustomPillStore.CONFIG_NAME.equals(config) && key.equals(CustomPillStore.KEY_PILLS)) {
-            return isExpectedCustomPills(value);
-        }
-        if (key.equals("gramTargetCurrency")
-                || key.equals("btcTargetCurrency")
-                || key.equals("usdTargetCurrency")) {
-            return value.matches("^[A-Z]{3,5}$");
         }
         return !TextUtils.isEmpty(value);
     }
@@ -410,72 +333,7 @@ public class PreferencesUtils {
         return true;
     }
 
-    private boolean isExpectedRoles(String value) {
-        JsonElement element = gson.fromJson(value, JsonElement.class);
-        if (element == null || !element.isJsonArray() || element.getAsJsonArray().size() > 100) {
-            return false;
-        }
-        HashSet<String> names = new HashSet<>();
-        for (JsonElement entry : element.getAsJsonArray()) {
-            if (!entry.isJsonObject()) {
-                return false;
-            }
-            JsonObject role = entry.getAsJsonObject();
-            if (!isRequiredString(role, "name", 256)
-                    || !isRequiredString(role, "prompt", 65536)
-                    || !names.add(role.get("name").getAsString())) {
-                return false;
-            }
-            if (role.has("emojiId") && !role.get("emojiId").isJsonNull() && getExactLong(role.get("emojiId")) == null) {
-                return false;
-            }
-            if (role.has("isSuggestion")
-                    && !role.get("isSuggestion").isJsonNull()
-                    && (!role.get("isSuggestion").isJsonPrimitive()
-                    || !role.get("isSuggestion").getAsJsonPrimitive().isBoolean())) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private boolean isRequiredString(JsonObject object, String key, int maxLength) {
-        return object.has(key)
-                && !object.get(key).isJsonNull()
-                && object.get(key).isJsonPrimitive()
-                && object.get(key).getAsJsonPrimitive().isString()
-                && !TextUtils.isEmpty(object.get(key).getAsString())
-                && object.get(key).getAsString().length() <= maxLength;
-    }
-
-    private boolean isExpectedCustomPills(String value) {
-        JsonElement element = gson.fromJson(value, JsonElement.class);
-        if (element == null || !element.isJsonArray() || element.getAsJsonArray().size() > CustomPillStore.MAX_PILLS) {
-            return false;
-        }
-        return CustomPillStore.parseList(value).size() == element.getAsJsonArray().size();
-    }
-
-    private boolean isExpectedPillsLayout(String value) {
-        if (value.length() > 4096 || TextUtils.isEmpty(value)) {
-            return TextUtils.isEmpty(value);
-        }
-        HashSet<Integer> ids = new HashSet<>();
-        for (String part : value.split(",")) {
-            try {
-                int id = Integer.parseInt(part.trim());
-                if (id <= 0 || id > 100000 || !ids.add(id)) {
-                    return false;
-                }
-            } catch (NumberFormatException e) {
-                return false;
-            }
-        }
-        return ids.size() <= 100;
-    }
-
     public String getBackup(boolean encrypt) {
-        AiConfig.ensureConfigMigrated();
         JsonObject jsonPrefs = new JsonObject();
 
         for (String config : configs) {
@@ -514,7 +372,6 @@ public class PreferencesUtils {
             return;
         }
 
-        AiConfig.ensureConfigMigrated();
         JsonObject jsonObject = getJsonObject(backupFile);
 
         for (String config : configs) {
@@ -522,11 +379,7 @@ public class PreferencesUtils {
         }
 
         ExteraConfig.reloadConfig();
-        PillStackConfig.setConfigLoaded(false);
-        CustomPillStore.reload();
-        PillStackConfig.reloadConfig();
         SharedConfig.reloadConfig();
-        OnDeviceAvailability.onModelConfigChanged(null);
 
         PluginsController.getInstance().restart();
         LocaleController.getInstance().recreateFormatters();

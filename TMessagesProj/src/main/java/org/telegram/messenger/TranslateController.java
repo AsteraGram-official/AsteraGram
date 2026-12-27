@@ -15,11 +15,6 @@ import android.view.inputmethod.InputMethodSubtype;
 import androidx.annotation.Nullable;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.ai.AiController;
-import com.asteragram.messenger.ai.TelegramAiReplacement;
-import com.asteragram.messenger.translator.ChatTranslationBridge;
-import com.asteragram.messenger.translator.ChatTranslator;
-import com.asteragram.messenger.translator.providers.TelegramTranslator;
 import com.asteragram.messenger.translator.TranslationProviders;
 
 //import com.google.mlkit.common.model.RemoteModelManager;
@@ -74,7 +69,6 @@ public class TranslateController extends BaseController {
     private static final float REQUIRED_MIN_PERCENTAGE_MESSAGES_UNKNOWN_AUTOTRANSLATE = .80F;
 
     private static final int MAX_SYMBOLS_PER_REQUEST = 25000;
-    private static final long SUMMARY_ERROR_BULLETIN_INTERVAL = 5000;
     private static final int MAX_MESSAGES_PER_REQUEST = 20;
     private static final int GROUPING_TRANSLATIONS_TIMEOUT = 80;
 
@@ -113,7 +107,7 @@ public class TranslateController extends BaseController {
     private Boolean contextTranslateEnabled;
 
     public boolean isChatTranslateEnabled() {
-        if (!getMessagesController().isTranslationsAutoEnabled() && !TranslatorUtils.isAlternativeProvider()) {
+        if (!getMessagesController().isTranslationsAutoEnabled()) {
             return false;
         }
         if (chatTranslateEnabled == null) {
@@ -497,42 +491,11 @@ public class TranslateController extends BaseController {
     }
 
     public static ArrayList<Language> getLanguages() {
-        Set<String> supportedLanguages = TranslatorUtils.getCurrentTranslator().getSupportedLanguages();
-        if (supportedLanguages != null && !supportedLanguages.isEmpty()) {
-            HashSet<String> languageCodes = new HashSet<>();
-            for (String code : supportedLanguages) {
-                String normalizedCode = TranslatorUtils.normalizeLanguageCode(code);
-                if (!TextUtils.isEmpty(normalizedCode)) {
-                    languageCodes.add(normalizedCode);
-                }
-            }
-
-            ArrayList<Language> result = new ArrayList<>();
-            for (String code : languageCodes) {
-                Language language = new Language();
-                language.code = "no".equals(code) ? "nb" : code;
-                language.displayName = TranslateAlert2.capitalFirst(TranslateAlert2.languageName(language.code));
-                language.ownDisplayName = TranslateAlert2.capitalFirst(TranslateAlert2.systemLanguageName(language.code, true));
-                if (language.displayName == null) {
-                    continue;
-                }
-                language.q = (language.displayName + " " + (language.ownDisplayName == null ? "" : language.ownDisplayName)).toLowerCase();
-                result.add(language);
-            }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                Collator collator = Collator.getInstance(Locale.getDefault());
-                Collections.sort(result, (lng1, lng2) -> collator.compare(lng1.displayName, lng2.displayName));
-            } else {
-                Collections.sort(result, Comparator.comparing(lng -> lng.displayName));
-            }
-            return result;
-        }
-
         ArrayList<Language> result = new ArrayList<>();
         for (int i = 0; i < allLanguages.size(); ++i) {
             Language language = new Language();
             language.code = allLanguages.get(i);
-            if (TranslatorUtils.getCurrentTranslator() == TelegramTranslator.getInstance() && (language.code.contains("-") || language.code.contains("_"))) {
+            if (language.code.contains("-") || language.code.contains("_")) {
                 continue;
             }
             if ("no".equals(language.code)) {
@@ -997,7 +960,6 @@ public class TranslateController extends BaseController {
 
     public void clearTranslationCache() {
         cleanup();
-        ChatTranslator.clearCache();
         getMessagesStorage().clearAllMessageCustomParams();
     }
 
@@ -1139,7 +1101,6 @@ public class TranslateController extends BaseController {
     private final HashMap<Long, ArrayList<PendingTranslation>> pendingTranscriptionsTranslations = new HashMap<>();
 
     private final HashSet<Integer> loadingSummarizations = new HashSet<>();
-    private long lastSummaryErrorBulletinTime;
 
     private void updateMessageCustomParams(long dialogId, MessageObject messageObject) {
         if (messageObject == null || messageObject.messageOwner == null) {
@@ -1158,23 +1119,6 @@ public class TranslateController extends BaseController {
         if (loadingSummarizations.contains(id)) return;
 
         loadingSummarizations.add(id);
-
-        if (TelegramAiReplacement.replacesSummaries(currentAccount)) {
-            TelegramAiReplacement.summarize(message.messageOwner.message, language != null ? language : message.messageOwner.summary_from_language, text -> {
-                loadingSummarizations.remove(id);
-                callback.run(text);
-            }, (errorCode, errorMessage) -> {
-                final BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
-                final long now = System.currentTimeMillis();
-                if (lastFragment != null && now - lastSummaryErrorBulletinTime > SUMMARY_ERROR_BULLETIN_INTERVAL) {
-                    lastSummaryErrorBulletinTime = now;
-                    AiController.showErrorBulletin(lastFragment, errorCode, errorMessage);
-                }
-                loadingSummarizations.remove(id);
-                callback.run(null);
-            });
-            return;
-        }
 
         final TLRPC.TL_messages_summarizeText req = new TLRPC.TL_messages_summarizeText();
         req.peer = MessagesController.getInstance(currentAccount).getInputPeer(message.getDialogId());
@@ -1203,14 +1147,6 @@ public class TranslateController extends BaseController {
                 callback.run(null);
             }
         });
-    }
-
-    private void releaseLoadingTranslations(ArrayList<Integer> ids, Set<Integer> loadingTranslations) {
-        synchronized (this) {
-            for (int i = 0; i < ids.size(); ++i) {
-                loadingTranslations.remove(ids.get(i));
-            }
-        }
     }
 
     private static class PendingTranslation {
@@ -1305,16 +1241,6 @@ public class TranslateController extends BaseController {
                             pendingTranslations.remove(dialogId);
                         }
                     }
-                }
-
-                if (TranslatorUtils.isAlternativeProvider()) {
-                    ChatTranslationBridge.translateMessages(
-                        dialogId, isTranscription,
-                        pendingTranslation1.messageIds, pendingTranslation1.messageTexts, pendingTranslation1.callbacks,
-                        normalizeLanguage(pendingTranslation1.language),
-                        () -> releaseLoadingTranslations(pendingTranslation1.messageIds, loadingTranslations)
-                    );
-                    return;
                 }
 
                 final String method = getMessagesController().config.translationsAutoEnabled.get();
@@ -1606,20 +1532,6 @@ public class TranslateController extends BaseController {
 
                 final ArrayList<TLRPC.TL_textWithEntities> pollSources = collectPollSources(pendingTranslation1);
 
-                if (TranslatorUtils.isAlternativeProvider()) {
-                    ChatTranslationBridge.translateTexts(dialogId, pollSources, normalizeLanguage(pendingTranslation1.language), translated -> {
-                        if (translated != null) {
-                            applyPollTranslations(pendingTranslation1, new ArrayList<>(translated));
-                        } else {
-                            for (int i = 0; i < pendingTranslation1.callbacks.size(); ++i) {
-                                pendingTranslation1.callbacks.get(i).run(pendingTranslation1.messageIds.get(i), null, pendingTranslation1.language);
-                            }
-                        }
-                        releaseLoadingTranslations(pendingTranslation1.messageIds, loadingTranslations);
-                    });
-                    return;
-                }
-
                 final TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
                 req.flags |= 2;
                 req.text = pollSources;
@@ -1753,9 +1665,6 @@ public class TranslateController extends BaseController {
         if (message.messageOwner.rich_message == null) {
             return;
         }
-        if (TranslatorUtils.isAlternativeProvider()) {
-            return;
-        }
 
         final long dialogId = message.getDialogId();
 
@@ -1886,7 +1795,6 @@ public class TranslateController extends BaseController {
     }
 
     public void cancelAllTranslations() {
-        ChatTranslator.cancelAll();
         synchronized (this) {
             for (ArrayList<PendingTranslation> translations : pendingTranslations.values()) {
                 if (translations != null) {
@@ -1944,7 +1852,6 @@ public class TranslateController extends BaseController {
     }
 
     public void cancelTranslations(long dialogId) {
-        ChatTranslator.cancel(dialogId);
         synchronized (this) {
             ArrayList<PendingTranslation> translations = pendingTranslations.get(dialogId);
             if (translations != null) {

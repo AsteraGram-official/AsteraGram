@@ -38,7 +38,6 @@ import android.os.SystemClock;
 import androidx.core.content.ContextCompat;
 import androidx.core.content.FileProvider;
 
-import com.asteragram.messenger.utils.network.RemoteUtils;
 import com.asteragram.messenger.utils.ui.UIUtil;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -46,7 +45,6 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
-import org.telegram.messenger.Utilities;
 import org.telegram.ui.BasePermissionsActivity;
 
 import java.io.File;
@@ -59,9 +57,6 @@ public class SystemUtils {
 
     public static final String GOOGLE_PACKAGE_NAME = "com.google.android.googlequicksearchbox";
 
-    private static final long ROUND_VIDEO_MAX_FILE_SIZE_BYTES = 10L * 1024L * 1024L;
-    private static final long ROUND_VIDEO_MAX_DURATION_MS = 60_000L;
-    private static final long ROUND_VIDEO_MIN_DURATION_MS = 10_000L;
 
     private static final List<ExternalApp> externalApps = new ArrayList<>();
     public static Boolean isLensAvailable = null;
@@ -238,26 +233,6 @@ public class SystemUtils {
         } catch (ActivityNotFoundException e) {
             FileLog.e(e);
         }
-    }
-
-    public static int getRoundVideoResolution() {
-        return RemoteUtils.getIntConfigValue(RemoteUtils.ROUND_VIDEO_RESOLUTION, 512);
-    }
-
-    public static int getRoundVideoBitrate() {
-        return RemoteUtils.getIntConfigValue(RemoteUtils.ROUND_VIDEO_BITRATE, 1000);
-    }
-
-    public static int getRoundAudioBitrate() {
-        return RemoteUtils.getIntConfigValue(RemoteUtils.ROUND_AUDIO_BITRATE, 64);
-    }
-
-    public static long getRoundVideoMaxDurationMs() {
-        long totalBitrate =
-                (Math.max(1, getRoundVideoBitrate()) + Math.max(0, getRoundAudioBitrate())) * 1024L;
-
-        long durationMs = ROUND_VIDEO_MAX_FILE_SIZE_BYTES * 8_000L / totalBitrate;
-        return Utilities.clamp(durationMs, ROUND_VIDEO_MAX_DURATION_MS, ROUND_VIDEO_MIN_DURATION_MS);
     }
 
     private static final long EXTERNAL_AUDIO_OUTPUT_CACHE_MS = 500L;

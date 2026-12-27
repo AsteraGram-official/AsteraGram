@@ -92,10 +92,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.holiday.AsteraHolidayPostcardEditor;
 import com.asteragram.messenger.holiday.AsteraHolidaySeason;
-import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.system.SystemUtils;
 import com.asteragram.messenger.utils.text.LocaleUtils;
-import com.asteragram.messenger.translator.TranslatorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
@@ -3990,48 +3988,6 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                 if (editingMessageObject == null) {
                     options.addGap();
                 }
-            }
-
-            if (!TextUtils.isEmpty(getCommentTextView().getText())) {
-                TranslateBeforeSendWrapper translateButton = new TranslateBeforeSendWrapper(context, true, false, resourcesProvider) {
-                    @Override
-                    protected void onClick() {
-                        if (messageSendPreview != null) {
-                            messageSendPreview.dismiss(false);
-                        }
-                        final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER, resourcesProvider);
-                        progressDialog.showDelayed(150);
-                        CharSequence[] text = new CharSequence[]{getCommentTextView().getText()};
-                        TranslatorUtils.translate(text[0], TranslatorUtils.getResolvedSendTargetLanguageCode(), MediaDataController.getInstance(currentAccount).getEntities(text, true), new TranslatorUtils.TranslateCallback() {
-                            @Override
-                            public void onSuccess(TLRPC.TL_textWithEntities translatedTextWithEntities) {
-                                try {
-                                    progressDialog.dismiss();
-                                } catch (Exception ignored) {}
-                                CharSequence translated = SpannableStringBuilder.valueOf(translatedTextWithEntities.text);
-                                MessageObject.addEntitiesToText(translated, translatedTextWithEntities.entities, true, true, false, true);
-                                getCommentTextView().setText(translated);
-                                applyCaption();
-                                getCommentTextView().setSelection(translated.length());
-                                if (messageSendPreview != null) {
-                                    messageSendPreview.dismiss(false);
-                                }
-                            }
-
-                            @Override
-                            public void onFailed() {
-                                try {
-                                    progressDialog.dismiss();
-                                } catch (Exception ignored) {}
-                                if (!(parentFragment instanceof ChatActivity) || !ChatObject.isChannelAndNotMegaGroup(((ChatActivity) parentFragment).getCurrentChat())) {
-                                    return;
-                                }
-                                BulletinFactory.of(sizeNotifierFrameLayout, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
-                            }
-                        });
-                    }
-                };
-                options.addView(translateButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
             }
 
             final boolean self = UserObject.isUserSelf(user);

@@ -24,7 +24,6 @@ import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
 
-import com.asteragram.messenger.ExteraConfig;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -411,25 +410,6 @@ public class Camera2Session {
         return recordingFrameRate;
     }
 
-    private Range<Integer> selectExtendedFpsRange() {
-        Range<Integer>[] ranges = getAvailableFpsRanges();
-        Range<Integer> best = null;
-        if (ranges != null) {
-            for (Range<Integer> range : ranges) {
-                if (range == null || range.getLower() > 60 || range.getUpper() != 60) {
-                    continue;
-                }
-                if (range.getLower() == 60 && range.getUpper() == 60) {
-                    return range;
-                }
-                if (best == null || range.getLower() > best.getLower() || range.getLower().equals(best.getLower()) && range.getUpper() < best.getUpper()) {
-                    best = range;
-                }
-            }
-        }
-        return best;
-    }
-
     public int getPreviewWidth() {
         return previewSize.getWidth();
     }
@@ -543,17 +523,6 @@ public class Camera2Session {
             if (recordingVideo) {
                 captureRequestBuilder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
                 recordingFrameRate = 30;
-                if (ExteraConfig.getExtendedFramesPerSecond()) {
-                    Range<Integer> range = selectExtendedFpsRange();
-                    if (range != null) {
-                        captureRequestBuilder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, range);
-                        captureRequestBuilder.set(CaptureRequest.CONTROL_CAPTURE_INTENT, CaptureRequest.CONTROL_CAPTURE_INTENT_VIDEO_RECORD);
-                        recordingFrameRate = 60;
-                    }
-                }
-                if (ExteraConfig.getCameraStabilization()) {
-                    chooseStabilizationMode(captureRequestBuilder);
-                }
                 chooseFocusMode(captureRequestBuilder);
             }
 
@@ -627,37 +596,6 @@ public class Camera2Session {
             FileLog.e("Camera2Sessions takePicture error", e);
             return false;
         }
-    }
-
-    private void chooseStabilizationMode(CaptureRequest.Builder captureRequestBuilder) {
-        final int[] availableOpticalStabilization = cameraCharacteristics.get(
-                CameraCharacteristics.LENS_INFO_AVAILABLE_OPTICAL_STABILIZATION);
-        if (availableOpticalStabilization != null) {
-            for (int mode : availableOpticalStabilization) {
-                if (mode == CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON) {
-                    captureRequestBuilder.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
-                            CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON);
-                    captureRequestBuilder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
-                            CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF);
-                    FileLog.d("Using optical stabilization.");
-                    return;
-                }
-            }
-        }
-        // If no optical mode is available, try software.
-        final int[] availableVideoStabilization = cameraCharacteristics.get(
-                CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);
-        for (int mode : availableVideoStabilization) {
-            if (mode == CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON) {
-                captureRequestBuilder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
-                        CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON);
-                captureRequestBuilder.set(CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
-                        CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_OFF);
-                FileLog.d("Using video stabilization.");
-                return;
-            }
-        }
-        FileLog.d("Stabilization not available.");
     }
 
     private void chooseFocusMode(CaptureRequest.Builder captureRequestBuilder) {

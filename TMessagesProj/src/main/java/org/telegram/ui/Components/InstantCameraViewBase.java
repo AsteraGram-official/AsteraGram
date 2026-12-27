@@ -1,7 +1,5 @@
 package org.telegram.ui.Components;
 
-import com.asteragram.messenger.camera.InstantCameraZoomSlider;
-
 import android.app.Activity;
 import android.content.Context;
 import android.graphics.Paint;
@@ -127,10 +125,6 @@ public abstract class InstantCameraViewBase extends FrameLayout {
 
     public boolean isCameraReady() {
         return false;
-    }
-
-    public InstantCameraZoomSlider getZoomSlider() {
-        return null;
     }
 
     /** Releases camera, playback and recording resources. */

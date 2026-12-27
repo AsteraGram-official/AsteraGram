@@ -2,7 +2,6 @@ package org.telegram.ui.web;
 
 import android.util.LongSparseArray;
 
-import com.asteragram.messenger.export.ui.ExportBrowser;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLoader;
@@ -118,7 +117,7 @@ public class BrowserHistory {
     }
 
     public static void pushHistory(BrowserHistory.Entry entry) {
-        if (entry == null || entry.meta == null || ExportBrowser.isExportUrl(entry.url)) return;
+        if (entry == null || entry.meta == null) return;
         preloadHistory();
         BrowserHistory.Entry existingEntry = historyById.get(entry.id);
         if (existingEntry != null) {

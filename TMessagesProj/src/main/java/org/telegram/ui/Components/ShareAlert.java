@@ -140,10 +140,8 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.asteragram.messenger.backup.PreferencesUtils;
-import com.asteragram.messenger.components.TranslateBeforeSendWrapper;
 import com.asteragram.messenger.utils.chats.ForwardContext;
 import com.asteragram.messenger.utils.text.LocaleUtils;
-import com.asteragram.messenger.translator.TranslatorUtils;
 
 import me.vkryl.core.BitwiseUtils;
 
@@ -2440,44 +2438,6 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         });
         sendPopupLayout2.setShownFromBottom(false);
 
-        if (commentTextView.getText() != null && commentTextView.getText().toString().trim().length() != 0) {
-            ActionBarMenuSubItem translateButton = new TranslateBeforeSendWrapper(getContext(), true, true, resourcesProvider) {
-                @Override
-                protected void onClick() {
-                    if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
-                        sendPopupWindow.dismiss();
-                    }
-                    final AlertDialog progressDialog = new AlertDialog(getContext(), AlertDialog.ALERT_TYPE_SPINNER, resourcesProvider);
-                    progressDialog.showDelayed(150);
-                    CharSequence[] text = new CharSequence[]{commentTextView.getText()};
-                    TranslatorUtils.translate(text[0], TranslatorUtils.getResolvedSendTargetLanguageCode(), MediaDataController.getInstance(currentAccount).getEntities(text, true), new TranslatorUtils.TranslateCallback() {
-                        @Override
-                        public void onSuccess(TLRPC.TL_textWithEntities translatedTextWithEntities) {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {}
-                            CharSequence translated = SpannableStringBuilder.valueOf(translatedTextWithEntities.text);
-                            MessageObject.addEntitiesToText(translated, translatedTextWithEntities.entities, true, true, false, true);
-                            commentTextView.setText(translated);
-                            commentTextView.setSelection(translated.length());
-                            if (sendPopupWindow != null && sendPopupWindow.isShowing()) {
-                                sendPopupWindow.dismiss();
-                            }
-                        }
-
-                        @Override
-                        public void onFailed() {
-                            try {
-                                progressDialog.dismiss();
-                            } catch (Exception ignored) {}
-                            BulletinFactory.of(bulletinContainer, resourcesProvider).createErrorBulletin(LocaleController.getString(R.string.TranslationFailedAlert2)).show();
-                        }
-                    });
-                }
-            };
-            applyDarkTheme(translateButton);
-            sendPopupLayout2.addView(translateButton, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
-        }
         ActionBarMenuSubItem sendWithoutSound = new ActionBarMenuSubItem(getContext(), true, true, resourcesProvider);
         applyDarkTheme(sendWithoutSound);
         sendWithoutSound.setTextAndIcon(LocaleController.getString(R.string.SendWithoutSound), R.drawable.input_notify_off);

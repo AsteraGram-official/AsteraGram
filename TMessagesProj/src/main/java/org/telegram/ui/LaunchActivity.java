@@ -92,17 +92,12 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 
-import com.asteragram.messenger.messageexport.ChatScreenshotExportBridge;
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.export.ui.ExportProgressSheet;
-import com.asteragram.messenger.export.ui.ExportUiHelper;
 import com.asteragram.messenger.player.PlayerLauncher;
 import com.asteragram.messenger.drawer.DrawerContainer;
 import com.asteragram.messenger.feed.ui.FeedActivity;
 import com.asteragram.messenger.icons.ExteraResources;
 import com.asteragram.messenger.icons.IconManager;
-import com.asteragram.messenger.pillstack.core.PillStackConfig;
-import com.asteragram.messenger.pillstack.core.PillType;
 import com.asteragram.messenger.plugins.PluginsConstants;
 import com.asteragram.messenger.plugins.PluginsController;
 import com.asteragram.messenger.updater.AsteraReleaseNotifier;
@@ -1437,11 +1432,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         PluginsController.getInstance().loadPluginSettings();
 
         switchingAccount = false;
-        AndroidUtilities.runOnUIThread(() -> PillStackConfig.notifySettingsChanged(
-                PillType.GRAM.getId(),
-                PillType.BTC.getId(),
-                PillType.USD.getId()
-        ), 150);
     }
 
     private void switchToAvailableAccountOrLogout() {
@@ -1801,7 +1791,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         boolean showDialogsList = false;
         boolean showPlayer = false;
         boolean showLocations = false;
-        boolean showExport = false;
         boolean showGroupVoip = false;
         boolean showCallLog = false;
         boolean audioCallUser = false;
@@ -3215,8 +3204,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                     showPlayer = true;
                 } else if (intent.getAction().equals("org.tmessages.openlocations")) {
                     showLocations = true;
-                } else if (intent.getAction().equals(ExportUiHelper.ACTION_SHOW)) {
-                    showExport = true;
                 } else if (action.equals("voip_chat")) {
                     showGroupVoip = true;
                 }
@@ -3335,11 +3322,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 if (!actionBarLayout.getFragmentStack().isEmpty() && !PlayerLauncher.isShowing()) {
                     BaseFragment fragment = actionBarLayout.getFragmentStack().get(0);
                     fragment.showDialog(PlayerLauncher.create(this, null));
-                }
-                pushOpened = false;
-            } else if (showExport) {
-                if (!actionBarLayout.getFragmentStack().isEmpty()) {
-                    ExportProgressSheet.show(actionBarLayout.getLastFragment(), intentAccount[0]);
                 }
                 pushOpened = false;
             } else if (showLocations) {
@@ -7207,7 +7189,6 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         GramWalletStorageAuth.onActivityStopped(this);
         isStarted = false;
         PipCoordinator.getInstance().onActivityStop(this);
-        ChatScreenshotExportBridge.unregister(this);
         if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {
             PhotoViewer.getInstance().onStop();
         }

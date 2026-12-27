@@ -16,21 +16,14 @@ package com.asteragram.messenger.translator
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.UserConfig
 
-import com.asteragram.messenger.translationProvider
 import com.asteragram.messenger.translator.core.BaseTranslator
-import com.asteragram.messenger.translator.providers.GoogleTranslator
-import com.asteragram.messenger.translator.providers.MicrosoftTranslator
 import com.asteragram.messenger.translator.providers.TelegramTranslator
-import com.asteragram.messenger.translator.providers.YandexTranslator
 
 object TranslationProviders {
 
     @JvmField
     val ALL: List<BaseTranslator> = listOf(
-        TelegramTranslator.getInstance(),
-        GoogleTranslator.getInstance(),
-        YandexTranslator.getInstance(),
-        MicrosoftTranslator.getInstance()
+        TelegramTranslator.getInstance()
     )
 
     @JvmStatic
@@ -41,13 +34,13 @@ object TranslationProviders {
     fun names(): Array<CharSequence> = Array(ALL.size) { ALL[it].displayName }
 
     @JvmStatic
-    fun current(): BaseTranslator = ALL.getOrElse(translationProvider) { ALL[1] }
+    fun current(): BaseTranslator = ALL[0]
 
     @JvmStatic
-    fun isTelegram(): Boolean = current() is TelegramTranslator
+    fun isTelegram(): Boolean = true
 
     @JvmStatic
-    fun isAlternative(): Boolean = !isTelegram()
+    fun isAlternative(): Boolean = false
 
     @JvmStatic
     fun isChatTranslationUnlocked(currentAccount: Int, dialogId: Long): Boolean {
@@ -60,5 +53,5 @@ object TranslationProviders {
 
     @JvmStatic
     fun isChatTranslationUnlocked(currentAccount: Int): Boolean =
-        isAlternative() || UserConfig.getInstance(currentAccount).isPremium
+        UserConfig.getInstance(currentAccount).isPremium
 }

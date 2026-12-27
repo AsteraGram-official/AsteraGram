@@ -47,7 +47,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
 
-import com.asteragram.messenger.inline.InlineMathController;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.utils.code.highlight.CodeHighlighting;
@@ -1020,8 +1019,6 @@ public class EditTextCaption extends EditTextBoldCursor implements FloatingToolb
         if (layout == null || layout.getLineCount() <= 0) return false;
         if (layout.getLineCount() > 1) return true;
         final int limit = getWidth() - getPaddingLeft() - getPaddingRight() - rightMargin;
-        final InlineMathController inlineMath = getInlineMath();
-        if (inlineMath != null && inlineMath.extendsPast(limit)) return true;
         return layout.getLineRight(0) >= limit;
     }
 

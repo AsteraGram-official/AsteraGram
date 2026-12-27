@@ -32,7 +32,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 
-import com.asteragram.messenger.camera.CameraActiveLens;
 import com.asteragram.messenger.camera.RoundVideoCamera2Helper;
 
 import java.io.IOException;
@@ -417,7 +416,7 @@ final class RoundVideoCameraController extends RoundVideoCamera {
         if (!Float.isNaN(ratio)) return ratio;
         return zoomProgress > 0f
                 ? 1f + zoomProgress * (maximumZoomRatio - 1f)
-                : RoundVideoCamera2Helper.getInitialZoomRatio(characteristics);
+                : 1f;
     }
 
     boolean setFocusPoint(float x, float y) {
@@ -1824,9 +1823,6 @@ final class RoundVideoCameraController extends RoundVideoCamera {
                         focusRegion
                 );
         if (!focusLocked) setContinuousVideoAf(builder, selection.characteristics);
-        if (!dualActiveMode) {
-            RoundVideoCamera2Helper.applyStabilization(builder, selection.characteristics);
-        }
         if (selection.fpsRange != null) {
             builder.set(CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE, selection.fpsRange);
             if (logConfiguration) {
@@ -1846,7 +1842,11 @@ final class RoundVideoCameraController extends RoundVideoCamera {
                 builder.set(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON);
             }
             builder.set(CaptureRequest.FLASH_MODE, CaptureRequest.FLASH_MODE_OFF);
-            RoundVideoCamera2Helper.applyInitialZoom(builder, selection.characteristics);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                    && selection.characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE) != null) {
+                Range<Float> range = selection.characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
+                builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, clamp(1f, range.getLower(), range.getUpper()));
+            }
         }
         requestGeneration++;
         builder.setTag(requestGeneration);
@@ -1871,7 +1871,6 @@ final class RoundVideoCameraController extends RoundVideoCamera {
                         @NonNull TotalCaptureResult result
                 ) {
                     if (session != captureSession) return;
-                    CameraActiveLens.onCaptureResult(session.getDevice().getId(), result);
                     verifyTorchResult(request, result);
                     Long timestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP);
                     if (timestampNs == null || timestampNs <= captureFpsLastTimestampNs) return;

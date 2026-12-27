@@ -82,7 +82,6 @@ import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
 
 import com.asteragram.messenger.adblock.WebAdBlocker;
-import com.asteragram.messenger.export.ui.ExportBrowser;
 import com.asteragram.messenger.utils.ui.WebAppSectionStyle;
 
 import org.json.JSONArray;
@@ -4140,10 +4139,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                     d("shouldInterceptRequest " + (request == null ? null : request.getUrl()));
-                    if (!bot && request != null && ExportBrowser.isExportUri(request.getUrl())) {
-                        firstRequest = false;
-                        return ExportBrowser.intercept(request.getUrl(), request.getRequestHeaders());
-                    }
                     if (request != null && isTonsite(request.getUrl())) {
                         d("proxying ton");
                         firstRequest = false;
@@ -4275,9 +4270,6 @@ public abstract class BotWebViewContainer extends FrameLayout implements Notific
                 @Override
                 public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
                     d("shouldInterceptRequest " + url);
-                    if (!bot && ExportBrowser.isExportUrl(url)) {
-                        return ExportBrowser.intercept(Uri.parse(url), null);
-                    }
                     if (isTonsite(url)) {
                         d("proxying ton");
                         return proxyTON("GET", url, null);

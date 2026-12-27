@@ -226,7 +226,6 @@ public final class RoundVideoSession {
         private Listener listener;
         private OutputListener outputListener;
         private ScreenFlashController screenFlashController;
-        private boolean cameraXEnabled;
         private int outputSize;
         private int audioBitrate = DEFAULT_AUDIO_BITRATE;
         private boolean dualCameraEnabled = true;
@@ -311,11 +310,6 @@ public final class RoundVideoSession {
         /** Sets the optional host implementation of the front-camera screen flash. */
         public @NonNull Builder setScreenFlashController(@Nullable ScreenFlashController value) {
             screenFlashController = value;
-            return this;
-        }
-
-        public @NonNull Builder setCameraXEnabled(boolean enabled) {
-            cameraXEnabled = enabled;
             return this;
         }
 
@@ -535,7 +529,7 @@ public final class RoundVideoSession {
         public @NonNull FrameRate getFrameRate() { return frameRate; }
     }
 
-    private static final long DEFAULT_MAXIMUM_DURATION_MS = 60_000L;
+    public static final long DEFAULT_MAXIMUM_DURATION_MS = 60_000L;
     private static final int DEFAULT_AUDIO_BITRATE = 64_000;
     private static final long MINIMUM_TRIM_DURATION_MS = 800L;
     private static final long PREVIEW_PROGRESS_DELAY_MS = 33L;
@@ -656,20 +650,7 @@ public final class RoundVideoSession {
                 + ", appendOnlyOutput=" + appendOnlyOutput
                 + ", facing=" + requestedFacing
                 + ", maxDurationMs=" + maximumDurationMs);
-        cameraController = builder.cameraXEnabled
-                ? new RoundVideoCameraXController(
-                        this.context,
-                        previewView,
-                        outputSize,
-                        videoBitrate,
-                        builder.audioBitrate,
-                        builder.dualCameraEnabled,
-                        requestedCameraResolution,
-                        compositionEnabled,
-                        diagnostics,
-                        cameraCallback
-                )
-                : new RoundVideoCameraController(
+        cameraController = new RoundVideoCameraController(
                         this.context,
                         previewView,
                         outputResolution,

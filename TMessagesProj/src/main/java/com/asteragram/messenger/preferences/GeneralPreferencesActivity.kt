@@ -19,8 +19,6 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
 import com.asteragram.messenger.*
-import com.asteragram.messenger.translator.TranslationProviders
-import com.asteragram.messenger.translator.TranslatorUtils
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.LocaleController
@@ -77,15 +75,10 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         val id: Int = ordinal + 1
     }
 
-    private lateinit var translationProviders: Array<CharSequence>
     private val fiveMinutesAgo by lazy { ConnectionsManager.getInstance(currentAccount).currentTime - 60 * 5 }
 
     companion object {
         private val SAVE_PATH_PATTERN = Pattern.compile("^(?!\\.{1,2}$)[A-Za-z0-9._ -]{1,255}$")
-    }
-
-    override fun initializeOptionStrings() {
-        translationProviders = TranslationProviders.names()
     }
 
     override fun getTitle(): String = getString(R.string.General)
@@ -99,7 +92,6 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asHeader(getString(R.string.TranslateMessages)))
         items.add(uCheck(GeneralItem.SHOW_TRANSLATE_BUTTON, getString(R.string.ShowTranslateButton), contextTranslateValue, linkAlias = "showTranslateButton"))
         items.add(uCheck(GeneralItem.SHOW_TRANSLATE_CHAT_BUTTON, getString(R.string.ShowTranslateChatButton), chatTranslateValue, checkBoxIcon = if (isChatTranslateLocked) R.drawable.permission_locked else 0, linkAlias = "showTranslateChatButton"))
-        items.add(uButton(GeneralItem.TRANSLATION_PROVIDERS, getString(R.string.TranslationProvider), value = translationProviders[translationProvider], linkAlias = "translationProvider"))
         items.add(uButton(GeneralItem.TRANSLATION_TARGET_LANGUAGE, getString(R.string.TranslationTarget), value = getCurrentLangName(), linkAlias = "translationTargetLanguage"))
         items.add(uButton(GeneralItem.DO_NOT_TRANSLATE_LANGUAGES, getString(R.string.DoNotTranslate), value = doNotTranslateValue, linkAlias = "doNotTranslateLanguages"))
         items.add(UItem.asShadow(getString(R.string.TranslateMessagesInfo1)))
@@ -136,12 +128,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
                 handleContextTranslateClick()
             }
             GeneralItem.SHOW_TRANSLATE_CHAT_BUTTON -> handleChatTranslateClick(item)
-            GeneralItem.TRANSLATION_PROVIDERS ->
-                showListDialog(item, translationProviders, getString(R.string.TranslationProvider), translationProvider) { i ->
-                    translationProvider = i
-                    TranslatorUtils.ensureTargetLanguageCompatibleWithProvider()
-                    parentLayout.rebuildFragments(0)
-                }
+            GeneralItem.TRANSLATION_PROVIDERS -> Unit
             GeneralItem.TRANSLATION_TARGET_LANGUAGE ->
                 presentFragment(RestrictedLanguagesSelectActivity(RestrictedLanguagesSelectActivity.TYPE_TARGET_LANGUAGE))
             GeneralItem.DO_NOT_TRANSLATE_LANGUAGES ->
@@ -253,7 +240,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity() {
         get() = messagesController.translateController.isChatTranslateEnabled
 
     private val isChatTranslateLocked: Boolean
-        get() = !userConfig.isPremium && !TranslatorUtils.isAlternativeProvider()
+        get() = !userConfig.isPremium
 
     private fun handleChatTranslateClick(item: UItem) {
         if (!item.checked && isChatTranslateLocked) {

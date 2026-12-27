@@ -13,10 +13,7 @@
 
 package com.asteragram.messenger.plugins.ui
 
-import com.asteragram.messenger.translator.ChatTranslator
 import com.asteragram.messenger.translator.TranslatorUtils
-import com.asteragram.messenger.translator.core.HttpTranslator
-import com.asteragram.messenger.translator.providers.GoogleTranslator
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LanguageDetector
 import org.telegram.messenger.TranslateController
@@ -140,12 +137,6 @@ class PluginSettingsTranslation private constructor() {
     }
 
     private fun translate(texts: List<String>, language: String, done: (List<String?>) -> Unit) {
-        val translator = TranslatorUtils.getCurrentTranslator()
-        if (translator is HttpTranslator) {
-            ChatTranslator.translate(TRANSLATION_TAG, texts, language) { results, _ -> done(results) }
-            return
-        }
-
         val results = arrayOfNulls<String>(texts.size)
         val chunks = texts.indices.chunked(MAX_TEXTS_PER_REQUEST)
         requestEach(chunks, texts, language, results, true, 0) { done(results.toList()) }
@@ -205,18 +196,6 @@ class PluginSettingsTranslation private constructor() {
                         return@runOnUIThread
                     }
                     requestEach(unresolved.map { listOf(it) }, texts, language, results, false, 0, done)
-                } else if (err != null && "TRANSLATIONS_DISABLED_ALT".equals(err.text, ignoreCase = true)) {
-                    ChatTranslator.translate(
-                        TRANSLATION_TAG,
-                        chunk.map { texts[it] },
-                        language,
-                        GoogleTranslator.getInstance()
-                    ) { translated, _ ->
-                        chunk.forEachIndexed { position, index ->
-                            results[index] = translated.getOrNull(position)
-                        }
-                        done()
-                    }
                 } else {
                     done()
                 }
@@ -231,7 +210,6 @@ class PluginSettingsTranslation private constructor() {
     }
 
     companion object {
-        private const val TRANSLATION_TAG = Long.MIN_VALUE + 1
         private const val MAX_TEXTS_PER_REQUEST = 20
         private const val DETECTION_SAMPLE_LENGTH = 2000
 

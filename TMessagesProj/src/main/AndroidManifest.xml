@@ -87,7 +87,7 @@
 
     <uses-permission android:name="android.permission.CREDENTIAL_MANAGER_SET_ORIGIN" />
 
-    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject, com.google.mlkit.genai.prompt, com.google.mlkit.genai.common, androidx.camera.extensions, androidx.camera.lifecycle, androidx.camera.core"/>
+    <uses-sdk tools:overrideLibrary="com.google.mlkit.vision.segmentation.subject"/>
 
     <queries>
         <package android:name="com.google.android.apps.maps"/>
@@ -165,7 +165,6 @@
                 <data android:pathPattern=".*\\.icons" />
                 <data android:pathPattern=".*\\.plugin" />
                 <data android:pathPattern=".*\\.extera" />
-                <data android:pathPattern=".*\\.pill" />
                 
                 <data android:mimeType="application/*" />
             </intent-filter>
@@ -500,12 +499,6 @@
             android:name=".ImportingService"
             android:enabled="true"
             android:exported="true"
-            android:foregroundServiceType="dataSync"
-        />
-        <service
-            android:name="com.asteragram.messenger.export.ExportService"
-            android:enabled="true"
-            android:exported="false"
             android:foregroundServiceType="dataSync"
         />
         <service

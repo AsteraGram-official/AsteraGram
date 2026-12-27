@@ -97,8 +97,6 @@ import org.telegram.ui.Stars.StarsController;
 import org.telegram.ui.Stories.recorder.ButtonWithCounterView;
 import org.telegram.ui.Stories.recorder.HintView2;
 
-import com.asteragram.messenger.ai.AiController;
-import com.asteragram.messenger.ai.TelegramAiReplacement;
 import com.asteragram.messenger.translator.TranslatorUtils;
 
 import java.util.ArrayList;
@@ -418,10 +416,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
     @Override
     public void dismiss() {
-        if (aiFallbackCancel != null) {
-            aiFallbackCancel.run();
-            aiFallbackCancel = null;
-        }
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.loadedAiComposeTones);
         if (tonesController != null) {
             tonesController.open = false;
@@ -471,7 +465,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
     private String promptText;
     private boolean errored;
-    private boolean aiFallbackFailed;
     private boolean showLimit;
     private boolean buttonShowLimit;
     // [AI-ALWAYS] Apply loading: the spinner only for requests longer than 150 ms, and once shown it stays >= 300 ms
@@ -497,15 +490,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
     }
 
     private void updateButton(boolean animated) {
-        if (errored && aiFallbackFailed) {
-            button.setText(getString(R.string.TryAgain));
-            button.setOnClickListener(v -> {
-                aiFallbackFailed = false;
-                errored = false;
-                updateButton();
-                request();
-            });
-        } else if (errored) {
+        if (errored) {
             button.setText(getString(R.string.OK));
             button.setOnClickListener(v -> dismiss());
         } else {
@@ -1805,7 +1790,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
     }
 
     private int requestId = -1;
-    private Runnable aiFallbackCancel;
 
     private boolean loading;
     private TLRPC.TL_messages_composeMessageWithAI[] lastRequest = new TLRPC.TL_messages_composeMessageWithAI[3];
@@ -1868,7 +1852,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
         final Utilities.Callback2<TLRPC.TL_composedMessageWithAI, TLRPC.TL_error> onResult = (res, err) -> {
             requestId = -1;
-            aiFallbackCancel = null;
 
             loading = false;
             if (err != null && ("SUMMARY_FLOOD_PREMIUM".equalsIgnoreCase(err.text) || "AICOMPOSE_FLOOD_PREMIUM".equalsIgnoreCase(err.text))) {
@@ -1919,18 +1902,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
             adapter.update(true);
         };
-        if (TelegramAiReplacement.replacesEditor(currentAccount)) {
-            if (aiFallbackCancel != null) {
-                aiFallbackCancel.run();
-            }
-            aiFallbackCancel = TelegramAiReplacement.compose(req, styleTabs.getSelectedTone(), from_lang, res -> onResult.run(res, null), (errorCode, errorMessage) -> {
-                AiController.showErrorBulletin(bulletinContainer, resourcesProvider, errorCode, errorMessage, null);
-                aiFallbackFailed = true;
-                onResult.run(null, null);
-            });
-        } else {
-            requestId = ConnectionsManager.getInstance(currentAccount).sendRequestTyped(req, AndroidUtilities::runOnUIThread, onResult);
-        }
+        requestId = ConnectionsManager.getInstance(currentAccount).sendRequestTyped(req, AndroidUtilities::runOnUIThread, onResult);
 
         adapter.update(true);
     }
@@ -2047,10 +2019,6 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         if (requestId >= 0) {
             ConnectionsManager.getInstance(currentAccount).cancelRequest(requestId, true);
             requestId = -1;
-        }
-        if (aiFallbackCancel != null) {
-            aiFallbackCancel.run();
-            aiFallbackCancel = null;
         }
         loading = false;
         final SimpleTextView actionBarTitleTextView = actionBar.getTitleTextView();

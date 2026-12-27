@@ -7,11 +7,9 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
-import android.os.Build;
 import android.text.TextUtils;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -19,7 +17,6 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessagesController;
-import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
@@ -36,8 +33,7 @@ import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Stories.DarkThemeResourceProvider;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.pillstack.core.PillStackConfig;
-import com.asteragram.messenger.pillstack.core.PillType;
+import com.asteragram.messenger.backup.PreferencesUtils;
 
 import java.util.Calendar;
 import java.util.Date;
@@ -248,17 +244,6 @@ public class Weather {
 //        return calendar.getTimeInMillis() / 86400000.0 + J1970 - 0.5;
 //    }
 
-    static {
-        NotificationCenter.getGlobalInstance().addObserver((id, account, args) -> {
-            if (id == NotificationCenter.pillStackSettingsChanged) {
-                if (!PillStackConfig.shouldUpdatePill(args, PillType.WEATHER.getId())) {
-                    return;
-                }
-                clearCache();
-            }
-        }, NotificationCenter.pillStackSettingsChanged);
-    }
-
     public static boolean isDefaultCelsius() {
         final String timezone = TimeZone.getDefault().getID();
         return !(
@@ -314,51 +299,6 @@ public class Weather {
         }
     }
 
-    public static void fetchExtera(Utilities.Callback<State> callback) {
-        if (PillStackConfig.getUseCurrentLocation()) {
-            if (!isLocationPermissionGranted()) {
-                callback.run(null);
-                return;
-            }
-            fetch(false, callback);
-        } else {
-            double lat = 55.7558;
-            double lon = 37.6173;
-            if (PillStackConfig.getCustomWeatherLocation() != null) {
-                try {
-                    TLRPC.GeoPoint geoPoint = ExteraConfig.getGSON().fromJson(PillStackConfig.getCustomWeatherLocation(), TLRPC.TL_geoPoint.class);
-                    lat = geoPoint.lat;
-                    lon = geoPoint._long;
-                } catch (Exception ignore) {}
-            }
-            fetch(lat, lon, callback);
-        }
-    }
-
-    public static boolean isLocationPermissionGranted() {
-        Context context = ApplicationLoader.applicationContext;
-        return context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-                context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    public static boolean isLocationEnabled() {
-        try {
-            LocationManager lm = (LocationManager) ApplicationLoader.applicationContext.getSystemService(Context.LOCATION_SERVICE);
-            if (lm == null) {
-                return false;
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                return lm.isLocationEnabled();
-            }
-            return lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
-                    || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-                    || lm.isProviderEnabled(LocationManager.PASSIVE_PROVIDER);
-        } catch (Exception e) {
-            FileLog.e(e);
-            return false;
-        }
-    }
-
     public static void fetch(boolean withProgress, Utilities.Callback<State> whenFetched) {
         if (whenFetched == null) return;
         getUserLocation(withProgress, location -> {
@@ -388,6 +328,7 @@ public class Weather {
         });
     }
 
+    private static final String CACHE_PREFERENCES = "storyWeatherCache";
     private static String cacheKey;
     private static State cacheValue;
 
@@ -398,8 +339,8 @@ public class Weather {
     public static State getCached() {
         if (cacheValue == null) {
             try {
-                String key = PillStackConfig.getPreferences().getString("weatherCacheKey", null);
-                String json = PillStackConfig.getPreferences().getString("weatherCacheValue", null);
+                String key = PreferencesUtils.getPreferences(CACHE_PREFERENCES).getString("weatherCacheKey", null);
+                String json = PreferencesUtils.getPreferences(CACHE_PREFERENCES).getString("weatherCacheValue", null);
                 if (json != null) {
                     cacheKey = key;
                     cacheValue = ExteraConfig.getGSON().fromJson(json, State.class);
@@ -417,8 +358,8 @@ public class Weather {
             cacheKey = key;
             cacheValue = state;
             String json = ExteraConfig.getGSON().toJson(state);
-            PillStackConfig.getEditor().putString("weatherCacheKey", key).apply();
-            PillStackConfig.getEditor().putString("weatherCacheValue", json).apply();
+            PreferencesUtils.getPreferences(CACHE_PREFERENCES).edit().putString("weatherCacheKey", key).apply();
+            PreferencesUtils.getPreferences(CACHE_PREFERENCES).edit().putString("weatherCacheValue", json).apply();
         } catch (Exception e) {
             FileLog.e(e);
         }

@@ -40,17 +40,12 @@ import androidx.annotation.Nullable;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.LocaleController;
-import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Adapters.FiltersView;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 
-import com.asteragram.messenger.pillstack.core.PillRegistry;
-import com.asteragram.messenger.pillstack.ui.PillStackView;
-import com.asteragram.messenger.pillstack.ui.pills.BasePill;
-import com.asteragram.messenger.pillstack.core.PillStackConfig;
 
 import java.util.ArrayList;
 
@@ -60,7 +55,7 @@ import me.vkryl.android.animator.FactorAnimator;
 import java.util.HashSet;
 
 @SuppressLint("ViewConstructor")
-public class FragmentSearchField extends FrameLayout implements FactorAnimator.Target, Theme.Colorable, NotificationCenter.NotificationCenterDelegate {
+public class FragmentSearchField extends FrameLayout implements FactorAnimator.Target, Theme.Colorable {
     private static final int ANIMATOR_ID_CLOSE_BUTTON_VISIBLE = 0;
     private static final int ANIMATOR_ID_SEARCH_ICON_VISIBLE = 1;
     private static final int ANIMATOR_ID_SEARCH_FILTERS_WIDTH = 2;
@@ -74,35 +69,13 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     private final ImageView searchIcon;
     private final ImageView closeIcon;
     private final LinearLayout additionalIconsLayout;
-    private PillStackView pillStackView;
     @Nullable
     private View pillHost;
     @Nullable
     private CharSequence pillMeasuredHint;
     private boolean closeButtonForcedVisible;
-    private boolean showPillStack;
     public final EditTextBoldCursor editText;
     private BlurredBackgroundDrawable blurredBackgroundDrawable;
-
-    @Override
-    protected void onAttachedToWindow() {
-        super.onAttachedToWindow();
-        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pillStackLayoutChanged);
-        updatePillStack(false);
-    }
-
-    @Override
-    protected void onDetachedFromWindow() {
-        super.onDetachedFromWindow();
-        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pillStackLayoutChanged);
-    }
-
-    @Override
-    public void didReceivedNotification(int id, int account, Object... args) {
-        if (id == NotificationCenter.pillStackLayoutChanged) {
-            updatePillStack(true);
-        }
-    }
 
     public FragmentSearchField(Context context, Theme.ResourcesProvider resourcesProvider) {
         super(context);
@@ -298,7 +271,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         pillMeasuredHint = hint;
         int hintWidth = TextUtils.isEmpty(hint) ? 0 : (int) Math.ceil(editText.getPaint().measureText(hint.toString()));
         int reserved = Math.max((int) animatorSearchFiltersWidth.getFactor() + dp(6), dp(48)) + hintWidth + dp(8);
-        measurePillChild(pillStackView, reserved);
         measurePillChild(pillHost, reserved);
         checkUi_editTextPaddings();
     }
@@ -313,7 +285,7 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
     }
 
     private void checkPillHint() {
-        if ((pillStackView != null && pillStackView.getVisibility() != GONE || pillHost != null && pillHost.getVisibility() != GONE) && !TextUtils.equals(pillMeasuredHint, editText.getHint())) {
+        if (pillHost != null && pillHost.getVisibility() != GONE && !TextUtils.equals(pillMeasuredHint, editText.getHint())) {
             requestLayout();
         }
     }
@@ -387,10 +359,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
             }
         }
 
-        if (pillStackView != null) {
-            pillStackView.updateColors();
-        }
-
         invalidate();
     }
     @Override
@@ -420,93 +388,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         checkCloseButtonVisible();
     }
 
-    public void showPillStack() {
-        // The main search field no longer shows the mod's shortcut pills.
-    }
-
-    private void updatePillStack(boolean animate) {
-        if (showPillStack && !PillStackConfig.getActivePills().isEmpty()) {
-            boolean justCreated = false;
-            if (pillStackView == null) {
-                pillStackView = new PillStackView(getContext());
-                justCreated = true;
-                addView(pillStackView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT), 6, 0, 6, 0));
-            }
-
-            final PillStackView view = pillStackView;
-
-            if (justCreated) {
-                if (animate) {
-                    view.setAlpha(0f);
-                    view.setScaleX(0.6f);
-                    view.setScaleY(0.6f);
-                    view.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                            .setDuration(250)
-                            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
-                            .withEndAction(() -> {
-                                if (pillStackView == view) {
-                                    view.setVisibilityFactor(1.0f - animatorCloseIconVisible.getFloatValue());
-                                }
-                            })
-                            .start();
-                } else {
-                    view.setVisibilityFactor(1.0f - animatorCloseIconVisible.getFloatValue());
-                }
-            }
-
-            view.clearPills();
-            int indexToSelect = 0;
-            for (int i = 0; i < PillStackConfig.getActivePills().size(); i++) {
-                Integer pillId = PillStackConfig.getActivePills().get(i);
-                BasePill pill = getPill(pillId);
-                if (pill != null) {
-                    view.addPill(pill);
-                    if (pillId == PillStackConfig.getLastActivePillId()) {
-                        indexToSelect = view.getPillsCount() - 1;
-                    }
-                }
-            }
-
-            if (view.getPillsCount() == 0) {
-                if (pillStackView == view) {
-                    pillStackView = null;
-                }
-                if (animate && view.getVisibility() == VISIBLE && view.getAlpha() > 0) {
-                    view.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f)
-                            .setDuration(250)
-                            .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
-                            .withEndAction(() -> removeView(view))
-                            .start();
-                } else {
-                    removeView(view);
-                }
-            } else {
-                view.setCurrentIndex(indexToSelect);
-            }
-        } else if (pillStackView != null) {
-            final PillStackView view = pillStackView;
-            pillStackView = null;
-            if (animate && view.getVisibility() == VISIBLE && view.getAlpha() > 0) {
-                view.animate().alpha(0f).scaleX(0.6f).scaleY(0.6f)
-                        .setDuration(250)
-                        .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
-                        .withEndAction(() -> removeView(view))
-                        .start();
-            } else {
-                removeView(view);
-            }
-        }
-    }
-
-    @Nullable
-    private BasePill getPill(Integer pillId) {
-        PillRegistry.PillInfo info = PillRegistry.getPillInfo(pillId);
-        if (info != null && info.creator() != null) {
-            return info.creator().create(getContext(), resourcesProvider);
-        }
-        return null;
-    }
-
     private long closeButtonHideDuration = -1;
 
     /** A quicker fade for the clear button when it hides (e.g. as search closes); showing keeps the usual timing. */
@@ -528,9 +409,6 @@ public class FragmentSearchField extends FrameLayout implements FactorAnimator.T
         if (id == ANIMATOR_ID_CLOSE_BUTTON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(closeIcon, factor);
             closeIcon.setRotation((1 - factor) * 90);
-            if (pillStackView != null) {
-                pillStackView.setVisibilityFactor(1.0f - factor);
-            }
         } else if (id == ANIMATOR_ID_SEARCH_ICON_VISIBLE) {
             FragmentFloatingButton.setAnimatedVisibility(searchIcon, factor);
         } else if (id == ANIMATOR_ID_SEARCH_FILTERS_WIDTH) {

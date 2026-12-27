@@ -13,7 +13,7 @@
 
 package com.asteragram.messenger.icons
 
-import com.asteragram.messenger.export.output.ExportFiles
+import com.asteragram.messenger.utils.text.FileNameUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -267,7 +267,7 @@ object IconPackStorage {
             }
             sharedDirectory.create()
 
-            val sanitizedName = ExportFiles.fileNameFromUserString(pack.name)
+            val sanitizedName = FileNameUtils.fileNameFromUserString(pack.name)
             val outputFile = sharedDirectory.file("$sanitizedName.icons").file
 
             packDirectory.zipTo(outputFile, iconPackArchiveSaveOptions).file

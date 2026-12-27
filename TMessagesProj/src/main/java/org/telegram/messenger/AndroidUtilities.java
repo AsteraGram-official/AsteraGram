@@ -152,7 +152,6 @@ import com.google.android.gms.tasks.Task;
 
 import com.asteragram.messenger.DividerStyle;
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.pdf.ui.PdfViewerActivity;
 import com.asteragram.messenger.proxy.ProxyController;
 import com.asteragram.messenger.utils.ui.FontUtils;
 import com.asteragram.messenger.utils.ui.InterfaceFontStore;
@@ -4342,9 +4341,6 @@ public class AndroidUtilities {
             f = FileLoader.getInstance(UserConfig.selectedAccount).getPathToMessage(message.messageOwner);
         }
         if (f != null && f.exists()) {
-            if (parentFragment != null && PdfViewerActivity.isPdf(message) && PdfViewerActivity.open(parentFragment, message)) {
-                return;
-            }
             if (parentFragment != null && f.getName().toLowerCase().endsWith("attheme")) {
                 Theme.ThemeInfo themeInfo = Theme.applyThemeFile(f, message.getDocumentName(), null, true);
                 if (themeInfo != null) {
@@ -4376,6 +4372,8 @@ public class AndroidUtilities {
                                 realMimeType = null;
                             }
                         }
+                    } else if ("application/pdf".equalsIgnoreCase(document.mime_type)) {
+                        realMimeType = "application/pdf";
                     }
                     if (Build.VERSION.SDK_INT >= 24) {
                         intent.setDataAndType(FileProvider.getUriForFile(activity, ApplicationLoader.getApplicationId() + ".provider", f), realMimeType != null ? realMimeType : "text/plain");
@@ -4437,6 +4435,8 @@ public class AndroidUtilities {
                         realMimeType = null;
                     }
                 }
+            } else if ("application/pdf".equalsIgnoreCase(mimeType)) {
+                realMimeType = "application/pdf";
             }
             if (realMimeType != null && realMimeType.equals("application/vnd.android.package-archive")) {
                 if (restrict) return true;

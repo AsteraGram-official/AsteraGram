@@ -51,7 +51,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         HIDE_DIALOGS_SEARCH_BAR,
         SENDER_MINI_AVATARS,
         ACTION_BAR_TITLE,
-        PILL_STACK,
+        RESERVED_12, // Preserve existing setting IDs.
         FOLDERS_PREVIEW,
         TAB_TITLE,
         TAB_COUNTER,

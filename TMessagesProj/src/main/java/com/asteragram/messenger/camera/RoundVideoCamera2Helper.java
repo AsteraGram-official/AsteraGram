@@ -13,7 +13,6 @@
 
 package com.asteragram.messenger.camera;
 
-import android.content.Context;
 import android.graphics.Rect;
 import android.hardware.camera2.CameraCharacteristics;
 import android.hardware.camera2.CameraManager;
@@ -26,8 +25,6 @@ import android.util.Size;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.asteragram.messenger.ExteraConfig;
-
 import org.telegram.messenger.FileLog;
 
 import java.util.Set;
@@ -36,7 +33,6 @@ public final class RoundVideoCamera2Helper {
 
     public static final long FOCUS_HOLD_MS = 5000L;
     private static final float FOCUS_REGION_FRACTION = 1f / 6f;
-    private static final float WIDER_CAMERA_MARGIN = 0.05f;
 
     private RoundVideoCamera2Helper() {
     }
@@ -149,45 +145,6 @@ public final class RoundVideoCamera2Helper {
         return true;
     }
 
-    public static void applyStabilization(
-            @NonNull CaptureRequest.Builder builder,
-            @NonNull CameraCharacteristics characteristics
-    ) {
-        if (!ExteraConfig.getCameraStabilization()) {
-            return;
-        }
-        int[] modes = characteristics.get(CameraCharacteristics.CONTROL_AVAILABLE_VIDEO_STABILIZATION_MODES);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                && contains(modes, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION)) {
-            builder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_PREVIEW_STABILIZATION);
-        } else if (contains(modes, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON)) {
-            builder.set(CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE, CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_ON);
-        }
-    }
-
-    @Nullable
-    public static float[] readZoomRange(@NonNull Context context, @Nullable String cameraId) {
-        if (cameraId == null) {
-            return null;
-        }
-        try {
-            CameraManager manager = (CameraManager) context.getSystemService(Context.CAMERA_SERVICE);
-            if (manager == null) {
-                return null;
-            }
-            CameraCharacteristics characteristics = manager.getCameraCharacteristics(cameraId);
-            if (usesZoomRatio(characteristics)) {
-                Range<Float> range = characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
-                return new float[]{range.getLower(), range.getUpper()};
-            }
-            Float maxDigitalZoom = characteristics.get(CameraCharacteristics.SCALER_AVAILABLE_MAX_DIGITAL_ZOOM);
-            return new float[]{1f, maxDigitalZoom == null ? 1f : maxDigitalZoom};
-        } catch (Exception e) {
-            FileLog.e(e);
-            return null;
-        }
-    }
-
     public static boolean isPreferredBackCamera(
             @NonNull CameraManager manager,
             @NonNull String candidateId,
@@ -201,11 +158,6 @@ public final class RoundVideoCamera2Helper {
             if (candidatePaired != isInConcurrentPair(manager, currentId)) {
                 return candidatePaired;
             }
-        }
-        float candidateZoom = minZoomRatio(candidate);
-        float currentZoom = minZoomRatio(current);
-        if (Math.abs(candidateZoom - currentZoom) > WIDER_CAMERA_MARGIN) {
-            return candidateZoom < currentZoom;
         }
         return Boolean.TRUE.equals(candidate.get(CameraCharacteristics.FLASH_INFO_AVAILABLE))
                 && !Boolean.TRUE.equals(current.get(CameraCharacteristics.FLASH_INFO_AVAILABLE));
@@ -225,31 +177,6 @@ public final class RoundVideoCamera2Helper {
             FileLog.e(e);
         }
         return false;
-    }
-
-    private static float minZoomRatio(@NonNull CameraCharacteristics characteristics) {
-        if (!usesZoomRatio(characteristics)) {
-            return 1f;
-        }
-        return characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE).getLower();
-    }
-
-    public static float getInitialZoomRatio(@Nullable CameraCharacteristics characteristics) {
-        if (characteristics == null || !ExteraConfig.getStartWithWideAngleCamera() || !usesZoomRatio(characteristics)) {
-            return 1f;
-        }
-        Integer facing = characteristics.get(CameraCharacteristics.LENS_FACING);
-        if (facing == null || facing != CameraCharacteristics.LENS_FACING_BACK) {
-            return 1f;
-        }
-        Range<Float> range = characteristics.get(CameraCharacteristics.CONTROL_ZOOM_RATIO_RANGE);
-        return Math.min(1f, range.getLower());
-    }
-
-    public static void applyInitialZoom(@NonNull CaptureRequest.Builder builder, @NonNull CameraCharacteristics characteristics) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && usesZoomRatio(characteristics)) {
-            builder.set(CaptureRequest.CONTROL_ZOOM_RATIO, getInitialZoomRatio(characteristics));
-        }
     }
 
     private static boolean usesZoomRatio(@NonNull CameraCharacteristics characteristics) {

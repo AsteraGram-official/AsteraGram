@@ -61,7 +61,6 @@ import android.widget.OverScroller;
 import android.widget.TextView;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.inline.InlineMathController;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildVars;
@@ -1068,11 +1067,6 @@ public class EditTextBoldCursor extends EditTextEffects {
         }
 
         int topPadding = getExtendedPaddingTop();
-        final InlineMathController inlineMath = getInlineMath();
-        final int inlineMathLeft = inlineMath == null ? 0 : getTotalPaddingLeft();
-        final int inlineMathTop = inlineMath == null ? 0 : getTotalPaddingTop();
-        final float inlineMathCursorX = inlineMath == null ? 0 : inlineMath.getCursorShiftX();
-        final float inlineMathCursorY = inlineMath == null ? 0 : inlineMath.getCursorShiftY();
         scrollY = Integer.MAX_VALUE;
         try {
             if (mScrollYField != null) {
@@ -1089,9 +1083,6 @@ public class EditTextBoldCursor extends EditTextEffects {
         ignoreTopCount = 1;
         ignoreBottomCount = 1;
         canvas.save();
-        if (inlineMath != null) {
-            inlineMath.clipReplacedParagraph(canvas, inlineMathTop);
-        }
         canvas.translate(0, topPadding);
         try {
             drawInMaim = true;
@@ -1134,7 +1125,7 @@ public class EditTextBoldCursor extends EditTextEffects {
                             voffsetCursor = getTotalPaddingTop() - getExtendedPaddingTop();
                         }
                     }
-                    canvas.translate(getPaddingLeft() + inlineMathCursorX, getExtendedPaddingTop() + voffsetCursor + inlineMathCursorY);
+                    canvas.translate(getPaddingLeft(), getExtendedPaddingTop() + voffsetCursor);
                     Layout layout = getLayout();
                     int line = layout.getLineForOffset(getSelectionStart());
                     int lineCount = layout.getLineCount();
@@ -1173,7 +1164,7 @@ public class EditTextBoldCursor extends EditTextEffects {
                             voffsetCursor = getTotalPaddingTop() - getExtendedPaddingTop();
                         }
                     }
-                    canvas.translate(getPaddingLeft() + inlineMathCursorX, getExtendedPaddingTop() + voffsetCursor + inlineMathCursorY);
+                    canvas.translate(getPaddingLeft(), getExtendedPaddingTop() + voffsetCursor);
                     Layout layout = getLayout();
                     int line = layout.getLineForOffset(getSelectionStart());
                     int lineCount = layout.getLineCount();
@@ -1199,9 +1190,6 @@ public class EditTextBoldCursor extends EditTextEffects {
                     }
                 }
             }
-        }
-        if (inlineMath != null) {
-            inlineMath.draw(canvas, inlineMathLeft, inlineMathTop, getScrollY() - offsetY, getScrollY() + getMeasuredHeight() - offsetY);
         }
         if (lineVisible && lineColor != 0) {
             int lineWidth = dp(1);
@@ -1354,8 +1342,7 @@ public class EditTextBoldCursor extends EditTextEffects {
     }
 
     private void updateCursorPosition(int top, int bottom, float horizontal) {
-        final InlineMathController inlineMath = getInlineMath();
-        final int left = clampHorizontalPosition(gradientDrawable, horizontal, inlineMath == null || !inlineMath.hasCursorShift());
+        final int left = clampHorizontalPosition(gradientDrawable, horizontal, true);
         final int width = dp(cursorWidth);
         gradientDrawable.setBounds(left, top - mTempRect.top, left + width, bottom + mTempRect.bottom);
     }
