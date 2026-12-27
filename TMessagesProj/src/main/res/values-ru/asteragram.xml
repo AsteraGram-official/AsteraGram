@@ -1705,7 +1705,6 @@
     <string name="BlockedRequests_two">%1$d заблокировано</string>
     <string name="MaximumReactionsGroupValue_two">%d реакции на сообщение</string>
 
-    <string name="AsteraYearRecapBannerSubtitle">Узнай, каким был твой 2026 год</string>
     <string name="AsteraPostcardTab">Открытка</string>
     <string name="AsteraPostcardTitle">Новогодняя открытка</string>
     <string name="AsteraPostcardHeadline">С Новым годом!</string>
@@ -1720,22 +1719,6 @@
     <string name="AsteraPostcardPreview">Предпросмотр открытки</string>
     <string name="AsteraPostcardError">Не удалось открыть открытку. Попробуй ещё раз.</string>
     <string name="AsteraPostcardFinishSelection">Отправь или убери выбранные вложения, прежде чем создать открытку.</string>
-    <string name="AsteraYearRecapTitle">Итоги 2026 года</string>
-    <string name="AsteraYearRecapSummary">Вспомни год по перепискам, сохранённым на устройстве</string>
-    <string name="AsteraYearRecapCardTitle">Твой год в цифрах</string>
-    <string name="AsteraYearRecapLocalLabel">Только данные, уже сохранённые на устройстве</string>
-    <string name="AsteraYearRecapOutgoing">Исходящие записи</string>
-    <string name="AsteraYearRecapIncoming">Входящие записи</string>
-    <string name="AsteraYearRecapChats">Чатов в кэше</string>
-    <string name="AsteraYearRecapCoverage">Даты в кэше: %1$s – %2$s</string>
-    <string name="AsteraYearRecapCardNote">Только локальный кэш, а не вся история за год.</string>
-    <string name="AsteraYearRecapPrivacy">Подсчитаны сохранённые записи сообщений, включая некоторые служебные, а не вся история. Секретные чаты, «Избранное» и неотправленные сообщения исключены. Ничего не загружается из сети и не передаётся на сервер. Карточкой без имён собеседников и текста сообщений можно поделиться по желанию.</string>
-    <string name="AsteraYearRecapLoading">Готовим итоги на устройстве…</string>
-    <string name="AsteraYearRecapEmpty">На устройстве нет подходящих записей за 2026 год.</string>
-    <string name="AsteraYearRecapUnavailable">Не удалось прочитать данные для итогов.</string>
-    <string name="AsteraYearRecapRetry">Повторить</string>
-    <string name="AsteraYearRecapShare">Поделиться итогами</string>
-    <string name="AsteraYearRecapShareFailed">Не удалось создать изображение итогов.</string>
     <string name="AsteraHolidaySnowStyle">Стиль снега</string>
     <string name="AsteraHolidaySnowFine">Мелкий снег</string>
     <string name="AsteraHolidaySnowFlakes">Крупные снежинки</string>

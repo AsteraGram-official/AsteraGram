@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Application;
 import android.content.SharedPreferences;
@@ -9,6 +10,7 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.Choreographer;
@@ -17,23 +19,21 @@ import android.view.ViewTreeObserver;
 import android.view.Window;
 
 import com.asteragram.messenger.ExteraConfig;
-import com.asteragram.messenger.holiday.AsteraHolidayVisuals;
 
-import org.telegram.messenger.LiteMode;
-import org.telegram.messenger.Utilities;
-
+import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
 /** One drawable per app window. The overlay never participates in input or accessibility. */
 public final class AsteraSnowOverlay extends Drawable implements View.OnAttachStateChangeListener,
         View.OnLayoutChangeListener, ViewTreeObserver.OnWindowFocusChangeListener,
         SharedPreferences.OnSharedPreferenceChangeListener {
-    private static final WeakHashMap<View, Boolean> installed = new WeakHashMap<>();
+    private static final WeakHashMap<View, WeakReference<AsteraSnowOverlay>> installed = new WeakHashMap<>();
     private static final String SNOW_ENABLED = "showFallingCapsuleSnow";
     private static final String SNOW_STYLE = "fallingCapsuleSnowStyle";
     private static final int FLAKES = 1;
     private static final int SPARSE = 2;
     private static final long MOTION_CHECK_INTERVAL_MS = 1000L;
+    private static final long MAX_FRAME_DELTA_NANOS = 100_000_000L;
     private static final float[] FLAKE_X = {1f, .5f, -.5f, -1f, -.5f, .5f};
     private static final float[] FLAKE_Y = {0f, .8660254f, .8660254f, 0f, -.8660254f, -.8660254f};
 
@@ -41,7 +41,7 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override public void onActivityStarted(Activity activity) { install(activity.getWindow()); }
             @Override public void onActivityCreated(Activity activity, Bundle state) {}
-            @Override public void onActivityResumed(Activity activity) {}
+            @Override public void onActivityResumed(Activity activity) { install(activity.getWindow()); }
             @Override public void onActivityPaused(Activity activity) {}
             @Override public void onActivityStopped(Activity activity) {}
             @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
@@ -54,8 +54,15 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
     }
 
     public static void installRoot(View host) {
-        if (host == null || installed.put(host, Boolean.TRUE) != null) return;
+        if (host == null) return;
+        WeakReference<AsteraSnowOverlay> reference = installed.get(host);
+        AsteraSnowOverlay previous = reference == null ? null : reference.get();
+        if (previous != null) {
+            previous.restartAnimation();
+            return;
+        }
         AsteraSnowOverlay snow = new AsteraSnowOverlay(host);
+        installed.put(host, new WeakReference<>(snow));
         host.getOverlay().add(snow);
         host.addOnAttachStateChangeListener(snow);
         host.addOnLayoutChangeListener(snow);
@@ -69,16 +76,17 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
     private final Path flakePath = new Path();
     private final Choreographer choreographer = Choreographer.getInstance();
     private final Choreographer.FrameCallback nextFrame = this::onFrame;
+    private final Runnable motionRetry = () -> {
+        motionRetryScheduled = false;
+        refreshAnimation();
+    };
     private ViewTreeObserver observer;
     private boolean frameScheduled;
+    private boolean motionRetryScheduled;
     private long lastFrameNanos;
     private long animationTimeNanos;
     private long lastMotionCheck = -1;
     private boolean motionAllowed;
-    private final Utilities.Callback<Boolean> powerSaverListener = ignored -> {
-        lastMotionCheck = -1;
-        invalidateSelf();
-    };
 
     private AsteraSnowOverlay(View host) {
         this.host = host;
@@ -95,45 +103,78 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
         observer = view.getViewTreeObserver();
         observer.addOnWindowFocusChangeListener(this);
         ExteraConfig.getPreferences().registerOnSharedPreferenceChangeListener(this);
-        LiteMode.addOnPowerSaverAppliedListener(powerSaverListener);
-        lastMotionCheck = -1;
-        invalidateSelf();
+        restartAnimation();
     }
 
     @Override
     public void onViewDetachedFromWindow(View view) {
-        stopFrames();
+        stopAnimation();
         if (observer != null && observer.isAlive()) observer.removeOnWindowFocusChangeListener(this);
         observer = null;
         ExteraConfig.getPreferences().unregisterOnSharedPreferenceChangeListener(this);
-        LiteMode.removeOnPowerSaverAppliedListener(powerSaverListener);
     }
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
-        lastMotionCheck = -1;
-        if (hasFocus) invalidateSelf();
-        else stopFrames();
+        if (hasFocus) {
+            host.post(this::restartAnimation);
+        } else {
+            stopAnimation();
+            invalidateSelf();
+        }
     }
 
     @Override
     public void onLayoutChange(View view, int l, int t, int r, int b, int oldL, int oldT, int oldR, int oldB) {
         setBounds(0, 0, r - l, b - t);
+        refreshAnimation();
     }
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
         if (key == null || SNOW_ENABLED.equals(key) || SNOW_STYLE.equals(key)) {
-            host.post(this::invalidateSelf);
+            host.post(this::restartAnimation);
         }
+    }
+
+    private boolean canAnimate() {
+        return host.isAttachedToWindow() && host.getRootView() == host && host.isShown()
+                && host.getWindowVisibility() == View.VISIBLE && host.hasWindowFocus()
+                && ExteraConfig.getShowFallingCapsuleSnow()
+                && getBounds().width() >= 36f * density && getBounds().height() > 0;
+    }
+
+    private void restartAnimation() {
+        lastMotionCheck = -1;
+        stopAnimation();
+        refreshAnimation();
+        host.postInvalidateOnAnimation();
+    }
+
+    private void refreshAnimation() {
+        if (!canAnimate()) {
+            stopAnimation();
+        } else if (shouldAnimate()) {
+            cancelMotionRetry();
+            requestFrame();
+        } else {
+            stopFrames();
+            scheduleMotionRetry();
+        }
+        invalidateSelf();
     }
 
     private void onFrame(long frameTimeNanos) {
         frameScheduled = false;
+        if (!canAnimate() || !shouldAnimate()) {
+            refreshAnimation();
+            return;
+        }
         if (lastFrameNanos != 0) {
-            animationTimeNanos += Math.max(0L, frameTimeNanos - lastFrameNanos);
+            animationTimeNanos += Math.min(MAX_FRAME_DELTA_NANOS, Math.max(0L, frameTimeNanos - lastFrameNanos));
         }
         lastFrameNanos = frameTimeNanos;
+        requestFrame();
         invalidateSelf();
     }
 
@@ -142,6 +183,25 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
             frameScheduled = true;
             choreographer.postFrameCallback(nextFrame);
         }
+    }
+
+    private void scheduleMotionRetry() {
+        if (!motionRetryScheduled) {
+            motionRetryScheduled = true;
+            host.postDelayed(motionRetry, MOTION_CHECK_INTERVAL_MS);
+        }
+    }
+
+    private void cancelMotionRetry() {
+        if (motionRetryScheduled) {
+            host.removeCallbacks(motionRetry);
+            motionRetryScheduled = false;
+        }
+    }
+
+    private void stopAnimation() {
+        cancelMotionRetry();
+        stopFrames();
     }
 
     private void stopFrames() {
@@ -154,21 +214,20 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
 
     @Override
     public void draw(Canvas canvas) {
-        // A full-screen viewer may be reparented into the activity; then it shares that window's overlay.
-        if (!host.isAttachedToWindow() || host.getRootView() != host || !host.isShown()
-                || host.getWindowVisibility() != View.VISIBLE || !ExteraConfig.getShowFallingCapsuleSnow()) {
-            stopFrames();
+        if (!canAnimate()) {
+            stopAnimation();
             return;
         }
+        if (!shouldAnimate()) {
+            stopFrames();
+            scheduleMotionRetry();
+            return;
+        }
+        cancelMotionRetry();
+        requestFrame();
         final int width = getBounds().width();
         final int height = getBounds().height();
-        if (width < 36f * density || height <= 0) {
-            stopFrames();
-            return;
-        }
-
-        final boolean motion = shouldAnimate();
-        final double frame = motion ? animationTimeNanos / 1_000_000.0 : 0.0;
+        final double frame = animationTimeNanos / 1_000_000.0;
         final int style = ExteraConfig.getFallingCapsuleSnowStyle();
         final float offscreen = (style == FLAKES ? 6f : 2f) * density;
         final float distance = height + 2f * offscreen;
@@ -194,17 +253,12 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
                 canvas.drawCircle(x, y, radius, snowPaint);
             }
         }
-        if (motion && host.hasWindowFocus()) {
-            requestFrame();
-        } else {
-            stopFrames();
-        }
     }
 
     private boolean shouldAnimate() {
         long now = SystemClock.elapsedRealtime();
         if (lastMotionCheck < 0 || now - lastMotionCheck >= MOTION_CHECK_INTERVAL_MS) {
-            motionAllowed = AsteraHolidayVisuals.animationsAllowed(host.getContext());
+            motionAllowed = Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
             lastMotionCheck = now;
         }
         return motionAllowed;

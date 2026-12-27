@@ -1673,7 +1673,6 @@
     <string name="AsteraReleaseNoChanges">No changelog provided.</string>
     <string name="AsteraReleaseFailed">Download or installation failed. Tap to retry.</string>
 
-    <string name="AsteraYearRecapBannerSubtitle">Discover your 2026 in AsteraGram</string>
     <string name="AsteraPostcardTab">Postcard</string>
     <string name="AsteraPostcardTitle">New Year postcard</string>
     <string name="AsteraPostcardHeadline">Happy New Year!</string>
@@ -1688,22 +1687,6 @@
     <string name="AsteraPostcardPreview">Postcard preview</string>
     <string name="AsteraPostcardError">Could not open the postcard. Please try again.</string>
     <string name="AsteraPostcardFinishSelection">Send or clear the selected attachments before opening the postcard editor.</string>
-    <string name="AsteraYearRecapTitle">Your 2026 recap</string>
-    <string name="AsteraYearRecapSummary">A look back at your locally cached conversations</string>
-    <string name="AsteraYearRecapCardTitle">Your year in numbers</string>
-    <string name="AsteraYearRecapLocalLabel">Only data already on this device</string>
-    <string name="AsteraYearRecapOutgoing">Outgoing records</string>
-    <string name="AsteraYearRecapIncoming">Incoming records</string>
-    <string name="AsteraYearRecapChats">Chats in cache</string>
-    <string name="AsteraYearRecapCoverage">Dates in cache: %1$s – %2$s</string>
-    <string name="AsteraYearRecapCardNote">Local cache only. Not your complete annual history.</string>
-    <string name="AsteraYearRecapPrivacy">Counts include cached message records (including some service messages), not your entire history. Secret chats, Saved Messages and unsent messages are excluded. Nothing is downloaded or uploaded. You choose whether to share the card; it contains no chat names or message text.</string>
-    <string name="AsteraYearRecapLoading">Preparing your recap locally…</string>
-    <string name="AsteraYearRecapEmpty">No eligible 2026 records are cached on this device.</string>
-    <string name="AsteraYearRecapUnavailable">Could not read the local recap.</string>
-    <string name="AsteraYearRecapRetry">Try again</string>
-    <string name="AsteraYearRecapShare">Share recap</string>
-    <string name="AsteraYearRecapShareFailed">Could not create the recap image.</string>
     <string name="AsteraHolidaySnowStyle">Snow style</string>
     <string name="AsteraHolidaySnowFine">Fine snow</string>
     <string name="AsteraHolidaySnowFlakes">Large snowflakes</string>

@@ -99,9 +99,6 @@ import org.telegram.ui.recyclerview.LinearSmoothScrollerCustom;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewpager.widget.ViewPager;
 
-import com.asteragram.messenger.holiday.AsteraHolidaySeason;
-import com.asteragram.messenger.holiday.AsteraYearRecapActivity;
-import com.asteragram.messenger.holiday.AsteraYearRecapBanner;
 import com.asteragram.messenger.AvatarCornerType;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.export.ui.ExportPanelCell;
@@ -822,8 +819,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private FrameLayout fragmentContextViewWrapper;
     private DialogsActivityTopPanelLayout topPanelLayout;
     private View asteraReleasePanel;
-    private AsteraYearRecapBanner asteraYearRecapPanel;
-    private final Runnable asteraYearRecapCheck = this::refreshAsteraYearRecapPanel;
     private DialogsActivityTopBubblesFadeView topBubblesFadeView;
     private ActiveGiftAuctionsHintCell activeGiftAuctionsHintCell;
     private ExportPanelCell exportPanelCell;
@@ -3476,7 +3471,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onFragmentDestroy() {
-        AndroidUtilities.cancelRunOnUIThread(asteraYearRecapCheck);
         AndroidUtilities.cancelRunOnUIThread(resortAfterTopicsLoaded);
         endListViews();
         super.onFragmentDestroy();
@@ -3696,8 +3690,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         communityPendingRequests = null;
         topPanelLayout = null;
         asteraReleasePanel = null;
-        asteraYearRecapPanel = null;
-        AndroidUtilities.cancelRunOnUIThread(asteraYearRecapCheck);
 
         ActionBarMenu menu = actionBar.createMenu();
         menu.setTranslationX(-dp(5));
@@ -7784,7 +7776,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
-        scheduleAsteraYearRecapCheck(350);
         if (usesArchiveFolderTabs() && viewPages != null) {
             updateFilterTabs(false, false);
         }
@@ -8041,7 +8032,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onPause() {
         super.onPause();
-        AndroidUtilities.cancelRunOnUIThread(asteraYearRecapCheck);
         endListViews();
         if (storiesBulletin != null) {
             storiesBulletin.hide();
@@ -8141,7 +8131,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     @Override
     public void onBecomeFullyHidden() {
-        AndroidUtilities.cancelRunOnUIThread(asteraYearRecapCheck);
         if (closeSearchFieldOnHide) {
             if (actionBar != null) {
                 actionBar.closeSearchField();
@@ -8180,7 +8169,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onBecomeFullyVisible() {
         super.onBecomeFullyVisible();
-        scheduleAsteraYearRecapCheck(350);
         checkUi_mainTabsVisible();
         if (isArchive()) {
             SharedPreferences preferences = MessagesController.getGlobalMainSettings();
@@ -15309,16 +15297,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     @Override
-    public void onParentBecomeFullyVisible() {
-        scheduleAsteraYearRecapCheck(350);
-    }
-
-    @Override
-    public void onParentTabAppear() {
-        scheduleAsteraYearRecapCheck(350);
-    }
-
-    @Override
     public void onParentScrollToTop() {
         if (viewPages != null && viewPages[0] != null) {
             int topPosition = viewPages[0].dialogsType == 0 && hasHiddenArchive() && viewPages[0].archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN ? 1 : 0;
@@ -15424,7 +15402,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     public boolean showAsteraReleasePanel(View panel) {
         if (topPanelLayout == null || communityId != 0 || onlySelect || initialDialogsType != 0) return false;
         if (asteraReleasePanel != null) topPanelLayout.removeView(asteraReleasePanel);
-        if (asteraYearRecapPanel != null) topPanelLayout.setViewVisible(asteraYearRecapPanel, false);
         asteraReleasePanel = panel;
         topPanelLayout.addView(panel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         topPanelLayout.setDebugName(panel, "asteragram release");
@@ -15438,46 +15415,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     public void hideAsteraReleasePanel(View panel) {
-        if (topPanelLayout != null && asteraReleasePanel == panel) {
-            topPanelLayout.setViewVisible(panel, false);
-            scheduleAsteraYearRecapCheck(350);
-        }
-    }
-
-    private void scheduleAsteraYearRecapCheck(long delay) {
-        AndroidUtilities.cancelRunOnUIThread(asteraYearRecapCheck);
-        if (AsteraHolidaySeason.isActive()) {
-            AndroidUtilities.runOnUIThread(asteraYearRecapCheck, delay);
-        } else if (topPanelLayout != null && asteraYearRecapPanel != null) {
-            topPanelLayout.setViewVisible(asteraYearRecapPanel, false);
-        }
-    }
-
-    private boolean canShowAsteraYearRecap() {
-        return topPanelLayout != null && communityId == 0 && !onlySelect && initialDialogsType == DIALOGS_TYPE_DEFAULT && folderId == 0
-                && !isPaused && !isFinished && LaunchActivity.isResumed && !SharedConfig.appLocked && !SharedConfig.isWaitingForPasscodeEnter
-                && LaunchActivity.getLastFragmentIncludeMainTabs() == this;
-    }
-
-    private void refreshAsteraYearRecapPanel() {
-        AndroidUtilities.cancelRunOnUIThread(asteraYearRecapCheck);
-        if (topPanelLayout == null) return;
-        boolean visible = canShowAsteraYearRecap();
-        boolean show = visible && AsteraYearRecapActivity.shouldShowReminder(currentAccount)
-                && (asteraReleasePanel == null || !isAsteraReleasePanelVisible(asteraReleasePanel));
-        if (show && asteraYearRecapPanel == null && getContext() != null) {
-            asteraYearRecapPanel = new AsteraYearRecapBanner(getContext(), getResourceProvider(), () -> {
-                if (canShowAsteraYearRecap() && AsteraHolidaySeason.isActive()) presentFragment(new AsteraYearRecapActivity(currentAccount));
-            }, () -> {
-                AsteraYearRecapActivity.dismissReminder(currentAccount);
-                refreshAsteraYearRecapPanel();
-            });
-            topPanelLayout.addView(asteraYearRecapPanel, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
-            topPanelLayout.setDebugName(asteraYearRecapPanel, "asteragram year recap");
-            topPanelLayout.setPriority(asteraYearRecapPanel, 1);
-        }
-        if (asteraYearRecapPanel != null) topPanelLayout.setViewVisible(asteraYearRecapPanel, show);
-        if (visible && AsteraHolidaySeason.isActive()) scheduleAsteraYearRecapCheck(60_000);
+        if (topPanelLayout != null && asteraReleasePanel == panel) topPanelLayout.setViewVisible(panel, false);
     }
 
     public float getTopPanelAnimatedHeight() {
@@ -15722,7 +15660,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     if (topPanelLayout != null) {
                         topPanelLayout.updateColors();
                         if (asteraReleasePanel instanceof Theme.Colorable) ((Theme.Colorable) asteraReleasePanel).updateColors();
-                        if (asteraYearRecapPanel != null) asteraYearRecapPanel.updateColors();
                     }
                     if (topBubblesFadeView != null) {
                         topBubblesFadeView.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));

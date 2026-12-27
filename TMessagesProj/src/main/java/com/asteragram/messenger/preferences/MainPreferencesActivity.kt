@@ -18,8 +18,6 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.Gravity
 import android.widget.TextView
-import com.asteragram.messenger.holiday.AsteraHolidaySeason
-import com.asteragram.messenger.holiday.AsteraYearRecapActivity
 import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.asteraDesignMode
 import com.asteragram.messenger.transitionAnimation
@@ -65,8 +63,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         PROXY_CATEGORY,
         ARCHIVE_CATEGORY,
         THEME_CATEGORY,
-        DESIGN_CATEGORY,
-        YEAR_RECAP;
+        DESIGN_CATEGORY;
 
         val id: Int = ordinal + 1
     }
@@ -123,9 +120,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
 
         addCard(PreferenceItem.THEME_CATEGORY, R.string.AsteraThemePicker, R.drawable.msg_theme, "asteraTheme", R.string.AsteraThemePickerSummary)
         addCard(PreferenceItem.DESIGN_CATEGORY, R.string.AsteraDesignTitle, R.drawable.msg_photo_settings, "asteraDesign", R.string.AsteraDesignSummary)
-        if (AsteraHolidaySeason.isActive()) {
-            addCard(PreferenceItem.YEAR_RECAP, R.string.AsteraYearRecapTitle, R.drawable.msg_stats, "yearRecap", R.string.AsteraYearRecapSummary)
-        }
         addCard(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance", R.string.AsteraCardAppearanceSummary)
         addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
         addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
@@ -153,7 +147,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.ARCHIVE_CATEGORY -> presentFragment(org.telegram.ui.DeletedMessagesActivity())
             PreferenceItem.THEME_CATEGORY -> presentFragment(AsteraThemePickerActivity())
             PreferenceItem.DESIGN_CATEGORY -> showDesignDialog()
-            PreferenceItem.YEAR_RECAP -> if (AsteraHolidaySeason.isActive()) presentFragment(AsteraYearRecapActivity(currentAccount))
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {

@@ -5,7 +5,8 @@ import java.util.GregorianCalendar;
 
 public final class AsteraHolidaySeason {
 
-    private static final int RELEASE_DATE = 20261229;
+    private static final int POSTCARD_START_DATE = 20261227;
+    private static final int VISUALS_START_DATE = 20261229;
     private static final int NEW_YEAR_DATE = 20270101;
     private static final int LAST_ACTIVE_DATE = 20270107;
 
@@ -16,13 +17,22 @@ public final class AsteraHolidaySeason {
         return isActive(new GregorianCalendar());
     }
 
+    public static boolean isVisualsActive() {
+        return isVisualsActive(new GregorianCalendar());
+    }
+
     public static boolean isNewYearDay() {
         return isNewYearDay(new GregorianCalendar());
     }
 
     static boolean isActive(Calendar calendar) {
         int date = calendarDate(calendar);
-        return date >= RELEASE_DATE && date <= LAST_ACTIVE_DATE;
+        return date >= POSTCARD_START_DATE && date <= LAST_ACTIVE_DATE;
+    }
+
+    static boolean isVisualsActive(Calendar calendar) {
+        int date = calendarDate(calendar);
+        return date >= VISUALS_START_DATE && date <= LAST_ACTIVE_DATE;
     }
 
     static boolean isNewYearDay(Calendar calendar) {

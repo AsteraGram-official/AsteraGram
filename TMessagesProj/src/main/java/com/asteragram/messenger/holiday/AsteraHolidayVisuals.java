@@ -47,7 +47,7 @@ public final class AsteraHolidayVisuals implements View.OnAttachStateChangeListe
     private final Runnable show = this::showIfReady;
 
     public void onVisibleFragment(BaseFragment home) {
-        if (!AsteraHolidaySeason.isActive() || host != null || home == null
+        if (!AsteraHolidaySeason.isVisualsActive() || host != null || home == null
                 || home.isPaused() || !home.isLastFragment() || SharedConfig.appLocked || SharedConfig.isWaitingForPasscodeEnter) {
             return;
         }
@@ -91,7 +91,7 @@ public final class AsteraHolidayVisuals implements View.OnAttachStateChangeListe
                 || SharedConfig.appLocked || SharedConfig.isWaitingForPasscodeEnter) {
             return;
         }
-        if (!AsteraHolidaySeason.isActive()) {
+        if (!AsteraHolidaySeason.isVisualsActive()) {
             stop();
             return;
         }
