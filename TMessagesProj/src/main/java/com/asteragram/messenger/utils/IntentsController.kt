@@ -24,7 +24,6 @@ import com.asteragram.messenger.feed.ui.FeedActivity
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.pluginsEngine
 import com.asteragram.messenger.pluginsSafeMode
-import com.asteragram.messenger.preferences.MainPreferencesActivity
 import com.asteragram.messenger.preferences.utils.SettingsRegistry
 import com.asteragram.messenger.utils.chats.ChatUtils
 import org.telegram.messenger.AndroidUtilities
@@ -54,11 +53,6 @@ object IntentsController {
     private val VIEW_FILE_EXTENSIONS = setOf("plugin", "extera", "icons", "pill")
 
     private val deeplinkCallbacks: Map<String, (Uri) -> Unit> = mapOf(
-        "extera" to {
-            AndroidUtilities.runOnUIThread {
-                LaunchActivity.instance.presentFragment(MainPreferencesActivity())
-            }
-        },
         "feed" to {
             AndroidUtilities.runOnUIThread {
                 FeedActivity.presentFeed(getSafeLastFragment())
@@ -173,12 +167,6 @@ object IntentsController {
         }
     )
     private val callbacks: Map<String, (Uri) -> Unit> = mapOf(
-        SettingsRegistry.deeplinkPrefix to { uri ->
-            SettingsRegistry.getInstance().handleLink(
-                uri.getQueryParameter(SettingsRegistry.deeplinkSettingQueryKey),
-                uri.getQueryParameter(SettingsRegistry.deeplinkPluginIdQueryKey)
-            )
-        },
         PLUGIN_REPOSITORY_LINK to { uri ->
             val username = uri.getQueryParameter(PLUGIN_REPOSITORY_QUERY_KEY)
             val gitUrl = uri.getQueryParameter(PLUGIN_REPOSITORY_GIT_QUERY_KEY)
@@ -255,6 +243,21 @@ object IntentsController {
         return tempFile
     }
 
+    private fun isRetiredSettingsLink(data: Uri): Boolean {
+        return when (data.scheme?.lowercase(Locale.ROOT)) {
+            "tg" -> data.host.equals("extera", ignoreCase = true) ||
+                    (data.isOpaque && data.schemeSpecificPart
+                        ?.substringBefore('?')
+                        ?.equals("extera", ignoreCase = true) == true)
+            "http", "https" -> when (data.host?.lowercase(Locale.ROOT)) {
+                "t.me", "telegram.org", "telegram.me", "telegram.dog" ->
+                    data.pathSegments.firstOrNull().equals(SettingsRegistry.deeplinkPrefix, ignoreCase = true)
+                else -> false
+            }
+            else -> false
+        }
+    }
+
     fun handleIntent(intent: Intent): Boolean {
         intent.action?.run {
             if (this in actionCallbacks) {
@@ -263,6 +266,15 @@ object IntentsController {
         }
         val data = intent.data
         if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 || data == null || data.scheme == null || intent.action != Intent.ACTION_VIEW) return false
+
+        if (isRetiredSettingsLink(data)) {
+            getSafeLastFragment()?.let { fragment ->
+                BulletinFactory.of(fragment)
+                    .createErrorBulletin(LocaleController.getString(R.string.NoSuchSetting))
+                    .show()
+            }
+            return true
+        }
 
         when (data.scheme) {
             "tg" -> {
