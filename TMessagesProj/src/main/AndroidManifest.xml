@@ -165,7 +165,6 @@
                 <data android:pathPattern=".*\\.icons" />
                 <data android:pathPattern=".*\\.plugin" />
                 <data android:pathPattern=".*\\.elyx" />
-                <data android:pathPattern=".*\\.eaf" />
                 <data android:pathPattern=".*\\.extera" />
                 
                 <data android:mimeType="application/*" />

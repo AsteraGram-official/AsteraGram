@@ -32,7 +32,7 @@ object ExteraFileHandler {
 
     @JvmStatic
     fun isPluginArchiveName(name: String?): Boolean =
-        name?.lowercase(Locale.ROOT)?.let { it.endsWith(".elyx") || it.endsWith(".eaf") } == true
+        name?.lowercase(Locale.ROOT)?.let { it.endsWith(".elyx") } == true
 
     private fun openArchive(fragment: BaseFragment, file: File, source: MessageObject?): Boolean {
         if (!PluginsController.isPluginEngineSupported()) {
@@ -60,6 +60,7 @@ object ExteraFileHandler {
     @JvmStatic
     fun getFileIcon(file: File?, fileName: String?, fileMessage: MessageObject?): Int {
         val name = fileName?.takeIf { it.isNotEmpty() }?.lowercase(Locale.ROOT) ?: return MediaActionDrawable.ICON_FILE
+        if (name.endsWith(".eaf")) return MediaActionDrawable.ICON_FILE
         return when {
             PreferencesUtils.isBackupFile(name) || name.endsWith(".plugin") ||
                 name.endsWith(".extraplugin") || name.endsWith(".exteraplugin") || isPluginArchiveName(name) ||
