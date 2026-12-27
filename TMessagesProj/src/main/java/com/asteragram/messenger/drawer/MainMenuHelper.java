@@ -252,6 +252,7 @@ public class MainMenuHelper {
     public static void addConfiguredItemOptions(ItemOptions options, MenuContext menuContext, IntPredicate skipItemPredicate) {
         boolean hasVisibleItems = false;
         boolean pendingGap = false;
+        var displayedIds = new java.util.HashSet<Integer>();
 
         for (int i = 0; i < MainMenuLayout.getMainMenuLayout().size(); i++) {
             Integer id = MainMenuLayout.getMainMenuLayout().get(i);
@@ -266,7 +267,7 @@ public class MainMenuHelper {
                 continue;
             }
 
-            if (skipItemPredicate.test(id)) {
+            if (skipItemPredicate.test(id) || !displayedIds.add(id)) {
                 continue;
             }
 
@@ -293,6 +294,9 @@ public class MainMenuHelper {
         List<AttachMenuBotInfo> items = new ArrayList<>();
         for (TLRPC.TL_attachMenuBot attachMenuBot : menuBots.bots) {
             if (!attachMenuBot.show_in_side_menu) {
+                continue;
+            }
+            if (attachMenuBot.bot_id == WALLET_BOT_ID && MessagesController.getInstance(menuContext.currentAccount()).config.walletAvailable.get()) {
                 continue;
             }
 

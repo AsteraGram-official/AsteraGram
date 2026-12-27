@@ -1003,6 +1003,8 @@
     <string name="PluginUpdated">**%1$s** updated successfully.</string>
     <string name="PluginEnableError">Failed to enable **%1$s**.</string>
     <string name="PluginDisableError">Failed to disable **%1$s**.</string>
+    <string name="AsteraPluginArchiveEngineUnavailable">The archive plugin engine is not available. Check plugin settings.</string>
+    <string name="AsteraPluginArchiveUnsupported">This plugin archive is invalid or contains compiled executables. Use a source-only ELYX/EAF package.</string>
     <string name="PluginInstallError">Failed to install **%1$s**.</string>
     <string name="PluginSourceTrusted">Trusted source</string>
     <string name="PluginSourceTrustedInfo">Plugins from this source are **verified** and safe to use.</string>

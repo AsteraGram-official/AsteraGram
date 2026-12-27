@@ -689,6 +689,8 @@
     <string name="PluginUpdated">**%1$s** успешно обновлён.</string>
     <string name="PluginEnableError">Не удалось включить **%1$s**.</string>
     <string name="PluginDisableError">Не удалось выключить **%1$s**.</string>
+    <string name="AsteraPluginArchiveEngineUnavailable">Движок архивных плагинов недоступен. Проверьте настройки плагинов.</string>
+    <string name="AsteraPluginArchiveUnsupported">Архив повреждён или содержит скомпилированный код. Используйте ELYX/EAF с исходным кодом.</string>
     <string name="PluginInstallError">Не удалось установить **%1$s**.</string>
     <string name="PluginSourceTrusted">Надёжный источник</string>
     <string name="PluginSourceTrustedInfo">Плагины из этого источника **проверены** и безопасны для использования.</string>

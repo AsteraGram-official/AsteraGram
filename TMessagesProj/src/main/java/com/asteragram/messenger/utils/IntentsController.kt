@@ -50,7 +50,7 @@ object IntentsController {
     const val PLUGIN_REPOSITORY_LINK: String = "exteraPluginRepo"
     const val PLUGIN_REPOSITORY_QUERY_KEY: String = "c"
     const val PLUGIN_REPOSITORY_GIT_QUERY_KEY: String = "git"
-    private val VIEW_FILE_EXTENSIONS = setOf("plugin", "extera", "icons")
+    private val VIEW_FILE_EXTENSIONS = setOf("plugin", "extera", "icons", "elyx", "eaf")
 
     private val deeplinkCallbacks: Map<String, (Uri) -> Unit> = mapOf(
         "feed" to {
@@ -194,6 +194,9 @@ object IntentsController {
             val fragment = getSafeLastFragment()
             if (uri == null || ext == null || fragment == null || ext !in VIEW_FILE_EXTENSIONS || AndroidUtilities.isInternalUri(uri)) {
                 false
+            } else if (ext in setOf("elyx", "eaf") &&
+                (uri.scheme != ContentResolver.SCHEME_CONTENT && uri.scheme != ContentResolver.SCHEME_FILE)) {
+                false
             } else {
                 val file = try {
                     getTempFileFromIntent(uri, ext)
@@ -210,6 +213,13 @@ object IntentsController {
             }
         }
     )
+
+    fun isArchiveViewIntent(intent: Intent?): Boolean {
+        if (intent == null || intent.action != Intent.ACTION_VIEW) return false
+        val uri = intent.data ?: return false
+        if (uri.scheme != ContentResolver.SCHEME_CONTENT && uri.scheme != ContentResolver.SCHEME_FILE) return false
+        return getViewFileExtension(uri) in setOf("elyx", "eaf")
+    }
 
     private fun getViewFileExtension(uri: Uri): String? {
         val displayName = if (ContentResolver.SCHEME_CONTENT == uri.scheme) {
@@ -234,10 +244,29 @@ object IntentsController {
         }
 
         val tempFile = File(tempDir, "temp_file_${System.currentTimeMillis()}.$extension")
-        ApplicationLoader.applicationContext.contentResolver.openInputStream(uri)?.use { input ->
-            tempFile.outputStream().use { output ->
-                input.copyTo(output)
+        try {
+            val stream = ApplicationLoader.applicationContext.contentResolver.openInputStream(uri)
+                ?: throw java.io.IOException("No input stream")
+            stream.use { input ->
+                tempFile.outputStream().use { output ->
+                    if (extension == "elyx" || extension == "eaf") {
+                        val buffer = ByteArray(8192)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            if (total > ExteraFileHandler.MAX_ARCHIVE_BYTES) throw java.io.IOException("Archive too large")
+                            output.write(buffer, 0, count)
+                        }
+                    } else {
+                        input.copyTo(output)
+                    }
+                }
             }
+        } catch (e: Exception) {
+            tempFile.delete()
+            throw e
         }
         tempFile.deleteOnExit()
         return tempFile
