@@ -221,7 +221,11 @@ public class FlashViews {
 
     public void setWarmth(float warmth) {
         this.warmth = warmth;
-        this.color = getColor(warmth);
+        setScreenColor(getColor(warmth));
+    }
+
+    public void setScreenColor(int color) {
+        this.color = ColorUtils.setAlphaComponent(color, 255);
         invalidateGradient();
     }
 

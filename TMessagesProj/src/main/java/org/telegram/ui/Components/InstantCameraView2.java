@@ -17,6 +17,7 @@ import android.graphics.Matrix;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -85,6 +86,9 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     private final FlashViews.ImageViewInvertable flashButton;
     private final ImageView muteImageView;
     private final FlashViews flashViews;
+    private final LinearLayout flashColorPalette;
+    private final FlashColorSwatch[] flashColorSwatches = new FlashColorSwatch[4];
+    private int selectedFlashColor = Color.WHITE;
     private final InstantCameraZoomSlider zoomSlider;
     private final int[] screenPosition = new int[2];
     private final Matrix previewBitmapMatrix = new Matrix();
@@ -171,6 +175,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
         flashViews = new FlashViews(context, null, this, null);
         RoundVideoUiHelper.applyFlashSettings(flashViews);
+        flashViews.setScreenColor(Color.WHITE);
         addView(flashViews.backgroundView, LayoutHelper.createFrame(
                 LayoutHelper.MATCH_PARENT,
                 LayoutHelper.MATCH_PARENT,
@@ -265,22 +270,29 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         flashButton = new FlashViews.ImageViewInvertable(context);
         flashButton.setScaleType(ImageView.ScaleType.CENTER);
         buttonsLayout.addView(flashButton, LayoutHelper.createLinear(44, 44));
+        flashColorPalette = new LinearLayout(context);
+        flashColorPalette.setOrientation(LinearLayout.HORIZONTAL);
+        flashColorPalette.setGravity(Gravity.CENTER_VERTICAL);
+        GradientDrawable paletteBackground = new GradientDrawable();
+        paletteBackground.setColor(0xe8222329);
+        paletteBackground.setCornerRadius(dp(22));
+        paletteBackground.setStroke(dp(1), 0x42ffffff);
+        flashColorPalette.setBackground(paletteBackground);
+        int[] colors = {Color.WHITE, 0xffff5252, 0xff568cff, 0xffc56dff};
+        int[] labels = {R.string.ColorWhite, R.string.ColorRed, R.string.ColorBlue, R.string.ColorViolet};
+        for (int i = 0; i < colors.length; i++) {
+            final int color = colors[i];
+            FlashColorSwatch swatch = new FlashColorSwatch(context, color);
+            swatch.setContentDescription(LocaleController.getString(labels[i]));
+            swatch.setOnClickListener(view -> selectFlashColor(color));
+            swatch.setSelected(color == selectedFlashColor);
+            flashColorSwatches[i] = swatch;
+            flashColorPalette.addView(swatch, LayoutHelper.createLinear(44, 44));
+        }
+        buttonsLayout.addView(flashColorPalette, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 44));
+        flashColorPalette.setVisibility(GONE);
         flashButton.setOnClickListener(view -> toggleFlash());
-        flashButton.setOnLongClickListener(view -> {
-            if (session == null || stateInfo == null || capabilities == null
-                    || capabilities.getFlashType() != RoundVideoSession.FlashType.SCREEN
-                    || !stateInfo.canControlCamera()) {
-                return false;
-            }
-            boolean wasEnabled = stateInfo.isFlashEnabled();
-            if (!wasEnabled) toggleFlash();
-            RoundVideoUiHelper.showFlashOptions(this, resourcesProvider, flashButton, flashViews, () -> {
-                if (!wasEnabled && session != null && session.setFlashEnabled(false)) {
-                    updateFlashIcon();
-                }
-            });
-            return true;
-        });
+        flashButton.setOnLongClickListener(view -> showFlashColorPalette());
 
         buttonIconSize = dp(isNewDesign ? 24 : 28);
         switchCameraDrawable = new RLottieDrawable(
@@ -373,6 +385,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     @Override
     public void setVisibility(int visibility) {
         super.setVisibility(visibility);
+        if (visibility != VISIBLE) hideFlashColorPalette();
         buttonsLayout.setAlpha(0f);
         cameraContainer.setAlpha(0f);
         cameraContainer.setScaleX(setVisibilityFromPause ? 1f : 0.1f);
@@ -445,6 +458,8 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     public void showCamera(boolean fromPaused) {
         if (session != null) return;
         setVisibilityFromPause = fromPaused;
+        hideFlashColorPalette();
+        applyFlashColor(Color.WHITE);
         setVisibility(VISIBLE);
         progressView.getPaint().setAlpha(255);
         sent = false;
@@ -480,6 +495,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
 
     @Override
     public void startAnimation(boolean open, boolean fromPaused) {
+        if (!open) hideFlashColorPalette();
         dispatchAnimationState(open, fromPaused);
         if (visibilityAnimator != null) {
             visibilityAnimator.removeAllListeners();
@@ -714,7 +730,10 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     @Override
     protected void onWindowVisibilityChanged(int visibility) {
         super.onWindowVisibilityChanged(visibility);
-        if (visibility != VISIBLE) pauseForHiddenWindow();
+        if (visibility != VISIBLE) {
+            hideFlashColorPalette();
+            pauseForHiddenWindow();
+        }
     }
 
     /**
@@ -742,6 +761,12 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
             cameraContainer.getLayoutParams().height = newSize + dp(28);
             ((LayoutParams) muteImageView.getLayoutParams()).topMargin = newSize / 2 - dp(24);
             zoomSlider.setTextureViewSize(newSize);
+        }
+        int availablePaletteWidth = Math.max(0, MeasureSpec.getSize(widthMeasureSpec)
+                - getPaddingLeft() - getPaddingRight() - dp(148));
+        int swatchWidth = Math.min(dp(44), availablePaletteWidth / flashColorSwatches.length);
+        for (FlashColorSwatch swatch : flashColorSwatches) {
+            swatch.getLayoutParams().width = swatchWidth;
         }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         int width = MeasureSpec.makeMeasureSpec(getMeasuredWidth(), MeasureSpec.EXACTLY);
@@ -1093,15 +1118,108 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         }
     }
 
+    private boolean canControlScreenFlash() {
+        return session != null && stateInfo != null && capabilities != null
+                && capabilities.getFlashType() == RoundVideoSession.FlashType.SCREEN
+                && stateInfo.canControlCamera() && !cameraFlipInProgress;
+    }
+
     private void toggleFlash() {
-        if (session == null || stateInfo == null || capabilities == null) return;
-        if (session.setFlashEnabled(!stateInfo.isFlashEnabled())) {
+        if (session == null || stateInfo == null || capabilities == null
+                || !stateInfo.canControlCamera() || cameraFlipInProgress) return;
+        boolean enable = !stateInfo.isFlashEnabled();
+        hideFlashColorPalette();
+        if (enable && capabilities.getFlashType() == RoundVideoSession.FlashType.SCREEN) {
+            applyFlashColor(Color.WHITE);
+        }
+        if (session.setFlashEnabled(enable)) {
             updateFlashIcon();
+        }
+    }
+
+    private boolean showFlashColorPalette() {
+        if (!canControlScreenFlash()) return false;
+        if (flashColorPalette.getVisibility() == VISIBLE) {
+            hideFlashColorPalette();
+            return true;
+        }
+        if (!stateInfo.isFlashEnabled()) {
+            applyFlashColor(Color.WHITE);
+            if (!session.setFlashEnabled(true)) return true;
+        }
+        flashColorPalette.animate().cancel();
+        flashColorPalette.setAlpha(0f);
+        flashColorPalette.setTranslationX(-dp(8));
+        flashColorPalette.setVisibility(VISIBLE);
+        flashColorPalette.animate().alpha(1f).translationX(0f).setDuration(160).start();
+        updateFlashIcon();
+        return true;
+    }
+
+    private void hideFlashColorPalette() {
+        if (flashColorPalette == null) return;
+        flashColorPalette.animate().cancel();
+        flashColorPalette.setAlpha(1f);
+        flashColorPalette.setTranslationX(0f);
+        flashColorPalette.setVisibility(GONE);
+    }
+
+    private void selectFlashColor(int color) {
+        if (!canControlScreenFlash() || !stateInfo.isFlashEnabled()) {
+            hideFlashColorPalette();
+            return;
+        }
+        applyFlashColor(color);
+    }
+
+    private void applyFlashColor(int color) {
+        selectedFlashColor = color;
+        flashViews.setScreenColor(color);
+        for (FlashColorSwatch swatch : flashColorSwatches) {
+            swatch.setSelected(swatch.color == color);
+            swatch.invalidate();
+        }
+    }
+
+    private static final class FlashColorSwatch extends View {
+        private final int color;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        FlashColorSwatch(Context context, int color) {
+            super(context);
+            this.color = color;
+            setFocusable(true);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float x = getWidth() / 2f;
+            float y = getHeight() / 2f;
+            float radius = Math.min(dp(12), Math.min(x, y) - dp(4));
+            if (radius <= 0) return;
+            paint.setStyle(Paint.Style.FILL);
+            if (isSelected()) {
+                paint.setColor(0xffeeeeee);
+                canvas.drawCircle(x, y, radius + dp(3), paint);
+                paint.setColor(0xff24252b);
+                canvas.drawCircle(x, y, radius + dp(1), paint);
+            }
+            paint.setColor(color);
+            canvas.drawCircle(x, y, isPressed() ? radius * .86f : radius, paint);
+        }
+
+        @Override
+        protected void drawableStateChanged() {
+            super.drawableStateChanged();
+            invalidate();
         }
     }
 
     private void updateFlashIcon() {
         boolean enabled = stateInfo != null && stateInfo.isFlashEnabled();
+        flashButton.setContentDescription(LocaleController.getString(enabled
+                ? R.string.AccDescrCameraFlashOn : R.string.AccDescrCameraFlashOff));
         if (enabled) {
             if (flashOffDrawable == null) {
                 flashOffDrawable = new RLottieDrawable(
@@ -1133,6 +1251,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
         flashButton.setEnabled(cameraControls
                 && capabilities != null
                 && capabilities.getFlashType() != RoundVideoSession.FlashType.NONE);
+        if (!canControlScreenFlash() || !stateInfo.isFlashEnabled()) hideFlashColorPalette();
         updateFlashIcon();
     }
 
@@ -1219,6 +1338,7 @@ public final class InstantCameraView2 extends InstantCameraViewBase {
     }
 
     private void setScreenFlashEnabled(boolean enabled) {
+        if (!enabled) hideFlashColorPalette();
         Activity activity = delegate.getParentActivity();
         if (activity == null) activity = AndroidUtilities.findActivity(getContext());
         if (activity == null) return;
