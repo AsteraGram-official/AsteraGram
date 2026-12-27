@@ -22,6 +22,7 @@ import de.robv.android.xposed.XC_MethodReplacement
 import de.robv.android.xposed.XposedBridge
 import org.telegram.messenger.FileLog
 import java.lang.reflect.InvocationTargetException
+import java.lang.reflect.Method
 
 class PyMethodReplacement : XC_MethodReplacement, AutoCloseable {
     private val pluginId: String
@@ -52,29 +53,53 @@ class PyMethodReplacement : XC_MethodReplacement, AutoCloseable {
         replaceHook = requireNotNull(pythonCallback[PluginsConstants.Xposed.REPLACE_HOOKED_METHOD])
     }
 
+    private fun invokeOriginal(param: MethodHookParam): Any? {
+        return try {
+            XposedBridge.invokeOriginalMethod(param.method, param.thisObject, param.args)
+        } catch (e: InvocationTargetException) {
+            throw e.targetException ?: e
+        }
+    }
+
     override fun replaceHookedMethod(param: MethodHookParam): Any? {
-        if (disabled || !PluginsController.getInstance().isPluginActive(pluginId)) {
-            return try {
-                XposedBridge.invokeOriginalMethod(param.method, param.thisObject, param.args)
-            } catch (e: InvocationTargetException) {
-                throw e.targetException ?: e
-            }
+        if (disabled || !PluginsController.getInstance().isHookCallbackActive(pluginId)) {
+            return invokeOriginal(param)
         }
 
         var pyResult: PyObject? = null
         var javaResult: Any? = null
-        return try {
+        try {
             pyResult = replaceHook.call(param)
+            val returnType = (param.method as? Method)?.returnType
+            if (returnType == java.lang.Void.TYPE) return null
             javaResult = pyResult?.toJava(Any::class.java)
-            javaResult
+            val valid = when (returnType) {
+                java.lang.Boolean.TYPE -> javaResult is Boolean
+                java.lang.Byte.TYPE -> javaResult is Byte
+                java.lang.Short.TYPE -> javaResult is Short
+                java.lang.Integer.TYPE -> javaResult is Int
+                java.lang.Long.TYPE -> javaResult is Long
+                java.lang.Float.TYPE -> javaResult is Float
+                java.lang.Double.TYPE -> javaResult is Double
+                java.lang.Character.TYPE -> javaResult is Char
+                null -> true
+                else -> !returnType.isPrimitive && (javaResult == null || returnType.isInstance(javaResult))
+            }
+            if (valid) return javaResult
+            if (pyResult != null && returnType != null) {
+                // Chaquopy may represent a Python number differently from the Java primitive.
+                javaResult = PyObjectUtils.toJavaCompat(pyResult, returnType)
+                if (javaResult != null) return javaResult
+            }
+            FileLog.e("Plugin '$pluginId' returned an incompatible replacement result")
         } catch (t: Throwable) {
             handleHookError(t)
-            null
         } finally {
             if (!PyObjectUtils.isSharedValue(javaResult)) {
                 PyObjectUtils.closeSafely(pyResult)
             }
         }
+        return invokeOriginal(param)
     }
 
     override fun close() {
@@ -83,7 +108,7 @@ class PyMethodReplacement : XC_MethodReplacement, AutoCloseable {
         }
         closed = true
         disabled = true
-        replaceHook.close()
+        PyObjectUtils.closeSafely(replaceHook)
     }
 
     private fun handleHookError(t: Throwable) {

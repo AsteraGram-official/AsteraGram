@@ -144,17 +144,22 @@ public class FlashViews {
     }
 
     public void flashOut() {
+        cancelScreenColorAnimation();
         setScreenBrightness(-1f);
         flashTo(0f, 240, null);
     }
 
     private float invert = 0f;
     private ValueAnimator animator;
+    private static final long SCREEN_COLOR_TRANSITION_MS = 280L;
+    private ValueAnimator screenColorAnimator;
+    private int screenColorTarget;
 
     private void flashTo(float value, long duration, Runnable whenDone) {
         if (animator != null) {
-            animator.cancel();
+            ValueAnimator previous = animator;
             animator = null;
+            previous.cancel();
         }
         if (duration <= 0) {
             invert = value;
@@ -165,12 +170,15 @@ public class FlashViews {
         } else {
             animator = ValueAnimator.ofFloat(invert, value);
             animator.addUpdateListener(anm -> {
+                if (animator != anm) return;
                 invert = (float) anm.getAnimatedValue();
                 update();
             });
             animator.addListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {
+                    if (animator != animation) return;
+                    animator = null;
                     invert = value;
                     update();
                     if (whenDone != null) {
@@ -225,7 +233,47 @@ public class FlashViews {
     }
 
     public void setScreenColor(int color) {
-        this.color = ColorUtils.setAlphaComponent(color, 255);
+        cancelScreenColorAnimation();
+        updateScreenColor(ColorUtils.setAlphaComponent(color, 255));
+    }
+
+    public void animateScreenColor(int color) {
+        final int target = ColorUtils.setAlphaComponent(color, 255);
+        if (screenColorAnimator != null && screenColorTarget == target) return;
+        cancelScreenColorAnimation();
+        if (this.color == target) return;
+
+        final int from = this.color;
+        screenColorTarget = target;
+        ValueAnimator transition = ValueAnimator.ofFloat(0f, 1f);
+        screenColorAnimator = transition;
+        transition.setDuration(SCREEN_COLOR_TRANSITION_MS);
+        transition.setInterpolator(CubicBezierInterpolator.EASE_BOTH);
+        transition.addUpdateListener(animation -> {
+            if (screenColorAnimator != animation) return;
+            updateScreenColor(ColorUtils.blendARGB(from, target, (float) animation.getAnimatedValue()));
+        });
+        transition.addListener(new AnimatorListenerAdapter() {
+            @Override
+            public void onAnimationEnd(Animator animation) {
+                if (screenColorAnimator != animation) return;
+                screenColorAnimator = null;
+                updateScreenColor(target);
+            }
+        });
+        transition.start();
+    }
+
+    public void cancelScreenColorAnimation() {
+        if (screenColorAnimator == null) return;
+        ValueAnimator transition = screenColorAnimator;
+        screenColorAnimator = null;
+        transition.cancel();
+    }
+
+    private void updateScreenColor(int color) {
+        if (this.color == color) return;
+        this.color = color;
         invalidateGradient();
     }
 

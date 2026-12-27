@@ -5,16 +5,15 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
-import android.graphics.ColorFilter;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.PixelFormat;
-import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.view.Choreographer;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
 import android.view.Window;
 
@@ -23,10 +22,9 @@ import com.asteragram.messenger.ExteraConfig;
 import java.lang.ref.WeakReference;
 import java.util.WeakHashMap;
 
-/** One drawable per app window. The overlay never participates in input or accessibility. */
-public final class AsteraSnowOverlay extends Drawable implements View.OnAttachStateChangeListener,
-        View.OnLayoutChangeListener, ViewTreeObserver.OnWindowFocusChangeListener,
-        SharedPreferences.OnSharedPreferenceChangeListener {
+/** One isolated, non-interactive snow layer per app window. */
+public final class AsteraSnowOverlay extends View implements View.OnAttachStateChangeListener,
+        View.OnLayoutChangeListener, SharedPreferences.OnSharedPreferenceChangeListener {
     private static final WeakHashMap<View, WeakReference<AsteraSnowOverlay>> installed = new WeakHashMap<>();
     private static final String SNOW_ENABLED = "showFallingCapsuleSnow";
     private static final String SNOW_STYLE = "fallingCapsuleSnowStyle";
@@ -34,19 +32,49 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
     private static final int SPARSE = 2;
     private static final long MOTION_CHECK_INTERVAL_MS = 1000L;
     private static final long MAX_FRAME_DELTA_NANOS = 100_000_000L;
+    private static final long MIN_DRAW_INTERVAL_NANOS = 12_000_000L;
     private static final float[] FLAKE_X = {1f, .5f, -.5f, -1f, -.5f, .5f};
     private static final float[] FLAKE_Y = {0f, .8660254f, .8660254f, 0f, -.8660254f, -.8660254f};
 
+    private static boolean activityHooksInstalled;
+
     public static void installActivityHooks(Application app) {
+        if (activityHooksInstalled) return;
+        activityHooksInstalled = true;
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
-            @Override public void onActivityStarted(Activity activity) { install(activity.getWindow()); }
+            @Override public void onActivityStarted(Activity activity) {}
             @Override public void onActivityCreated(Activity activity, Bundle state) {}
-            @Override public void onActivityResumed(Activity activity) { install(activity.getWindow()); }
-            @Override public void onActivityPaused(Activity activity) {}
-            @Override public void onActivityStopped(Activity activity) {}
+            @Override public void onActivityResumed(Activity activity) {
+                Window window = activity.getWindow();
+                install(window);
+                setActivitySuspended(window, false);
+            }
+            @Override public void onActivityPaused(Activity activity) {
+                setActivitySuspended(activity.getWindow(), true);
+            }
+            @Override public void onActivityStopped(Activity activity) {
+                setActivitySuspended(activity.getWindow(), true);
+            }
             @Override public void onActivitySaveInstanceState(Activity activity, Bundle state) {}
-            @Override public void onActivityDestroyed(Activity activity) {}
+            @Override public void onActivityDestroyed(Activity activity) {
+                Window window = activity.getWindow();
+                View host = window == null ? null : window.peekDecorView();
+                if (host == null) return;
+                WeakReference<AsteraSnowOverlay> reference = installed.remove(host);
+                AsteraSnowOverlay snow = reference == null ? null : reference.get();
+                if (snow != null) snow.uninstall();
+            }
         });
+    }
+
+    private static void setActivitySuspended(Window window, boolean suspended) {
+        View host = window == null ? null : window.peekDecorView();
+        WeakReference<AsteraSnowOverlay> reference = installed.get(host);
+        AsteraSnowOverlay snow = reference == null ? null : reference.get();
+        if (snow != null) {
+            snow.activitySuspended = suspended;
+            snow.restartAnimation();
+        }
     }
 
     public static void install(Window window) {
@@ -54,22 +82,30 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
     }
 
     public static void installRoot(View host) {
-        if (host == null) return;
-        WeakReference<AsteraSnowOverlay> reference = installed.get(host);
+        if (!(host instanceof ViewGroup)) return;
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            host.post(() -> installRoot(host));
+            return;
+        }
+        ViewGroup root = (ViewGroup) host;
+        WeakReference<AsteraSnowOverlay> reference = installed.get(root);
         AsteraSnowOverlay previous = reference == null ? null : reference.get();
         if (previous != null) {
+            if (previous.getParent() == null) root.getOverlay().add(previous);
+            previous.syncLayout(root.getWidth(), root.getHeight());
             previous.restartAnimation();
             return;
         }
-        AsteraSnowOverlay snow = new AsteraSnowOverlay(host);
-        installed.put(host, new WeakReference<>(snow));
-        host.getOverlay().add(snow);
-        host.addOnAttachStateChangeListener(snow);
-        host.addOnLayoutChangeListener(snow);
-        if (host.isAttachedToWindow()) snow.onViewAttachedToWindow(host);
+        AsteraSnowOverlay snow = new AsteraSnowOverlay(root);
+        installed.put(root, new WeakReference<>(snow));
+        root.addOnAttachStateChangeListener(snow);
+        root.addOnLayoutChangeListener(snow);
+        root.getOverlay().add(snow);
+        snow.syncLayout(root.getWidth(), root.getHeight());
+        if (root.isAttachedToWindow()) snow.onViewAttachedToWindow(root);
     }
 
-    private final View host;
+    private final ViewGroup host;
     private final float density;
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -80,88 +116,151 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
         motionRetryScheduled = false;
         refreshAnimation();
     };
+    private final ViewTreeObserver.OnWindowFocusChangeListener focusListener =
+            hasFocus -> refreshAnimation();
     private ViewTreeObserver observer;
+    private boolean listening;
+    private boolean activitySuspended;
     private boolean frameScheduled;
     private boolean motionRetryScheduled;
     private long lastFrameNanos;
+    private long lastDrawNanos;
     private long animationTimeNanos;
     private long lastMotionCheck = -1;
     private boolean motionAllowed;
 
-    private AsteraSnowOverlay(View host) {
+    private AsteraSnowOverlay(ViewGroup host) {
+        super(host.getContext());
         this.host = host;
         density = host.getResources().getDisplayMetrics().density;
+        setWillNotDraw(false);
+        setClickable(false);
+        setFocusable(false);
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        // Keep translucent particles off the host's hardware canvas. A separate software
+        // layer is fully repainted each frame, so rapid window transitions cannot leave
+        // vertical dirty-region artifacts behind the particles.
+        setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        setVisibility(INVISIBLE);
         edgePaint.setColor(0x88556880);
         edgePaint.setStrokeCap(Paint.Cap.ROUND);
         snowPaint.setColor(0xFFFFFFFF);
         snowPaint.setStrokeCap(Paint.Cap.ROUND);
-        setBounds(0, 0, host.getWidth(), host.getHeight());
+    }
+
+    private void syncLayout(int width, int height) {
+        width = Math.max(0, width);
+        height = Math.max(0, height);
+        if (getWidth() == width && getHeight() == height) return;
+        measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
+        layout(0, 0, width, height);
+    }
+
+    private void uninstall() {
+        onViewDetachedFromWindow(host);
+        host.removeOnAttachStateChangeListener(this);
+        host.removeOnLayoutChangeListener(this);
+        host.getOverlay().remove(this);
+        host.invalidate();
     }
 
     @Override
     public void onViewAttachedToWindow(View view) {
-        observer = view.getViewTreeObserver();
-        observer.addOnWindowFocusChangeListener(this);
-        ExteraConfig.getPreferences().registerOnSharedPreferenceChangeListener(this);
+        if (!listening) {
+            listening = true;
+            observer = view.getViewTreeObserver();
+            if (observer.isAlive()) observer.addOnWindowFocusChangeListener(focusListener);
+            ExteraConfig.getPreferences().registerOnSharedPreferenceChangeListener(this);
+        }
+        syncLayout(view.getWidth(), view.getHeight());
         restartAnimation();
     }
 
     @Override
     public void onViewDetachedFromWindow(View view) {
         stopAnimation();
-        if (observer != null && observer.isAlive()) observer.removeOnWindowFocusChangeListener(this);
-        observer = null;
-        ExteraConfig.getPreferences().unregisterOnSharedPreferenceChangeListener(this);
-    }
-
-    @Override
-    public void onWindowFocusChanged(boolean hasFocus) {
-        if (hasFocus) {
-            host.post(this::restartAnimation);
-        } else {
-            stopAnimation();
-            invalidateSelf();
+        setLayerVisible(false);
+        if (listening) {
+            listening = false;
+            if (observer != null && observer.isAlive()) observer.removeOnWindowFocusChangeListener(focusListener);
+            else {
+                ViewTreeObserver current = view.getViewTreeObserver();
+                if (current.isAlive()) current.removeOnWindowFocusChangeListener(focusListener);
+            }
+            observer = null;
+            ExteraConfig.getPreferences().unregisterOnSharedPreferenceChangeListener(this);
         }
     }
 
     @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        refreshAnimation();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        stopAnimation();
+        setLayerVisible(false);
+        super.onDetachedFromWindow();
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        if (host != null) refreshAnimation();
+    }
+
+    @Override
     public void onLayoutChange(View view, int l, int t, int r, int b, int oldL, int oldT, int oldR, int oldB) {
-        setBounds(0, 0, r - l, b - t);
+        syncLayout(r - l, b - t);
         refreshAnimation();
     }
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
         if (key == null || SNOW_ENABLED.equals(key) || SNOW_STYLE.equals(key)) {
-            host.post(this::restartAnimation);
+            restartAnimation();
         }
     }
 
     private boolean canAnimate() {
-        return host.isAttachedToWindow() && host.getRootView() == host && host.isShown()
+        return !activitySuspended && isAttachedToWindow() && getParent() != null
+                && host.isAttachedToWindow() && host.getRootView() == host && host.isShown()
                 && host.getWindowVisibility() == View.VISIBLE && host.hasWindowFocus()
                 && ExteraConfig.getShowFallingCapsuleSnow()
-                && getBounds().width() >= 36f * density && getBounds().height() > 0;
+                && getWidth() >= 36f * density && getHeight() > 0;
+    }
+
+    private void setLayerVisible(boolean visible) {
+        int target = visible ? VISIBLE : INVISIBLE;
+        if (getVisibility() != target) {
+            setVisibility(target);
+            // Clear the old composite when a window loses focus or snow is disabled.
+            host.invalidate();
+        }
     }
 
     private void restartAnimation() {
         lastMotionCheck = -1;
-        stopAnimation();
         refreshAnimation();
-        host.postInvalidateOnAnimation();
+        invalidate();
     }
 
     private void refreshAnimation() {
         if (!canAnimate()) {
             stopAnimation();
+            setLayerVisible(false);
         } else if (shouldAnimate()) {
             cancelMotionRetry();
+            setLayerVisible(true);
             requestFrame();
         } else {
             stopFrames();
+            setLayerVisible(false);
             scheduleMotionRetry();
         }
-        invalidateSelf();
     }
 
     private void onFrame(long frameTimeNanos) {
@@ -174,8 +273,13 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
             animationTimeNanos += Math.min(MAX_FRAME_DELTA_NANOS, Math.max(0L, frameTimeNanos - lastFrameNanos));
         }
         lastFrameNanos = frameTimeNanos;
+        // Repaint the entire separate layer, not particle dirty rects. Do not upload
+        // a full-screen software layer twice per 60 Hz interval on 120 Hz displays.
+        if (lastDrawNanos == 0 || frameTimeNanos - lastDrawNanos >= MIN_DRAW_INTERVAL_NANOS) {
+            lastDrawNanos = frameTimeNanos;
+            invalidate();
+        }
         requestFrame();
-        invalidateSelf();
     }
 
     private void requestFrame() {
@@ -210,23 +314,15 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
             frameScheduled = false;
         }
         lastFrameNanos = 0;
+        lastDrawNanos = 0;
     }
 
     @Override
-    public void draw(Canvas canvas) {
-        if (!canAnimate()) {
-            stopAnimation();
-            return;
-        }
-        if (!shouldAnimate()) {
-            stopFrames();
-            scheduleMotionRetry();
-            return;
-        }
-        cancelMotionRetry();
-        requestFrame();
-        final int width = getBounds().width();
-        final int height = getBounds().height();
+    protected void onDraw(Canvas canvas) {
+        super.onDraw(canvas);
+        if (!canAnimate() || !shouldAnimate()) return;
+        final int width = getWidth();
+        final int height = getHeight();
         final double frame = animationTimeNanos / 1_000_000.0;
         final int style = ExteraConfig.getFallingCapsuleSnowStyle();
         final float offscreen = (style == FLAKES ? 6f : 2f) * density;
@@ -292,7 +388,4 @@ public final class AsteraSnowOverlay extends Drawable implements View.OnAttachSt
         snowPaint.setStyle(Paint.Style.FILL);
     }
 
-    @Override public void setAlpha(int alpha) {}
-    @Override public void setColorFilter(ColorFilter filter) {}
-    @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
 }

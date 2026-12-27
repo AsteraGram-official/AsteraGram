@@ -43,6 +43,7 @@ import com.asteragram.messenger.pluginsEngine
 import com.asteragram.messenger.pluginsSafeMode
 import com.asteragram.messenger.preferences as exteraPreferences
 import com.asteragram.messenger.preferences.utils.SettingsRegistry
+import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.utils.chats.ChatUtils
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedBridge
@@ -346,6 +347,13 @@ class PluginsController private constructor() : PluginsHooks {
         return !stopping && pluginsEngine && !pluginId.isNullOrEmpty() && plugins[pluginId]?.isEnabled() == true
     }
 
+    internal fun isHookCallbackActive(pluginId: String): Boolean {
+        if (pluginId == "<plugins-sdk>" || pluginId == "<plugins-sdk-elyx>") {
+            return !stopping && pluginsEngine && !pluginsSafeMode
+        }
+        return isPluginActive(pluginId)
+    }
+
     internal fun isPluginActive(plugin: Plugin?): Boolean {
         return !stopping && pluginsEngine && plugin != null && plugins[plugin.getId()] === plugin && plugin.isEnabled()
     }
@@ -408,29 +416,65 @@ class PluginsController private constructor() : PluginsHooks {
         return settings[pluginId]
     }
 
+    private fun completePluginOperation(callback: Utilities.Callback<String>?): Utilities.Callback<String> {
+        val called = AtomicBoolean()
+        return Utilities.Callback { error ->
+            if (called.compareAndSet(false, true)) {
+                AndroidUtilities.runOnUIThread {
+                    try {
+                        callback?.run(error)
+                    } catch (t: Throwable) {
+                        FileLog.e("Plugin operation callback failed", t)
+                    }
+                }
+            }
+        }
+    }
+
     fun setPluginEnabled(
         pluginId: String?,
         enabled: Boolean,
         callback: Utilities.Callback<String>?
     ) {
+        val done = completePluginOperation(callback)
         runOnPluginsQueue {
-            if (enabled && (stopping || !initialized || !pluginsEngine)) {
-                AndroidUtilities.runOnUIThread { callback?.run(LocaleController.getString(R.string.PluginsPySdkEngineDisabled)) }
-                return@runOnPluginsQueue
-            }
-            val engine = getPluginEngine(pluginId)
-            if (engine != null && pluginId != null) {
-                engine.setPluginEnabled(pluginId, enabled, callback)
+            try {
+                if (enabled && (stopping || !initialized || !pluginsEngine)) {
+                    done.run(LocaleController.getString(R.string.PluginsPySdkEngineDisabled))
+                    return@runOnPluginsQueue
+                }
+                val engine = getPluginEngine(pluginId)
+                if (engine == null || pluginId == null) {
+                    done.run(LocaleController.formatString(R.string.PluginNotFound, pluginId.orEmpty()))
+                    return@runOnPluginsQueue
+                }
+                engine.setPluginEnabled(pluginId, enabled, done)
+            } catch (t: Throwable) {
+                FileLog.e("Plugin enable/disable failed: $pluginId", t)
+                done.run(AppUtils.stackTraceToString(t))
+            } finally {
                 interestedPluginsCache.clear()
+                notifyPluginsChanged()
             }
         }
     }
 
     fun deletePlugin(pluginId: String?, callback: Utilities.Callback<String>?) {
+        val done = completePluginOperation(callback)
         runOnPluginsQueue {
-            val engine = getPluginEngine(pluginId)
-            if (engine != null && pluginId != null) {
-                engine.deletePlugin(pluginId, callback)
+            try {
+                val engine = getPluginEngine(pluginId)
+                if (engine == null || pluginId == null) {
+                    done.run(LocaleController.formatString(R.string.PluginNotFound, pluginId.orEmpty()))
+                    return@runOnPluginsQueue
+                }
+                engine.deletePlugin(pluginId, done)
+            } catch (t: Throwable) {
+                FileLog.e("Plugin delete failed: $pluginId", t)
+                done.run(AppUtils.stackTraceToString(t))
+            } finally {
+                interestedPluginsCache.clear()
+                notifyPluginsChanged()
             }
         }
     }
@@ -652,22 +696,22 @@ class PluginsController private constructor() : PluginsHooks {
         value: Any?,
         onChangeCallback: PyObject?
     ) {
-        if (pluginId.isNullOrEmpty() || key.isNullOrEmpty()) {
-            return
-        }
-        if (!isPluginActive(pluginId)) {
-            return
-        }
-        val engine = getPluginEngine(pluginId)
-        if (engine != null) {
-            engine.setPluginSetting(pluginId, key, value)
+        if (pluginId.isNullOrEmpty() || key.isNullOrEmpty()) return
+        val task = Runnable {
+            if (!isPluginActive(pluginId)) return@Runnable
+            val engine = getPluginEngine(pluginId) ?: return@Runnable
+            watchdog.onPluginExecutionStarted(pluginId)
             try {
+                engine.setPluginSetting(pluginId, key, value)
                 onChangeCallback?.call(value)
-            } catch (e: Exception) {
-                FileLog.e("Error executing on_change callback for $pluginId/$key", e)
+            } catch (t: Throwable) {
+                FileLog.e("Error saving setting or executing on_change for $pluginId/$key", t)
+            } finally {
+                watchdog.onPluginExecutionFinished(pluginId)
+                loadPluginSettings(pluginId)
             }
-            loadPluginSettings(pluginId)
         }
+        if (isOnPluginsQueueThread()) task.run() else runOnPluginsQueue(task)
     }
 
     private fun addHook(pluginId: String?, newHook: HookRecord?, logMessage: String) {
@@ -934,8 +978,9 @@ class PluginsController private constructor() : PluginsHooks {
         }
 
         FileLog.d("Execute scripts on app event $eventType")
-        for (engine in getEngines().values) {
-            engine.executeOnAppEvent(eventType)
+        for (engine in getEngines().values.toList()) {
+            runCatching { engine.executeOnAppEvent(eventType) }
+                .onFailure { FileLog.e("Plugin app event failed: $eventType", it) }
         }
     }
 
@@ -1476,7 +1521,13 @@ class PluginsController private constructor() : PluginsHooks {
                     }
                 }
             }
-            Utilities.pluginsQueue.postRunnable(runnable)
+            Utilities.pluginsQueue.postRunnable {
+                try {
+                    runnable.run()
+                } catch (t: Throwable) {
+                    FileLog.e("Unhandled plugin queue error", t)
+                }
+            }
         }
     }
 }

@@ -206,6 +206,7 @@ def main():
         staging_dir.mkdir()
         stage(staging_dir, work_dir, stamp_channel(source, beta_node, is_beta))
         (staging_dir / VERSION_FILE).write_text(f"{version}|{int(is_beta)}", encoding="utf-8")
+        (staging_dir / "asteragram-sdk-host.txt").write_text("com.asteragram.messenger:1", encoding="utf-8")
 
         archive_path = work_dir / "sdk.zip"
         write_archive(staging_dir, archive_path)

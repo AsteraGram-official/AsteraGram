@@ -68,7 +68,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
 
     private lateinit var plugin: Plugin
     private var customTitle: String? = null
-    private var settingItems: List<SettingItem>? = null
+    @Volatile private var settingItems: List<SettingItem>? = null
     private var createSubFragmentCallback: PyObject? = null
     private var targetSettingName: String? = null
     private var resetItem: ActionBarMenuItem? = null
@@ -78,6 +78,25 @@ class PluginSettingsActivity : BasePreferencesActivity,
     private val visibleTexts = LinkedHashSet<String>()
     private var translateItem: ActionBarMenuItem? = null
     private var translateButton: PluginTranslateButton? = null
+    @Volatile private var destroyed = false
+    private var settingsRefreshGeneration = 0
+
+    private fun isViewReady() =
+        !destroyed && fragmentView != null && parentActivity != null && !isFinishing()
+
+    private fun isCurrentSetting(setting: SettingItem): Boolean {
+        if (destroyed || !PluginsController.getInstance().isPluginActive(plugin)) return false
+        val settings = settingItems ?: PluginsController.getInstance().getPluginSettingsList(plugin.getId())
+        return settings?.any { it === setting } == true
+    }
+
+    private fun isCurrentItem(item: UItem, view: View? = null): Boolean {
+        if (!isViewReady() || !isCurrentSetting(item.settingItem ?: return false)) return false
+        if (view == null) return true
+        if (view.parent !== listView) return false
+        val position = listView.getChildAdapterPosition(view)
+        return position >= 0 && listView.adapter?.getItem(position) === item
+    }
 
     constructor() : super()
 
@@ -113,6 +132,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
         translation.text(customTitle ?: plugin.getName()).orEmpty()
 
     override fun onFragmentCreate(): Boolean {
+        if (!::plugin.isInitialized || !PluginsController.getInstance().isPluginActive(plugin)) return false
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginSettingsRegistered)
         NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginSettingsUnregistered)
         translation.addListener(this)
@@ -121,6 +141,11 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     override fun onFragmentDestroy() {
+        destroyed = true
+        settingsRefreshGeneration++
+        // Release references owned by the fragment; the controller and current adapter may still own settings.
+        settingItems = null
+        createSubFragmentCallback = null
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pluginSettingsRegistered)
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pluginSettingsUnregistered)
         translation.removeListener(this)
@@ -128,48 +153,57 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
-        when (id) {
-            NotificationCenter.pluginSettingsRegistered -> {
-                val updatedPluginId = args.firstOrNull() as? String
-                if (updatedPluginId != null && plugin.getId() != updatedPluginId) return
+        AndroidUtilities.runOnUIThread notification@{
+            if (destroyed || isFinishing()) return@notification
+            when (id) {
+                NotificationCenter.pluginSettingsRegistered -> {
+                    val updatedPluginId = args.firstOrNull() as? String
+                    if (updatedPluginId != null && plugin.getId() != updatedPluginId) return@notification
+                    if (!PluginsController.getInstance().isPluginActive(plugin)) return@notification
 
-                val callback = createSubFragmentCallback
-                if (callback != null) {
-                    PluginsController.runOnPluginsQueue {
-                        if (!PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
-                        val subSettingsList = try {
-                            val pySubDefinitions = callback.call() ?: return@runOnPluginsQueue
-                            val engine = PluginsController.getEngines()[PluginsConstants.PYTHON] as? PythonPluginsEngine
-                                ?: return@runOnPluginsQueue
-                            engine.parsePySettingDefinitions(pySubDefinitions.asList())
-                        } catch (_: Exception) {
-                            return@runOnPluginsQueue
-                        }
+                    val callback = createSubFragmentCallback
+                    if (callback != null) {
+                        val generation = ++settingsRefreshGeneration
+                        PluginsController.runOnPluginsQueue {
+                            if (destroyed || !PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
+                            val subSettingsList = try {
+                                val pySubDefinitions = callback.call() ?: return@runOnPluginsQueue
+                                val engine = PluginsController.getEngines()[PluginsConstants.PYTHON] as? PythonPluginsEngine
+                                    ?: return@runOnPluginsQueue
+                                engine.parsePySettingDefinitions(pySubDefinitions.asList())
+                            } catch (_: Exception) {
+                                return@runOnPluginsQueue
+                            }
 
-                        AndroidUtilities.runOnUIThread {
-                            settingItems = subSettingsList
-                            listView.adapter?.update(true)
+                            AndroidUtilities.runOnUIThread {
+                                if (destroyed || isFinishing() || generation != settingsRefreshGeneration ||
+                                    !PluginsController.getInstance().isPluginActive(plugin)) return@runOnUIThread
+                                settingItems = subSettingsList
+                                if (isViewReady()) listView.adapter?.update(true)
+                            }
                         }
-                    }
-                } else {
-                    listView.adapter?.update(true)
-                    resetItem?.let {
-                        AndroidUtilities.updateViewVisibilityAnimated(
-                            it,
-                            PluginsController.getInstance().hasPluginSettingsPreferences(plugin.getId()),
-                            0.5f,
-                            true,
-                            1f,
-                            true
-                        ) { actionBar?.requestLayout() }
+                    } else {
+                        if (!isViewReady()) return@notification
+                        listView.adapter?.update(true)
+                        resetItem?.let {
+                            AndroidUtilities.updateViewVisibilityAnimated(
+                                it,
+                                PluginsController.getInstance().hasPluginSettingsPreferences(plugin.getId()),
+                                0.5f,
+                                true,
+                                1f,
+                                true
+                            ) { actionBar?.requestLayout() }
+                        }
                     }
                 }
-            }
 
-            NotificationCenter.pluginSettingsUnregistered -> {
-                val unregisteredPluginId = args.firstOrNull() as? String ?: return
-                if (plugin.getId() == unregisteredPluginId && !PluginsController.getInstance().hasPluginSettings(plugin.getId())) {
-                    finishFragment()
+                NotificationCenter.pluginSettingsUnregistered -> {
+                    val unregisteredPluginId = args.firstOrNull() as? String ?: return@notification
+                    if (plugin.getId() == unregisteredPluginId && !PluginsController.getInstance().hasPluginSettings(plugin.getId())) {
+                        settingsRefreshGeneration++
+                        finishFragment()
+                    }
                 }
             }
         }
@@ -203,14 +237,17 @@ class PluginSettingsActivity : BasePreferencesActivity,
                         setTitle(getString(R.string.ResetSettings))
                         setMessage(AndroidUtilities.replaceTags(formatString(R.string.ResetPluginSettingsInfo, plugin.getName())))
                         setPositiveButton(getString(R.string.Reset)) { _, _ ->
+                            if (!isViewReady() || !PluginsController.getInstance().isPluginActive(plugin)) return@setPositiveButton
                             fragmentView?.findFocus()?.clearFocus()
                             AndroidUtilities.updateViewVisibilityAnimated(it, false, 0.5f, true, 1f, true) {
                                 actionBar?.requestLayout()
                             }
                             PluginsController.runOnPluginsQueue {
+                                if (!PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
                                 PluginsController.getInstance().clearPluginSettingsPreferences(plugin.getId())
                                 PluginsController.getInstance().loadPluginSettings(plugin.getId())
                                 AndroidUtilities.runOnUIThread {
+                                    if (!isViewReady() || !isLastFragment || !PluginsController.getInstance().isPluginActive(plugin)) return@runOnUIThread
                                     BulletinFactory.of(this@PluginSettingsActivity).createSimpleBulletin(
                                         R.raw.info,
                                         formatString(R.string.ResetPluginSettings, plugin.getName())
@@ -235,15 +272,19 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     override fun onTranslationChanged(failed: Boolean) {
-        listView.adapter?.update(true)
-        actionBar?.setTitle(getTitle())
-        updateTranslateItem(true)
-        if (failed && isLastFragment)
-            BulletinFactory.of(this).createErrorBulletin(getString(R.string.TranslationFailedAlert2)).show()
+        // Translation may complete before createView has assigned listView or after destruction.
+        AndroidUtilities.runOnUIThread {
+            if (!isViewReady() || !PluginsController.getInstance().isPluginActive(plugin)) return@runOnUIThread
+            listView.adapter?.update(true)
+            actionBar?.setTitle(getTitle())
+            updateTranslateItem(true)
+            if (failed && isLastFragment)
+                BulletinFactory.of(this).createErrorBulletin(getString(R.string.TranslationFailedAlert2)).show()
+        }
     }
 
     private fun onTranslateClick() {
-        if (!translation.isLoading)
+        if (isViewReady() && !translation.isLoading)
             translation.setEnabled(!translation.enabled)
     }
 
@@ -281,6 +322,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        if (destroyed || !PluginsController.getInstance().isPluginActive(plugin)) return
         val javaSettings = settingItems
             ?: PluginsController.getInstance().getPluginSettingsList(plugin.getId())
         if (javaSettings.isNullOrEmpty()) return
@@ -436,7 +478,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        if (!PluginsController.getInstance().isPluginActive(plugin)) return
+        if (!isCurrentItem(item, view)) return
         val settingItem = item.settingItem ?: return
 
         when (settingItem) {
@@ -450,7 +492,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
                 settingItem.onClickCallback?.let { callback ->
                     try {
                         callback.call(view)
-                    } catch (_: Exception) {}
+                    } catch (e: Throwable) { FileLog.e(e) }
                 }
                 return
             }
@@ -466,7 +508,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
                     val factory = settingItem.factory
                     factory?.onClick(plugin, item, view)
                         ?: settingItem.onClickCallback?.call(view)
-                } catch (_: Exception) {}
+                } catch (e: Throwable) { FileLog.e(e) }
                 return
             }
         }
@@ -486,24 +528,26 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     private fun toggleSwitch(item: UItem, key: String, newValue: Boolean, setViewChecked: (Boolean) -> Unit) {
+        val setting = item.settingItem as? SwitchSetting ?: return
+        val onChange = setting.onChangeCallback
         setViewChecked(newValue)
         item.setChecked(newValue)
-        val onChangeCallback = (item.settingItem as? SwitchSetting)?.onChangeCallback
         PluginsController.runOnPluginsQueue {
+            if (!PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
             PluginsController.getInstance().setPluginSettingAndTriggerOnChange(
-                plugin.getId(), key, newValue, onChangeCallback
+                plugin.getId(), key, newValue, onChange
             )
         }
     }
 
     override fun onLongClick(item: UItem, view: View, position: Int, x: Float, y: Float): Boolean {
-        if (!PluginsController.getInstance().isPluginActive(plugin)) return false
+        if (!isCurrentItem(item, view)) return false
         val settingItem = item.settingItem ?: return false
 
         settingItem.onLongClickCallback?.let { callback ->
             try {
                 callback.call(view)
-            } catch (_: Exception) {}
+            } catch (e: Throwable) { FileLog.e(e) }
             return true
         }
 
@@ -511,7 +555,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
             settingItem.factory?.let { factory ->
                 try {
                     factory.onLongClick(plugin, item, view)
-                } catch (_: Exception) {}
+                } catch (e: Throwable) { FileLog.e(e) }
                 return true
             }
         }
@@ -581,10 +625,14 @@ class PluginSettingsActivity : BasePreferencesActivity,
         val onDone = {
             val text = editText.text?.toString().orEmpty()
             dialog?.dismiss()
-            (view as TextCell).setValue(text, true)
-            PluginsController.runOnPluginsQueue {
-                PluginsController.getInstance()
-                    .setPluginSettingAndTriggerOnChange(plugin.getId(), key, text, inputSetting.onChangeCallback)
+            if (isCurrentItem(item)) {
+                if (isCurrentItem(item, view)) (view as? TextCell)?.setValue(text, true)
+                val onChange = inputSetting.onChangeCallback
+                PluginsController.runOnPluginsQueue {
+                    if (!PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
+                    PluginsController.getInstance()
+                        .setPluginSettingAndTriggerOnChange(plugin.getId(), key, text, onChange)
+                }
             }
         }
 
@@ -646,10 +694,13 @@ class PluginSettingsActivity : BasePreferencesActivity,
             linearLayout.addView(cell)
             cell.setOnClickListener {
                 dialog?.dismiss()
-                (view as TextCell).setValue(selectorItems[i], true)
+                if (!isCurrentItem(item)) return@setOnClickListener
+                if (isCurrentItem(item, view)) (view as? TextCell)?.setValue(selectorItems[i], true)
+                val onChange = selectorSetting.onChangeCallback
                 PluginsController.runOnPluginsQueue {
+                    if (!PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
                     PluginsController.getInstance()
-                        .setPluginSettingAndTriggerOnChange(plugin.getId(), key, i, selectorSetting.onChangeCallback)
+                        .setPluginSettingAndTriggerOnChange(plugin.getId(), key, i, onChange)
                 }
             }
         }
@@ -680,9 +731,9 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     private fun openSubFragmentNative(item: UItem, callback: PyObject) {
+        val setting = item.settingItem ?: return
         PluginsController.runOnPluginsQueue {
-            if (!PluginsController.getInstance().isPluginActive(plugin))
-                return@runOnPluginsQueue
+            if (!isCurrentSetting(setting)) return@runOnPluginsQueue
 
             val subSettingsList = try {
                 val pySubDefinitions = callback.call() ?: return@runOnPluginsQueue
@@ -695,6 +746,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
             }
 
             AndroidUtilities.runOnUIThread {
+                if (!isViewReady() || !isLastFragment || !isCurrentSetting(setting)) return@runOnUIThread
                 if (subSettingsList.isNotEmpty()) {
                     val originalText = (item.settingItem as? TextSetting)?.text ?: item.text
                     val title = originalText?.toString()?.takeIf { it.isNotEmpty() }

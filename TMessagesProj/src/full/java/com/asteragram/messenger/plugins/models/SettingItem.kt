@@ -22,11 +22,10 @@ abstract class SettingItem protected constructor(
     var onLongClickCallback: PyObject? = null,
     var linkAlias: String? = null,
 ) {
-    protected fun closeCallback(callback: PyObject?) {
-        try {
-            callback?.close()
-        } catch (_: Exception) {
-        }
+    protected fun closeCallback(@Suppress("UNUSED_PARAMETER") callback: PyObject?) {
+        // Chaquopy may reuse the same PyObject wrapper for multiple setting definitions.
+        // Closing it here would invalidate callbacks still held by other settings/screens.
+        // Each cleanup releases its own reference; Chaquopy frees it when no references remain.
     }
 
     open fun cleanup() {

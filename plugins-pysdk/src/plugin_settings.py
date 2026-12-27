@@ -66,7 +66,11 @@ def _load_settings_from_file():
         if _settings_file_path and os.path.exists(_settings_file_path):
             try:
                 with open(_settings_file_path, 'r', encoding='utf-8') as f:
-                    _settings_cache = json.load(f)
+                    settings = json.load(f)
+                    _settings_cache = {
+                        plugin_id: values for plugin_id, values in settings.items()
+                        if isinstance(values, dict)
+                    } if isinstance(settings, dict) else {}
             except Exception as e:
                 log(f"Error loading plugin settings from JSON: {e}\n{traceback.format_exc()}")
                 _settings_cache = {}

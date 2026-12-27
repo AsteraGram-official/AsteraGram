@@ -18,6 +18,7 @@ import com.chaquo.python.PyObject
 import com.asteragram.messenger.plugins.PluginsConstants
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.hooks.HookFilter
+import com.asteragram.messenger.plugins.utils.PyObjectUtils
 import de.robv.android.xposed.XC_MethodHook
 import org.telegram.messenger.FileLog
 
@@ -109,7 +110,7 @@ class PyMethodHook : XC_MethodHook, AutoCloseable {
         }
 
         val callback = beforeHook ?: return
-        if (!PluginsController.getInstance().isPluginActive(pluginId)) {
+        if (!PluginsController.getInstance().isHookCallbackActive(pluginId)) {
             return
         }
         try {
@@ -128,7 +129,7 @@ class PyMethodHook : XC_MethodHook, AutoCloseable {
         }
 
         val callback = afterHook ?: return
-        if (!PluginsController.getInstance().isPluginActive(pluginId)) {
+        if (!PluginsController.getInstance().isHookCallbackActive(pluginId)) {
             return
         }
         try {
@@ -147,8 +148,8 @@ class PyMethodHook : XC_MethodHook, AutoCloseable {
         }
         closed = true
         disabled = true
-        beforeHook?.close()
-        afterHook?.close()
+        PyObjectUtils.closeSafely(beforeHook)
+        if (afterHook !== beforeHook) PyObjectUtils.closeSafely(afterHook)
     }
 
     private fun executeFilters(

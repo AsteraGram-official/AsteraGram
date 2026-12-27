@@ -54,6 +54,18 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     private var infoItem: ActionBarMenuItem? = null
     private var emptyView: EmptyPluginsView? = null
     private var isSwitchingEngineState = false
+    private var destroyed = false
+    private val pendingPluginOperations = HashSet<String>()
+
+    private fun isViewReady() = !destroyed && fragmentView != null && parentActivity != null && !isFinishing()
+
+    private fun isCurrentPlugin(plugin: Plugin) =
+        isViewReady() && PluginsController.getInstance().plugins[plugin.getId()] === plugin
+
+    private fun refreshPlugins() {
+        if (!isViewReady()) return
+        listView.adapter?.update(false)
+    }
     override fun onResume() {
         super.onResume()
         AndroidUtilities.runOnUIThread { showPluginOriginNotice() }
@@ -125,7 +137,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
         listView.setOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
-                    AndroidUtilities.hideKeyboard(parentActivity.currentFocus)
+                    parentActivity?.currentFocus?.let(AndroidUtilities::hideKeyboard)
                 }
             }
 
@@ -238,16 +250,19 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     private fun createPluginItem(plugin: Plugin): UItem {
         return PluginCell.Factory.asPlugin(plugin, object : PluginCellDelegate {
             override fun sharePlugin() {
+                if (!isCurrentPlugin(plugin)) return
                 PluginsController.getInstance().getPluginEngine(plugin.getId())
                     ?.sharePlugin(plugin.getId())
             }
 
             override fun openInExternalApp() {
+                if (!isCurrentPlugin(plugin)) return
                 PluginsController.getInstance().getPluginEngine(plugin.getId())
                     ?.openInExternalApp(plugin.getId())
             }
 
             override fun deletePlugin() {
+                if (!isCurrentPlugin(plugin) || plugin.getId() in pendingPluginOperations) return
                 if (plugin.isNotResponding()) {
                     PluginsWatchdog.showNotRespondingAlert(plugin)
                     return
@@ -264,13 +279,15 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
                         )
                     )
                     .setPositiveButton(LocaleController.getString(R.string.Delete)) { _: DialogInterface?, _: Int ->
+                        if (!isCurrentPlugin(plugin) || !pendingPluginOperations.add(plugin.getId())) {
+                            return@setPositiveButton
+                        }
                         PluginsController.getInstance().deletePlugin(plugin.getId()) { error ->
                             AndroidUtilities.runOnUIThread {
-                                if (fragmentView == null || parentActivity == null) {
-                                    return@runOnUIThread
-                                }
-                                listView.adapter.update(true)
-                                if (error != null) {
+                                pendingPluginOperations.remove(plugin.getId())
+                                if (!isViewReady()) return@runOnUIThread
+                                refreshPlugins()
+                                if (error != null && isLastFragment()) {
                                     BulletinFactory.of(this@PluginsActivity)
                                         .createSimpleBulletin(R.raw.error, error).show()
                                 }
@@ -280,26 +297,27 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
                     .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
 
                 val dialog = builder.create()
-                dialog.show()
+                showDialog(dialog)
                 val button = dialog.getButton(DialogInterface.BUTTON_POSITIVE) as? TextView
                 button?.setTextColor(Theme.getColor(Theme.key_text_RedBold))
             }
 
             override fun togglePlugin(view: View) {
+                if (!isCurrentPlugin(plugin) || plugin.getId() in pendingPluginOperations) return
                 if (plugin.isNotResponding()) {
                     PluginsWatchdog.showNotRespondingAlert(plugin)
                     return
                 }
 
-                val cell = view as PluginCell
+                if (view !is PluginCell || !pendingPluginOperations.add(plugin.getId())) return
                 val targetValue = !plugin.isEnabled()
                 PluginsController.getInstance()
                     .setPluginEnabled(plugin.getId(), targetValue) { error ->
                         AndroidUtilities.runOnUIThread {
-                            if (fragmentView == null || parentActivity == null) {
-                                return@runOnUIThread
-                            }
-                            if (error != null) {
+                            pendingPluginOperations.remove(plugin.getId())
+                            if (!isViewReady()) return@runOnUIThread
+                            refreshPlugins()
+                            if (error != null && isLastFragment() && isCurrentPlugin(plugin)) {
                                 BulletinFactory.of(this@PluginsActivity)
                                     .createSimpleBulletin(
                                         R.raw.error,
@@ -309,33 +327,34 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
                                         ),
                                         LocaleUtils.createCopySpan(this@PluginsActivity),
                                     ) {
-                                        if (AndroidUtilities.addToClipboard(error)) {
+                                        if (isViewReady() && isLastFragment() && AndroidUtilities.addToClipboard(error)) {
                                             BulletinFactory.of(this@PluginsActivity)
                                                 .createCopyBulletin(LocaleController.getString(R.string.TextCopied))
                                                 .show()
                                         }
                                     }
                                     .show()
-                            } else {
-                                cell.setChecked(targetValue, true)
                             }
                         }
                     }
             }
 
             override fun openPluginSettings() {
+                if (!isCurrentPlugin(plugin) || plugin.getId() in pendingPluginOperations || !plugin.isEnabled()) return
                 PluginsController.openPluginSettings(plugin.getId())
             }
 
             override fun pinPlugin(view: View) {
+                if (!isCurrentPlugin(plugin)) return
                 val isPinned = PluginsController.isPluginPinned(plugin.getId())
                 PluginsController.setPluginPinned(plugin.getId(), !isPinned)
-                (view as PluginCell).setPinned(!isPinned)
-                listView.adapter.update(true)
+                (view as? PluginCell)?.setPinned(!isPinned)
+                refreshPlugins()
                 listView.smoothScrollToPosition(0)
             }
 
             override fun canOpenInExternalApp(): Boolean {
+                if (PluginsController.getInstance().plugins[plugin.getId()] !== plugin) return false
                 val engine = PluginsController.getInstance().getPluginEngine(plugin.getId())
                 return engine != null && engine.canOpenInExternalApp()
             }
@@ -343,6 +362,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
+        if (!isViewReady() || listView.adapter?.getItem(position) !== item) return
         when {
             item.id == CATALOG_ID && pluginsEngine && !searching -> openCatalog()
             item.viewType == UniversalAdapter.VIEW_TYPE_CHECKRIPPLE -> togglePluginsEngine(view, item)
@@ -353,12 +373,12 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
         if (isSwitchingEngineState) {
             return
         }
+        val textCheckCell = view as? TextCheckCell ?: return
         isSwitchingEngineState = true
 
         pluginsEngine = !pluginsEngine
         editor.putBoolean("pluginsEngine", pluginsEngine).apply()
 
-        val textCheckCell = view as TextCheckCell
         textCheckCell.isChecked = pluginsEngine.also { item.checked = it }
         textCheckCell.setColors(
             Theme.key_windowBackgroundWhiteBlackText,
@@ -374,9 +394,8 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
 
         val onDone = Runnable {
             AndroidUtilities.runOnUIThread {
-                if (fragmentView == null || parentActivity == null) {
-                    return@runOnUIThread
-                }
+                isSwitchingEngineState = false
+                if (!isViewReady()) return@runOnUIThread
                 if (searching) {
                     actionBar.closeSearchField()
                 }
@@ -386,8 +405,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
                     0.5f,
                     true,
                 )
-                listView.adapter.update(true)
-                isSwitchingEngineState = false
+                refreshPlugins()
             }
         }
 
@@ -411,6 +429,8 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     }
 
     override fun onFragmentDestroy() {
+        destroyed = true
+        pendingPluginOperations.clear()
         NotificationCenter.getGlobalInstance()
             .removeObserver(this, NotificationCenter.pluginsUpdated)
         NotificationCenter.getGlobalInstance()
@@ -421,19 +441,22 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     }
 
     override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
-        when (id) {
-            NotificationCenter.pluginsUpdated -> {
-                AndroidUtilities.updateViewVisibilityAnimated(
-                    searchItem,
-                    pluginsEngine && PluginsController.getInstance().plugins.isNotEmpty(),
-                    0.5f,
-                    true,
-                )
-                listView.adapter.update(true)
-            }
+        AndroidUtilities.runOnUIThread {
+            if (!isViewReady()) return@runOnUIThread
+            when (id) {
+                NotificationCenter.pluginsUpdated -> {
+                    AndroidUtilities.updateViewVisibilityAnimated(
+                        searchItem,
+                        pluginsEngine && PluginsController.getInstance().plugins.isNotEmpty(),
+                        0.5f,
+                        true,
+                    )
+                    refreshPlugins()
+                }
 
-            NotificationCenter.reloadInterface -> listView.invalidateViews()
-            NotificationCenter.pluginIsNotResponding -> listView.adapter.update(true)
+                NotificationCenter.reloadInterface -> listView.invalidateViews()
+                NotificationCenter.pluginIsNotResponding -> refreshPlugins()
+            }
         }
     }
 

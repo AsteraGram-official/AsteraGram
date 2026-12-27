@@ -34,6 +34,7 @@ class PluginSettingsTranslation private constructor() {
     private var targetLanguage: String? = null
     private var detectedLanguage: String? = null
     private var detecting = false
+    private var requestGeneration = 0
 
     var enabled = false
         private set
@@ -45,7 +46,7 @@ class PluginSettingsTranslation private constructor() {
         get() = detectedLanguage?.let { !TranslatorUtils.isRestrictedLanguage(it) } ?: false
 
     fun addListener(listener: Listener) {
-        listeners.add(listener)
+        if (listener !in listeners) listeners.add(listener)
     }
 
     fun removeListener(listener: Listener) {
@@ -78,8 +79,10 @@ class PluginSettingsTranslation private constructor() {
         val language = TranslatorUtils.getResolvedTargetLanguageCode()
         if (language != targetLanguage) {
             targetLanguage = language
+            requestGeneration++
             translations.clear()
             failed.clear()
+            pending.clear()
         }
 
         if (detectedLanguage == null && !detecting && texts.isNotEmpty() && LanguageDetector.hasSupport()) {
@@ -102,22 +105,23 @@ class PluginSettingsTranslation private constructor() {
         val sample = texts.joinToString("\n").take(DETECTION_SAMPLE_LENGTH)
         LanguageDetector.detectLanguage(sample, { language ->
             AndroidUtilities.runOnUIThread {
+                detecting = false
                 if (!language.isNullOrEmpty() && language != TranslateController.UNKNOWN_LANGUAGE) {
                     detectedLanguage = language
                     notifyListeners(false)
                 }
             }
-        }, null)
+        }, {
+            AndroidUtilities.runOnUIThread { detecting = false }
+        })
     }
 
     private fun request(texts: List<String>, language: String) {
         pending.addAll(texts)
+        val generation = requestGeneration
         translate(texts, language) { results ->
+            if (generation != requestGeneration || language != targetLanguage) return@translate
             pending.removeAll(texts.toSet())
-            if (language != targetLanguage) {
-                notifyListeners(false)
-                return@translate
-            }
             var failedAny = false
             texts.forEachIndexed { index, text ->
                 val result = results.getOrNull(index)
@@ -205,7 +209,13 @@ class PluginSettingsTranslation private constructor() {
 
     private fun notifyListeners(failed: Boolean) {
         for (listener in ArrayList(listeners)) {
-            listener.onTranslationChanged(failed)
+            if (listener in listeners) {
+                try {
+                    listener.onTranslationChanged(failed)
+                } catch (e: Exception) {
+                    org.telegram.messenger.FileLog.e(e)
+                }
+            }
         }
     }
 

@@ -719,27 +719,31 @@ class ElyxEngine(Base):
     @joverride(arg_types=[String, Utilities.Callback])
     @safe_func
     def deletePlugin(self, pluginId: str, callback):
-        self.unloadPlugin(pluginId)
-        PluginsController.getInstance().plugins.remove(pluginId)
-
+        pc = PluginsController.getInstance()
+        error = None
         try:
-            PipController.INSTANCE.uninstallDependencies(pluginId)
-        except:
-            logcat(f"[ERROR] Failed to uninstall dependencies for {pluginId}: {traceback.format_exc()}")
-
-        if Path(self.plugin_dir(pluginId)).exists():
-            shutil.rmtree(self.plugin_dir(pluginId))
-        _clear_local_wheels(pluginId)
-
-        if PluginsController.isPluginPinned(pluginId):
-            PluginsController.setPluginPinned(pluginId, False)
-
-        PluginsController.getInstance().clearPluginSettingsPreferences(pluginId, True)
-        self.notify_plugins_changed()
-
-        self.run_callback(callback, None, on_ui_thread=True)
-
-        logcat(f"[INFO] [ElyxPlugin] Deleted plugin {pluginId}")
+            pc.preferences.edit().putBoolean(f"plugin_enabled_{pluginId}", False).apply()
+            self.unloadPlugin(pluginId)
+            plugin_path = Path(self.plugin_dir(pluginId))
+            if plugin_path.exists():
+                shutil.rmtree(plugin_path)
+            if plugin_path.exists():
+                raise OSError(f"Failed to delete plugin {pluginId}")
+            try:
+                PipController.INSTANCE.uninstallDependencies(pluginId)
+            except Exception:
+                logcat(f"[ERROR] Failed to uninstall dependencies for {pluginId}: {traceback.format_exc()}")
+            _clear_local_wheels(pluginId)
+            if PluginsController.isPluginPinned(pluginId):
+                PluginsController.setPluginPinned(pluginId, False)
+            pc.clearPluginSettingsPreferences(pluginId, True)
+            pc.plugins.remove(pluginId)
+        except BaseException:
+            error = traceback.format_exc()
+            logcat(f"[ERROR] [ElyxPlugin] Failed deleting plugin {pluginId}: {error}")
+        finally:
+            self.notify_plugins_changed()
+            self.run_callback(callback, error, on_ui_thread=True)
 
     @joverride(arg_types=[String])
     @safe_func
@@ -1006,7 +1010,8 @@ fragment.startActivityForResult(android.content.Intent.createChooser(shareIntent
                         if err:
                             modified_error = err
 
-                        return PluginsController.HookResult(modified_value, False, strategy == "MODIFY_FINAL")
+                        return PluginsController.HookResult(PluginsHooks.PostRequestResult(modified_value, modified_error), False,
+                                                              strategy == base_plugin.HookStrategy.MODIFY_FINAL)
             except Exception as e:
                 logcat(
                     f"[ERROR] [ElyxPlugin] Failed to execute hook {requestName} for plugin {instance.id}: {e}\n{traceback.format_exc()}")

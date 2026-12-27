@@ -7,8 +7,8 @@
 #
 # Licensed under the GNU GPL v. 3 or later.
 
-__version__ = "1.4.6.5"
-version = (1, 4, 6, 5)
+__version__ = "1.4.6.6"
+version = (1, 4, 6, 6)
 version_str = __version__
 
 __beta__ = False
@@ -173,15 +173,16 @@ def setup_hooks():
                 PyMethodHook("<plugins-sdk>", FindPluginClass())
             ))
 
-        class CleanupPluginHook:
-            def before_hooked_method(self, param):
-                if id := param.args[0]:
-                    param.thisObject.engines.get("python").basePluginClass._cleanup(id)
+        if BuildVars.BUILD_VERSION < 66999:
+            class CleanupPluginHook:
+                def before_hooked_method(self, param):
+                    if id := param.args[0]:
+                        param.thisObject.engines.get("python").basePluginClass._cleanup(id)
   
-        unhooks.append(XposedBridge.hookMethod(
-            PluginsController.getClass().getDeclaredMethod("cleanupPlugin", String.getClass()),
-            PyMethodHook("<plugins-sdk>", CleanupPluginHook())
-        ))
+            unhooks.append(XposedBridge.hookMethod(
+                PluginsController.getClass().getDeclaredMethod("cleanupPlugin", String.getClass()),
+                PyMethodHook("<plugins-sdk>", CleanupPluginHook())
+            ))
     except:
         for unhook in unhooks:
             if unhook:
