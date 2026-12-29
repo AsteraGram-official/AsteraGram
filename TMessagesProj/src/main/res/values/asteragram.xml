@@ -1693,6 +1693,9 @@
     <string name="AsteraHolidaySnowFine">Fine snow</string>
     <string name="AsteraHolidaySnowFlakes">Large snowflakes</string>
     <string name="AsteraHolidaySnowSparse">A light flurry</string>
+    <string name="AsteraHolidaySnowCustom">Custom size</string>
+    <string name="AsteraHolidaySnowSize">Snowflake size: %1$d</string>
+    <string name="AsteraHolidaySnowDensity">Density: %1$d</string>
     <string name="AsteraHolidayGreetingTitle">Happy New Year!</string>
     <string name="AsteraHolidayGreetingText">Wishing you a wonderful 2027 — the AsteraGram team.</string>
 </resources>

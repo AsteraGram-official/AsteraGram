@@ -351,7 +351,9 @@ var tabletMode by FixedModSetting(0)
 var tabletLeftFraction by FixedModSetting(0.35f)
 var useSystemFonts by BooleanPref(true)
 var showFallingCapsuleSnow by BooleanPref(true)
-var fallingCapsuleSnowStyle by SanitizedIntegerPref(0) { it.coerceIn(0, 2) }
+var fallingCapsuleSnowStyle by SanitizedIntegerPref(0) { it.coerceIn(0, 3) }
+var fallingCapsuleSnowSize by SanitizedIntegerPref(5) { it.coerceIn(1, 10) }
+var fallingCapsuleSnowDensity by SanitizedIntegerPref(5) { it.coerceIn(1, 10) }
 var showChatHeaderGarland by BooleanPref(true)
 var gooeyAvatarAnimation by FixedModSetting(false)
 var customThemes by FixedModSetting(false)

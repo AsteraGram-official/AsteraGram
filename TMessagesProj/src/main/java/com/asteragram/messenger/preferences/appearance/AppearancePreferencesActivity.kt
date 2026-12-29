@@ -15,6 +15,7 @@ package com.asteragram.messenger.preferences.appearance
 
 import android.content.Context
 import android.view.View
+import androidx.annotation.StringRes
 import com.asteragram.messenger.*
 import com.asteragram.messenger.appicons.AppIcon
 import com.asteragram.messenger.appicons.AppIconController
@@ -25,9 +26,11 @@ import com.asteragram.messenger.preferences.appearance.components.AvatarCornersP
 import com.asteragram.messenger.preferences.appearance.components.ChatListPreviewCell
 import com.asteragram.messenger.utils.addIf
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.LocaleController.formatString
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
+import org.telegram.ui.Cells.SlideIntChooseView
 import org.telegram.ui.Cells.TextCell
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -37,6 +40,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
 
     companion object {
         private const val APP_ICON_PREVIEW_SIZE_DP = 34
+        private const val SNOW_STYLE_CUSTOM = 3
+        private val SNOW_LEVELS = IntArray(10) { it + 1 }
     }
 
     enum class AppearanceItem {
@@ -80,7 +85,9 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         NEW_PLAYER_STYLE,
         FALLING_CAPSULE_SNOW,
         CHAT_HEADER_GARLAND,
-        FALLING_SNOW_STYLE;
+        FALLING_SNOW_STYLE,
+        FALLING_SNOW_SIZE,
+        FALLING_SNOW_DENSITY;
 
         val id: Int = ordinal + 1
     }
@@ -104,7 +111,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         snowStyles = arrayOf(
             getString(R.string.AsteraHolidaySnowFine),
             getString(R.string.AsteraHolidaySnowFlakes),
-            getString(R.string.AsteraHolidaySnowSparse)
+            getString(R.string.AsteraHolidaySnowSparse),
+            getString(R.string.AsteraHolidaySnowCustom)
         )
     }
 
@@ -149,6 +157,12 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         if (showFallingCapsuleSnow) {
             items.add(uButton(AppearanceItem.FALLING_SNOW_STYLE, getString(R.string.AsteraHolidaySnowStyle),
                 value = snowStyles[fallingCapsuleSnowStyle], linkAlias = "fallingCapsuleSnowStyle"))
+            if (fallingCapsuleSnowStyle == SNOW_STYLE_CUSTOM) {
+                items.add(uSnowSlider(AppearanceItem.FALLING_SNOW_SIZE, R.string.AsteraHolidaySnowSize,
+                    fallingCapsuleSnowSize) { fallingCapsuleSnowSize = it })
+                items.add(uSnowSlider(AppearanceItem.FALLING_SNOW_DENSITY, R.string.AsteraHolidaySnowDensity,
+                    fallingCapsuleSnowDensity) { fallingCapsuleSnowDensity = it })
+            }
         }
         items.add(uCheck(AppearanceItem.CHAT_HEADER_GARLAND, getString(R.string.AsteraWinterGarland),
             showChatHeaderGarland, linkAlias = "chatHeaderGarland"))
@@ -198,6 +212,23 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             AppearanceItem.CHAT_HEADER_GARLAND ->
                 toggleBooleanSettingAndRefresh(item) { showChatHeaderGarland = it }
             else -> {}
+        }
+    }
+
+    /** A 1–10 slider; the overlay listens to these preferences, so the snow changes while dragging. */
+    private fun uSnowSlider(
+        entry: AppearanceItem,
+        @StringRes title: Int,
+        level: Int,
+        onChange: (Int) -> Unit
+    ): UItem = UItem.asIntSlideView(
+        0, SNOW_LEVELS.first(), level, SNOW_LEVELS.last(),
+        { value -> value.toString() },
+        { value -> onChange(value) }
+    ).apply {
+        id = entry.id
+        `object` = SlideIntChooseView.Options.make(0, SNOW_LEVELS, 1) { type, value ->
+            if (type == 0) formatString(title, value) else value.toString()
         }
     }
 

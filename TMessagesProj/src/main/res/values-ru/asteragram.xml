@@ -1725,6 +1725,9 @@
     <string name="AsteraHolidaySnowFine">Мелкий снег</string>
     <string name="AsteraHolidaySnowFlakes">Крупные снежинки</string>
     <string name="AsteraHolidaySnowSparse">Редкий снег</string>
+    <string name="AsteraHolidaySnowCustom">Свой размер</string>
+    <string name="AsteraHolidaySnowSize">Размер снежинок: %1$d</string>
+    <string name="AsteraHolidaySnowDensity">Густота: %1$d</string>
     <string name="AsteraHolidayGreetingTitle">С Новым годом!</string>
     <string name="AsteraHolidayGreetingText">Пусть 2027 год будет прекрасным! Команда AsteraGram.</string>
 </resources>

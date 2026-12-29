@@ -4,6 +4,7 @@ import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.Application;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -28,8 +29,15 @@ public final class AsteraSnowOverlay extends View implements View.OnAttachStateC
     private static final WeakHashMap<View, WeakReference<AsteraSnowOverlay>> installed = new WeakHashMap<>();
     private static final String SNOW_ENABLED = "showFallingCapsuleSnow";
     private static final String SNOW_STYLE = "fallingCapsuleSnowStyle";
+    private static final String SNOW_SIZE = "fallingCapsuleSnowSize";
+    private static final String SNOW_DENSITY = "fallingCapsuleSnowDensity";
     private static final int FLAKES = 1;
     private static final int SPARSE = 2;
+    private static final int CUSTOM = 3;
+    private static final int CUSTOM_VARIANTS = 4;
+    private static final int CUSTOM_MAX_COUNT = 90;
+    // Fixed margin that fits the largest custom flake, so resizing never shifts the snowfall.
+    private static final float CUSTOM_OFFSCREEN_DP = 12f;
     private static final long MOTION_CHECK_INTERVAL_MS = 1000L;
     private static final long MAX_FRAME_DELTA_NANOS = 100_000_000L;
     private static final long MIN_DRAW_INTERVAL_NANOS = 12_000_000L;
@@ -110,6 +118,9 @@ public final class AsteraSnowOverlay extends View implements View.OnAttachStateC
     private final Paint edgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint snowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path flakePath = new Path();
+    private final Paint customPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private final Bitmap[] customFlakes = new Bitmap[CUSTOM_VARIANTS];
+    private int customFlakesSize = -1;
     private final Choreographer choreographer = Choreographer.getInstance();
     private final Choreographer.FrameCallback nextFrame = this::onFrame;
     private final Runnable motionRetry = () -> {
@@ -220,7 +231,8 @@ public final class AsteraSnowOverlay extends View implements View.OnAttachStateC
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
-        if (key == null || SNOW_ENABLED.equals(key) || SNOW_STYLE.equals(key)) {
+        if (key == null || SNOW_ENABLED.equals(key) || SNOW_STYLE.equals(key)
+                || SNOW_SIZE.equals(key) || SNOW_DENSITY.equals(key)) {
             restartAnimation();
         }
     }
@@ -325,6 +337,10 @@ public final class AsteraSnowOverlay extends View implements View.OnAttachStateC
         final int height = getHeight();
         final double frame = animationTimeNanos / 1_000_000.0;
         final int style = ExteraConfig.getFallingCapsuleSnowStyle();
+        if (style == CUSTOM) {
+            drawCustomSnow(canvas, width, height, frame);
+            return;
+        }
         final float offscreen = (style == FLAKES ? 6f : 2f) * density;
         final float distance = height + 2f * offscreen;
         final int count = switch (style) {
@@ -342,7 +358,7 @@ public final class AsteraSnowOverlay extends View implements View.OnAttachStateC
             final float x = width * (i + .5f) / count + (float) Math.sin(phase * 12f + i * 2.4f) * drift;
             final float y = distance * phase - offscreen;
             if (style == FLAKES) {
-                drawFlake(canvas, x, y, (2f + (i % 4) * .35f) * density);
+                drawFlake(canvas, x, y, (2f + (i % 4) * .35f) * density, 1.2f * density, .75f * density);
             } else {
                 final float radius = (style == SPARSE ? .65f + (i % 4) * .17f : .75f + (i % 4) * .19f) * density;
                 canvas.drawCircle(x, y, radius + .36f * density, edgePaint);
@@ -360,7 +376,50 @@ public final class AsteraSnowOverlay extends View implements View.OnAttachStateC
         return motionAllowed;
     }
 
-    private void drawFlake(Canvas canvas, float x, float y, float radius) {
+    private void drawCustomSnow(Canvas canvas, int width, int height, double frame) {
+        prepareCustomFlakes(ExteraConfig.getFallingCapsuleSnowSize());
+        final float offscreen = CUSTOM_OFFSCREEN_DP * density;
+        final float distance = height + 2f * offscreen;
+        // Six flakes per density level on a phone-sized window; small popups get fewer.
+        final float area = width / (400f * density) * Math.max(.35f, Math.min(1f, height / (500f * density)));
+        final int count = Math.max(3, Math.min(CUSTOM_MAX_COUNT,
+                Math.round(ExteraConfig.getFallingCapsuleSnowDensity() * 6f * area)));
+        for (int i = 0; i < count; i++) {
+            // Everything depends only on the index: a new density adds or removes flakes without
+            // moving the others. Lanes and speeds are spread evenly for any count, start heights
+            // are scattered, so flakes never fall in step and leave an empty band.
+            final double lane = (.5 + i * .7548776662) % 1.0;
+            final double pace = (.5 + i * .5698402910) % 1.0;
+            final double scatter = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+            final double start = scatter - Math.floor(scatter);
+            final double cycle = distance * 1000.0 / ((20.0 + pace * 15.0) * density);
+            final float phase = (float) ((frame / cycle + start) % 1.0);
+            final float x = (float) (width * lane) + (float) Math.sin(phase * 12f + i * 2.4f) * 5f * density;
+            final float y = distance * phase - offscreen;
+            // Not i % 4: that would put all flakes of one size into neighbouring lanes.
+            final Bitmap flake = customFlakes[(int) (i * .6180339887 % 1.0 * CUSTOM_VARIANTS)];
+            canvas.drawBitmap(flake, x - flake.getWidth() / 2f, y - flake.getHeight() / 2f, customPaint);
+        }
+    }
+
+    /** Pre-renders the flakes: up to 90 large vector flakes per frame would be too slow in software. */
+    private void prepareCustomFlakes(int size) {
+        if (customFlakesSize == size) return;
+        customFlakesSize = size;
+        for (int i = 0; i < CUSTOM_VARIANTS; i++) {
+            // Size 1 matches fine snow, 3 the large snowflakes, 10 is about three times larger.
+            final float radius = (1f + (size - 1) * .78f) * (.78f + i * .145f) * density;
+            final float stroke = Math.max(.5f * density, Math.min(2.2f * density, radius * .3f));
+            final float edge = stroke + .45f * density;
+            final int center = (int) Math.ceil(radius + edge) + 1;
+            final Bitmap bitmap = Bitmap.createBitmap(center * 2, center * 2, Bitmap.Config.ARGB_8888);
+            bitmap.setDensity(Bitmap.DENSITY_NONE);
+            drawFlake(new Canvas(bitmap), center, center, radius, edge, stroke);
+            customFlakes[i] = bitmap;
+        }
+    }
+
+    private void drawFlake(Canvas canvas, float x, float y, float radius, float edgeWidth, float snowWidth) {
         flakePath.rewind();
         for (int i = 0; i < FLAKE_X.length; i++) {
             float dx = FLAKE_X[i];
@@ -380,8 +439,8 @@ public final class AsteraSnowOverlay extends View implements View.OnAttachStateC
         }
         edgePaint.setStyle(Paint.Style.STROKE);
         snowPaint.setStyle(Paint.Style.STROKE);
-        edgePaint.setStrokeWidth(1.2f * density);
-        snowPaint.setStrokeWidth(.75f * density);
+        edgePaint.setStrokeWidth(edgeWidth);
+        snowPaint.setStrokeWidth(snowWidth);
         canvas.drawPath(flakePath, edgePaint);
         canvas.drawPath(flakePath, snowPaint);
         edgePaint.setStyle(Paint.Style.FILL);
