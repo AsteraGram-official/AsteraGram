@@ -1447,6 +1447,8 @@
     <string name="AsteraCardInput">Ввод сообщений</string>
     <string name="AsteraCardInChat">Внутри чатов</string>
     <string name="AsteraCardSenderAvatars">Маленькие аватарки рядом с сообщениями</string>
+    <string name="AsteraGlassMessages">Стеклянные сообщения</string>
+    <string name="AsteraGlassMessagesSummary">Пузыри из жидкого стекла: фон чата преломляется и виден сквозь них</string>
     <string name="AsteraPluginOriginNotice">Функция плагинов изначально была разработана для exteraGram.</string>
     <string name="AsteraGhostMode">Режим призрака</string>
     <string name="AsteraGhostCardSummary">Приватность чатов и историй</string>
@@ -1521,7 +1523,6 @@
     <string name="AsteraThemePickerTelegram">Telegram</string>
     <string name="AsteraThemePickerNoir">Чёрная</string>
     <string name="AsteraThemePickerCloud">Белая</string>
-    <string name="AsteraThemePickerSilver">Серебро</string>
     <string name="AsteraNowPlayingTitle">Сейчас слушает</string>
     <string name="AsteraNowPlayingSummary">Делись треком, который играет на телефоне — он покажется в профиле в стиле Spotify.</string>
     <string name="AsteraNowPlayingPermission">Чтобы делиться треком, разреши AsteraGram читать уведомления. Больше ничего не читается, выключить можно в любой момент.</string>
@@ -1531,11 +1532,6 @@
     <string name="AsteraTabContacts">Вкладка «Контакты»</string>
     <string name="AsteraTabCalls">Вкладка «Звонки»</string>
     <string name="AsteraBottomPanelInfo">Контакты и Звонки получают каждая свою кнопку в нижней панели.</string>
-    <string name="AsteraDesignHeader">Дизайн и стиль</string>
-    <string name="AsteraDesignTitle">Дизайн</string>
-    <string name="AsteraDesignSummary">Внешний вид всего приложения.</string>
-    <string name="AsteraDesignGlass">Стекло (Glassmorphism)</string>
-    <string name="AsteraDesignMaterial3">Material 3 Expressive</string>
     <string name="AsteraMaterial3">Material 3</string>
     <string name="AsteraMaterial3Summary">Пружинная анимация и округлые формы в стиле Material 3.</string>
     <string name="AsteraSmoothTransitions">Плавные переходы страниц</string>
@@ -1666,6 +1662,7 @@
     <string name="AsteraAutoProxyConnected">Подключил публичный прокси (%1$d мс)</string>
     <string name="AsteraAutoProxyNone">Не нашёл рабочий публичный прокси. Попробуйте позже.</string>
     <string name="AsteraAutoProxyHint">Публичные прокси из открытого списка. Они общие и не принадлежат AsteraGram.</string>
+    <string name="AsteraAutoProxyOff">Поиск прокси остановлен</string>
     <string name="AsteraProfileBadgeOfficial">Канал верифицирован организацией AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialUser">Аккаунт верифицирован организацией AsteraGram.</string>
     <string name="AsteraProfileBadgeOfficialBot">Бот верифицирован организацией AsteraGram.</string>

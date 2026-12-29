@@ -169,6 +169,7 @@ import com.asteragram.messenger.proxy.IpAddressInfoController;
 import com.asteragram.messenger.utils.MarkdownUtils;
 import com.asteragram.messenger.utils.chats.DoubleTapUtils;
 import com.asteragram.messenger.utils.chats.ChatUtils;
+import com.asteragram.messenger.utils.chats.AsteraGlassBubbles;
 import com.asteragram.messenger.utils.chats.GlassMenuHelper;
 import com.asteragram.messenger.utils.chats.SwipeAction;
 import com.asteragram.messenger.utils.chats.SwipeActionsHelper;
@@ -7440,6 +7441,7 @@ public class ChatActivity extends BaseFragment implements
         });
         glassEngine.addScrolledView(chatListView);
 
+        glassBubbles = new AsteraGlassBubbles(contentView, chatListView, themeDelegate);
         contentView.addView(chatListView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         chatActivityFadeView = new ChatActivityFadeView(context);
@@ -19298,6 +19300,13 @@ public class ChatActivity extends BaseFragment implements
                     return 0;
                 }
             };
+        }
+
+        @Override
+        protected void onBackgroundDrawn(Drawable drawable) {
+            if (glassBubbles != null) {
+                glassBubbles.onWallpaperDrawn(drawable);
+            }
         }
 
         @Override
@@ -43530,6 +43539,8 @@ public class ChatActivity extends BaseFragment implements
         return getUserConfig().getClientUserId() == getDialogId() && !getMessagesController().getSavedMessagesController().unsupported && getUserConfig().isPremium();
     }
 
+    // AsteraGram: message bubbles of liquid glass
+    private AsteraGlassBubbles glassBubbles;
     private ChatMessageCellDelegate chatMessageCellDelegate;
     private ChatMessageCellDelegate getChatMessageCellDelegate() {
         if (chatMessageCellDelegate == null) {
@@ -43617,6 +43628,11 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private class ChatMessageCellDelegate implements ChatMessageCell.ChatMessageCellDelegate {
+        @Override
+        public AsteraGlassBubbles getGlassBubbles() {
+            return glassBubbles;
+        }
+
         @Override
         public boolean isReplyOrSelf() {
             return UserObject.isReplyUser(currentUser) || UserObject.isUserSelf(currentUser);

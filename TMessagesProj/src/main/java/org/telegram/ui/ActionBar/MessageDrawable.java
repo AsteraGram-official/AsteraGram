@@ -22,6 +22,7 @@ import android.graphics.drawable.NinePatchDrawable;
 import androidx.core.graphics.ColorUtils;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.chats.AsteraGlassBubbles;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.SharedConfig;
@@ -601,9 +602,93 @@ public class MessageDrawable extends Drawable {
         }
     }
 
+    // AsteraGram: the glass of the chat, set only while a bubble of this chat is drawn (the drawables are shared)
+    private AsteraGlassBubbles glass;
+    private float glassX, glassY;
+    private RectF glassBody;
+    private float[] glassRadii;
+    private int[] glassColors;
+
+    /** @param x,y from the pixels of the canvas to the ones of the chat's wallpaper */
+    public void setGlass(AsteraGlassBubbles glass, float x, float y) {
+        this.glass = glass;
+        this.glassX = x;
+        this.glassY = y;
+    }
+
+    private void drawGlass(Canvas canvas) {
+        final Rect bounds = getBounds();
+        final int padding = dp(2);
+        int rad, nearRad;
+        if (overrideRoundRadius != 0) {
+            rad = nearRad = overrideRoundRadius;
+        } else if (overrideRounding > 0) {
+            rad = AndroidUtilities.lerp(dp(SharedConfig.bubbleRadius), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+            nearRad = AndroidUtilities.lerp(dp(Math.min(6, SharedConfig.bubbleRadius)), Math.min(bounds.width(), bounds.height()) / 2, overrideRounding);
+        } else {
+            rad = dp(SharedConfig.bubbleRadius);
+            nearRad = dp(Math.min(6, SharedConfig.bubbleRadius));
+        }
+        final int smallRad = dp(6);
+        final boolean noTail = shouldRemoveMessageTail();
+
+        final Path path;
+        boolean invalidatePath = true;
+        if (pathDrawCacheParams != null) {
+            path = pathDrawCacheParams.path;
+            invalidatePath = pathDrawCacheParams.invalidatePath(bounds, true, true, rad, nearRad, smallRad, noTail);
+        } else {
+            path = this.path;
+        }
+        if (invalidatePath || overrideRoundRadius != 0) {
+            generatePath(path, bounds, padding, rad, smallRad, nearRad, Math.max(bounds.top, 0), true, true, false);
+        }
+
+        if (glassBody == null) {
+            glassBody = new RectF();
+            glassRadii = new float[4];
+            glassColors = new int[4];
+        }
+        final boolean media = currentType == TYPE_MEDIA;
+        glassBody.set(
+            bounds.left + (!isOut && !media ? dp(8) : padding), bounds.top + padding,
+            bounds.right - (isOut && !media ? dp(8) : padding), bounds.bottom - padding
+        );
+        rad = Math.min(rad, Math.max(0, (bounds.height() - padding) >> 1));
+        final int topSide = isTopNear ? nearRad : rad;
+        final int bottomFar = botButtonsBottom ? nearRad : rad;
+        final int bottomSide = !media && !noTail ? smallRad : isBottomNear || !isOut && botButtonsBottom ? nearRad : rad;
+        glassRadii[0] = isOut ? rad : topSide;
+        glassRadii[1] = isOut ? topSide : rad;
+        glassRadii[2] = isOut ? bottomSide : bottomFar;
+        glassRadii[3] = isOut ? bottomFar : bottomSide;
+
+        if (gradientShader != null) {
+            matrix.reset();
+            applyMatrixScale();
+            matrix.postTranslate(0, -topY);
+            gradientShader.setLocalMatrix(matrix);
+            glassColors[0] = currentColor;
+            glassColors[1] = currentGradientColor1;
+            glassColors[2] = currentGradientColor2;
+            glassColors[3] = currentGradientColor3;
+        } else {
+            glassColors[0] = isOut
+                ? getColor(isSelected ? Theme.key_chat_outBubbleSelected : Theme.key_chat_outBubble)
+                : getColor(isSelected ? Theme.key_chat_inBubbleSelected : Theme.key_chat_inBubble);
+            glassColors[1] = glassColors[2] = glassColors[3] = 0;
+        }
+        glass.draw(canvas, path, glassBody, glassRadii, isOut, glassColors, gradientShader, alpha, glassX, glassY);
+        if (gradientShader != null && isSelected) {
+            final int color = getColor(Theme.key_chat_outBubbleGradientSelectedOverlay);
+            selectedPaint.setColor(ColorUtils.setAlphaComponent(color, (int) (Color.alpha(color) * alpha / 255f)));
+            canvas.drawPath(path, selectedPaint);
+        }
+    }
+
     @Override
     public void draw(Canvas canvas) {
-        if (crossfadeFromDrawable != null) {
+        if (crossfadeFromDrawable != null && glass == null) {
             crossfadeFromDrawable.draw(canvas, forceRemoveMessageTail);
             setAlpha((int) (255 * crossfadeProgress));
             draw(canvas, null);
@@ -615,6 +700,10 @@ public class MessageDrawable extends Drawable {
 
     public void draw(Canvas canvas, Paint paintToUse) {
         if (!isOut && isCompact() && !renderingBackgroundCache) {
+            return;
+        }
+        if (glass != null && paintToUse == null && overrideColor == null && currentType != TYPE_PREVIEW && !renderingBackgroundCache && !isCompact()) {
+            drawGlass(canvas);
             return;
         }
         Rect bounds = getBounds();

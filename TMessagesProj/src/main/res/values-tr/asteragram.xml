@@ -1372,11 +1372,6 @@
     <string name="AsteraTabContacts">İletişim sekmesi</string>
     <string name="AsteraTabCalls">Calls sekmesi</string>
     <string name="AsteraBottomPanelInfo">İletişim ve çağrılar her biri alt barda kendi düğmelerini alır.</string>
-    <string name="AsteraDesignHeader">Tasarım &amp; stil</string>
-    <string name="AsteraDesignTitle">Tasarım Tasarım Tasarımı</string>
-    <string name="AsteraDesignSummary">Bütün uygulamanın görünüşü.</string>
-    <string name="AsteraDesignGlass">Cammorphism</string>
-    <string name="AsteraDesignMaterial3">Malzeme 3 Expressive</string>
     <string name="AsteraMaterial3">Malzeme 3</string>
     <string name="AsteraMaterial3Summary">Springy hareket ve yuvarlandı, Material 3-style şekilleri.</string>
     <string name="AsteraSmoothTransitions">Smooth page geçişleri</string>
@@ -1582,7 +1577,6 @@
     <string name="MessageExportHideWatermark">Filigranı gizle</string>
     <string name="MessageExportAuthors">Yazarları göster</string>
     <string name="AsteraLocalPin">Sabitle</string>
-    <string name="AsteraThemePickerSilver">Gümüş</string>
     <string name="AsteraAiSummarize">Sohbeti özetle</string>
     <string name="AsteraSaved">Kaydedildi</string>
     <string name="AsteraStoriesPosted">Paylaşıldı</string>

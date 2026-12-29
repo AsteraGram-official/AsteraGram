@@ -1364,7 +1364,6 @@
     <string name="AsteraLocalPin">Alfinete</string>
     <string name="AsteraLocalPinsTitle">Unlimited Charlas cravadas</string>
     <string name="AsteraLocalPinsSummary">O alfinete como moitos charla tan che gosta; continuado este dispositivo</string>
-    <string name="AsteraThemePickerSilver">Prata</string>
     <string name="AsteraNowPlayingTitle">Agora xogando</string>
     <string name="AsteraNowPlayingSummary">Participación a pista o voso teléfono está xogando — mostrado no voso perfil, en Spotify estilo.</string>
     <string name="AsteraNowPlayingPermission">Para compartir a vosa pista, deixa AsteraGram para ler notificacións. Nada máis é lido, e podes apagalo anytime.</string>
@@ -1374,10 +1373,6 @@
     <string name="AsteraTabContacts">Contactos tab</string>
     <string name="AsteraTabCalls">Chamadas tab</string>
     <string name="AsteraBottomPanelInfo">Contactos e Chama cada un consegue o seu botón propio na barra inferior.</string>
-    <string name="AsteraDesignHeader">Estilo &amp; de deseño</string>
-    <string name="AsteraDesignTitle">Deseño</string>
-    <string name="AsteraDesignSummary">A ollada da totalidade app.</string>
-    <string name="AsteraDesignMaterial3">Material 3 Expresivo</string>
     <string name="AsteraMaterial3Summary">Springy Moción e redondeado, Material 3–formas de estilo.</string>
     <string name="AsteraSmoothTransitions">Transicións de páxina lisa</string>
     <string name="AsteraSmoothTransitionsSummary">Springy Animación cando abrindo páxinas.</string>

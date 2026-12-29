@@ -1504,7 +1504,6 @@
     <string name="AsteraBannerErrorRejected">Сервер не прийняв банер</string>
     <string name="AsteraBannerErrorVideoRejected">Фото опубліковано, але сервер не прийняв відео</string>
     <string name="AsteraBannerErrorVideoUpload">Фото опубліковано, але відео не завантажено</string>
-    <string name="AsteraThemePickerSilver">Срібний</string>
     <string name="AsteraNowPlayingTitle">Зараз відтворюється</string>
     <string name="AsteraNowPlayingSummary">Поділіться композицією, яка грає на вашому телефоні: вона відображатиметься у профілі в стилі Spotify.</string>
     <string name="AsteraNowPlayingPermission">Щоб поділитися композицією, дозвольте AsteraGram читати сповіщення. Інші дані не читаються, а дозвіл можна відкликати будь-коли.</string>
@@ -1514,11 +1513,6 @@
     <string name="AsteraTabContacts">Вкладка контактів</string>
     <string name="AsteraTabCalls">Вкладка дзвінків</string>
     <string name="AsteraBottomPanelInfo">Контакти й дзвінки матимуть окремі кнопки на нижній панелі.</string>
-    <string name="AsteraDesignHeader">Дизайн і стиль</string>
-    <string name="AsteraDesignTitle">Дизайн</string>
-    <string name="AsteraDesignSummary">Зовнішній вигляд усього застосунку.</string>
-    <string name="AsteraDesignGlass">Ефект скла</string>
-    <string name="AsteraDesignMaterial3">Material 3 Expressive</string>
     <string name="AsteraMaterial3">Material 3</string>
     <string name="AsteraMaterial3Summary">Пружні анімації та округлі форми в стилі Material 3.</string>
     <string name="AsteraSmoothTransitions">Плавні переходи між сторінками</string>

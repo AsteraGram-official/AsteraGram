@@ -87,7 +87,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         CHAT_HEADER_GARLAND,
         FALLING_SNOW_STYLE,
         FALLING_SNOW_SIZE,
-        FALLING_SNOW_DENSITY;
+        FALLING_SNOW_DENSITY,
+        GLASS_MESSAGES;
 
         val id: Int = ordinal + 1
     }
@@ -138,6 +139,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow(getString(R.string.ListOfChatsInfo)))
 
         items.add(UItem.asHeader(getString(R.string.AsteraCardInChat)))
+        items.add(uCheck(AppearanceItem.GLASS_MESSAGES, getString(R.string.AsteraGlassMessages), glassMessages, getString(R.string.AsteraGlassMessagesSummary), linkAlias = "glassMessages", multiline = true))
         items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.AsteraCardSenderAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
         items.add(UItem.asShadow())
 
@@ -197,6 +199,10 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
                 toggleBooleanSettingAndRefresh(item) { centerTitle = it }
                 chatListPreviewCell?.updateCentered(true)
                 actionBar.refreshTitlePosition(true)
+                parentLayout.rebuildFragments(0)
+            }
+            AppearanceItem.GLASS_MESSAGES -> {
+                toggleBooleanSettingAndRefresh(item) { glassMessages = it }
                 parentLayout.rebuildFragments(0)
             }
             AppearanceItem.SENDER_MINI_AVATARS ->

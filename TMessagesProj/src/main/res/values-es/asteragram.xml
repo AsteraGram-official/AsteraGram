@@ -1383,7 +1383,6 @@
     <string name="AsteraBannerErrorRejected">El servidor no aceptó el banner</string>
     <string name="AsteraBannerErrorVideoRejected">La foto es publicada, pero el servidor no aceptó el vídeo</string>
     <string name="AsteraBannerErrorVideoUpload">La foto es publicada, pero el vídeo no subió</string>
-    <string name="AsteraThemePickerSilver">Plata</string>
     <string name="AsteraNowPlayingTitle">Reproduciendo ahora</string>
     <string name="AsteraNowPlayingSummary">Comparte la pista que está reproduciendo tu teléfono — que se muestra en tu perfil, en estilo de Spotify.</string>
     <string name="AsteraNowPlayingPermission">Para compartir tu pista, permite que AsteraGram lea notificaciones. Nada más se lee, y puedes apagarlo en cualquier momento.</string>
@@ -1392,11 +1391,6 @@
     <string name="AsteraTabContacts">Pestaña Contactos</string>
     <string name="AsteraTabCalls">Lista de llamadas</string>
     <string name="AsteraBottomPanelInfo">Contactos y llamadas cada uno obtiene su propio botón en la barra inferior.</string>
-    <string name="AsteraDesignHeader">Diseño y estilo</string>
-    <string name="AsteraDesignTitle">Diseño</string>
-    <string name="AsteraDesignSummary">El aspecto de toda la aplicación.</string>
-    <string name="AsteraDesignGlass">Glassmorfismo</string>
-    <string name="AsteraDesignMaterial3">Material 3</string>
     <string name="AsteraMaterial3Summary">Modo de primavera y redondeado, Material 3 formas de estilo.</string>
     <string name="AsteraSmoothTransitions">Transiciones de la página Smooth</string>
     <string name="AsteraSmoothTransitionsSummary">Animación primaveral al abrir páginas.</string>

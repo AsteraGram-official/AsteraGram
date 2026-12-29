@@ -707,7 +707,6 @@
     <string name="MessageExportStandardTheme">Standard</string>
     <string name="MessageExportStickerToUser">Sticker inviato a **%1$s**.</string>
     <string name="MessageExportStickerToChats">Sticker inviato a **%1$s**.</string>
-    <string name="AsteraDesignTitle">Design</string>
     <string name="AsteraAiSummarize">Riassumi la chat</string>
     <string name="AsteraStoriesVideo">video</string>
     <string name="CustomPillRefreshHours">%1$d h</string>

@@ -4905,6 +4905,7 @@ public class AndroidUtilities {
             editor.commit();
 
             final SharedConfig.ProxyInfo stored = proxyController.saveProxy(previewProxy, null, null);
+            com.asteragram.messenger.proxy.AutoProxyFinder.cancel();
             proxyController.setCurrentProxy(stored);
 
             ConnectionsManager.setProxySettings(true, settings);

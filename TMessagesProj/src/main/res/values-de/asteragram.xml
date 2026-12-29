@@ -1434,7 +1434,6 @@
     <string name="AsteraBannerErrorRejected">Der Server akzeptierte das Banner nicht</string>
     <string name="AsteraBannerErrorVideoRejected">Das Foto wird veröffentlicht, aber der Server akzeptierte das Video nicht</string>
     <string name="AsteraBannerErrorVideoUpload">Das Foto wird veröffentlicht, aber das Video nicht hochgeladen</string>
-    <string name="AsteraThemePickerSilver">Silber</string>
     <string name="AsteraNowPlayingTitle">Jetzt läuft</string>
     <string name="AsteraNowPlayingSummary">Teilen Sie den Track, den Ihr Telefon spielt – auf Ihrem Profil gezeigt, im Spotify-Stil.</string>
     <string name="AsteraNowPlayingPermission">Um Ihren Track zu teilen, lassen Sie AsteraGram Benachrichtigungen lesen. Nichts anderes wird gelesen und Sie können es jederzeit ausschalten.</string>
@@ -1444,9 +1443,6 @@
     <string name="AsteraTabContacts">Registerkarte Kontakte</string>
     <string name="AsteraTabCalls">Registerkarte Anrufe</string>
     <string name="AsteraBottomPanelInfo">Kontakte und Anrufe erhalten jeweils eine eigene Schaltfläche in der unteren Leiste.</string>
-    <string name="AsteraDesignHeader">Design und Stil</string>
-    <string name="AsteraDesignSummary">Der Look der gesamten App.</string>
-    <string name="AsteraDesignGlass">Glasmorphologie</string>
     <string name="AsteraMaterial3Summary">Federige Bewegung und abgerundet, Material 3–Stil Formen.</string>
     <string name="AsteraSmoothTransitions">Glatte Seitenübergänge</string>
     <string name="AsteraSmoothTransitionsSummary">Springige Animation beim Öffnen von Seiten.</string>
@@ -1582,8 +1578,6 @@
     <string name="MessageExportDarkMode">Dunkles Bild</string>
     <string name="MessageExportStandardTheme">Standard</string>
     <string name="MessageExportTime">Uhrzeit anzeigen</string>
-    <string name="AsteraDesignTitle">Design</string>
-    <string name="AsteraDesignMaterial3">Material 3 Expressive</string>
     <string name="AsteraMaterial3">Material 3</string>
     <string name="AsteraStoriesVideo">Video</string>
 </resources>

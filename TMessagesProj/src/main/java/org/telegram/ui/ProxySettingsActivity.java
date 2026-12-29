@@ -47,6 +47,7 @@ import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.proxy.AutoProxyFinder;
 import com.asteragram.messenger.proxy.ProxyController;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -247,6 +248,7 @@ public class ProxySettingsActivity extends BaseFragment {
                     boolean enabled = addingNewProxy || preferences.getBoolean("proxy_enabled", false);
                     currentProxyInfo = proxyController.saveProxy(currentProxyInfo, oldProxyLink, proxyName);
                     if (addingNewProxy) {
+                        AutoProxyFinder.cancel();
                         proxyController.setCurrentProxy(currentProxyInfo);
                     }
                     if (addingNewProxy || proxyController.getCurrentProxy() == currentProxyInfo) {

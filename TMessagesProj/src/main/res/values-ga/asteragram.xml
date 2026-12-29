@@ -1374,7 +1374,6 @@
     <string name="AsteraLocalPin">Cineál gas: in airde</string>
     <string name="AsteraLocalPinsTitle">Gan teorainn comhráite pinned</string>
     <string name="AsteraLocalPinsSummary">PIN mar comhráite go leor mar is mian leat; choinnigh ar an gléas</string>
-    <string name="AsteraThemePickerSilver">Airgid sterling</string>
     <string name="AsteraNowPlayingTitle">Anois ag imirt</string>
     <string name="AsteraNowPlayingSummary">Comhroinn an rian go bhfuil do ghuthán ag imirt - léirithe ar do phróifíl, i stíl Spotify.</string>
     <string name="AsteraNowPlayingPermission">A roinnt do rian, a cheadú AsteraGram chun fógraí a léamh. Ní dhéanfaidh aon ní eile a léamh, agus is féidir leat é a mhúchadh ag am ar bith.</string>
@@ -1384,11 +1383,6 @@
     <string name="AsteraTabContacts">Déan teagmháil tab</string>
     <string name="AsteraTabCalls">Glaonna cluaisín</string>
     <string name="AsteraBottomPanelInfo">Teagmhálacha agus Glaonna gach a fháil ar a gcuid cnaipe féin sa bharra bun.</string>
-    <string name="AsteraDesignHeader">Dearadh agus stíl</string>
-    <string name="AsteraDesignTitle">Dearadh Dearadh Deartha</string>
-    <string name="AsteraDesignSummary">An cuma ar an app iomlán.</string>
-    <string name="AsteraDesignGlass">Gloine</string>
-    <string name="AsteraDesignMaterial3">Ábhar 3 Expressive</string>
     <string name="AsteraMaterial3">Ábhar 3</string>
     <string name="AsteraMaterial3Summary">Tairiscint Earraigh agus chothromú, Ábhar 3-stíl cruthanna.</string>
     <string name="AsteraSmoothTransitions">Aistrithe leathanach Smooth</string>

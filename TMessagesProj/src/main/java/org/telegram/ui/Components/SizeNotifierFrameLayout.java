@@ -312,6 +312,7 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             if (themeAnimationValue != 1f) {
                 backgroundView.invalidate();
             }
+            onBackgroundDrawn(backgroundDrawable);
         }
 
         @Override
@@ -319,6 +320,11 @@ public class SizeNotifierFrameLayout extends FrameLayout implements Theme.Colora
             super.invalidate();
             onBackgroundViewInvalidate();
         }
+    }
+
+    /** The wallpaper has been drawn, its bounds are the ones on the screen. */
+    protected void onBackgroundDrawn(Drawable drawable) {
+
     }
 
     protected void onBackgroundViewInvalidate() {

@@ -34,6 +34,8 @@ import android.view.animation.LinearInterpolator;
 import androidx.core.graphics.ColorUtils;
 import org.telegram.ui.recyclerview.ChatListItemAnimator;
 
+import com.asteragram.messenger.utils.chats.AsteraGlassBubbles;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.Emoji;
@@ -532,7 +534,12 @@ public class TextMessageEnterTransition implements MessageEnterTransitionContain
             drawable.setAlpha((int) (255 * alphaProgress));
             drawable.setBounds((int) drawableX, (int) drawableTop, drawableRight, (int) drawableBottom);
             drawable.setDrawFullBubble(true);
+            final AsteraGlassBubbles glass = messageView.getGlassBubbles();
+            if (glass != null) {
+                drawable.setGlass(glass, glass.contentX(container), glass.contentY(container));
+            }
             drawable.draw(canvas);
+            drawable.setGlass(null, 0, 0);
             drawable.setDrawFullBubble(false);
             drawable.setAlpha(255);
         }

@@ -1443,7 +1443,6 @@
     <string name="AsteraLocalPin">Pinças</string>
     <string name="AsteraLocalPinsTitle">Chats fixos ilimitados</string>
     <string name="AsteraLocalPinsSummary">Pin tantos chats como você gosta; mantido neste dispositivo</string>
-    <string name="AsteraThemePickerSilver">Prata</string>
     <string name="AsteraNowPlayingSummary">Compartilhe a faixa que seu telefone está tocando — mostrado em seu perfil, no estilo Spotify.</string>
     <string name="AsteraNowPlayingPermission">Para compartilhar sua faixa, permita que AsteraGram leia notificações. Nada mais é lido, e você pode desligá-lo a qualquer momento.</string>
     <string name="AsteraNowPlayingListening">Escutar</string>
@@ -1452,11 +1451,6 @@
     <string name="AsteraTabContacts">Aba de contactos</string>
     <string name="AsteraTabCalls">Aba de chamadas</string>
     <string name="AsteraBottomPanelInfo">Contatos e Chamadas cada um obter seu próprio botão na barra inferior.</string>
-    <string name="AsteraDesignHeader">Design e estilo</string>
-    <string name="AsteraDesignTitle">Design de interiores</string>
-    <string name="AsteraDesignSummary">A aparência de todo o aplicativo.</string>
-    <string name="AsteraDesignGlass">Vidromorfismo</string>
-    <string name="AsteraDesignMaterial3">Material 3 Expressivo</string>
     <string name="AsteraMaterial3Summary">Movimento Springy e arredondado, Material 3-estilo formas.</string>
     <string name="AsteraSmoothTransitions">Transições de página lisas</string>
     <string name="AsteraSmoothTransitionsSummary">Animação Springy ao abrir páginas.</string>

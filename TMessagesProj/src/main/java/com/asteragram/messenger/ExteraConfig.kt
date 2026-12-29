@@ -196,8 +196,6 @@ var formatTimeWithSeconds by FixedModSetting(false)
 var relativeLastSeen by BooleanPref(false)
 // AsteraGram "now playing": share the track your phone is playing, shown on your profile (opt-in)
 var nowPlayingEnabled by BooleanPref(false)
-// AsteraGram design mode: 0 = Glassmorphism (default), 1 = Material 3 Expressive
-var asteraDesignMode by IntegerPref(0)
 // AsteraGram "Стиль": custom accent colour (0 = off/theme default)
 var asteraCustomAccent by IntegerPref(0)
 // AsteraGram local pins: pin as many chats as you like, kept only on this device
@@ -307,6 +305,8 @@ var hideStories by FixedModSetting(false)
 var hideFloatingButton by FixedModSetting(false)
 var hideDialogsSearchBar by FixedModSetting(false)
 var senderMiniAvatars by BooleanPref(true)
+// AsteraGram: message bubbles of liquid glass over the wallpaper of the chat
+var glassMessages by BooleanPref(true)
 // Keep the stored value for "Chats" so existing selections and backups still work.
 const val TITLE_TEXT_APP_NAME = 0
 const val TITLE_TEXT_CHATS = 3
@@ -320,19 +320,15 @@ var hideAllChats by FixedModSetting(false)
 var squareFab by FixedModSetting(false)
 var sectionRadius by FixedModSetting(DEFAULT_SECTION_RADIUS_DP.toFloat())
 var sectionsSeparatedHeaders by FixedModSetting(false)
-// AsteraGram: the "Design" picker (Настройки мода → Дизайн). 0 = Glassmorphism (default,
-// the glass look), 1 = Material 3 Expressive. The Material component helpers below all derive
-// from it, so one choice re-skins switches, sliders, the FAB, the header/ActionBar, the bottom
-// bar, loaders, profile actions and the player across every screen at once.
-val isMaterial3Design get() = asteraDesignMode == 1
-val newLoadingStyle get() = isMaterial3Design
-val newSliderStyle get() = isMaterial3Design
-val newSwitchStyle get() = isMaterial3Design
-val newChatHeaderStyle get() = isMaterial3Design
-val newNavigationBarStyle get() = isMaterial3Design
-val newFabStyle get() = isMaterial3Design
-val newProfileActionsStyle get() = isMaterial3Design
-val newPlayerStyle get() = isMaterial3Design
+// The Material component styles are off: the mod has one look, the glass one. The helpers and plugins still ask.
+val newLoadingStyle get() = false
+val newSliderStyle get() = false
+val newSwitchStyle get() = false
+val newChatHeaderStyle get() = false
+val newNavigationBarStyle get() = false
+val newFabStyle get() = false
+val newProfileActionsStyle get() = false
+val newPlayerStyle get() = false
 var playerCoverColors by BooleanPref(false)
 var playerMiniCoverColors by BooleanPref(false)
 var lyricsOnline by BooleanPref(false)
@@ -574,7 +570,7 @@ fun getOnlineDotOffset(baseOffset: Float, outerRadius: Float): Float {
 // AsteraGram: Material 3 Expressive favours larger, softer corners, so cards get a
 // rounder radius in that design; Glassmorphism keeps the user's own section radius.
 fun getSectionRadiusDp(): Int =
-    if (isMaterial3Design) 24 else sanitizeSectionRadius(sectionRadius).roundToInt()
+    sanitizeSectionRadius(sectionRadius).roundToInt()
 
 private fun sanitizeSectionRadius(value: Float): Float
     = if (value.isFinite()) value.coerceIn(0f, SECTION_RADIUS_MAX_DP.toFloat()) else DEFAULT_SECTION_RADIUS_DP.toFloat()

@@ -3904,6 +3904,7 @@ public class Theme {
             }
         }
 
+        replaceAsteraSilverTheme(themeConfig);
         sortThemes();
 
         ThemeInfo applyingTheme = null;
@@ -4169,6 +4170,77 @@ public class Theme {
         }
         applyTheme(applyingTheme, false, false, switchToTheme == 2);
         AndroidUtilities.runOnUIThread(Theme::checkAutoNightThemeConditions);
+    }
+
+    /** AsteraGram: the Silver theme is gone from the mod; whoever had it gets the black one, with their wallpaper. */
+    private static void replaceAsteraSilverTheme(SharedPreferences themeConfig) {
+        final String silver = "AsteraGram Silver.attheme", noir = "AsteraGram Noir.attheme";
+        final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+        final ThemeInfo old = themesDict.get(silver);
+        final boolean used = silver.equals(preferences.getString("theme", null)) || silver.equals(preferences.getString("nighttheme", null))
+            || silver.equals(themeConfig.getString("lastDayTheme", null)) || silver.equals(themeConfig.getString("lastDarkTheme", null));
+        if (old == null && !used) {
+            return;
+        }
+        try {
+            final SharedPreferences.Editor config = themeConfig.edit();
+            if (used && themesDict.get(noir) == null) {
+                final File file = new File(ApplicationLoader.getFilesDirFixed(), noir);
+                boolean copied;
+                try (java.io.InputStream in = ApplicationLoader.applicationContext.getAssets().open("astera_themes/asteragram_noir.attheme")) {
+                    copied = AndroidUtilities.copyFile(in, file);
+                }
+                if (copied) {
+                    final ThemeInfo info = new ThemeInfo();
+                    info.name = noir;
+                    info.pathToFile = file.getAbsolutePath();
+                    info.account = UserConfig.selectedAccount;
+                    final String wallpaper = themeConfig.getString(silver + "_owp", null);
+                    if (wallpaper != null && !themeConfig.contains(noir + "_owp")) {
+                        themeConfig.edit().putString(noir + "_owp", wallpaper).commit();
+                    }
+                    info.loadWallpapers(themeConfig);
+                    themes.add(info);
+                    otherThemes.add(info);
+                    themesDict.put(info.getKey(), info);
+                }
+            }
+            final String replacement = themesDict.get(noir) != null ? noir : "Dark Blue";
+
+            final SharedPreferences.Editor main = preferences.edit();
+            for (String key : new String[] {"theme", "nighttheme"}) {
+                if (silver.equals(preferences.getString(key, null))) {
+                    main.putString(key, replacement);
+                }
+            }
+            main.apply();
+            for (String key : new String[] {"lastDayTheme", "lastDarkTheme"}) {
+                if (silver.equals(themeConfig.getString(key, null))) {
+                    config.putString(key, replacement);
+                }
+            }
+
+            if (old != null) {
+                themes.remove(old);
+                otherThemes.remove(old);
+                themesDict.remove(silver);
+                if (old.pathToFile != null) {
+                    new File(old.pathToFile).delete();
+                }
+            }
+            // not saveOtherThemes(): the accents of the other themes are not loaded yet, it would save them empty
+            final JSONArray array = new JSONArray();
+            for (int a = 0; a < otherThemes.size(); a++) {
+                final JSONObject object = otherThemes.get(a).getSaveJson();
+                if (object != null) {
+                    array.put(object);
+                }
+            }
+            config.putString("themes2", array.toString());
+            config.apply();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     private static void sortAccents(ThemeInfo info) {
@@ -6075,7 +6147,7 @@ public class Theme {
         }
         String key = currentTheme.getKey();
         if (!"AsteraGram Noir.attheme".equals(key) && !"AsteraGram Cloud.attheme".equals(key)
-                && !"AsteraGram Silver.attheme".equals(key) && !"Astera Violet.attheme".equals(key)
+                && !"Astera Violet.attheme".equals(key)
                 && !"Astera Pine.attheme".equals(key) && !"Astera Dawn.attheme".equals(key)) {
             return;
         }

@@ -1,0 +1,53 @@
+// AsteraGram: a message bubble of liquid glass. Runs as the shader of the bubble's own paint, so the path of the
+// bubble (its corners, its tail) stays the one Telegram draws and there is no extra layer per message.
+uniform shader img;        // the wallpaper, in its own pixels
+uniform shader tint;       // the gradient of an outgoing bubble
+uniform float4 body;       // left, top, right, bottom of the bubble without its tail
+uniform float4 radii;      // left top, right top, right bottom, left bottom
+uniform float2 origin;     // from the pixels of the cell to the ones of the wallpaper
+uniform float depth;       // how far from the edge the glass bends
+uniform float power;       // how strong it bends
+uniform float dispersion;  // the split of the colors at the edge
+uniform float4 solid;      // the color of the bubble, its alpha is 0 for a gradient
+uniform float tintAlpha;   // how much of the bubble's color is in the glass
+uniform float glow;        // the light inside the edge
+
+half4 main(float2 p) {
+  float2 c = (body.xy + body.zw) * 0.5;
+  float2 h = (body.zw - body.xy) * 0.5;
+  float2 q = p - c;
+  float2 s = float2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0);
+  float r = q.x < 0.0 ? (q.y < 0.0 ? radii.x : radii.w) : (q.y < 0.0 ? radii.y : radii.z);
+  // corners not sharper than the bend, or it would break along the diagonal
+  r = min(max(r, depth), min(h.x, h.y));
+
+  float2 d = abs(q) - h + r;
+  float2 m = max(d, 0.0);
+  float len = length(m);
+  float sd = min(max(d.x, d.y), 0.0) + len - r;
+  float2 n = s * (len > 0.001 ? m / len : (d.x > d.y ? float2(1.0, 0.0) : float2(0.0, 1.0)));
+
+  float t = clamp(1.0 + sd / depth, 0.0, 1.0);
+  float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));
+  float2 uv = p + origin - n * bend * power;
+  float2 split = n * bend * dispersion;
+
+  half3 bg = img.eval(uv).rgb;
+  if (bend > 0.02) {
+    bg.r = img.eval(uv - split).r;
+    bg.b = img.eval(uv + split).b;
+  }
+  half luma = dot(bg, half3(0.299, 0.587, 0.114));
+  bg = clamp(mix(half3(luma), bg, 1.35), 0.0, 1.0);
+
+  half3 color = solid.a > 0.0 ? half3(solid.rgb) : tint.eval(p).rgb;
+  // clearer at the very edge, where there is no text
+  half3 result = mix(bg, color, half(tintAlpha * (1.0 - 0.24 * t * t)));
+
+  // light from the top left, its reflection at the bottom right
+  float facing = dot(n, float2(-0.5145, -0.8575));
+  float light = facing > 0.0 ? facing : -0.55 * facing;
+  result += half3(half(glow * t * t * t * light));
+  result += half3(half(glow * 0.16 * clamp(1.0 - (p.y - body.y) / (depth * 5.0), 0.0, 1.0)));
+  return half4(clamp(result, 0.0, 1.0), 1.0);
+}

@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.ProxyDisableCondition;
+import com.asteragram.messenger.proxy.AutoProxyFinder;
 import com.asteragram.messenger.proxy.ProxyController;
 import com.asteragram.messenger.utils.ui.PopupUtils;
 
@@ -458,6 +459,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.didUpdateConnectionState);
 
         reloadSettingsFromPreferences();
+        AutoProxyFinder.attach(autoFindCallback);
 
         updateRows(true);
 
@@ -467,6 +469,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
+        AutoProxyFinder.detach(autoFindCallback);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.proxyChangedByRotation);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.proxySettingsChanged);
         NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.proxyCheckDone);
@@ -582,6 +585,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         listView.setOnItemClickListener((view, position) -> {
             int actualPosition = getItemPosition(view, position);
             if (actualPosition == useProxyRow) {
+                if (AutoProxyFinder.isRunning()) {
+                    stopAutoFindProxy();
+                    return;
+                }
                 if (ProxyController.getInstance().getCurrentProxy() == null) {
                     if (!proxyList.isEmpty()) {
                         ProxyController.getInstance().setCurrentProxy(proxyList.get(0));
@@ -591,7 +598,8 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                             editor.commit();
                         }
                     } else {
-                        presentFragment(new ProxySettingsActivity());
+                        // Nothing to switch on yet: find a working public proxy instead of asking to type one in.
+                        startAutoFindProxy();
                         return;
                     }
                 }
@@ -638,6 +646,10 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                     return;
                 }
                 SharedConfig.ProxyInfo info = proxyList.get(actualPosition - proxyStartRow);
+                if (AutoProxyFinder.isRunning()) {
+                    AutoProxyFinder.cancel();
+                    updateUseProxyRow();
+                }
                 boolean proxyWasEnabled = useProxySettings;
                 useProxySettings = true;
                 SharedPreferences.Editor editor = MessagesController.getGlobalMainSettings().edit();
@@ -1112,44 +1124,76 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
         }
     }
 
-    private void startAutoFindProxy() {
-        if (com.asteragram.messenger.proxy.AutoProxyFinder.isRunning()) {
-            return;
+    private final AutoProxyFinder.Callback autoFindCallback = new AutoProxyFinder.Callback() {
+        @Override
+        public void onStatus(String message) {
+            updateUseProxyRow();
         }
-        if (getParentActivity() == null) {
-            return;
-        }
-        android.widget.Toast.makeText(getParentActivity(), getString(R.string.AsteraAutoProxyHint), android.widget.Toast.LENGTH_LONG).show();
-        com.asteragram.messenger.proxy.AutoProxyFinder.find(
-                currentAccount,
-                getString(R.string.AsteraAutoProxySearching),
-                getString(R.string.AsteraAutoProxyChecking),
-                getString(R.string.AsteraAutoProxyNone),
-                new com.asteragram.messenger.proxy.AutoProxyFinder.Callback() {
-                    @Override
-                    public void onStatus(String message) {
-                        if (getParentActivity() != null) {
-                            android.widget.Toast.makeText(getParentActivity(), message, android.widget.Toast.LENGTH_SHORT).show();
-                        }
-                    }
 
-                    @Override
-                    public void onFinished(boolean success, SharedConfig.ProxyInfo chosen, int pingMs) {
-                        if (!success) {
-                            return;
-                        }
-                        useProxySettings = true;
-                        checkedProxies = false;
-                        updateRows(true);
-                        if (listAdapter != null) {
-                            listAdapter.notifyDataSetChanged();
-                        }
-                        if (getParentActivity() != null) {
-                            String msg = LocaleController.formatString(R.string.AsteraAutoProxyConnected, pingMs);
-                            android.widget.Toast.makeText(getParentActivity(), msg, android.widget.Toast.LENGTH_LONG).show();
-                        }
-                    }
-                });
+        @Override
+        public void onFinished(boolean success, SharedConfig.ProxyInfo chosen, int pingMs) {
+            reloadSettingsFromPreferences();
+            if (success) {
+                checkedProxies = false;
+                updateRows(true);
+            } else {
+                updateUseProxyRow();
+            }
+            if (fragmentView == null || getParentActivity() == null) {
+                return;
+            }
+            if (success) {
+                BulletinFactory.of(ProxyListActivity.this).createSuccessBulletin(LocaleController.formatString(R.string.AsteraAutoProxyConnected, pingMs)).show();
+            } else {
+                BulletinFactory.of(ProxyListActivity.this).createErrorBulletin(getString(R.string.AsteraAutoProxyNone)).show();
+            }
+        }
+    };
+
+    private void startAutoFindProxy() {
+        if (AutoProxyFinder.isRunning() || getParentActivity() == null) {
+            return;
+        }
+        AutoProxyFinder.find(currentAccount, getString(R.string.AsteraAutoProxySearching), getString(R.string.AsteraAutoProxyChecking), autoFindCallback);
+        updateUseProxyRow();
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, getString(R.string.AsteraAutoProxyHint)).show();
+    }
+
+    private void stopAutoFindProxy() {
+        AutoProxyFinder.cancel();
+        updateUseProxyRow();
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.chats_infotip, getString(R.string.AsteraAutoProxyOff)).show();
+    }
+
+    // While a proxy is being searched for the switch is already on, with the progress written under it.
+    private boolean isUseProxyChecked() {
+        return useProxySettings || AutoProxyFinder.isRunning();
+    }
+
+    private void bindUseProxyCell(TextCheckCell cell, boolean animated) {
+        final boolean wasChecked = cell.isChecked();
+        final boolean checked = isUseProxyChecked();
+        final String status = AutoProxyFinder.getStatus();
+        if (status != null) {
+            cell.setTextAndValueAndCheck(getString(R.string.UseProxySettings), status, animated ? wasChecked : checked, false, false);
+        } else {
+            cell.setTextAndCheck(getString(R.string.UseProxySettings), animated ? wasChecked : checked, false);
+        }
+        if (animated && wasChecked != checked) {
+            cell.setChecked(checked);
+        }
+    }
+
+    private void updateUseProxyRow() {
+        if (listView == null) {
+            return;
+        }
+        RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(useProxyRow);
+        if (holder != null && holder.itemView instanceof TextCheckCell) {
+            bindUseProxyCell((TextCheckCell) holder.itemView, true);
+        } else if (listAdapter != null) {
+            listAdapter.notifyItemChanged(useProxyRow);
+        }
     }
 
     private void reapplyCurrentProxySettings() {
@@ -1393,7 +1437,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 }
                 case VIEW_TYPE_PROXY_MAIN_CHECK: {
                     TextCheckCell checkCell = (TextCheckCell) holder.itemView;
-                    checkCell.setTextAndCheck(getString(R.string.UseProxySettings), useProxySettings, false);
+                    bindUseProxyCell(checkCell, false);
                     checkCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                     break;
                 }
@@ -1450,9 +1494,9 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
             } else if ((holder.getItemViewType() == VIEW_TYPE_TEXT_CHECK || holder.getItemViewType() == VIEW_TYPE_PROXY_MAIN_CHECK) && payloads.contains(PAYLOAD_CHECKED_CHANGED)) {
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                 if (position == useProxyRow) {
-                    checkCell.setChecked(useProxySettings);
+                    checkCell.setChecked(isUseProxyChecked());
                     checkCell.setBackgroundColorAnimated(
-                        useProxySettings,
+                        isUseProxyChecked(),
                         Theme.getColor(Theme.key_windowBackgroundWhite)
                     );
                 } else if (position == rotationRow) {
@@ -1470,7 +1514,7 @@ public class ProxyListActivity extends BaseFragment implements NotificationCente
                 TextCheckCell checkCell = (TextCheckCell) holder.itemView;
                 int position = holder.getAdapterPosition();
                 if (position == useProxyRow) {
-                    checkCell.setChecked(useProxySettings);
+                    checkCell.setChecked(isUseProxyChecked());
                     checkCell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
                 } else if (position == rotationRow) {
                     checkCell.setChecked(SharedConfig.proxyRotationEnabled);

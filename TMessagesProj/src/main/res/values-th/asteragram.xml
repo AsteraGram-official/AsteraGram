@@ -1334,7 +1334,6 @@
     <string name="AsteraLocalPin">ขา</string>
     <string name="AsteraLocalPinsTitle">ไม่จํากัด</string>
     <string name="AsteraLocalPinsSummary">Pin เป็นการสนทนาจํานวนมากเช่นเก็บไว้ในอุปกรณ์นี้</string>
-    <string name="AsteraThemePickerSilver">สีเงิน</string>
     <string name="AsteraNowPlayingTitle">ตอนนี้เล่น</string>
     <string name="AsteraNowPlayingSummary">แชร์โทรศัพท์ของคุณคือเล่น - ที่แสดงบนโปรไฟล์ของคุณ, ใน Spotify.</string>
     <string name="AsteraNowPlayingPermission">เพื่อแบ่งปันการติดตามของคุณ, ช่วยให้คุณสามารถอ่านการแจ้งเตือน. ไม่มีอะไรอื่น ๆ อ่านและคุณสามารถปิดได้ตลอดเวลา.</string>
@@ -1344,11 +1343,6 @@
     <string name="AsteraTabContacts">แท็บ</string>
     <string name="AsteraTabCalls">แท็บ</string>
     <string name="AsteraBottomPanelInfo">ติดต่อและโทรแต่ละมีปุ่มของตัวเองในด้านล่าง.</string>
-    <string name="AsteraDesignHeader">การออกแบบและการออกแบบ</string>
-    <string name="AsteraDesignTitle">การออกแบบการออกแบบ</string>
-    <string name="AsteraDesignSummary">ดูแอปทั้งหมด.</string>
-    <string name="AsteraDesignGlass">แก้ว</string>
-    <string name="AsteraDesignMaterial3">วัสดุ 3 ฟรี</string>
     <string name="AsteraMaterial3">วัสดุ 3</string>
     <string name="AsteraMaterial3Summary">การเคลื่อนไหวฤดูใบไม้ผลิและรอบวัสดุ 3 - รูปร่าง.</string>
     <string name="AsteraSmoothTransitions">หน้าเรียบ</string>

@@ -109,6 +109,7 @@ import com.asteragram.messenger.badges.BadgesController;
 import com.asteragram.messenger.components.BlendedReplyFileText;
 import com.asteragram.messenger.feed.FeedMessageUtils;
 import com.asteragram.messenger.icons.SvgDocumentPreview;
+import com.asteragram.messenger.utils.chats.AsteraGlassBubbles;
 import com.asteragram.messenger.utils.chats.StickerTime;
 import com.asteragram.messenger.utils.chats.ChatUtils;
 import com.asteragram.messenger.ExteraFileHandler;
@@ -651,6 +652,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public interface ChatMessageCellDelegate {
+        /** AsteraGram: the liquid glass of the chat's bubbles, null for plain ones. */
+        default AsteraGlassBubbles getGlassBubbles() {
+            return null;
+        }
+
         default boolean isReplyOrSelf() {
             return false;
         }
@@ -11634,6 +11640,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             invalidateListener.run();
         }
         super.invalidate();
+        if (getParent() != null && getGlassBubbles() != null) {
+            ((View) getParent()).invalidate();
+        }
         if ((invalidatesParent || currentMessagesGroup != null && invalidateParentForce()) && getParent() != null) {
             View parent = (View) getParent();
             if (parent.getParent() != null) {
@@ -19749,7 +19758,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 //                } else {
                 currentSelectedBackgroundAlpha = 0;
                 currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                drawBubble(canvas, currentBackgroundDrawable, true, false);
 //                }
                 if (currentBackgroundShadowDrawable != null && currentPosition == null) {
                     currentBackgroundShadowDrawable.setAlpha((int) (255 * alphaInternal));
@@ -19758,18 +19767,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             } else {
                 if (isHighlightedAnimated) {
                     currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                    currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                    drawBubble(canvas, currentBackgroundDrawable, true, false);
                     currentSelectedBackgroundAlpha = getHighlightAlpha();
                     if (currentPosition == null) {
                         currentBackgroundSelectedDrawable.setAlpha((int) (alphaInternal * currentSelectedBackgroundAlpha * 255));
-                        currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                        drawBubble(canvas, currentBackgroundSelectedDrawable, true, false);
                     }
                 } else if (selectedBackgroundProgress != 0 && (currentMessageObject == null || !currentMessageObject.preview) && !(currentMessagesGroup != null && currentMessagesGroup.isDocuments)) {
                     currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                    currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                    drawBubble(canvas, currentBackgroundDrawable, true, false);
                     currentSelectedBackgroundAlpha = selectedBackgroundProgress;
                     currentBackgroundSelectedDrawable.setAlpha((int) (currentSelectedBackgroundAlpha * alphaInternal * 255));
-                    currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                    drawBubble(canvas, currentBackgroundSelectedDrawable, true, false);
                     if (currentBackgroundDrawable.getGradientShader() == null) {
                         currentBackgroundShadowDrawable = null;
                     }
@@ -19781,14 +19790,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         }
                         currentSelectedBackgroundAlpha = 1f;
                         currentBackgroundSelectedDrawable.setAlpha((int) (255 * alphaInternal));
-                        currentBackgroundSelectedDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                        drawBubble(canvas, currentBackgroundSelectedDrawable, true, false);
                         if (currentPosition != null) {
                             canvas.restore();
                         }
                     } else {
                         currentSelectedBackgroundAlpha = 0;
                         currentBackgroundDrawable.setAlpha((int) (255 * alphaInternal));
-                        currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+                        drawBubble(canvas, currentBackgroundDrawable, true, false);
                     }
                 }
                 if (currentBackgroundShadowDrawable != null && currentPosition == null) {
@@ -19820,7 +19829,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         drawable.setBotButtonsBottom(hasInlineBotButtons());
                         float alpha = !mediaBackground && !pinnedBottom ? transitionParams.changePinnedBottomProgress : (1f - transitionParams.changePinnedBottomProgress);
                         drawable.setAlpha((int) (255 * alpha));
-                        drawable.draw(canvas, widePosts);
+                        drawBubble(canvas, drawable, false, false);
                         drawable.setAlpha(255);
                         canvas.restore();
                     } else {
@@ -19837,7 +19846,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         canvas.save();
                         canvas.translate(pinnedBottomOffset, 0);
                         canvas.clipRect(rect.left - dp(6), rect.bottom - dp(16), rect.left + dp(6 + 12), rect.bottom);
-                        drawable.draw(canvas, widePosts);
+                        drawBubble(canvas, drawable, false, false);
                         drawable.setAlpha(255);
                         canvas.restore();
                     }
@@ -19887,7 +19896,39 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
+    /** AsteraGram: the glass this message is drawn with, null when its bubble is a plain one. */
+    public AsteraGlassBubbles getGlassBubbles() {
+        final AsteraGlassBubbles glass = delegate != null ? delegate.getGlassBubbles() : null;
+        return glass != null && glass.isActive() && glass.isListOf(this) && !isCompactLayout() ? glass : null;
+    }
+
+    /** @param inList the canvas is the one of the list (a group of media), not of this cell */
+    private void drawBubble(Canvas canvas, MessageDrawable drawable, boolean cached, boolean inList) {
+        final AsteraGlassBubbles glass = getGlassBubbles();
+        if (glass != null) {
+            // the drawables are shared between the messages: the glass is theirs for this draw only
+            drawable.setGlass(glass,
+                glass.listX() + (inList ? 0 : getX()),
+                glass.listY() + (inList ? 0 : getY() + getPaddingTop()));
+        }
+        try {
+            if (cached) {
+                drawable.drawCached(canvas, backgroundCacheParams, widePosts);
+            } else {
+                drawable.draw(canvas, widePosts);
+            }
+        } finally {
+            if (glass != null) {
+                drawable.setGlass(null, 0, 0);
+            }
+        }
+    }
+
     public boolean drawBackgroundInParent() {
+        if (currentMessageObject != null && getGlassBubbles() != null) {
+            // what is under the bubble changes with every scroll, and the list is what a scroll redraws
+            return true;
+        }
         if (canDrawBackgroundInParent && currentMessageObject != null && currentMessageObject.isOutOwner()) {
             return getThemedColor(Theme.key_chat_outBubbleGradient1) != 0;
         }
@@ -21022,7 +21063,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
             currentBackgroundDrawable.setAlpha((int) (getAlpha() * 255));
             currentBackgroundDrawable.setBounds(left, top, right, bottom);
-            currentBackgroundDrawable.drawCached(canvas, backgroundCacheParams, widePosts);
+            drawBubble(canvas, currentBackgroundDrawable, true, true);
             currentBackgroundDrawable.setAlpha(255);
         }
 

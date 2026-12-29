@@ -783,9 +783,6 @@
     <string name="AsteraFontImported">Polices</string>
     <string name="AsteraBottomPanelHeader">Barre inférieure</string>
     <string name="AsteraTabContacts">Onglet Contacts</string>
-    <string name="AsteraDesignHeader">Design et style</string>
-    <string name="AsteraDesignTitle">Design</string>
-    <string name="AsteraDesignGlass">Effet de verre</string>
     <string name="AsteraTranscribe">Transcrire</string>
     <string name="AsteraAiSummarize">Résumer la discussion</string>
     <string name="AsteraSaveFile">Enregistrer</string>

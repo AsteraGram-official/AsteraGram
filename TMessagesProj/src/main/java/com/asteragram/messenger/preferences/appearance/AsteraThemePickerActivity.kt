@@ -29,8 +29,7 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
     private enum class Option(val asset: String?, val themeName: String?, val title: Int) {
         TELEGRAM(null, null, R.string.AsteraThemePickerTelegram),
         NOIR("asteragram_noir.attheme", "AsteraGram Noir", R.string.AsteraThemePickerNoir),
-        CLOUD("asteragram_cloud.attheme", "AsteraGram Cloud", R.string.AsteraThemePickerCloud),
-        SILVER("asteragram_silver.attheme", "AsteraGram Silver", R.string.AsteraThemePickerSilver);
+        CLOUD("asteragram_cloud.attheme", "AsteraGram Cloud", R.string.AsteraThemePickerCloud);
 
         val themeKey: String? get() = themeName?.let { "$it.attheme" }
     }
