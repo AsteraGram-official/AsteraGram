@@ -44,6 +44,7 @@ import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.asteragram.messenger.utils.AppUtils;
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
@@ -2017,6 +2018,59 @@ public class ViewPagerFixed extends FrameLayout {
 
         private final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+        // AsteraGram: the bubble of the chosen tab follows the finger
+        private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+            @Override
+            public ViewGroup getTabs() {
+                return listView;
+            }
+
+            @Override
+            public View getSelectedTab() {
+                if (selectorType != SELECTOR_TYPE_BUBBLE_STYLE && selectorType != 9 && selectorType != 10
+                        || isEditing || isInHiddenMode || animatingIndicator || manualScrollingToPosition != -1 || !isEnabled()
+                        || delegate != null && !delegate.canPerformActions()) {
+                    return null;
+                }
+                final RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(currentPosition);
+                return holder != null ? holder.itemView : null;
+            }
+
+            @Override
+            public float toTabsX(float x) {
+                return x - listView.getX();
+            }
+
+            @Override
+            public void openTab(View tab) {
+                final int position = listView.getChildAdapterPosition(tab);
+                if (position != RecyclerListView.NO_POSITION) {
+                    listView.clickItem(tab, position);
+                }
+            }
+
+            @Override
+            public void scrollTabs(int dx) {
+                listView.scrollBy(dx, 0);
+            }
+
+            @Override
+            public void redraw() {
+                invalidate();
+            }
+
+            @Override
+            public boolean hasLongPress() {
+                return onTabLongClick != null;
+            }
+        });
+        private final RectF bubbleRect = new RectF();
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+        }
+
         @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
             boolean result = super.drawChild(canvas, child, drawingTime);
@@ -2075,12 +2129,17 @@ public class ViewPagerFixed extends FrameLayout {
                     }
                 }
                 indicatorX += listView.getX();
-                if (indicatorWidth != 0) {
+                if (indicatorWidth != 0 || bubbleDrag.isActive()) {
                     if (selectorType == 9 || selectorType == 10) {
                         selectorPaint.setColor(Theme.multAlpha(textPaint.getColor(), .15f));
                         final float cy = height / 2f, h = dp(26);
-                        AndroidUtilities.rectTmp.set(indicatorX - dp(12), cy - h / 2f, indicatorX + indicatorWidth + dp(12), cy + h / 2f);
-                        canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.rectTmp.height() / 2f, AndroidUtilities.rectTmp.height() / 2f, selectorPaint);
+                        if (indicatorWidth != 0) {
+                            bubbleRect.set(indicatorX - dp(12), cy - h / 2f, indicatorX + indicatorWidth + dp(12), cy + h / 2f);
+                        } else {
+                            bubbleRect.set(0, cy - h / 2f, 0, cy + h / 2f);
+                        }
+                        bubbleDrag.apply(bubbleRect);
+                        canvas.drawRoundRect(bubbleRect, bubbleRect.height() / 2f, bubbleRect.height() / 2f, selectorPaint);
                     } else {
                         lastDrawnIndicatorX = indicatorX;
                         lastDrawnIndicatorW = indicatorWidth;
@@ -2092,10 +2151,13 @@ public class ViewPagerFixed extends FrameLayout {
                             final float TAB_INTERNAL_PADDING = 12.5f;
                             final float add = additionalTabWidth / 2f;
                             final int y = height / 2 - dp(14);
-                            selectorDrawable.setBounds(
-                                (int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y,
-                                (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add),
-                                y + dp(28));
+                            if (indicatorWidth != 0) {
+                                bubbleRect.set(indicatorX - dp(TAB_INTERNAL_PADDING) - add, y, indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add, y + dp(28));
+                            } else {
+                                bubbleRect.set(0, y, 0, y + dp(28));
+                            }
+                            bubbleDrag.apply(bubbleRect);
+                            selectorDrawable.setBounds((int) bubbleRect.left, y, (int) bubbleRect.right, y + dp(28));
                             selectorDrawable.setAlpha(31);
                             selectorDrawable.draw(canvas);
                         } else {

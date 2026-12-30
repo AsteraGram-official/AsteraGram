@@ -1,25 +1,35 @@
 package org.telegram.ui.ActionBar;
 
 final class AsteraTextContrast {
-    private static final double MIN_RATIO = 4.5;
+    static final double MIN_RATIO = 4.5;
     private static final int BLACK = 0xff000000;
     private static final int WHITE = 0xffffffff;
 
     private AsteraTextContrast() {}
 
     static int readable(int foreground, int... backgrounds) {
-        if (backgrounds.length == 0 || worstRatio(foreground, backgrounds) >= MIN_RATIO) {
+        return readable(foreground, MIN_RATIO, backgrounds);
+    }
+
+    /** Almost without a color of its own. */
+    static boolean isGray(int color) {
+        final int r = (color >>> 16) & 255, g = (color >>> 8) & 255, b = color & 255;
+        return Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) <= 40;
+    }
+
+    static int readable(int foreground, double needed, int[] backgrounds) {
+        if (backgrounds.length == 0 || worstRatio(foreground, backgrounds) >= needed) {
             return foreground;
         }
         int target = worstRatio(BLACK, backgrounds) >= worstRatio(WHITE, backgrounds) ? BLACK : WHITE;
-        if (worstRatio(target, backgrounds) < MIN_RATIO) {
+        if (worstRatio(target, backgrounds) < needed) {
             return worstRatio(target, backgrounds) > worstRatio(foreground, backgrounds) ? target : foreground;
         }
         int low = 0;
         int high = 256;
         while (low + 1 < high) {
             int middle = (low + high) / 2;
-            if (worstRatio(mix(foreground, target, middle), backgrounds) >= MIN_RATIO) {
+            if (worstRatio(mix(foreground, target, middle), backgrounds) >= needed) {
                 high = middle;
             } else {
                 low = middle;

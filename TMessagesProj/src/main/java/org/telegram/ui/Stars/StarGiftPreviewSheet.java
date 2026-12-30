@@ -5,6 +5,8 @@ import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.AndroidUtilities.replaceTags;
 import static org.telegram.messenger.LocaleController.getString;
 
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -19,6 +21,7 @@ import android.os.Build;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -950,6 +953,64 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
             }
 
             tabs[0].setSelected(true, false);
+        }
+
+        // AsteraGram: the bubble of the chosen tab follows the finger
+        private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+            @Override
+            public ViewGroup getTabs() {
+                return linearLayout;
+            }
+
+            @Override
+            public View getSelectedTab() {
+                return tabs[selectedTab];
+            }
+
+            @Override
+            public float toTabsX(float x) {
+                return x - linearLayout.getX();
+            }
+
+            @Override
+            public void openTab(View tab) {
+                tab.performClick();
+            }
+
+            @Override
+            public void scrollTabs(int dx) {
+            }
+
+            @Override
+            public void redraw() {
+                invalidate();
+            }
+
+            @Override
+            public boolean hasLongPress() {
+                return false;
+            }
+        });
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+        }
+
+        @Override
+        protected void dispatchDraw(@NonNull Canvas canvas) {
+            final boolean active = bubbleDrag.isActive();
+            for (GlassTabView tab : tabs) {
+                tab.setSkipDrawSelector(active);
+            }
+            if (active) {
+                final GlassTabView selected = tabs[selectedTab];
+                AndroidUtilities.rectTmp.set(selected.getX(), linearLayout.getTop(), selected.getX() + selected.getWidth(), linearLayout.getBottom());
+                bubbleDrag.apply(AndroidUtilities.rectTmp);
+                AndroidUtilities.rectTmp.offset(linearLayout.getX(), 0);
+                GlassTabView.drawSelector(canvas, AndroidUtilities.rectTmp, lensResourcesProvider);
+            }
+            super.dispatchDraw(canvas);
         }
 
         private int selectedTab;

@@ -2,6 +2,8 @@ package org.telegram.ui.Components;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -9,7 +11,9 @@ import android.graphics.Path;
 import android.graphics.RectF;
 import android.text.TextPaint;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 
@@ -117,7 +121,54 @@ public class HorizontalRoundTabsLayout extends HorizontalScrollView {
         setSelectedIndex(selectedIndex, false);
     }
 
-    private static final RectF tmpRect = new RectF();
+    // AsteraGram: the bubble of the chosen tab follows the finger
+    private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+        @Override
+        public ViewGroup getTabs() {
+            return linearLayout;
+        }
+
+        @Override
+        public View getSelectedTab() {
+            return linearLayout.getChildAt(selectedIndex);
+        }
+
+        @Override
+        public float toTabsX(float x) {
+            return x + getScrollX() - linearLayout.getX();
+        }
+
+        @Override
+        public void openTab(View tab) {
+            tab.performClick();
+        }
+
+        @Override
+        public void scrollTabs(int dx) {
+            scrollBy(dx, 0);
+        }
+
+        @Override
+        public void redraw() {
+            invalidate();
+            linearLayout.invalidate();
+            for (int a = 0; a < linearLayout.getChildCount(); a++) {
+                linearLayout.getChildAt(a).invalidate();
+            }
+        }
+
+        @Override
+        public boolean hasLongPress() {
+            return false;
+        }
+    });
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+    }
+
+    private final RectF tmpRect = new RectF();
     private final Path clipPath = new Path();
     private final Path clipPath2 = new Path();
 
@@ -129,6 +180,8 @@ public class HorizontalRoundTabsLayout extends HorizontalScrollView {
                 selectorEndX.getValue(),
                 getMeasuredHeight()
         );
+
+        bubbleDrag.apply(tmpRect);
 
         clipPath.rewind();
         clipPath.addRoundRect(tmpRect, dp(13), dp(13), Path.Direction.CW);

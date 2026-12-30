@@ -202,7 +202,12 @@ class BotButton {
             titleX += iconWithMarginPx;
         }
         title.ellipsize(Math.max(1, rect.width() - dp(15) - iconWithMarginPx));
-        title.draw(canvas, titleX, rect.centerY(), isLocked ? 0.5f: 1f);
+        if (bgColor != BotInlineKeyboard.BackgroundColor.NONE && !compact && Theme.hasOwnServiceColors()) {
+            // AsteraGram: a red, green or blue button keeps its white text when the plain ones have a black one
+            title.draw(canvas, titleX, rect.centerY(), 0xFFFFFFFF, isLocked ? 0.5f : 1f);
+        } else {
+            title.draw(canvas, titleX, rect.centerY(), isLocked ? 0.5f: 1f);
+        }
         canvas.restore();
 
         final TL_keyboard.TL_inlineButtonTypeUrl buttonTypeUrl = TLKeyboardHelper.getType(button, TL_keyboard.TL_inlineButtonTypeUrl.class);

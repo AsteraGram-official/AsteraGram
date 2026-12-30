@@ -130,7 +130,7 @@ class ChatMessageBotButtons {
                     final long emojiId = inlineButton.getIconEmoji();
                     final int iconRes = inlineButton.getIconRes();
                     if (emojiId != 0 || iconRes != 0) {
-                        final ColorFilter tint = new PorterDuffColorFilter(cell.getThemedColor(Theme.key_chat_botButtonText), PorterDuff.Mode.SRC_IN);
+                        final ColorFilter tint = new PorterDuffColorFilter(inlineButton.getColor() != BotInlineKeyboard.BackgroundColor.NONE && Theme.hasOwnServiceColors() ? 0xFFFFFFFF : cell.getThemedColor(Theme.key_chat_botButtonText), PorterDuff.Mode.SRC_IN);
                         if (emojiId != 0) {
                             botButton.animatedEmojiDrawable = new AnimatedEmojiDrawable(AnimatedEmojiDrawable.CACHE_TYPE_MESSAGES, cell.currentAccount, emojiId);
                             if (cell.isCellAttachedToWindow()) {

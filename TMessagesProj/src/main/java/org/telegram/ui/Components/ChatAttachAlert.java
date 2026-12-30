@@ -94,6 +94,7 @@ import com.asteragram.messenger.holiday.AsteraHolidayPostcardEditor;
 import com.asteragram.messenger.holiday.AsteraHolidaySeason;
 import com.asteragram.messenger.utils.system.SystemUtils;
 import com.asteragram.messenger.utils.text.LocaleUtils;
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
@@ -1591,6 +1592,8 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
         public AttachButtonBase(@NonNull Context context) {
             super(context);
         }
+
+        abstract boolean isChecked();
     }
 
     private class AttachButton extends AttachButtonBase {
@@ -1605,8 +1608,13 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
             addView(glassTabView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         }
 
+        @Override
+        boolean isChecked() {
+            return currentId == selectedId;
+        }
+
         void updateCheckedState(boolean animate) {
-            final boolean checked = currentId == selectedId;
+            final boolean checked = isChecked();
             glassTabView.setSelected(checked, animate);
         }
 
@@ -1657,8 +1665,13 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
             updateCheckedState(false);
         }
 
+        @Override
+        boolean isChecked() {
+            return attachMenuBot != null && -currentUser.id == selectedId;
+        }
+
         void updateCheckedState(boolean animate) {
-            final boolean checked = attachMenuBot != null && -currentUser.id == selectedId;
+            final boolean checked = isChecked();
             glassTabView.setSelected(checked, animate);
 
             RLottieDrawable drawable = glassTabView.getBackupImageView().getImageReceiver().getLottieAnimation();
@@ -2608,8 +2621,94 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
 
             private boolean mHasFadeLeft, mHasFadeRight;
 
+            // AsteraGram: the bubble of the chosen tab follows the finger, the tab under it opens on release
+            private final RectF bubbleRect = new RectF();
+            private boolean hoveredTabs;
+            private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+                @Override
+                public ViewGroup getTabs() {
+                    return buttonsRecyclerView;
+                }
+
+                @Override
+                public View getSelectedTab() {
+                    return findCheckedButton();
+                }
+
+                @Override
+                public void openTab(View tab) {
+                    final int position = buttonsRecyclerView.getChildAdapterPosition(tab);
+                    if (position != RecyclerView.NO_POSITION) {
+                        buttonsRecyclerView.clickItem(tab, position);
+                    }
+                }
+
+                @Override
+                public void scrollTabs(int dx) {
+                    buttonsRecyclerView.scrollBy(dx, 0);
+                }
+
+                @Override
+                public void redraw() {
+                    buttonsRecyclerView.invalidate();
+                }
+
+                @Override
+                public boolean hasLongPress() {
+                    return findCheckedButton() instanceof AttachBotButton;
+                }
+            });
+
+            private View findCheckedButton() {
+                for (int a = 0, N = buttonsRecyclerView.getChildCount(); a < N; a++) {
+                    final View child = buttonsRecyclerView.getChildAt(a);
+                    if (child instanceof AttachButtonBase && ((AttachButtonBase) child).isChecked()) {
+                        return child;
+                    }
+                }
+                return null;
+            }
+
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent ev) {
+                return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+            }
+
+            private void drawDraggedBubble(Canvas canvas) {
+                final boolean active = bubbleDrag.isActive();
+                final View hovered = bubbleDrag.getHoveredTab();
+                for (int a = 0, N = getChildCount(); a < N; a++) {
+                    final View child = getChildAt(a);
+                    if (!(child instanceof AttachButtonBase)) {
+                        continue;
+                    }
+                    final AttachButtonBase button = (AttachButtonBase) child;
+                    button.glassTabView.setSkipDrawSelector(active);
+                    if (hovered != null || hoveredTabs) {
+                        // the icon and the label light up under the bubble
+                        final boolean lit = hovered != null ? child == hovered : button.isChecked();
+                        if (button.glassTabView.isTabSelected() != lit) {
+                            button.glassTabView.setSelected(lit, true);
+                        }
+                    }
+                }
+                hoveredTabs = hovered != null;
+                if (!active) {
+                    return;
+                }
+                final View checked = findCheckedButton();
+                bubbleRect.set(0, getPaddingTop(), 0, getHeight() - getPaddingBottom());
+                if (checked != null) {
+                    bubbleRect.left = checked.getX();
+                    bubbleRect.right = checked.getX() + checked.getWidth();
+                }
+                bubbleDrag.apply(bubbleRect);
+                GlassTabView.drawSelector(canvas, bubbleRect, resourcesProvider);
+            }
+
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
+                drawDraggedBubble(canvas);
                 mHasFadeLeft = mHasFadeRight = false;
                 super.dispatchDraw(canvas);
                 hasFadeLeft.setValue(mHasFadeLeft, true);

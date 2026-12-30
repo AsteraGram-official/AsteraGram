@@ -1408,10 +1408,65 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
     // AsteraGram: Contacts | Calls segmented switch, pinned under the action bar.
     private static final int ASTERA_TAB_SWITCH_HEIGHT = 44;
     private android.view.View asteraTabSwitch;
+    private android.widget.LinearLayout asteraTabRow;
     private boolean showAsteraTabSwitch;
 
     private android.view.View createAsteraTabSwitch(Context context) {
-        android.widget.LinearLayout row = new android.widget.LinearLayout(context);
+        final android.widget.LinearLayout row = new android.widget.LinearLayout(context) {
+            private final android.graphics.Paint bubblePaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            private final android.graphics.RectF bubble = new android.graphics.RectF();
+            // the bubble follows the finger, the calls open when it is let go over them
+            private final com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag bubbleDrag = new com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag(this, new com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag.Host() {
+                @Override
+                public android.view.ViewGroup getTabs() {
+                    return asteraTabRow;
+                }
+
+                @Override
+                public android.view.View getSelectedTab() {
+                    return asteraTabRow != null ? asteraTabRow.getChildAt(0) : null;
+                }
+
+                @Override
+                public void openTab(android.view.View tab) {
+                    tab.performClick();
+                }
+
+                @Override
+                public void scrollTabs(int dx) {
+                }
+
+                @Override
+                public void redraw() {
+                    if (asteraTabRow != null) {
+                        asteraTabRow.invalidate();
+                    }
+                }
+
+                @Override
+                public boolean hasLongPress() {
+                    return false;
+                }
+            });
+
+            @Override
+            public boolean dispatchTouchEvent(android.view.MotionEvent ev) {
+                return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+            }
+
+            @Override
+            protected void dispatchDraw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+                final android.view.View selected = getChildAt(0);
+                if (selected != null) {
+                    bubble.set(selected.getLeft(), selected.getTop(), selected.getRight(), selected.getBottom());
+                    bubbleDrag.apply(bubble);
+                    bubblePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
+                    canvas.drawRoundRect(bubble, bubble.height() / 2f, bubble.height() / 2f, bubblePaint);
+                }
+                super.dispatchDraw(canvas);
+            }
+        };
+        asteraTabRow = row;
         row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         android.graphics.drawable.GradientDrawable containerBg = new android.graphics.drawable.GradientDrawable();
         containerBg.setCornerRadius(AndroidUtilities.dp(ASTERA_TAB_SWITCH_HEIGHT / 2f));
@@ -1439,12 +1494,6 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 14);
         tv.setTypeface(AndroidUtilities.bold());
         tv.setTextColor(Theme.getColor(selected ? Theme.key_windowBackgroundWhiteBlackText : Theme.key_windowBackgroundWhiteGrayText, getResourceProvider()));
-        if (selected) {
-            android.graphics.drawable.GradientDrawable sel = new android.graphics.drawable.GradientDrawable();
-            sel.setCornerRadius(AndroidUtilities.dp((ASTERA_TAB_SWITCH_HEIGHT - 6) / 2f));
-            sel.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
-            tv.setBackground(sel);
-        }
         return tv;
     }
 

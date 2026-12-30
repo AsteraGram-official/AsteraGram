@@ -4217,7 +4217,23 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         clipChildWithSection(canvas, child, prev, next);
     }
 
+    private Utilities.Callback2Return<View, RectF, Float> selectorShell;
+
+    /** AsteraGram: rows with a shape of their own: its place in the list and its radius, null for the other rows. */
+    public void setSelectorShell(@Nullable Utilities.Callback2Return<View, RectF, Float> selectorShell) {
+        this.selectorShell = selectorShell;
+    }
+
     private void clipSelector(Canvas canvas, View child) {
+        if (selectorShell != null && child != null) {
+            final Float radius = selectorShell.run(child, AndroidUtilities.rectTmp);
+            if (radius != null) {
+                clipPath.rewind();
+                clipPath.addRoundRect(AndroidUtilities.rectTmp, radius, radius, Path.Direction.CW);
+                canvas.clipPath(clipPath);
+                return;
+            }
+        }
         if (child == null || !selectorIsSection)
             return;
         if (useSegmentedSections()) {

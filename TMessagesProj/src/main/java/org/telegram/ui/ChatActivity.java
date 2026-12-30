@@ -48167,7 +48167,7 @@ public class ChatActivity extends BaseFragment implements
 
             if (this.chatTheme == null && wallpaper == null) {
                 Drawable background = Theme.getCachedWallpaperNonBlocking();
-                drawServiceGradient = background instanceof MotionBackgroundDrawable;
+                drawServiceGradient = background instanceof MotionBackgroundDrawable && !hasOwnServiceColors();
                 initServiceMessageColors(background);
                 startServiceTextColor = drawServiceGradient ? 0xffffffff : Theme.getColor(Theme.key_chat_serviceText);
                 startServiceLinkColor = drawServiceGradient ? 0xffffffff : Theme.getColor(Theme.key_chat_serviceLink);
@@ -48470,6 +48470,11 @@ public class ChatActivity extends BaseFragment implements
 
         final Rect src = new Rect(), dst = new Rect();
 
+        /** AsteraGram: in the bundled black and white themes the service text is of the theme, not white over any wallpaper. */
+        private boolean hasOwnServiceColors() {
+            return chatTheme == null && Theme.hasOwnServiceColors();
+        }
+
         private void initServiceMessageColors(Drawable backgroundDrawable) {
             var act = activity.get();
             if (act != null && act.parentThemeDelegate != null) return;
@@ -48480,7 +48485,7 @@ public class ChatActivity extends BaseFragment implements
             int serviceColor = getCurrentColor(Theme.key_chat_serviceBackground);
             int selectedBackgroundColor = getCurrentColor(Theme.key_chat_selectedBackground);
             int serviceColor2 = serviceColor;
-            if (serviceColor == 0 || wallpaper != null) {
+            if (serviceColor == 0 || wallpaper != null && !hasOwnServiceColors()) {
                 serviceColor = currentServiceMessageColor;
             }
             final boolean compact = isCompactMode();
@@ -48494,7 +48499,7 @@ public class ChatActivity extends BaseFragment implements
                 dimAmount = ((ChatBackgroundDrawable) backgroundDrawable).getDimAmount();
                 backgroundDrawable = ((ChatBackgroundDrawable) backgroundDrawable).getDrawable(false);
             }
-            drawServiceGradient = !compact && (backgroundDrawable instanceof MotionBackgroundDrawable || backgroundDrawable instanceof BitmapDrawable) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
+            drawServiceGradient = !compact && !hasOwnServiceColors() && (backgroundDrawable instanceof MotionBackgroundDrawable || backgroundDrawable instanceof BitmapDrawable) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW;
             final boolean forceRecolorServiceMessages = isGiftTheme() && isDark;
 
             drawSelectedGradient = drawServiceGradient;

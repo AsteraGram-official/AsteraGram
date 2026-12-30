@@ -12,6 +12,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpr;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
+
 import android.animation.LayoutTransition;
 import android.animation.ValueAnimator;
 import android.content.Context;
@@ -740,6 +742,45 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
         return who == backgroundDrawable || super.verifyDrawable(who);
     }
 
+    // AsteraGram: the bubble of the chosen tab follows the finger
+    private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+        @Override
+        public ViewGroup getTabs() {
+            return tabsContainer;
+        }
+
+        @Override
+        public View getSelectedTab() {
+            return reordering || animatingIndicator || !isEnabled() ? null : tabsContainer.getChildAt(currentPosition);
+        }
+
+        @Override
+        public float toTabsX(float x) {
+            return x + getScrollX() - tabsContainer.getX();
+        }
+
+        @Override
+        public void openTab(View tab) {
+            tab.performClick();
+        }
+
+        @Override
+        public void scrollTabs(int dx) {
+            scrollBy(dx, 0);
+        }
+
+        @Override
+        public void redraw() {
+            invalidate();
+        }
+    });
+    private final RectF bubbleRect = new RectF();
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+    }
+
     @Override
     protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
         if (child == tabsContainer) {
@@ -762,12 +803,14 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 //                (int) r,
 //                height
 //            );
-            selectorDrawable.setBounds(
+            bubbleRect.set(
                 getPaddingLeft() + (int) l + dp(4),
                 getPaddingTop() + dp(4),
                 getPaddingLeft() + (int) r - dp(4),
                 height - getPaddingBottom() - dp(4)
             );
+            bubbleDrag.apply(bubbleRect);
+            selectorDrawable.setBounds((int) bubbleRect.left, (int) bubbleRect.top, (int) bubbleRect.right, (int) bubbleRect.bottom);
             selectorDrawable.draw(canvas);
             selectorDrawable.setAlpha(wasAlpha);
 

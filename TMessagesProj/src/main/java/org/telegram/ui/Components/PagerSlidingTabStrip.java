@@ -8,6 +8,8 @@
 
 package org.telegram.ui.Components;
 
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -16,6 +18,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.RippleDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver.OnGlobalLayoutListener;
@@ -262,6 +265,49 @@ public class PagerSlidingTabStrip extends HorizontalScrollView implements Theme.
         }
     }
 
+    // AsteraGram: the bubble of the chosen tab follows the finger
+    private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+        @Override
+        public ViewGroup getTabs() {
+            return tabsContainer;
+        }
+
+        @Override
+        public View getSelectedTab() {
+            return currentPositionOffset > 0f ? null : tabsContainer.getChildAt(currentPosition);
+        }
+
+        @Override
+        public float toTabsX(float x) {
+            return x + getScrollX() - tabsContainer.getX();
+        }
+
+        @Override
+        public void openTab(View tab) {
+            tab.performClick();
+        }
+
+        @Override
+        public void scrollTabs(int dx) {
+            scrollBy(dx, 0);
+        }
+
+        @Override
+        public void redraw() {
+            invalidate();
+        }
+
+        @Override
+        public boolean hasLongPress() {
+            return false;
+        }
+    });
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+    }
+
     private AnimatedFloat lineLeftAnimated = new AnimatedFloat(this, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
     private AnimatedFloat lineRightAnimated = new AnimatedFloat(this, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
 
@@ -312,6 +358,7 @@ public class PagerSlidingTabStrip extends HorizontalScrollView implements Theme.
                 rectPaint.setColor(getGlassIconColor(0.065f));
                 AndroidUtilities.rectTmp.set(lineLeft - AndroidUtilities.dp(11), getPaddingTop(), lineRight  + AndroidUtilities.dp(11), height - getPaddingBottom());
                 AndroidUtilities.rectTmp.offset(getPaddingLeft(), 0);
+                bubbleDrag.apply(AndroidUtilities.rectTmp);
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, AndroidUtilities.rectTmp.height() / 2f, AndroidUtilities.rectTmp.height() / 2f, rectPaint);
             }
         }

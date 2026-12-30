@@ -6132,6 +6132,112 @@ public class Theme {
         }
     }
 
+    // AsteraGram: the black and the white themes under the glass messages. Their wallpaper is one plain color, and glass
+    // over it has nothing to bend; their outgoing bubble has the opposite color, and it can't be clear and keep its text
+    // readable. So with the glass on they get a pattern, and both sides of a chat are of the same clear glass.
+    // It is done here and not in the theme files: an installed theme is a copy of an older one.
+    private static final int[] ASTERA_NOIR_WALLPAPER = { 0xff6e6e78, 0xff131316, 0xff515159, 0xff09090b };
+    private static final int[] ASTERA_CLOUD_WALLPAPER = { 0xffeff1f4, 0xffb4bcc9, 0xffe4e7ec, 0xff9aa4b4 };
+    private static int[] asteraGlassOutKeys, asteraGlassInKeys;
+
+    private static boolean isAsteraGlassTheme(ThemeInfo theme) {
+        if (theme == null || !ExteraConfig.getGlassMessages()) {
+            return false;
+        }
+        final String key = theme.getKey();
+        return "AsteraGram Noir.attheme".equals(key) || "AsteraGram Cloud.attheme".equals(key);
+    }
+
+    /** Strength of the bundled pattern over the wallpaper of a glass theme, 0 when the wallpaper is another one. */
+    private static int getAsteraGlassPatternIntensity(ThemeInfo theme, SparseIntArray colors) {
+        if (!isAsteraGlassTheme(theme)) {
+            return 0;
+        }
+        final int color1 = colors.get(key_chat_wallpaper), color2 = colors.get(key_chat_wallpaper_gradient_to1);
+        if (color1 == ASTERA_NOIR_WALLPAPER[0] && color2 == ASTERA_NOIR_WALLPAPER[1]) {
+            return 80;
+        }
+        return color1 == ASTERA_CLOUD_WALLPAPER[0] && color2 == ASTERA_CLOUD_WALLPAPER[1] ? 55 : 0;
+    }
+
+    private static void applyAsteraGlassColors(SparseIntArray colors) {
+        if (!isAsteraGlassTheme(currentTheme)) {
+            return;
+        }
+        final boolean noir = "AsteraGram Noir.attheme".equals(currentTheme.getKey());
+        if (asteraGlassOutKeys == null) {
+            final ArrayList<Integer> out = new ArrayList<>(), in = new ArrayList<>();
+            for (int key = 0; key < colorsCount; key++) {
+                final String name = ThemeColors.getStringName(key);
+                if (name == null || name.startsWith("chat_outBubble")) {
+                    continue;
+                }
+                final String pair;
+                if (name.startsWith("chat_out")) {
+                    pair = "chat_in" + name.substring("chat_out".length());
+                } else if (name.startsWith("chat_message") && name.endsWith("Out")) {
+                    pair = name.substring(0, name.length() - 3) + "In";
+                } else if (name.startsWith("chat_msgIvButton") && name.contains("Out")) {
+                    pair = name.replace("Out", "In");
+                } else {
+                    continue;
+                }
+                final int inKey = ThemeColors.stringKeyToInt(pair);
+                if (inKey >= 0) {
+                    out.add(key);
+                    in.add(inKey);
+                }
+            }
+            final int[] outKeys = new int[out.size()], inKeys = new int[in.size()];
+            for (int a = 0; a < outKeys.length; a++) {
+                outKeys[a] = out.get(a);
+                inKeys[a] = in.get(a);
+            }
+            asteraGlassInKeys = inKeys;
+            asteraGlassOutKeys = outKeys;
+        }
+        final int[] outKeys = asteraGlassOutKeys, inKeys = asteraGlassInKeys;
+
+        final int text = getColorFromTable(colors, key_chat_messageTextIn, null) | 0xff000000;
+        final int secondary = ColorUtils.setAlphaComponent(text, 184);
+        final int track = ColorUtils.setAlphaComponent(text, 72);
+        for (int key : new int[] {
+            key_chat_inTimeText, key_chat_inTimeSelectedText, key_chat_inViews, key_chat_inViewsSelected, key_chat_inMenu, key_chat_inMenuSelected,
+            key_chat_inSentClock, key_chat_inSentClockSelected, key_chat_inFileInfoText, key_chat_inFileInfoSelectedText,
+            key_chat_inAudioDurationText, key_chat_inAudioDurationSelectedText, key_chat_inAudioPerformerText, key_chat_inAudioPerformerSelectedText,
+            key_chat_inContactPhoneText, key_chat_inContactPhoneSelectedText, key_chat_inVenueInfoText, key_chat_inVenueInfoSelectedText,
+            key_chat_inReplyMediaMessageText, key_chat_inReplyMediaMessageSelectedText,
+            key_chat_outSentCheck, key_chat_outSentCheckSelected
+        }) {
+            colors.put(key, secondary);
+        }
+        colors.put(key_chat_inAudioSeekbar, track);
+        colors.put(key_chat_inVoiceSeekbar, track);
+        for (int a = 0; a < outKeys.length; a++) {
+            colors.put(outKeys[a], getColorFromTable(colors, inKeys[a], null));
+        }
+        colors.put(key_chat_outSentCheckRead, text);
+        colors.put(key_chat_outSentCheckReadSelected, text);
+        colors.put(key_chat_outGreenCall, text);
+        colors.put(key_chat_outAdminText, getColorFromTable(colors, key_chat_inAdminText, null));
+        colors.put(key_chat_outAdminSelectedText, getColorFromTable(colors, key_chat_inAdminSelectedText, null));
+
+        final int bubble = noir ? 0xff6a6a75 : 0xffa9b4c6;
+        colors.put(key_chat_outBubble, bubble);
+        colors.put(key_chat_outBubbleSelected, bubble);
+        colors.delete(key_chat_outBubbleGradient1);
+        colors.delete(key_chat_outBubbleGradient2);
+        colors.delete(key_chat_outBubbleGradient3);
+
+        if (colors.get(key_chat_wallpaper) == (noir ? 0xff0a0a0a : 0xfff2f3f7) && colors.get(key_chat_wallpaper_gradient_to1) == 0) {
+            final int[] wallpaper = noir ? ASTERA_NOIR_WALLPAPER : ASTERA_CLOUD_WALLPAPER;
+            colors.put(key_chat_wallpaper, wallpaper[0]);
+            colors.put(key_chat_wallpaper_gradient_to1, wallpaper[1]);
+            colors.put(key_chat_wallpaper_gradient_to2, wallpaper[2]);
+            colors.put(key_chat_wallpaper_gradient_to3, wallpaper[3]);
+        }
+    }
+
     private static void ensureAsteraNoirSurfaceContrast(SparseIntArray colors, int surfaceKey, int containerKey, int label, int darkSurface) {
         final int container = getColorFromTable(colors, containerKey, null) | 0xff000000;
         final int surface = ColorUtils.compositeColors(getColorFromTable(colors, surfaceKey, null), container);
@@ -6191,6 +6297,89 @@ public class Theme {
                 key_chat_outFileNameText, key_chat_outFileInfoText, key_chat_outVenueInfoText, key_chat_outSiteNameText,
                 key_chat_outReplyMediaMessageText, key_chat_outReplyMediaMessageSelectedText, key_chat_outTimeSelectedText, key_chat_outFileInfoSelectedText,
                 key_chat_outVenueInfoSelectedText, key_chat_outAudioPerformerSelectedText);
+
+        if (hasOwnServiceColors()) {
+            applyAsteraMonochromeContrast(colors, window, windowGray, dialog, panel, menu);
+        }
+    }
+
+    /** The bundled black and white themes: their dates, bot buttons and names over stickers have the theme's own colors. */
+    public static boolean hasOwnServiceColors() {
+        final ThemeInfo theme = currentTheme;
+        final String key = theme != null ? theme.getKey() : null;
+        return "AsteraGram Noir.attheme".equals(key) || "AsteraGram Cloud.attheme".equals(key);
+    }
+
+    private static boolean isAsteraWhiteTheme() {
+        final ThemeInfo theme = currentTheme;
+        return theme != null && "AsteraGram Cloud.attheme".equals(theme.getKey());
+    }
+
+    private static int surfaceOf(SparseIntArray colors, int key, int under) {
+        return AsteraTextContrast.composite(getColorFromTable(colors, key, null), under);
+    }
+
+    // AsteraGram: everything the two files leave to the colors of the stock theme, or have too pale. An installed theme is
+    // a copy of an older file, so it is not enough to add the colors there.
+    private static void applyAsteraMonochromeContrast(SparseIntArray colors, int window, int windowGray, int dialog, int panel, int menu) {
+        correctPresetText(colors, new int[] { window, windowGray },
+                key_windowBackgroundWhiteGreenText2, key_windowBackgroundWhiteGrayIcon, key_windowBackgroundWhiteBlueIcon, key_chats_secretIcon,
+                key_chats_secretName, key_chats_pinnedIcon, key_chats_muteIcon, key_chats_messageArchived,
+                key_chats_message_threeLines, key_chats_nameMessageArchived, key_chats_nameMessageArchived_threeLines, key_chats_nameMessage_threeLines,
+                key_chats_nameArchived, key_chats_date_bold, key_chats_sentClock, key_chats_sentCheck,
+                key_chats_sentReadCheck, key_chats_attachMessage, key_actionBarTabUnactiveText, key_actionBarTabActiveText,
+                key_actionBarDefaultArchivedSearchPlaceholder, key_actionBarActionModeReactionText, key_actionBarActionModeDefaultIcon, key_pollCreateIcons,
+                key_profile_tabText, key_profile_tabSelectedText, key_profile_creatorIcon, key_profile_status,
+                key_player_actionBarSubtitle, key_player_actionBarTitle, key_player_actionBarItems, key_player_time,
+                key_location_sendLocationText, key_location_sendLiveLocationText, key_stickers_menu, key_groupcreate_hintText,
+                key_groupcreate_sectionText, key_groupcreate_cursor, key_featuredStickers_removeButtonText, key_glass_tabUnselected,
+                key_glass_defaultIcon, key_glass_defaultText, key_inappPlayerPerformer, key_inappPlayerClose,
+                key_inappPlayerTitle, key_emptyListPlaceholder, key_chat_muteIcon, key_sharedMedia_startStopLoadIcon);
+        correctPresetText(colors, new int[] { surfaceOf(colors, key_graySection, window) }, key_graySectionText);
+        correctPresetText(colors, new int[] { surfaceOf(colors, key_sharedMedia_linkPlaceholder, window) }, key_sharedMedia_linkPlaceholderText);
+        correctPresetText(colors, new int[] { surfaceOf(colors, key_windowBackgroundChecked, window), surfaceOf(colors, key_windowBackgroundUnchecked, window) },
+                key_windowBackgroundCheckText);
+        correctPresetText(colors, new int[] { surfaceOf(colors, key_actionBarDefaultSubmenuBackground, window) },
+                key_actionBarDefaultSubmenuItem, key_actionBarDefaultSubmenuItemIcon);
+        correctPresetText(colors, new int[] { dialog, surfaceOf(colors, key_dialogSearchBackground, dialog) },
+                key_dialogSearchHint, key_dialogSearchIcon, key_dialogSearchText, key_dialogEmptyText,
+                key_dialogIcon, key_dialogGiftsTabText, key_chat_attachUnactiveTab, key_chat_attachActiveTab,
+                key_chat_attachPermissionText, key_chat_attachContactText);
+        correctPresetText(colors, new int[] { menu },
+                key_chats_menuItemCheck, key_chats_menuPhone, key_chats_menuPhoneCats, key_chats_menuName);
+        correctPresetText(colors, new int[] { panel },
+                key_chat_messagePanelVoiceLock, key_chat_messagePanelCancelInlineBot, key_chat_recordTime, key_chat_recordVoiceCancel,
+                key_chat_replyPanelIcons, key_chat_replyPanelName, key_chat_replyPanelClose, key_chat_topPanelMessage,
+                key_chat_topPanelClose, key_chat_topPanelTitle, key_chat_fieldOverlayText, key_chat_botSwitchToInlineText,
+                key_chat_searchPanelText, key_chat_searchPanelIcons, key_chat_inlineResultIcon);
+        final int emoji = surfaceOf(colors, key_chat_emojiPanelBackground, window);
+        correctPresetText(colors, new int[] { emoji, surfaceOf(colors, key_chat_emojiSearchBackground, emoji) },
+                key_chat_emojiSearchIcon, key_chat_emojiPanelEmptyText, key_chat_emojiPanelIcon, key_chat_emojiBottomPanelIcon,
+                key_chat_emojiPanelStickerSetName, key_chat_emojiPanelStickerSetNameHighlight, key_chat_emojiPanelStickerSetNameIcon, key_chat_emojiPanelTrendingTitle,
+                key_chat_emojiPanelTrendingDescription);
+        correctPresetText(colors, new int[] { surfaceOf(colors, key_chat_unreadMessagesStartBackground, window) },
+                key_chat_unreadMessagesStartText, key_chat_unreadMessagesStartArrowIcon);
+        correctPresetText(colors, readableBubbleSurfaces(colors, false),
+                key_chat_inSentClock, key_chat_inSentClockSelected, key_chat_inViews, key_chat_inViewsSelected,
+                key_chat_inMenu, key_chat_inMenuSelected, key_chat_inAudioDurationText, key_chat_inAudioDurationSelectedText,
+                key_chat_inAdminText, key_chat_inAdminSelectedText, key_chat_inLocationIcon, key_chat_inPsaNameText,
+                key_chat_inReactionButtonText, key_chat_inArticleDetailsArrow);
+        correctPresetText(colors, new int[] { surfaceOf(colors, key_chat_compact_background, window) },
+                key_chat_compact_inTimeText, key_chat_compact_replyText);
+        correctPresetText(colors, new int[] { surfaceOf(colors, key_chat_compact_outBackground, window) },
+                key_chat_compact_outTimeText, key_chat_compact_outSecondaryText);
+        colors.put(key_chat_serviceBackground, isAsteraWhiteTheme() ? 0xb8ffffff : 0xa6242428);
+        colors.put(key_chat_serviceBackgroundSelected, isAsteraWhiteTheme() ? 0xe0dfe3ea : 0xc83c3c42);
+        // over the wallpaper, on the chips of the service messages: one color with their text
+        // (not from the table: it answers white while the wallpaper of the previous theme is still in use)
+        final int service = isAsteraWhiteTheme() ? 0xff111114 : 0xffffffff;
+        for (int key : new int[] {
+                key_chat_serviceText, key_chat_serviceLink, key_chat_serviceIcon,
+                key_chat_stickerNameText, key_chat_stickerViaBotNameText, key_chat_stickerReplyLine, key_chat_stickerReplyNameText,
+                key_chat_stickerReplyMessageText, key_chat_botButtonText
+        }) {
+            colors.put(key, service);
+        }
     }
 
     private static int[] readableBubbleSurfaces(SparseIntArray colors, boolean outgoing) {
@@ -6231,9 +6420,11 @@ public class Theme {
     }
 
     private static void correctPresetText(SparseIntArray colors, int[] surfaces, int... keys) {
+        final boolean white = isAsteraWhiteTheme();
         for (int key : keys) {
             int original = getColorFromTable(colors, key, null);
-            int readable = AsteraTextContrast.readable(original, surfaces);
+            // the white theme: a gray text is nearly black, only the colored ones stop at being readable
+            int readable = AsteraTextContrast.readable(original, white && AsteraTextContrast.isGray(original) ? 9.0 : AsteraTextContrast.MIN_RATIO, surfaces);
             if (readable != original) {
                 colors.put(key, readable);
             }
@@ -6253,6 +6444,7 @@ public class Theme {
         applyCalculatedArticleCodeColors(currentColorsNoAccent, colors, currentTheme.isDark());
         applyAsteraNoirContrast(colors);
         applyAsteraPresetTextContrast(colors);
+        applyAsteraGlassColors(colors);
         shouldDrawGradientIcons = gradientIcons;
         currentColors = colors;
         if (!messages) {
@@ -8849,7 +9041,7 @@ public class Theme {
             }
         }
         Drawable drawable = wallpaperOverride != null ? wallpaperOverride : currentWallpaper;
-        boolean drawServiceGradient = !compact && (drawable instanceof MotionBackgroundDrawable || drawable instanceof BitmapDrawable) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
+        boolean drawServiceGradient = !compact && !hasOwnServiceColors() && (drawable instanceof MotionBackgroundDrawable || drawable instanceof BitmapDrawable) && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW && LiteMode.isEnabled(LiteMode.FLAG_CHAT_BACKGROUND);
         if (drawServiceGradient) {
             Bitmap newBitmap = null;
             if (drawable instanceof MotionBackgroundDrawable) {
@@ -9724,6 +9916,14 @@ public class Theme {
             int gradientToColor2 = currentColors.get(key_chat_wallpaper_gradient_to2);
             int gradientToColor1 = currentColors.get(key_chat_wallpaper_gradient_to1);
             ThemeAccent accent = currentTheme.getAccent(false);
+
+            if (TextUtils.isEmpty(patternSlug)) {
+                final int glassIntensity = getAsteraGlassPatternIntensity(currentTheme, currentColors);
+                if (glassIntensity > 0) {
+                    patternSlug = WallpaperMaskStore.BUNDLED_PATTERN_SLUG;
+                    intensity = glassIntensity;
+                }
+            }
 
             if (backgroundColor != 0 && MonetAccentHelper.isFallbackPattern(accent)) {
                 int rotation = currentColors.get(key_chat_wallpaper_gradient_rotation, 45);

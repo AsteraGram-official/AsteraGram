@@ -30,6 +30,7 @@ import org.telegram.messenger.LocaleController.formatString
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
+import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Cells.SlideIntChooseView
 import org.telegram.ui.Cells.TextCell
 import org.telegram.ui.Components.UItem
@@ -203,6 +204,8 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
             }
             AppearanceItem.GLASS_MESSAGES -> {
                 toggleBooleanSettingAndRefresh(item) { glassMessages = it }
+                // the bundled themes have other wallpapers and message colors with the glass
+                Theme.refreshThemeColors()
                 parentLayout.rebuildFragments(0)
             }
             AppearanceItem.SENDER_MINI_AVATARS ->

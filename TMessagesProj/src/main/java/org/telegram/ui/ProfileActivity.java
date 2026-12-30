@@ -4817,8 +4817,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         listView.setSectionsOverscanTop(AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight());
         // no background of its own: the screen's is drawn under it, see drawScreenBackground
         // the cards: white, or the background through a colour matrix
-        listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) ->
-            drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha));
+        listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) -> {
+            if (!hasGlassRows()) {
+                // AsteraGram: the rows in glass shells have no common card under them
+                drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha);
+            }
+        });
         listView.setVerticalScrollBarEnabled(false);
         final IBlur3Capture listViewCapture = new ViewGroupPartRenderer(listView, (ViewGroup) fragmentView, (canvas, child, drawingTime) -> {
             if (child == sharedMediaLayout) {
@@ -4936,8 +4940,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         listView.setGlowColor(0);
         listView.setAdapter(listAdapter);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
-        // AsteraGram: the info rows (phone, about, username, birthday) sit on one glass card
-        listView.addItemDecoration(new AsteraInfoCardDecoration());
+        // AsteraGram: every row sits in a glass shell of its own
+        final AsteraInfoCardDecoration glassRows = new AsteraInfoCardDecoration();
+        listView.addItemDecoration(glassRows);
+        listView.setSelectorShell(glassRows::getSelectorShell);
         listView.setOnItemClickListener((view, position, x, y) -> {
             if (getParentActivity() == null) {
                 return;
@@ -14586,19 +14592,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         });
     }
 
-    /** Draws one rounded glass card behind the profile's info rows (phone, about, username, birthday) in AsteraGram themes. */
+    /** AsteraGram themes: every button of the profile sits in a glass shell of its own, see {@link AsteraInfoCardDecoration}. */
+    private boolean hasGlassRows() {
+        return com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider);
+    }
+
+    /** The shells of the profile's rows: the description, the link, the phone, the settings, the members and the others. */
     private class AsteraInfoCardDecoration extends RecyclerView.ItemDecoration {
-        private final android.graphics.Paint fill = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint sheen = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final android.graphics.Paint rim = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
         private final android.graphics.RectF rect = new android.graphics.RectF();
 
-        // AsteraGram: a content row that should sit on a glass card. Everything that is a real
-        // setting/info/action cell qualifies; headers, dividers, shadows, the channel cell and the
-        // music card (which draw their own backgrounds) do not. This puts the glass "shell" behind
-        // every section of the profile, not just the info block.
-        private boolean isCardable(int viewType, int position) {
-            if (position == channelInfoRow) return false; // channel cell draws its own card
+        // Everything that is a real setting/info/action cell qualifies; the headers, the dividers, the shadows, and the
+        // channel's and the music's cards, which draw their own backgrounds, do not.
+        private boolean isCardable(int viewType) {
             switch (viewType) {
                 case ListAdapter.VIEW_TYPE_HEADER:
                 case ListAdapter.VIEW_TYPE_DIVIDER:
@@ -14610,6 +14615,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 case ListAdapter.VIEW_TYPE_VERSION:
                 case ListAdapter.VIEW_TYPE_CHANNEL:
                 case ListAdapter.VIEW_TYPE_SHADOW_TEXT:
+                case ListAdapter.VIEW_TYPE_ADDTOGROUP_INFO:
                 case ListAdapter.VIEW_TYPE_HEADER_EMPTY:
                 case ListAdapter.VIEW_TYPE_ASTERA_MUSIC_CARD:
                 case ListAdapter.VIEW_TYPE_ASTERA_NOWPLAYING:
@@ -14619,62 +14625,41 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
-        private void drawCard(Canvas canvas, float top, float bottom, float left, float right) {
-            if (bottom <= top) return;
-            final float r = dp(20);
-            rect.set(left, top + dp(2), right, bottom - dp(2));
-            final int bg = getThemedColor(Theme.key_windowBackgroundWhite) | 0xFF000000;
-            final boolean dark = androidx.core.graphics.ColorUtils.calculateLuminance(bg) < .5f;
-            final int text = getThemedColor(Theme.key_windowBackgroundWhiteBlackText) | 0xFF000000;
-            fill.setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(text, dark ? 0x12 : 0x0A));
-            canvas.drawRoundRect(rect, r, r, fill);
-            sheen.setShader(new android.graphics.LinearGradient(0, rect.top, 0, rect.top + dp(44),
-                dark ? 0x14FFFFFF : 0x30FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            canvas.drawRoundRect(rect, r, r, sheen);
-            rim.setStyle(android.graphics.Paint.Style.STROKE);
-            rim.setStrokeWidth(dp(1));
-            rim.setShader(new android.graphics.LinearGradient(0, rect.top, 0, rect.bottom,
-                dark ? 0x30FFFFFF : 0x14000000, dark ? 0x0DFFFFFF : 0x0A000000, android.graphics.Shader.TileMode.CLAMP));
-            rect.inset(dp(.5f), dp(.5f));
-            canvas.drawRoundRect(rect, r, r, rim);
+        /** The place of the row's shell in the list, false for a row without one. */
+        private boolean getShell(View child, android.graphics.RectF out) {
+            if (!hasGlassRows() || child == null || child.getParent() != listView || child.getVisibility() != View.VISIBLE) {
+                return false;
+            }
+            final RecyclerView.ViewHolder holder = listView.getChildViewHolder(child);
+            if (holder == null || !isCardable(holder.getItemViewType())) {
+                return false;
+            }
+            out.set(child.getX(), child.getY() + dp(3), child.getX() + child.getWidth(), child.getY() + child.getHeight() - dp(3));
+            return out.height() > dp(8);
+        }
+
+        private Float getSelectorShell(View child, android.graphics.RectF out) {
+            return getShell(child, out) ? getRadius(out) : null;
+        }
+
+        private float getRadius(android.graphics.RectF shell) {
+            return Math.min(dp(20), shell.height() / 2f);
         }
 
         @Override
         public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-            if (!com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+            if (!hasGlassRows()) {
                 return;
             }
-            final float left = dp(12), right = parent.getWidth() - dp(12);
-            // Collect visible card-able rows (position -> vertical extent), then draw one glass
-            // card per contiguous run of positions, so each profile section gets its own shell.
-            final java.util.TreeMap<Integer, float[]> rows = new java.util.TreeMap<>();
+            // light text: over a black theme or over the profile's colours
+            final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, contentResourcesProvider) | 0xFF000000;
+            final boolean dark = ColorUtils.calculateLuminance(text) > .5f;
             for (int i = 0; i < parent.getChildCount(); i++) {
                 final View child = parent.getChildAt(i);
-                final int pos = parent.getChildAdapterPosition(child);
-                if (pos < 0) continue;
-                RecyclerView.ViewHolder holder = parent.getChildViewHolder(child);
-                if (holder == null) continue;
-                if (!isCardable(holder.getItemViewType(), pos)) continue;
-                rows.put(pos, new float[]{child.getY(), child.getY() + child.getHeight()});
-            }
-            if (rows.isEmpty()) return;
-            int prevPos = Integer.MIN_VALUE;
-            float top = 0, bottom = 0;
-            boolean open = false;
-            for (java.util.Map.Entry<Integer, float[]> e : rows.entrySet()) {
-                final int pos = e.getKey();
-                final float[] ext = e.getValue();
-                if (open && pos == prevPos + 1) {
-                    bottom = Math.max(bottom, ext[1]);
-                } else {
-                    if (open) drawCard(canvas, top, bottom, left, right);
-                    top = ext[0];
-                    bottom = ext[1];
-                    open = true;
+                if (getShell(child, rect)) {
+                    com.asteragram.messenger.utils.ui.AsteraGlassShell.draw(canvas, rect, getRadius(rect), child.getAlpha(), dark, true);
                 }
-                prevPos = pos;
             }
-            if (open) drawCard(canvas, top, bottom, left, right);
         }
     }
 
@@ -15048,11 +15033,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     needsDivider = true;
                 }
             }
-            // AsteraGram: the info rows sit on one glass card (AsteraInfoCardDecoration),
-            // so drop the per-row dividers inside it — they showed as a dark line (e.g. under the bio).
-            if (needsDivider && (position == phoneRow || position == numberRow || position == userInfoRow
-                    || position == bioRow || position == usernameRow || position == setUsernameRow
-                    || position == birthdayRow || position == locationRow)) {
+            // AsteraGram: the rows in glass shells are apart already (AsteraInfoCardDecoration), a line between them is odd
+            final boolean glassRows = hasGlassRows();
+            if (glassRows) {
                 needsDivider = false;
             }
 
@@ -15606,7 +15589,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             val = String.format(Locale.US, LocaleController.getPluralString("NotificationTopicExceptionsDesctription", notificationsExceptionTopics.size()), val, notificationsExceptionTopics.size());
                         }
                         checkCell.setAnimationsEnabled(fragmentOpened);
-                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.Notifications), val, enabled, botAppRow >= 0);
+                        checkCell.setTextAndValueAndCheck(LocaleController.getString(R.string.Notifications), val, enabled, botAppRow >= 0 && !glassRows);
                     }
                     break;
                 case VIEW_TYPE_SHADOW:
@@ -15801,7 +15784,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         userCell.setAdminRole(role, isAdmin, isOwner, showAddTag, v -> {
                             TagEditCell.showInfoSheet(getContext(), currentAccount, getDialogId(), user, finalRole, isAdmin, isOwner, canEditAdmin, resourceProvider);
                         });
-                        userCell.setData(user, null, null, 0, position != membersEndRow - 1);
+                        userCell.setData(user, null, null, 0, position != membersEndRow - 1 && !glassRows);
                     }
                     break;
                 case VIEW_TYPE_BOTTOM_PADDING:
@@ -15867,6 +15850,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     ((com.asteragram.messenger.nowplaying.NowPlayingCardView) holder.itemView).setUserId(userId);
                     break;
                 }
+            }
+            if (glassRows && holder.itemView instanceof TextCell) {
+                ((TextCell) holder.itemView).setNeedDivider(false);
             }
         }
 

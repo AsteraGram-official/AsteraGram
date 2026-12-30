@@ -26055,6 +26055,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public int getThemedColor(int key) {
+        final boolean outTime = key == Theme.key_chat_outTimeText || key == Theme.key_chat_outTimeSelectedText;
+        if (outTime || key == Theme.key_chat_inTimeText || key == Theme.key_chat_inTimeSelectedText) {
+            final AsteraGlassBubbles glass = getGlassBubbles();
+            if (glass != null) {
+                return glass.secondaryTextColor(outTime);
+            }
+        }
         return Theme.getColor(key, resourcesProvider);
     }
 

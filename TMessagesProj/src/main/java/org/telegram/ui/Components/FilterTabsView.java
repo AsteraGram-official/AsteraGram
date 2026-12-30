@@ -39,6 +39,7 @@ import android.text.TextUtils;
 import android.util.Property;
 import android.util.SparseIntArray;
 import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -61,6 +62,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.TabIconsMode;
 import com.asteragram.messenger.utils.folders.FolderUiHelper;
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.Emoji;
@@ -1828,7 +1830,7 @@ public class FilterTabsView extends FrameLayout {
                 counterVisible = tabView.tabCounterVisible;
             }
         }
-        if (indicatorWidth != 0) {
+        if (indicatorWidth != 0 || bubbleDrag.isActive()) {
             canvas.save();
             canvas.translate(listView.getTranslationX(), 0);
             canvas.scale(listView.getScaleX(), 1f, listView.getPivotX() + listView.getX(), listView.getPivotY());
@@ -1836,11 +1838,58 @@ public class FilterTabsView extends FrameLayout {
             final float add = additionalTabWidth / 2f;
 
             final int y = listView.getTop() + listView.getMeasuredHeight() / 2 - dp(14);
-            selectorDrawable.setBounds((int) (indicatorX - dp(TAB_INTERNAL_PADDING) - add), y, (int) (indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add), y + dp(28));
+            if (indicatorWidth != 0) {
+                bubbleRect.set(indicatorX - dp(TAB_INTERNAL_PADDING) - add, y, indicatorX + indicatorWidth + dp(TAB_INTERNAL_PADDING) + add, y + dp(28));
+            } else {
+                bubbleRect.set(0, y, 0, y + dp(28));
+            }
+            bubbleDrag.apply(bubbleRect);
+            selectorDrawable.setBounds((int) bubbleRect.left, y, (int) bubbleRect.right, y + dp(28));
             selectorDrawable.setAlpha(31);
             selectorDrawable.draw(canvas);
             canvas.restore();
         }
+    }
+
+    // AsteraGram: the bubble of the chosen folder follows the finger
+    private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+        @Override
+        public ViewGroup getTabs() {
+            return listView;
+        }
+
+        @Override
+        public View getSelectedTab() {
+            if (isEditing || animatingIndicator || manualScrollingToPosition != -1 || !isEnabled() || delegate == null || !delegate.canPerformActions()) {
+                return null;
+            }
+            final RecyclerListView.ViewHolder holder = listView.findViewHolderForAdapterPosition(currentPosition);
+            return holder != null ? holder.itemView : null;
+        }
+
+        @Override
+        public void openTab(View tab) {
+            final int position = listView.getChildAdapterPosition(tab);
+            if (position != RecyclerListView.NO_POSITION) {
+                listView.clickItem(tab, position);
+            }
+        }
+
+        @Override
+        public void scrollTabs(int dx) {
+            listView.scrollBy(dx, 0);
+        }
+
+        @Override
+        public void redraw() {
+            invalidate();
+        }
+    });
+    private final RectF bubbleRect = new RectF();
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
     }
 
     private final Path clipPath = new Path();

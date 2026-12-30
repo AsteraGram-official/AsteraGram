@@ -1,5 +1,7 @@
 package com.asteragram.messenger.utils.chats;
 
+import androidx.core.graphics.ColorUtils;
+
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
@@ -32,6 +34,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ChatBackgroundDrawable;
@@ -47,20 +50,22 @@ import java.util.Arrays;
  * takes the wallpaper from under it, bends it at the edges and tints it with the color of the bubble. There is no layer
  * and no capture per message, so a scroll costs one path per visible bubble, as the gradient bubbles do.
  *
- * <p>The tint is as light as the text allows: it is raised until the text of the theme reads over the lightest and the
- * darkest parts of the wallpaper.
+ * <p>The glass is as clear as the text allows. Under a light text the bright parts of the wallpaper are held back, under a
+ * dark one the dark parts; only when that is not enough the color of the bubble gets thicker.
  */
 public final class AsteraGlassBubbles {
 
     /** The longest side of the picture of the wallpaper. */
-    private static final float SNAPSHOT_SIDE = 820f;
-    private static final int BLUR_RADIUS = 2;
+    private static final float SNAPSHOT_SIDE = 1100f;
+    private static final int BLUR_RADIUS = 1;
     private static final long BLEND_MS = 220;
     /** An image of a wallpaper fades in: the picture is taken again after it. */
     private static final long RECHECK_MS = 600;
 
-    private static final float MIN_TINT = 0.30f;
+    private static final float MIN_TINT = 0.14f;
+    private static final float MIN_TINT_OUT = 0.30f;
     private static final float MAX_TINT = 0.94f;
+    private static final float SECONDARY_ALPHA = 0.72f;
 
     private final SizeNotifierFrameLayout content;
     private final ViewGroup list;
@@ -96,8 +101,9 @@ public final class AsteraGlassBubbles {
     private final Paint outlinePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint rimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Matrix rimMatrix = new Matrix();
-    private final Shader rimOnDark = rim(0x78, 0x24, 0x16, 0x46);
-    private final Shader rimOnLight = rim(0xEB, 0x5A, 0x3C, 0xBE);
+    // a bright edge on a dark glass; on a light one a bright edge would be lost over a white wallpaper, so it is black
+    private final Shader rimOnDark = rim(255, 0xE1, 0x2A, 0x18, 0x96);
+    private final Shader rimOnLight = rim(0, 0xEB, 0xCD, 0xCD, 0xFF);
 
     private @Nullable Lens lens;
     private boolean lensFailed;
@@ -108,9 +114,7 @@ public final class AsteraGlassBubbles {
         this.resourcesProvider = resourcesProvider;
 
         outlinePaint.setStyle(Paint.Style.STROKE);
-        outlinePaint.setStrokeWidth(AndroidUtilities.dpf2(1.33f));
         rimPaint.setStyle(Paint.Style.STROKE);
-        rimPaint.setStrokeWidth(AndroidUtilities.dpf2(0.8f));
 
         list.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
             private ViewTreeObserver observer;
@@ -134,10 +138,10 @@ public final class AsteraGlassBubbles {
         });
     }
 
-    private static Shader rim(int top, int upper, int lower, int bottom) {
+    private static Shader rim(int c, int top, int upper, int lower, int bottom) {
         return new LinearGradient(0, 0, 1, 1, new int[] {
-            Color.argb(top, 255, 255, 255), Color.argb(upper, 255, 255, 255),
-            Color.argb(lower, 255, 255, 255), Color.argb(bottom, 255, 255, 255)
+            Color.argb(top, c, c, c), Color.argb(upper, c, c, c),
+            Color.argb(lower, c, c, c), Color.argb(bottom, c, c, c)
         }, new float[] {0f, 0.4f, 0.65f, 1f}, Shader.TileMode.CLAMP);
     }
 
@@ -347,7 +351,12 @@ public final class AsteraGlassBubbles {
     /* Tint */
 
     private static final class Tint {
+        /** How much of the bubble's color is in the glass. */
         float alpha;
+        /** How much the parts of the wallpaper that would swallow the text are held back: the bright ones over 0, the dark ones under 0. */
+        float dim;
+        /** The alpha of a plain fill, for the phones without the shader. */
+        float plainAlpha;
         boolean light;
     }
 
@@ -357,12 +366,16 @@ public final class AsteraGlassBubbles {
         return resourcesProvider != null ? resourcesProvider.getColor(key) : Theme.getColor(key);
     }
 
+    /** The time and the counters over the glass are the text itself, only quieter: a gray would be lost over a wallpaper. */
+    public int secondaryTextColor(boolean out) {
+        return ColorUtils.setAlphaComponent(color(out ? Theme.key_chat_messageTextOut : Theme.key_chat_messageTextIn), Math.round(255 * SECONDARY_ALPHA));
+    }
+
     private Tint tint(int[] bubble, boolean out) {
         final Snapshot s = snapshot;
         final int text = color(out ? Theme.key_chat_messageTextOut : Theme.key_chat_messageTextIn);
         final int link = color(out ? Theme.key_chat_messageLinkOut : Theme.key_chat_messageLinkIn);
-        final int time = color(out ? Theme.key_chat_outTimeText : Theme.key_chat_inTimeText);
-        final int key = Arrays.hashCode(new int[] {Arrays.hashCode(bubble), text, link, time, s.dark, s.light});
+        final int key = Arrays.hashCode(new int[] {Arrays.hashCode(bubble), text, link, out ? 1 : 0, s.dark, s.light});
         Tint tint = tints.get(key);
         if (tint != null) {
             return tint;
@@ -370,39 +383,67 @@ public final class AsteraGlassBubbles {
         if (tints.size() > 64) {
             tints.clear();
         }
-        float alpha = MIN_TINT;
-        while (alpha < MAX_TINT && !(
-            isReadable(text, bubble, alpha, 10f, 0.8f)
-            && isReadable(link, bubble, alpha, 4.5f, 0.8f)
-            && isReadable(time, bubble, alpha, 3.2f, 0.78f)
-        )) {
-            alpha += 0.03f;
-        }
         tint = new Tint();
-        tint.alpha = Math.min(alpha, MAX_TINT);
-        final int behind = mix(s.dark, s.light, 0.5f);
-        final int average = mix(behind, 0xFF000000 | bubble[0], tint.alpha);
-        tint.light = luminance(average) > 0.35;
+        tint.light = luminance(text) < 0.4;
+        tint.alpha = MAX_TINT;
+        final float side = tint.light ? -1f : 1f;
+        // the clearest glass the text reads on: first the wallpaper is held back, then the color gets thicker
+        search:
+        for (float alpha = out ? MIN_TINT_OUT : MIN_TINT; alpha < MAX_TINT; alpha += 0.03f) {
+            for (int step = 0; step <= 12; step++) {
+                if (isReadable(text, link, bubble, alpha, side * step * 0.1f)) {
+                    tint.alpha = alpha;
+                    tint.dim = side * step * 0.1f;
+                    break search;
+                }
+            }
+        }
+        tint.plainAlpha = out ? MIN_TINT_OUT : MIN_TINT;
+        while (tint.plainAlpha < MAX_TINT && !isReadable(text, link, bubble, tint.plainAlpha, 0)) {
+            tint.plainAlpha += 0.03f;
+        }
         tints.put(key, tint);
         return tint;
     }
 
-    /** Whether the text reads over the glass at both ends of the wallpaper, or nearly as well as on the plain bubble. */
-    private boolean isReadable(int text, int[] bubble, float alpha, float contrast, float ofPlain) {
+    /** Whether the text, its links and the time read over the glass at both ends of the wallpaper. */
+    private boolean isReadable(int text, int link, int[] bubble, float alpha, float dim) {
         for (int c : bubble) {
             if (c == 0) {
                 continue;
             }
             final int plain = 0xFF000000 | c;
-            final float needed = Math.min(contrast, ofPlain * contrast(over(text, plain), plain));
+            final float neededText = Math.min(4.6f, 0.9f * contrast(over(text, plain), plain));
+            final float neededLink = Math.min(3f, 0.8f * contrast(over(link, plain), plain));
             for (int a = 0; a < 2; a++) {
-                final int glass = mix(a == 0 ? snapshot.dark : snapshot.light, plain, alpha);
-                if (contrast(over(text, glass), glass) < needed) {
+                final int glass = mix(held(a == 0 ? snapshot.dark : snapshot.light, dim), plain, alpha);
+                if (contrast(over(text, glass), glass) < neededText || contrast(over(link, glass), glass) < neededLink) {
+                    return false;
+                }
+                if (contrast(mix(glass, 0xFF000000 | text, SECONDARY_ALPHA), glass) < Math.min(2.9f, 0.6f * neededText)) {
                     return false;
                 }
             }
         }
         return true;
+    }
+
+    /** The same as the shader does to the wallpaper under the text. */
+    private static int held(int color, float dim) {
+        float r = Color.red(color) / 255f, g = Color.green(color) / 255f, b = Color.blue(color) / 255f;
+        final float luma = 0.299f * r + 0.587f * g + 0.114f * b;
+        if (dim > 0) {
+            final float k = 1f / (1f + dim * luma);
+            r *= k;
+            g *= k;
+            b *= k;
+        } else if (dim < 0) {
+            final float k = 1f / (1f - dim * (1f - luma));
+            r = 1f - (1f - r) * k;
+            g = 1f - (1f - g) * k;
+            b = 1f - (1f - b) * k;
+        }
+        return Color.rgb(Math.round(r * 255), Math.round(g * 255), Math.round(b * 255));
     }
 
     private static int over(int color, int background) {
@@ -448,8 +489,17 @@ public final class AsteraGlassBubbles {
         }
         final Tint tint = tint(colors, out);
 
+        // a soft shadow, the glass covers its inner half
+        outlinePaint.setStrokeWidth(AndroidUtilities.dpf2(tint.light ? 4.5f : 3.2f));
+        outlinePaint.setColor(Color.argb(Math.round(10 * alpha / 255f), 0, 0, 0));
+        canvas.drawPath(path, outlinePaint);
+        outlinePaint.setStrokeWidth(AndroidUtilities.dpf2(tint.light ? 2.6f : 1.6f));
+        outlinePaint.setColor(Color.argb(Math.round((tint.light ? 22 : 16) * alpha / 255f), 0, 0, 0));
+        canvas.drawPath(path, outlinePaint);
+
         boolean drawn = false;
-        if (Build.VERSION.SDK_INT >= 33 && !lensFailed && canvas.isHardwareAccelerated() && LiteMode.isEnabled(LiteMode.FLAG_LIQUID_GLASS)) {
+        if (Build.VERSION.SDK_INT >= 33 && !lensFailed && canvas.isHardwareAccelerated()
+                && SharedConfig.getDevicePerformanceClass() != SharedConfig.PERFORMANCE_CLASS_LOW && !LiteMode.isPowerSaverApplied()) {
             try {
                 if (lens == null) {
                     lens = new Lens();
@@ -466,19 +516,16 @@ public final class AsteraGlassBubbles {
             // a plain translucent bubble over the wallpaper itself
             fillPaint.setShader(gradient);
             fillPaint.setColor(0xFF000000 | colors[0]);
-            fillPaint.setAlpha(Math.round(alpha * tint.alpha));
+            fillPaint.setAlpha(Math.round(alpha * tint.plainAlpha));
             canvas.drawPath(path, fillPaint);
         }
 
-        if (tint.light) {
-            outlinePaint.setColor(Color.argb(Math.round(26 * alpha / 255f), 0, 0, 0));
-            canvas.drawPath(path, outlinePaint);
-        }
         final Shader rim = tint.light ? rimOnLight : rimOnDark;
         rimMatrix.setScale(Math.max(1, body.width()) * 0.5f, Math.max(1, body.height()));
         rimMatrix.postTranslate(body.left + body.width() * 0.25f, body.top);
         rim.setLocalMatrix(rimMatrix);
         rimPaint.setShader(rim);
+        rimPaint.setStrokeWidth(AndroidUtilities.dpf2(tint.light ? 1.1f : 1f));
         rimPaint.setAlpha(alpha);
         canvas.drawPath(path, rimPaint);
     }
@@ -521,9 +568,10 @@ public final class AsteraGlassBubbles {
             }
             shader = new RuntimeShader(code);
             shader.setInputShader("tint", noGradient);
-            shader.setFloatUniform("depth", AndroidUtilities.dpf2(13));
-            shader.setFloatUniform("power", AndroidUtilities.dpf2(22));
-            shader.setFloatUniform("dispersion", AndroidUtilities.dpf2(2.4f));
+            shader.setFloatUniform("depth", AndroidUtilities.dpf2(15));
+            shader.setFloatUniform("power", AndroidUtilities.dpf2(34));
+            shader.setFloatUniform("dispersion", AndroidUtilities.dpf2(3.4f));
+            shader.setFloatUniform("frost", AndroidUtilities.dpf2(1.1f));
         }
 
         void draw(Canvas canvas, Path path, RectF body, float[] radii, int color, @Nullable Shader gradient, Tint tint, int alpha, float originX, float originY, Bitmap bitmap, float scale) {
@@ -551,7 +599,9 @@ public final class AsteraGlassBubbles {
             shader.setFloatUniform("radii", radii[0], radii[1], radii[2], radii[3]);
             shader.setFloatUniform("origin", originX, originY);
             shader.setFloatUniform("tintAlpha", tint.alpha);
-            shader.setFloatUniform("glow", tint.light ? 0.22f : 0.30f);
+            shader.setFloatUniform("dim", tint.dim);
+            shader.setFloatUniform("shade", tint.light ? 0.12f : 0f);
+            shader.setFloatUniform("glow", tint.light ? 0.30f : 0.42f);
             paint.setShader(shader);
             paint.setAlpha(alpha);
             canvas.drawPath(path, paint);

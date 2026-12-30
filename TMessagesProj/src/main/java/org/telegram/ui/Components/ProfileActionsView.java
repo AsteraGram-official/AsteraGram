@@ -462,6 +462,18 @@ public class ProfileActionsView extends View {
 
         hideUnusedGlass();
 
+        if (com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider) && !isSegmentedMode()) {
+            // AsteraGram: the same glass shell as of the profile's rows, over the buttons' own background
+            final boolean darkGlass = getFilledIconProgress(isButtonColorLight()) > .5f;
+            for (int i = 0; i < c; i++) {
+                final Action action = actions.get(i);
+                if (!action.isDeleted) {
+                    updateClipPath(action, r, 0f, pathTmp);
+                    com.asteragram.messenger.utils.ui.AsteraGlassShell.draw(canvas, AndroidUtilities.rectTmp, r, action.getAlpha() * alphaFraction1, darkGlass, false);
+                }
+            }
+        }
+
         float alphaFraction2 = Utilities.clamp01((fraction - 0.4f) / 0.6f);
         if (alphaFraction2 > 0f) {
             for (int i = 0; i < c; i++) {

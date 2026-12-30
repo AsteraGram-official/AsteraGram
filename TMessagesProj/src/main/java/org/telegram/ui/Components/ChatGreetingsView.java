@@ -143,7 +143,7 @@ public class ChatGreetingsView extends LinearLayout implements Theme.Colorable {
             if (premiumIconView == null) {
                 premiumIconView = new RLottieImageView(getContext());
                 premiumIconView.setScaleType(ImageView.ScaleType.CENTER);
-                premiumIconView.setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.SRC_IN));
+                premiumIconView.setColorFilter(new PorterDuffColorFilter(Theme.hasOwnServiceColors() ? Theme.getColor(Theme.key_chat_serviceText, resourcesProvider) : Color.WHITE, PorterDuff.Mode.SRC_IN));
                 premiumIconView.setBackground(Theme.createCircleDrawable(dp(78), 0x1c000000));
 
                 if (isSuggestion) {

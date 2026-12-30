@@ -39,7 +39,7 @@ public final class WallpaperMaskStore {
     private static final int VERSION = 1;
     private static final int MAX_WIDTH = 1440;
     // The pattern of the default wallpaper is bundled with the app; many built-in accents refer to it by this slug.
-    private static final String BUNDLED_PATTERN_SLUG = "fqv01SQemVIBAAAApND8LDRUhRU";
+    public static final String BUNDLED_PATTERN_SLUG = "fqv01SQemVIBAAAApND8LDRUhRU";
     private static final String BUNDLED_PATTERN_NAME = "r-default_pattern";
     private static final String POSITIONS_COMMENT = "patterns = ";
     private static final SvgHelper.ScaleMode SCALE_MODE = SvgHelper.ScaleMode.ByWidth;

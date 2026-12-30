@@ -17,6 +17,8 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
 
+import androidx.recyclerview.widget.RecyclerView;
+
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
@@ -27,6 +29,7 @@ import android.graphics.drawable.Drawable;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
@@ -34,6 +37,7 @@ import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 
 import com.asteragram.messenger.feed.FeedConfig;
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
@@ -99,6 +103,48 @@ public class FeedCategoryTabsView extends FrameLayout {
             private final RectF selectionRect = new RectF();
             private final Paint selectionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
+            private View selectedTabView;
+            // AsteraGram: the bubble of the chosen tab follows the finger
+            private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+                @Override
+                public ViewGroup getTabs() {
+                    return listView;
+                }
+
+                @Override
+                public View getSelectedTab() {
+                    return selectedTabView != null && selectedTabView.getParent() == listView ? selectedTabView : null;
+                }
+
+                @Override
+                public boolean isTab(View view) {
+                    return !(view instanceof TopicsTabsView.HorizontalTabView) || !((TopicsTabsView.HorizontalTabView) view).isAdd;
+                }
+
+                @Override
+                public void openTab(View tab) {
+                    final int position = listView.getChildAdapterPosition(tab);
+                    if (position != RecyclerView.NO_POSITION) {
+                        listView.clickItem(tab, position);
+                    }
+                }
+
+                @Override
+                public void scrollTabs(int dx) {
+                    listView.scrollBy(dx, 0);
+                }
+
+                @Override
+                public void redraw() {
+                    listView.invalidate();
+                }
+            });
+
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent ev) {
+                return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+            }
+
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
                 final float clipAlphaL = animatedClipL.set(canScrollHorizontally(-1));
@@ -145,15 +191,21 @@ public class FeedCategoryTabsView extends FrameLayout {
                         fromTab = child;
                     }
                 }
+                selectedTabView = selectedTab;
                 if (selectedTab == null) {
-                    return;
+                    if (!bubbleDrag.isActive()) {
+                        return;
+                    }
+                    selectionRect.set(0, dp(4), 0, getHeight() - dp(4));
+                } else {
+                    setTabRect(selectionRect, selectedTab);
                 }
-                setTabRect(selectionRect, selectedTab);
-                if (fromTab != null) {
+                if (fromTab != null && selectedTab != null) {
                     setTabRect(AndroidUtilities.rectTmp, fromTab);
                     lerp(AndroidUtilities.rectTmp, selectionRect, animateTab.set(1.0f), selectionRect);
                 }
                 selectionPaint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 31));
+                bubbleDrag.apply(selectionRect);
                 canvas.drawRoundRect(selectionRect, dp(14), dp(14), selectionPaint);
             }
 

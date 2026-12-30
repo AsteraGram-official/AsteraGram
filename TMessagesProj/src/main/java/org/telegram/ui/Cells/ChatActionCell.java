@@ -1068,7 +1068,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
                             final int iconRes = inlineButton.getIconRes();
                             if (iconRes != 0) {
                                 botButton.iconDrawable = getResources().getDrawable(iconRes);
-                                botButton.iconDrawable.setColorFilter(new PorterDuffColorFilter(0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
+                                botButton.iconDrawable.setColorFilter(new PorterDuffColorFilter(Theme.hasOwnServiceColors() && inlineButton.getColor() == BotInlineKeyboard.BackgroundColor.NONE ? getThemedColor(Theme.key_chat_botButtonText) : 0xFFFFFFFF, PorterDuff.Mode.SRC_IN));
                             }
 
                             botButton.height = dp(40);

@@ -296,6 +296,18 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
     }
 
+    private static final Paint selectorPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+    /** AsteraGram: the bubble of a selected tab, drawn by the strip while a finger drags it. */
+    public static void drawSelector(Canvas canvas, RectF rect, Theme.ResourcesProvider resourcesProvider) {
+        if (com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+            com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.draw(canvas, rect, 1f, resourcesProvider);
+        } else {
+            selectorPaint.setColor(Theme.multAlpha(Theme.getColor(Theme.key_glass_tabSelected, resourcesProvider), 0.09f));
+            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, selectorPaint);
+        }
+    }
+
     private Drawable premiumStarDrawable;
     private int premiumStarColor;
 

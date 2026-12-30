@@ -355,6 +355,13 @@ public class LiteMode {
 
         int prevValue = value;
         value = preferences.getInt("lite_mode6", defaultValue);
+        // AsteraGram: an update of the base has turned the liquid glass off for everyone, and the glass messages are flat
+        // without it. Turned on once; whoever turns it off in the power saving settings keeps it off.
+        if (!preferences.contains("astera_liquid_glass_on") && Build.VERSION.SDK_INT >= 33
+                && SharedConfig.getDevicePerformanceClass() >= SharedConfig.PERFORMANCE_CLASS_AVERAGE) {
+            value |= FLAG_LIQUID_GLASS;
+            preferences.edit().putBoolean("astera_liquid_glass_on", true).putInt("lite_mode6", value).apply();
+        }
         if (loaded) {
             onFlagsUpdate(prevValue, value);
         }

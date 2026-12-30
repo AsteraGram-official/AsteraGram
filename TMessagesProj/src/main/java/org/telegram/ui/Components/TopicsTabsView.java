@@ -28,7 +28,9 @@ import android.text.Spanned;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.animation.OvershootInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -43,6 +45,7 @@ import org.telegram.ui.recyclerview.ChatListItemAnimator;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleDrag;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ChatObject;
@@ -149,6 +152,48 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
             private final RectF lineRect = new RectF();
             private final Paint linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
             private final AnimatedFloat animateTab = new AnimatedFloat(this, 420, CubicBezierInterpolator.EASE_OUT_QUINT);
+            private View selectedTabView;
+            // AsteraGram: the bubble of the chosen tab follows the finger
+            private final AsteraBubbleDrag bubbleDrag = new AsteraBubbleDrag(this, new AsteraBubbleDrag.Host() {
+                @Override
+                public ViewGroup getTabs() {
+                    return topTabs;
+                }
+
+                @Override
+                public View getSelectedTab() {
+                    return selectedTabView != null && selectedTabView.getParent() == topTabs && !topTabs.isReorderAllowed() ? selectedTabView : null;
+                }
+
+                @Override
+                public boolean isTab(View view) {
+                    return view instanceof HorizontalTabView && !((HorizontalTabView) view).isAdd;
+                }
+
+                @Override
+                public void openTab(View tab) {
+                    final int position = topTabs.getChildAdapterPosition(tab);
+                    if (position != RecyclerView.NO_POSITION) {
+                        topTabs.clickItem(tab, position);
+                    }
+                }
+
+                @Override
+                public void scrollTabs(int dx) {
+                    topTabs.scrollBy(dx, 0);
+                }
+
+                @Override
+                public void redraw() {
+                    topTabs.invalidate();
+                }
+            });
+
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent ev) {
+                return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
+            }
+
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 final float clipAlphaL = animatedClipL.set(canScrollHorizontally(-1));
@@ -180,13 +225,18 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
                         }
                     }
                 }
-                if (selectedTab != null) {
-                    lineRect.set(
-                        selectedTab.getX() + dp(1),
-                        selectedTab.getY() + dp(4),
-                        selectedTab.getX() + selectedTab.getWidth() - dp(1),
-                        selectedTab.getY() + getHeight() - dp(4));
-                    if (fromSelectedTab != null) {
+                selectedTabView = selectedTab;
+                if (selectedTab != null || bubbleDrag.isActive()) {
+                    if (selectedTab != null) {
+                        lineRect.set(
+                            selectedTab.getX() + dp(1),
+                            selectedTab.getY() + dp(4),
+                            selectedTab.getX() + selectedTab.getWidth() - dp(1),
+                            selectedTab.getY() + getHeight() - dp(4));
+                    } else {
+                        lineRect.set(0, dp(4), 0, getHeight() - dp(4));
+                    }
+                    if (fromSelectedTab != null && selectedTab != null) {
                         AndroidUtilities.rectTmp.set(
                             fromSelectedTab.getX() + dp(1),
                             fromSelectedTab.getY() + dp(4),
@@ -195,6 +245,7 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
                         lerp(AndroidUtilities.rectTmp, lineRect, animateTab.set(1.0f), lineRect);
                     }
                     linePaint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider), 31));
+                    bubbleDrag.apply(lineRect);
                     canvas.drawRoundRect(lineRect, dp(14), dp(14), linePaint);
                 }
                 if (needClip) {
@@ -1836,7 +1887,7 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
         }
 
         private long topicId;
-        private boolean isAdd = false;
+        public boolean isAdd = false;
         private boolean mono = false;
         private void setLayout(boolean mono) {
             if (this.mono == mono) return;
