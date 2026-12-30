@@ -1695,4 +1695,28 @@
     <string name="AsteraHolidaySnowDensity">Density: %1$d</string>
     <string name="AsteraHolidayGreetingTitle">Happy New Year!</string>
     <string name="AsteraHolidayGreetingText">Wishing you a wonderful 2027 — the AsteraGram team.</string>
+
+    <string name="AsteraGiftValueButton">Calculate gifts value</string>
+    <string name="AsteraGiftValueTitle">Gifts value</string>
+    <string name="AsteraGiftValueStarting">Loading gifts…</string>
+    <string name="AsteraGiftValueProgress">Counting: %1$s of %2$s</string>
+    <string name="AsteraGiftValueFloors">Checking resale prices: %1$s of %2$s</string>
+    <string name="AsteraGiftValueDone">All gifts counted: %1$s</string>
+    <string name="AsteraGiftValueEmpty">There are no gifts to count</string>
+    <string name="AsteraGiftValueFailed">Not everything was counted: %1$s of %2$s</string>
+    <string name="AsteraGiftValueNoNetwork">Waiting for the network…</string>
+    <string name="AsteraGiftValueRegular">Regular</string>
+    <string name="AsteraGiftValueUnique">Collectible</string>
+    <string name="AsteraGiftValueCount">Gifts: %1$s</string>
+    <string name="AsteraGiftValueByFloor">At the lowest resale price: %1$s</string>
+    <string name="AsteraGiftValueNoPrice">Without a price</string>
+    <string name="AsteraGiftValueNoPriceInfo">Not included in the total</string>
+    <string name="AsteraGiftValueCurrency">Currency</string>
+    <string name="AsteraGiftValueInfoRegular">Regular gifts count at the price in stars at which Telegram sells them.</string>
+    <string name="AsteraGiftValueInfoUnique">Collectible gifts count at Telegram\'s own estimate. If there is none, at the lowest resale price in the same collection. This is an estimate, not a promised sale price.</string>
+    <string name="AsteraGiftValueInfoHiddenOther">Hidden gifts can\'t be seen in this profile, so they are not counted.</string>
+    <string name="AsteraGiftValueInfoHiddenOwn">Hidden gifts are counted too: %1$s.</string>
+    <string name="AsteraGiftValueInfoStar">1 star = $%1$s, the price of a star in Telegram.</string>
+    <string name="AsteraGiftValueInfoRates">Exchange rates: %1$s, %2$s.</string>
+    <string name="AsteraGiftValueInfoNoRates">Exchange rates didn\'t load, so the total is in dollars.</string>
 </resources>

@@ -1727,4 +1727,28 @@
     <string name="AsteraHolidaySnowDensity">Густота: %1$d</string>
     <string name="AsteraHolidayGreetingTitle">С Новым годом!</string>
     <string name="AsteraHolidayGreetingText">Пусть 2027 год будет прекрасным! Команда AsteraGram.</string>
+
+    <string name="AsteraGiftValueButton">Посчитать стоимость подарков</string>
+    <string name="AsteraGiftValueTitle">Стоимость подарков</string>
+    <string name="AsteraGiftValueStarting">Загружаю подарки…</string>
+    <string name="AsteraGiftValueProgress">Считаю: %1$s из %2$s</string>
+    <string name="AsteraGiftValueFloors">Проверяю цены перепродажи: %1$s из %2$s</string>
+    <string name="AsteraGiftValueDone">Посчитаны все подарки: %1$s</string>
+    <string name="AsteraGiftValueEmpty">Подарков для подсчёта нет</string>
+    <string name="AsteraGiftValueFailed">Посчитано не всё: %1$s из %2$s</string>
+    <string name="AsteraGiftValueNoNetwork">Жду сеть…</string>
+    <string name="AsteraGiftValueRegular">Обычные</string>
+    <string name="AsteraGiftValueUnique">Коллекционные</string>
+    <string name="AsteraGiftValueCount">Подарков: %1$s</string>
+    <string name="AsteraGiftValueByFloor">По минимальной цене перепродажи: %1$s</string>
+    <string name="AsteraGiftValueNoPrice">Без цены</string>
+    <string name="AsteraGiftValueNoPriceInfo">Не входят в итог</string>
+    <string name="AsteraGiftValueCurrency">Валюта</string>
+    <string name="AsteraGiftValueInfoRegular">Обычные подарки посчитаны по цене в звёздах, за которую их продаёт Telegram.</string>
+    <string name="AsteraGiftValueInfoUnique">Коллекционные посчитаны по оценке самого Telegram. Если её нет, по самой низкой цене перепродажи в той же коллекции. Это оценка, а не обещанная цена продажи.</string>
+    <string name="AsteraGiftValueInfoHiddenOther">Скрытые подарки в этом профиле не видны, поэтому они не посчитаны.</string>
+    <string name="AsteraGiftValueInfoHiddenOwn">Скрытые подарки тоже посчитаны: %1$s.</string>
+    <string name="AsteraGiftValueInfoStar">1 звезда = $%1$s, это цена звезды в Telegram.</string>
+    <string name="AsteraGiftValueInfoRates">Курсы валют: %1$s, %2$s.</string>
+    <string name="AsteraGiftValueInfoNoRates">Курсы валют не загрузились, поэтому итог в долларах.</string>
 </resources>

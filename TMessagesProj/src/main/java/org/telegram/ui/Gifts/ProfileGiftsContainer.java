@@ -12,6 +12,9 @@ import static org.telegram.ui.Stars.StarGiftSheet.isMineWithActions;
 
 import android.app.Activity;
 import android.content.Context;
+import com.asteragram.messenger.gifts.AsteraGiftValueButton;
+import com.asteragram.messenger.gifts.AsteraGiftValueSheet;
+
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.blur3.utils.Blur3Utils;
 import org.telegram.utils.glass.GlassEngine;
@@ -694,6 +697,8 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
             return reordering;
         }
 
+        private AsteraGiftValueButton giftValueButton;
+
         public void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
             if (list == null)
                 return;
@@ -733,6 +738,14 @@ public class ProfileGiftsContainer extends FrameLayout implements NotificationCe
 
             if (!items.isEmpty()) {
                 items.add(0, UItem.asSpace(dp(hasTabs ? 42 : 12)));
+                // AsteraGram: count the price of all the gifts of this profile
+                if (parent.list == list && !list.gifts.isEmpty()) {
+                    if (giftValueButton == null) {
+                        giftValueButton = new AsteraGiftValueButton(getContext(), resourcesProvider);
+                        giftValueButton.setOnClickListener(v -> new AsteraGiftValueSheet(getContext(), currentAccount, parent.dialogId, parent.canFilterHidden(), Theme.getWindowsProvider(overlayResourcesProvider)).show());
+                    }
+                    items.add(1, UItem.asCustom(giftValueButton, AsteraGiftValueButton.HEIGHT_DP));
+                }
             }
 
             if (listView.getSpanCount() != spanCount) {
