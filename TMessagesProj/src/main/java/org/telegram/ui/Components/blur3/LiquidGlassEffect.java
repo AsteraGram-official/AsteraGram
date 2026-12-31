@@ -76,6 +76,17 @@ public class LiquidGlassEffect {
         }
     }
 
+    private float hold;
+    private boolean holdChanged = true;
+
+    /** Holds back the bright parts of what is behind a dark glass (positive), the dark parts behind a light one (negative). */
+    public void setHold(float hold) {
+        if (this.hold != hold) {
+            this.hold = hold;
+            holdChanged = true;
+        }
+    }
+
     public void clearArrow() {
         setArrow(0, 0, 0, 0, 0, 0, 0, 0);
     }
@@ -121,9 +132,10 @@ public class LiquidGlassEffect {
             Math.abs(this.intensity - intensity) > 0.1f ||
             Math.abs(this.index - index) > 0.1f ||
             this.foregroundColor != foregroundColor ||
-            arrowChanged
+            arrowChanged || holdChanged
         ) {
             arrowChanged = false;
+            holdChanged = false;
             if (arrowHeight > 0) {
                 if (arrowShader == null) {
                     if (arrowShaderCode == null) {
@@ -158,6 +170,7 @@ public class LiquidGlassEffect {
             shader.setFloatUniform("refract_intensity", this.intensity = intensity);
             shader.setFloatUniform("refract_index", this.index = index);
             shader.setFloatUniform("foreground_color_premultiplied", r, g, b, a);
+            shader.setFloatUniform("hold", hold);
             if (shader == arrowShader) {
                 shader.setFloatUniform("arrow", arrowHeight * scale, arrowTipRadius * scale, arrowFilletRadius * scale, arrowStripe * scale);
                 shader.setFloatUniform("arrow_axis", arrowAxisX * scale, arrowAxisY * scale, arrowDirX, arrowDirY);

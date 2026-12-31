@@ -4883,7 +4883,9 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 final float scale = openButtonBounce.getScale(.05f);
                 canvas.scale(scale, scale, openButtonRect.centerX(), openButtonRect.centerY());
                 openButtonBackgroundPaint.setColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
-                canvas.drawRoundRect(openButtonRect, openButtonRect.height() / 2.0f, openButtonRect.height() / 2.0f, openButtonBackgroundPaint);
+                if (!com.asteragram.messenger.utils.ui.AsteraGlassShape.draw(canvas, openButtonRect, openButtonRect.height() / 2.0f, openButtonBackgroundPaint.getColor())) {
+                    canvas.drawRoundRect(openButtonRect, openButtonRect.height() / 2.0f, openButtonRect.height() / 2.0f, openButtonBackgroundPaint);
+                }
                 if (openButtonText != null) {
                     openButtonText.draw(canvas, openButtonRect.left + dp(13), openButtonRect.centerY(), Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), 1.0f);
                 }

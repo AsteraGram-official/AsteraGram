@@ -405,6 +405,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             });
             return WindowInsetsCompat.CONSUMED;
         });
+        root.setBackground(new com.asteragram.messenger.utils.ui.AsteraScreen.Background(getThemedColor(Theme.key_windowBackgroundWhite)));
         ThemeBind.backgroundColor(root, Theme.key_windowBackgroundWhite, getResourceProvider());
         fragmentView = root;
         if (LaunchActivity.instance != null) {
@@ -4302,7 +4303,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     /** The Save Interests island's white glass (also the New posts button's): one source for both. */
     private BlurredBackgroundDrawableViewFactory whiteIslandFactory() {
         if (whiteIslandFactory == null) {
-            GlassSourceColor source = whiteIslandSource = saveInterestsBlurSource = new GlassSourceColor();
+            GlassSourceColor source = whiteIslandSource = saveInterestsBlurSource = new GlassSourceColor().asScreen();
             source.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
             whiteIslandFactory = new BlurredBackgroundDrawableViewFactory(source);
         }

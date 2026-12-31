@@ -77,6 +77,7 @@ import androidx.core.math.MathUtils;
 import com.asteragram.messenger.DividerStyle;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.utils.text.LocaleUtils;
+import com.asteragram.messenger.utils.ui.AsteraGlassShape;
 import com.asteragram.messenger.utils.ui.MonetUtils;
 
 import org.json.JSONArray;
@@ -4599,8 +4600,7 @@ public class Theme {
     public static Drawable createSimpleSelectorCircleDrawable(int size, int defaultColor, int pressedColor) {
         OvalShape ovalShape = new OvalShape();
         ovalShape.resize(size, size);
-        ShapeDrawable defaultDrawable = new ShapeDrawable(ovalShape);
-        defaultDrawable.getPaint().setColor(defaultColor);
+        ShapeDrawable defaultDrawable = new AsteraGlassShape(ovalShape, defaultColor);
         ShapeDrawable pressedDrawable = new ShapeDrawable(ovalShape);
         pressedDrawable.getPaint().setColor(0xffffffff);
         ColorStateList colorStateList = new ColorStateList(
@@ -4611,6 +4611,9 @@ public class Theme {
     }
 
     public static ShapeDrawable createRoundRectDrawable(int rad, int defaultColor) {
+        if (AsteraGlassShape.isFillColor(defaultColor)) {
+            return AsteraGlassShape.round(rad, defaultColor);
+        }
         ShapeDrawable defaultDrawable = new ShapeDrawable(new RoundRectShape(new float[]{rad, rad, rad, rad, rad, rad, rad, rad}, null, null));
         defaultDrawable.getPaint().setColor(defaultColor);
         return defaultDrawable;
@@ -4710,9 +4713,8 @@ public class Theme {
         return createSimpleSelectorRoundRectDrawable(rad, defaultColor, pressedColor, maskColor, 0);
     }
     private static Drawable createSimpleSelectorRoundRectDrawable(float[] rad, int defaultColor, int pressedColor, int maskColor, int inset) {
-        ShapeDrawable defaultDrawable = new ShapeDrawable(new RoundRectShape(rad, null, null));
+        ShapeDrawable defaultDrawable = new AsteraGlassShape(new RoundRectShape(rad, null, null), defaultColor);
         defaultDrawable.setPadding(inset, inset, inset, inset);
-        defaultDrawable.getPaint().setColor(defaultColor);
         ShapeDrawable pressedDrawable = new ShapeDrawable(new RoundRectShape(rad, null, null));
         pressedDrawable.getPaint().setColor(maskColor);
         pressedDrawable.setPadding(inset, inset, inset, inset);
@@ -4736,7 +4738,7 @@ public class Theme {
     }
 
     public static Drawable getRoundRectSelectorDrawable(int corners, int color) {
-        Drawable maskDrawable = createRoundRectDrawable(corners, 0xffffffff);
+        Drawable maskDrawable = createRoundRectDrawable(corners, corners, 0xffffffff);
         ColorStateList colorStateList = new ColorStateList(
                 new int[][]{StateSet.WILD_CARD},
                 new int[]{(color & 0x00ffffff) | 0x19000000}
@@ -5089,8 +5091,7 @@ public class Theme {
             Drawable background = null;
             if (backgroundColor != 0) {
                 if (hasNonzeroRadii(radii)) {
-                    background = new ShapeDrawable(new RoundRectShape(calcRadii(radii), null, null));
-                    ((ShapeDrawable) background).getPaint().setColor(backgroundColor);
+                    background = new AsteraGlassShape(new RoundRectShape(calcRadii(radii), null, null), backgroundColor);
                 } else {
                     background = new ColorDrawable(backgroundColor);
                 }
@@ -5175,6 +5176,12 @@ public class Theme {
                     rad = (int) Math.ceil(Math.sqrt((bounds.left - bounds.centerX()) * (bounds.left - bounds.centerX()) + (bounds.top - bounds.centerY()) * (bounds.top - bounds.centerY())));
                 } else {
                     rad = dp(radius);
+                }
+                if (paint != maskPaint) {
+                    AndroidUtilities.rectTmp.set(bounds.centerX() - rad, bounds.centerY() - rad, bounds.centerX() + rad, bounds.centerY() + rad);
+                    if (AsteraGlassShape.draw(canvas, AndroidUtilities.rectTmp, rad, paint.getColor())) {
+                        return;
+                    }
                 }
                 canvas.drawCircle(bounds.centerX(), bounds.centerY(), rad, paint);
             }
@@ -6247,6 +6254,11 @@ public class Theme {
     }
 
 
+    /** The brightest (the darkest in the white theme) of a glass card over the pattern of the screens, see AsteraScreen. */
+    private static int screenSurface(int windowGray) {
+        return !hasOwnServiceColors() ? windowGray : isAsteraWhiteTheme() ? 0xffd3dbe9 : 0xff3c3c44;
+    }
+
     private static void applyAsteraPresetTextContrast(SparseIntArray colors) {
         if (currentTheme == null) {
             return;
@@ -6260,7 +6272,7 @@ public class Theme {
 
         int window = getColorFromTable(colors, key_windowBackgroundWhite, null) | 0xff000000;
         int windowGray = AsteraTextContrast.composite(getColorFromTable(colors, key_windowBackgroundGray, null), window);
-        correctPresetText(colors, new int[] { window, windowGray },
+        correctPresetText(colors, new int[] { window, windowGray, screenSurface(windowGray) },
                 key_windowBackgroundWhiteBlackText, key_windowBackgroundWhiteLinkText, key_windowBackgroundWhiteGrayText, key_windowBackgroundWhiteGrayText2,
                 key_windowBackgroundWhiteGrayText3, key_windowBackgroundWhiteGrayText4, key_windowBackgroundWhiteGrayText5, key_windowBackgroundWhiteGrayText6,
                 key_windowBackgroundWhiteGrayText7, key_windowBackgroundWhiteGrayText8, key_windowBackgroundWhiteBlueText, key_windowBackgroundWhiteBlueText2,
@@ -6275,10 +6287,12 @@ public class Theme {
                 key_dialogTextBlue4, key_dialogTextGray, key_dialogTextGray2, key_dialogTextGray3,
                 key_dialogTextGray4, key_dialogTextHint);
         int panel = AsteraTextContrast.composite(getColorFromTable(colors, key_chat_messagePanelBackground, null), window);
-        correctPresetText(colors, new int[] { panel },
+        // the clear glass of the panels over a bright picture (a dark one in the white theme), see AsteraGlassTint
+        final int glass = !hasOwnServiceColors() ? panel : isAsteraWhiteTheme() ? 0xffb0b0b0 : 0xff545458;
+        correctPresetText(colors, new int[] { panel, glass },
                 key_chat_messagePanelText, key_chat_messagePanelHint, key_chat_messagePanelCursor, key_chat_messagePanelIcons);
         int bar = AsteraTextContrast.composite(getColorFromTable(colors, key_actionBarDefault, null), window);
-        correctPresetText(colors, new int[] { bar },
+        correctPresetText(colors, new int[] { bar, glass },
                 key_actionBarDefaultTitle, key_actionBarDefaultSubtitle, key_actionBarDefaultSearch, key_actionBarDefaultSearchPlaceholder,
                 key_actionBarDefaultIcon);
         int menu = AsteraTextContrast.composite(getColorFromTable(colors, key_chats_menuBackground, null), window);
@@ -6322,7 +6336,7 @@ public class Theme {
     // AsteraGram: everything the two files leave to the colors of the stock theme, or have too pale. An installed theme is
     // a copy of an older file, so it is not enough to add the colors there.
     private static void applyAsteraMonochromeContrast(SparseIntArray colors, int window, int windowGray, int dialog, int panel, int menu) {
-        correctPresetText(colors, new int[] { window, windowGray },
+        correctPresetText(colors, new int[] { window, windowGray, screenSurface(windowGray) },
                 key_windowBackgroundWhiteGreenText2, key_windowBackgroundWhiteGrayIcon, key_windowBackgroundWhiteBlueIcon, key_chats_secretIcon,
                 key_chats_secretName, key_chats_pinnedIcon, key_chats_muteIcon, key_chats_messageArchived,
                 key_chats_message_threeLines, key_chats_nameMessageArchived, key_chats_nameMessageArchived_threeLines, key_chats_nameMessage_threeLines,
@@ -6347,7 +6361,11 @@ public class Theme {
                 key_chat_attachPermissionText, key_chat_attachContactText);
         correctPresetText(colors, new int[] { menu },
                 key_chats_menuItemCheck, key_chats_menuPhone, key_chats_menuPhoneCats, key_chats_menuName);
-        correctPresetText(colors, new int[] { panel },
+        final int glass = isAsteraWhiteTheme() ? 0xffb0b0b0 : 0xff545458;
+        correctPresetText(colors, new int[] { window, glass },
+                key_glass_tabUnselected, key_glass_tabSelected, key_glass_tabSelectedText, key_glass_defaultIcon,
+                key_glass_defaultText, key_actionBarTabUnactiveText, key_actionBarTabActiveText);
+        correctPresetText(colors, new int[] { panel, glass },
                 key_chat_messagePanelVoiceLock, key_chat_messagePanelCancelInlineBot, key_chat_recordTime, key_chat_recordVoiceCancel,
                 key_chat_replyPanelIcons, key_chat_replyPanelName, key_chat_replyPanelClose, key_chat_topPanelMessage,
                 key_chat_topPanelClose, key_chat_topPanelTitle, key_chat_fieldOverlayText, key_chat_botSwitchToInlineText,
@@ -6445,6 +6463,9 @@ public class Theme {
         applyAsteraNoirContrast(colors);
         applyAsteraPresetTextContrast(colors);
         applyAsteraGlassColors(colors);
+        LiteMode.setGlassKept(hasOwnServiceColors());
+        com.asteragram.messenger.utils.ui.AsteraScreen.prepare(
+            getColorFromTable(colors, key_windowBackgroundWhite, null), getColorFromTable(colors, key_windowBackgroundGray, null));
         shouldDrawGradientIcons = gradientIcons;
         currentColors = colors;
         if (!messages) {

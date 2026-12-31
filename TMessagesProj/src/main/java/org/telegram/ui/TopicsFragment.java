@@ -317,7 +317,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
         topicsController = getMessagesController().getTopicsController();
         canShowProgress = !getUserConfig().getPreferences().getBoolean("topics_end_reached_" + chatId, false);
 
-        iBlur3SourceColor = new GlassSourceColor();
+        iBlur3SourceColor = new GlassSourceColor().asScreen();
         iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             scrollableViewNoiseSuppressor = new DownscaleScrollableNoiseSuppressor();
@@ -607,6 +607,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
             }
         };
 
+        contentView.setBackground(new com.asteragram.messenger.utils.ui.AsteraScreen.Background(getThemedColor(Theme.key_windowBackgroundWhite)));
         ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundWhite, getResourceProvider());
         actionBar.setAddToContainer(false);
         actionBar.setCastShadows(false);

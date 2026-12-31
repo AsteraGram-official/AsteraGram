@@ -1183,7 +1183,9 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             canvas.save();
             final float s = openButtonBounce.getScale(.06f);
             canvas.scale(s, s, openButtonRect.centerX(), openButtonRect.centerY());
-            canvas.drawRoundRect(openButtonRect, openButtonRect.height() / 2.0f, openButtonRect.height() / 2.0f, openButtonBackgroundPaint);
+            if (!com.asteragram.messenger.utils.ui.AsteraGlassShape.draw(canvas, openButtonRect, openButtonRect.height() / 2.0f, openButtonBackgroundPaint.getColor())) {
+                canvas.drawRoundRect(openButtonRect, openButtonRect.height() / 2.0f, openButtonRect.height() / 2.0f, openButtonBackgroundPaint);
+            }
             openButtonText.draw(canvas, x + dp(14), getHeight() / 2.0f, Theme.getColor(Theme.key_featuredStickers_buttonText, resourcesProvider), 1.0f);
             canvas.restore();
         }

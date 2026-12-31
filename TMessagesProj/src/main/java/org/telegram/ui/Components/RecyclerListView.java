@@ -29,6 +29,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.TransitionDrawable;
 import android.os.Build;
@@ -101,6 +102,9 @@ import java.util.Objects;
 import com.asteragram.messenger.DividerStyle;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.utils.system.VibratorUtils;
+import com.asteragram.messenger.utils.ui.AsteraGlassShell;
+import com.asteragram.messenger.utils.ui.AsteraGlassTint;
+import com.asteragram.messenger.utils.ui.AsteraScreen;
 
 @SuppressWarnings("JavaReflectionMemberAccess")
 public class RecyclerListView extends RecyclerView implements IBlur3Capture {
@@ -2613,6 +2617,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             child.setEnabled(false);
             child.setAccessibilityDelegate(null);
         }
+        if (hasSections() && !ownSectionsBackground) {
+            clearCardBackground(child, resourcesProvider);
+        }
         super.onChildAttachedToWindow(child);
     }
 
@@ -3631,7 +3638,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         if (isSectionView == null || isViewTypeSection == null || drawSectionBackground == null) {
             return;
         }
-        if (!legacySections) {
+        // AsteraGram: glass cards have corners of their own, there is no single color to cut them out with
+        if (!legacySections && !AsteraScreen.isActive()) {
             bitmapSectionsItemDecoration = new BitmapSectionsItemDecoration(
                     this,
                     isSectionView,
@@ -3839,7 +3847,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             if (!parent.bitmapSectionsDrawBackground) {
                 return;
             }
-            backgroundPaint.setColor(parent.getSectionsBackgroundColorForDecoration());
+            final int color = parent.getSectionsBackgroundColorForDecoration();
+            if (AsteraScreen.drawBehind(canvas, parent, color, 0, 0, parent.getWidth(), parent.getHeight())) {
+                return;
+            }
+            backgroundPaint.setColor(color);
             canvas.drawRect(0, 0, parent.getWidth(), parent.getHeight(), backgroundPaint);
         }
 
@@ -4176,6 +4188,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     private final static Path sectionBackgroundPath = new Path();
     private final static float[] radii = new float[8];
     public static void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, Theme.ResourcesProvider resourcesProvider) {
+        final int cardColor = Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider);
+        if (AsteraScreen.isScreenColor(cardColor)) {
+            AsteraGlassShell.card(canvas, rect, topRadius, bottomRadius, alpha, AsteraGlassTint.isDark(cardColor));
+            return;
+        }
         sectionBackgroundPaint.setShadowLayer(0, 0, 0, 0);
         sectionBackgroundPaint.setColor(multAlpha(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider), alpha));
         if (topRadius <= 0 && bottomRadius <= 0) {
@@ -4192,6 +4209,16 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
     }
     public void drawBackgroundRect(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha) {
         drawBackgroundRect(canvas, rect, topRadius, bottomRadius, alpha, resourcesProvider);
+    }
+
+    /** AsteraGram: many rows fill themselves with the color of the card, which would cover the glass one. */
+    public static void clearCardBackground(View child, Theme.ResourcesProvider resourcesProvider) {
+        if (AsteraScreen.isActive() && child.getBackground() instanceof ColorDrawable) {
+            final int color = ((ColorDrawable) child.getBackground()).getColor();
+            if (AsteraScreen.isScreenColor(color) && Color.alpha(color) == 255 && color == Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)) {
+                child.setBackground(null);
+            }
+        }
     }
 
     private final Path clipPath = new Path();

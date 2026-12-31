@@ -1366,7 +1366,7 @@ public class EmojiBottomSheet extends BottomSheet implements NotificationCenter.
                     if (document == plus) {
                         imageView.setSticker(null);
                         if (imageView.plusDrawable == null) {
-                            Drawable circle = Theme.createRoundRectDrawable(dp(28), 0xFFFFFFFF);
+                            Drawable circle = Theme.createRoundRectDrawable(dp(28), dp(28), 0xFFFFFFFF);
                             ThemeBind.drawableColorFilter(imageView, circle, ThemeBind.multAlpha(Theme.key_chat_emojiPanelIcon, .12f), EmojiBottomSheet.this.resourcesProvider, PorterDuff.Mode.SRC_IN);
                             Drawable drawable = getResources().getDrawable(R.drawable.filled_add_sticker).mutate();
                             ThemeBind.drawableColorFilter(imageView, drawable, Theme.key_chat_emojiPanelIcon, EmojiBottomSheet.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);

@@ -4423,7 +4423,7 @@ public class WalletActivity extends UniversalFragment implements NotificationCen
             ));
 
             qrCard = new FrameLayout(context);
-            qrCard.setBackground(Theme.createRoundRectDrawable(dp(20), Color.WHITE));
+            qrCard.setBackground(Theme.createRoundRectDrawable(dp(20), dp(20), Color.WHITE));
             qrCard.setCameraDistance(dp(8000));
             addView(qrCard, LayoutHelper.createFrame(
                     212,

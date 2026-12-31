@@ -35,6 +35,8 @@ import org.telegram.messenger.utils.RadiiUtils;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.blur3.Blur3HashImpl;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
+import com.asteragram.messenger.utils.ui.AsteraGlassTint;
+
 import org.telegram.ui.Components.blur3.LiquidGlassEffect;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProvider;
 import org.telegram.ui.Components.blur3.drawable.color.BlurredBackgroundColorProviderThemed;
@@ -260,6 +262,10 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
     private BlurredBackgroundColorProvider colorProvider;
     private int shadowColor, backgroundColor, strokeColorTop, strokeColorBottom, outlineShadowColor, outlineColor;
     private float outlineWidth;
+    // AsteraGram themes: how the shader holds back what is behind a clear glass, and its brighter (blacker) edge
+    private boolean shaderHolds;
+    private float glassHold;
+    private boolean clearGlass, clearRim;
     // the drawable's own shadow, back when a theme no longer overrides it
     private float defaultShadowRadius = -1, defaultShadowDx, defaultShadowDy;
 
@@ -333,9 +339,21 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         final boolean drawShadow = glare || colorProvider instanceof BlurredBackgroundProvider && ((BlurredBackgroundProvider) colorProvider).isShadowAlwaysVisible();
 
         backgroundColor = colorProvider.getBackgroundColor();
+        final int stockColor = backgroundColor;
+        clearGlass = AsteraGlassTint.applies(stockColor);
+        glassHold = 0;
+        if (clearGlass) {
+            backgroundColor = AsteraGlassTint.tint(stockColor, shaderHolds);
+            glassHold = shaderHolds ? AsteraGlassTint.hold(stockColor) : 0;
+        }
         shadowColor = drawShadow ? colorProvider.getShadowColor() : 0;
         strokeColorTop = glare ? colorProvider.getStrokeColorTop() : 0;
         strokeColorBottom = glare ? colorProvider.getStrokeColorBottom() : 0;
+        clearRim = clearGlass && glare && (Color.alpha(strokeColorTop) != 0 || Color.alpha(strokeColorBottom) != 0);
+        if (clearRim) {
+            strokeColorTop = AsteraGlassTint.strokeTop(stockColor);
+            strokeColorBottom = AsteraGlassTint.strokeBottom(stockColor);
+        }
         // the outline and the shadow may follow the theme too (e.g. compact mode's glass)
         outlineShadowColor = drawShadow ? colorProvider.getOutlineShadowColor() : 0;
         if (solid) {
@@ -404,14 +422,16 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
             return rim;
         }
         if (rimFromColors == null) {
+            final float widthTop = clearRim ? Math.max(boundProps.strokeWidthTop, dpf2(0.8f)) : boundProps.strokeWidthTop;
+            final float widthBottom = clearRim ? Math.max(boundProps.strokeWidthBottom, dpf2(0.8f)) : boundProps.strokeWidthBottom;
             rimFromColors = evenRim
                 ? GlassRim.evenOf(
-                    boundProps.strokeWidthTop, strokeColorTop,
-                    boundProps.strokeWidthBottom, strokeColorBottom,
+                    widthTop, strokeColorTop,
+                    widthBottom, strokeColorBottom,
                     outlineWidth, outlineColor)
                 : GlassRim.of(lightAngle,
-                    boundProps.strokeWidthTop, strokeColorTop,
-                    boundProps.strokeWidthBottom, strokeColorBottom,
+                    widthTop, strokeColorTop,
+                    widthBottom, strokeColorBottom,
                     outlineWidth, outlineColor);
         }
         return rimFromColors;
@@ -910,6 +930,12 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 impl.discard();
             }
             impl = newImpl;
+            // the clearest tint relies on the shader
+            final boolean holds = newImpl == renderNodeImpl && isLiquidGlassEffectEnabled();
+            if (shaderHolds != holds) {
+                shaderHolds = holds;
+                updateColors();
+            }
         }
         return impl;
     }
@@ -995,6 +1021,11 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         @Override
         void draw(Canvas canvas, GlassSource source) {
             final GlassSource unwrapped = unwrap(source);
+            if (clearGlass && unwrapped instanceof GlassSourceColor) {
+                // nothing to blur: the screen itself shows through a denser tint
+                drawFill(canvas, ColorUtils.setAlphaComponent(backgroundColor, 0xCC));
+                return;
+            }
             final int sourceColor = Color.alpha(backgroundColor) != 255 && unwrapped instanceof GlassSourceColor
                 ? ((GlassSourceColor) unwrapped).getColor() : 0;
             drawFill(canvas, ColorUtils.compositeColors(backgroundColor, sourceColor));
@@ -1308,6 +1339,7 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
                 } else {
                     liquidGlassEffect.clearArrow();
                 }
+                liquidGlassEffect.setHold(glassHold);
                 liquidGlassEffect.update(
                     body.width(), body.height(),
                     body.left - b.left, body.top - b.top,

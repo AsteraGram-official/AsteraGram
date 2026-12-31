@@ -1687,7 +1687,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     public SharedMediaLayout(Context context, long did, SharedMediaPreloader preloader, int commonGroupsCount, ArrayList<Integer> sortedUsers, TLRPC.ChatFull chatInfo, TLRPC.UserFull userInfo, int initialTab, int initialStoryAlbumId, BaseFragment parent, Delegate delegate, int viewType, Theme.ResourcesProvider resourcesProvider, BlurredBackgroundDrawableViewFactory iBlur3FactoryLiquidGlass) {
         super(context);
 
-        iBlur3SourceColor = new GlassSourceColor();
+        iBlur3SourceColor = new GlassSourceColor().asScreen();
         this.resourcesProvider = resourcesProvider;
         this.overlayResourcesProvider = ProfileColorTheme.unwrap(resourcesProvider);
         iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));

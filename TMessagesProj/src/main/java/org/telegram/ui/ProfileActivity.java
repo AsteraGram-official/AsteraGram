@@ -3671,8 +3671,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     // the gray under the colours: its share of the screen is transition × (1 − colours)
                     final float grayAlpha = Utilities.clamp01((transition - colored) / (1f - colored));
                     if (grayAlpha > 0f) {
-                        grayPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), grayAlpha));
-                        canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
+                        final int gray = getThemedColor(Theme.key_windowBackgroundGray);
+                        if (com.asteragram.messenger.utils.ui.AsteraScreen.matches(gray)) {
+                            com.asteragram.messenger.utils.ui.AsteraScreen.draw(canvas, 0, 0, getMeasuredWidth(), getMeasuredHeight(), 0, 0, grayAlpha);
+                        } else {
+                            grayPaint.setColor(Theme.multAlpha(gray, grayAlpha));
+                            canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), grayPaint);
+                        }
                     }
                 }
                 if (colored > 0f) {
@@ -4819,7 +4824,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         // the cards: white, or the background through a colour matrix
         listView.setSectionsBackgroundDrawer((canvas, rect, topRadius, bottomRadius, alpha) -> {
             if (!hasGlassRows()) {
-                // AsteraGram: the rows in glass shells have no common card under them
+                // AsteraGram: the glass shells of AsteraInfoCardDecoration are in their place
                 drawBackdropCard(canvas, listView, rect, topRadius, bottomRadius, alpha);
             }
         });
@@ -4940,7 +4945,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         listView.setGlowColor(0);
         listView.setAdapter(listAdapter);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
-        // AsteraGram: every row sits in a glass shell of its own
+        // AsteraGram: the blocks of rows sit in glass shells
         final AsteraInfoCardDecoration glassRows = new AsteraInfoCardDecoration();
         listView.addItemDecoration(glassRows);
         listView.setSelectorShell(glassRows::getSelectorShell);
@@ -14592,17 +14597,21 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         });
     }
 
-    /** AsteraGram themes: every button of the profile sits in a glass shell of its own, see {@link AsteraInfoCardDecoration}. */
+    /** AsteraGram themes: every block of the profile's rows sits in one glass shell, see {@link AsteraInfoCardDecoration}. */
     private boolean hasGlassRows() {
         return com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider);
     }
 
-    /** The shells of the profile's rows: the description, the link, the phone, the settings, the members and the others. */
+    /**
+     * The shells of the profile: one for the rows that follow each other, e.g. the phone, the description, the username and
+     * the birthday, another for the settings, the members and so on.
+     */
     private class AsteraInfoCardDecoration extends RecyclerView.ItemDecoration {
         private final android.graphics.RectF rect = new android.graphics.RectF();
+        private final ArrayList<View> rows = new ArrayList<>();
 
         // Everything that is a real setting/info/action cell qualifies; the headers, the dividers, the shadows, and the
-        // channel's and the music's cards, which draw their own backgrounds, do not.
+        // channel's and the music's cards, which draw their own backgrounds, do not (a header is taken in by the rows under it).
         private boolean isCardable(int viewType) {
             switch (viewType) {
                 case ListAdapter.VIEW_TYPE_HEADER:
@@ -14625,25 +14634,76 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
-        /** The place of the row's shell in the list, false for a row without one. */
-        private boolean getShell(View child, android.graphics.RectF out) {
-            if (!hasGlassRows() || child == null || child.getParent() != listView || child.getVisibility() != View.VISIBLE) {
-                return false;
-            }
+        private int getViewType(View child) {
             final RecyclerView.ViewHolder holder = listView.getChildViewHolder(child);
-            if (holder == null || !isCardable(holder.getItemViewType())) {
-                return false;
-            }
-            out.set(child.getX(), child.getY() + dp(3), child.getX() + child.getWidth(), child.getY() + child.getHeight() - dp(3));
-            return out.height() > dp(8);
+            return holder == null ? ListAdapter.VIEW_TYPE_EMPTY : holder.getItemViewType();
         }
 
+        private boolean isRow(int viewType) {
+            return isCardable(viewType) || viewType == ListAdapter.VIEW_TYPE_HEADER;
+        }
+
+        /** The rows on the screen from the top to the bottom, whatever animates among them. */
+        private void collectRows() {
+            rows.clear();
+            for (int i = 0; i < listView.getChildCount(); i++) {
+                final View child = listView.getChildAt(i);
+                if (child.getVisibility() == View.VISIBLE && child.getHeight() > 0 && child.getAlpha() > 0f && isRow(getViewType(child))) {
+                    rows.add(child);
+                }
+            }
+            Collections.sort(rows, (a, b) -> Float.compare(a.getY(), b.getY()));
+        }
+
+        /** The shell of the block that starts with the row, null for a header alone. Returns the index after the block. */
+        private int getBlock(int from, android.graphics.RectF out) {
+            final View first = rows.get(from);
+            float top = first.getY(), bottom = top + first.getHeight();
+            boolean cardable = isCardable(getViewType(first));
+            int to = from + 1;
+            for (; to < rows.size(); to++) {
+                final View next = rows.get(to);
+                if (next.getY() > bottom + dp(2)) {
+                    break;
+                }
+                bottom = Math.max(bottom, next.getY() + next.getHeight());
+                cardable |= isCardable(getViewType(next));
+            }
+            out.set(first.getX(), top + dp(2), first.getX() + first.getWidth(), bottom - dp(2));
+            // the block goes on past the rows that are laid out: no corners there
+            final int above = listView.getChildAdapterPosition(first) - 1;
+            if (above >= 0 && isRow(listAdapter.getItemViewType(above)) && listView.findViewHolderForAdapterPosition(above) == null) {
+                out.top -= dp(40);
+            }
+            final int below = listView.getChildAdapterPosition(rows.get(to - 1)) + 1;
+            if (below > 0 && below < listAdapter.getItemCount() && isRow(listAdapter.getItemViewType(below)) && listView.findViewHolderForAdapterPosition(below) == null) {
+                out.bottom += dp(40);
+            }
+            if (!cardable) {
+                out.setEmpty();
+            }
+            return to;
+        }
+
+        /** The selector of a row is cut by the corners of its block. */
         private Float getSelectorShell(View child, android.graphics.RectF out) {
-            return getShell(child, out) ? getRadius(out) : null;
+            if (!hasGlassRows() || child == null || child.getParent() != listView) {
+                return null;
+            }
+            collectRows();
+            final int index = rows.indexOf(child);
+            for (int i = 0; i < rows.size(); ) {
+                final int to = getBlock(i, out);
+                if (index >= i && index < to) {
+                    return out.isEmpty() ? null : getRadius(out);
+                }
+                i = to;
+            }
+            return null;
         }
 
         private float getRadius(android.graphics.RectF shell) {
-            return Math.min(dp(20), shell.height() / 2f);
+            return Math.min(dp(22), shell.height() / 2f);
         }
 
         @Override
@@ -14654,11 +14714,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             // light text: over a black theme or over the profile's colours
             final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, contentResourcesProvider) | 0xFF000000;
             final boolean dark = ColorUtils.calculateLuminance(text) > .5f;
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                final View child = parent.getChildAt(i);
-                if (getShell(child, rect)) {
-                    com.asteragram.messenger.utils.ui.AsteraGlassShell.draw(canvas, rect, getRadius(rect), child.getAlpha(), dark, true);
+            collectRows();
+            for (int i = 0; i < rows.size(); ) {
+                float alpha = 0f;
+                final int to = getBlock(i, rect);
+                for (int a = i; a < to; a++) {
+                    alpha = Math.max(alpha, rows.get(a).getAlpha());
                 }
+                if (!rect.isEmpty()) {
+                    com.asteragram.messenger.utils.ui.AsteraGlassShell.draw(canvas, rect, getRadius(rect), alpha, dark, true);
+                }
+                i = to;
             }
         }
     }
@@ -15033,7 +15099,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     needsDivider = true;
                 }
             }
-            // AsteraGram: the rows in glass shells are apart already (AsteraInfoCardDecoration), a line between them is odd
+            // AsteraGram: no lines across the glass of the common shell (AsteraInfoCardDecoration)
             final boolean glassRows = hasGlassRows();
             if (glassRows) {
                 needsDivider = false;

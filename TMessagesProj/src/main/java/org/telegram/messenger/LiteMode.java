@@ -102,6 +102,29 @@ public class LiteMode {
     private static int value;
     private static boolean loaded;
 
+    private static volatile boolean glassKept;
+
+    /**
+     * AsteraGram themes: on a low battery the saver switched the blur off, and every glass panel was filled with solid
+     * black. The glass is kept there as it is set in the power saving settings, everything else is still saved; the saver
+     * that is always on (100%) switches it off as before.
+     */
+    public static void setGlassKept(boolean kept) {
+        if (glassKept != kept) {
+            glassKept = kept;
+            if (loaded) {
+                AndroidUtilities.runOnUIThread(GlassEngine::getCurrentGlassSettings);
+            }
+        }
+    }
+
+    private static int powerSaverValue() {
+        if (glassKept && (powerSaverFollowSystem || powerSaverLevel < 100)) {
+            return PRESET_POWER_SAVER | value & (FLAG_CHAT_BLUR | FLAG_LIQUID_GLASS);
+        }
+        return PRESET_POWER_SAVER;
+    }
+
     public static int getValue() {
         return getValue(false);
     }
@@ -116,13 +139,13 @@ public class LiteMode {
                     if (!lastPowerSaverApplied) {
                         onPowerSaverApplied(lastPowerSaverApplied = true);
                     }
-                    return PRESET_POWER_SAVER;
+                    return powerSaverValue();
                 }
             } else if (powerSaverLevel > 0 && isBatteryLow(getBatteryLevel())) {
                 if (!lastPowerSaverApplied) {
                     onPowerSaverApplied(lastPowerSaverApplied = true);
                 }
-                return PRESET_POWER_SAVER;
+                return powerSaverValue();
             }
             if (lastPowerSaverApplied) {
                 onPowerSaverApplied(lastPowerSaverApplied = false);
@@ -414,9 +437,9 @@ public class LiteMode {
 
     private static void onPowerSaverApplied(boolean powerSaverApplied) {
         if (powerSaverApplied) {
-            onFlagsUpdate(getValue(true), PRESET_POWER_SAVER);
+            onFlagsUpdate(getValue(true), powerSaverValue());
         } else {
-            onFlagsUpdate(PRESET_POWER_SAVER, getValue(true));
+            onFlagsUpdate(powerSaverValue(), getValue(true));
         }
         if (onPowerSaverAppliedListeners != null) {
             AndroidUtilities.runOnUIThread(() -> {

@@ -633,7 +633,7 @@ public class GlassEngine {
     }
 
     public GlassSourceColor createThemedColorSource(ThemedColorDelegate delegate) {
-        final GlassSourceColor blurredBackgroundSourceColor = new GlassSourceColor();
+        final GlassSourceColor blurredBackgroundSourceColor = new GlassSourceColor().asScreen();
         addColorSource(blurredBackgroundSourceColor, delegate);
         blurredBackgroundSourceColor.setColor(delegate.getThemedColor());
         return blurredBackgroundSourceColor;

@@ -1262,13 +1262,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         public void drawBlurRect(Canvas canvas, float y, Rect rectTmp, Paint blurScrimPaint) {
+            final boolean patterned = com.asteragram.messenger.utils.ui.AsteraScreen.matches(blurScrimPaint.getColor());
+            if (patterned && (!SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null)) {
+                com.asteragram.messenger.utils.ui.AsteraScreen.draw(canvas, rectTmp.left, rectTmp.top, rectTmp.right, rectTmp.bottom, 0, 0, 1f);
+                return;
+            }
             if (!SharedConfig.chatBlurEnabled() || iBlur3SourceGlassFrosted == null || !BlurredBackgroundProviderImpl.checkBlurEnabled(currentAccount, resourceProvider)) {
                 canvas.drawRect(rectTmp, blurScrimPaint);
                 return;
             }
 
             final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
-            int blurAlpha = isThemeLight ? 216 : ChatActivity.ACTION_BAR_BLUR_ALPHA;
+            int blurAlpha = patterned ? 120 : isThemeLight ? 216 : ChatActivity.ACTION_BAR_BLUR_ALPHA;
             canvas.save();
             canvas.translate(0, -y);
             iBlur3SourceGlassFrosted.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
@@ -4590,6 +4595,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         });
 
         ContentView contentView = new ContentView(context);
+        contentView.setBackground(new com.asteragram.messenger.utils.ui.AsteraScreen.Background(getThemedColor(Theme.key_windowBackgroundWhite)));
+        ThemeBind.backgroundColor(contentView, Theme.key_windowBackgroundWhite, getResourceProvider());
         fragmentView = contentView;
 
         final PointF tmpPoint = new PointF();

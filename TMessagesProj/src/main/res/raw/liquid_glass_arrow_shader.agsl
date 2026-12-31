@@ -8,6 +8,7 @@ uniform float thickness;
 uniform float refract_index;
 uniform float refract_intensity;
 uniform float4 foreground_color_premultiplied;
+uniform float hold;
 // the arrow: its height, the radius of its tip, of the fillets at the edge, the half width of the stripe it changes
 uniform float4 arrow;
 // xy: the point of the edge on its axis, from the center; zw: the direction out of the body
@@ -70,6 +71,18 @@ half4 srcOver(half4 src, half4 dst) {
     return half4(outRGB, outA);
 }
 
+// a dark glass holds back the bright parts of what is behind it, a light one the dark parts: the text on it stays readable
+half4 holdBack(half4 c) {
+  if (hold == 0.0) {
+    return c;
+  }
+  float luma = clamp(dot(float3(c.rgb), float3(0.299, 0.587, 0.114)), 0.0, 1.0);
+  if (hold > 0.0) {
+    return half4(half3(float3(c.rgb) / (1.0 + hold * luma)), c.a);
+  }
+  return half4(half3(float(c.a) - (float(c.a) - float3(c.rgb)) / (1.0 - hold * (float(c.a) - min(luma, float(c.a))))), c.a);
+}
+
 half4 main(in float2 fragCoord) {
   float2 p = fragCoord - center;
   half sdRaw = sdShape(p);
@@ -94,5 +107,5 @@ half4 main(in float2 fragCoord) {
   float2 tip = arrow_axis.zw * arrow.x;
   uv = clamp(uv, center - size + 0.5 + min(tip, 0.0), center + size - 0.5 + max(tip, 0.0));
 
-  return srcOver(half4(foreground_color_premultiplied), img.eval(uv));
+  return srcOver(half4(foreground_color_premultiplied), holdBack(img.eval(uv)));
 }

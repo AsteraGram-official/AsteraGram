@@ -8,6 +8,7 @@
 
 package org.telegram.ui.ActionBar;
 
+import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.Components.AsteraSnowOverlay;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -20,6 +21,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
@@ -42,6 +44,9 @@ import androidx.annotation.Keep;
 import androidx.annotation.Nullable;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.ui.AsteraGlassBackdrop;
+import com.asteragram.messenger.utils.ui.AsteraGlassShell;
+import com.asteragram.messenger.utils.ui.AsteraGlassTint;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.AnimationNotificationsLocker;
@@ -144,6 +149,36 @@ public class ActionBarPopupWindow extends PopupWindow {
         public int subtractBackgroundHeight;
         Rect rect;
 
+        /* AsteraGram themes: the plain menu is glass over the blurred screen */
+        private boolean ownBackground;
+        private AsteraGlassBackdrop glassBackdrop;
+        private boolean glassBackdropCaptured;
+        private final Path glassClip = new Path();
+
+        private boolean isGlassMenu() {
+            return ownBackground && AsteraGlassBackdrop.isGlassColor(backgroundColor);
+        }
+
+        private void drawGlassMenu(Canvas canvas, Rect bounds, float alpha) {
+            AndroidUtilities.rectTmp.set(bounds.left + bgPaddings.left, bounds.top + bgPaddings.top, bounds.right - bgPaddings.right, bounds.bottom - bgPaddings.bottom);
+            if (AndroidUtilities.rectTmp.width() <= 0 || AndroidUtilities.rectTmp.height() <= 0) {
+                return;
+            }
+            final float radius = Math.min(AsteraGlassBackdrop.menuRadius(), Math.min(AndroidUtilities.rectTmp.width(), AndroidUtilities.rectTmp.height()) / 2f);
+            glassClip.rewind();
+            glassClip.addRoundRect(AndroidUtilities.rectTmp, radius, radius, Path.Direction.CW);
+            glassPaint.setShadowLayer(dp(6), 0, dp(1), Theme.multAlpha(0x40000000, alpha));
+            glassPaint.setColor(Theme.multAlpha(backgroundColor | 0xff000000, alpha));
+            canvas.drawRoundRect(AndroidUtilities.rectTmp, radius, radius, glassPaint);
+            if (glassBackdrop != null) {
+                glassBackdrop.draw(canvas, this, AndroidUtilities.rectTmp, radius, 0, backgroundColor, AsteraGlassBackdrop.menuDensity(backgroundColor), alpha);
+            } else {
+                AsteraGlassShell.draw(canvas, AndroidUtilities.rectTmp, radius, alpha, AsteraGlassTint.isDark(backgroundColor), false);
+            }
+        }
+
+        private final Paint glassPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
         ViewTreeObserver.OnScrollChangedListener onScrollChangedListener;
 
         public Rect getPadding() {
@@ -168,6 +203,7 @@ public class ActionBarPopupWindow extends PopupWindow {
 
             if (resId != 0) {
                 backgroundDrawable = getResources().getDrawable(resId).mutate();
+                ownBackground = true;
                 setPadding(dp(8), dp(8), dp(8), dp(8));
             }
             if (backgroundDrawable != null) {
@@ -414,6 +450,7 @@ public class ActionBarPopupWindow extends PopupWindow {
         public void setBackgroundDrawable(Drawable drawable) {
             backgroundColor = Color.WHITE;
             backgroundDrawable = drawable;
+            ownBackground = false;
             if (backgroundDrawable != null) {
                 backgroundDrawable.getPadding(bgPaddings);
             } else {
@@ -582,7 +619,12 @@ public class ActionBarPopupWindow extends PopupWindow {
                         AndroidUtilities.lerp(rect, AndroidUtilities.rectTmp2, reactionsEnterProgress, AndroidUtilities.rectTmp2);
                     }
                     backgroundDrawable.setBounds(AndroidUtilities.rectTmp2);
-                    backgroundDrawable.draw(canvas);
+                    glassClip.rewind();
+                    if (isGlassMenu()) {
+                        drawGlassMenu(canvas, AndroidUtilities.rectTmp2, applyAlpha ? backAlpha / 255f : 1f);
+                    } else {
+                        backgroundDrawable.draw(canvas);
+                    }
                     if (clipChildren) {
                         AndroidUtilities.rectTmp2.left += bgPaddings.left;
                         AndroidUtilities.rectTmp2.top += bgPaddings.top;
@@ -629,6 +671,12 @@ public class ActionBarPopupWindow extends PopupWindow {
                 canvas.saveLayerAlpha((float) AndroidUtilities.rectTmp2.left, (float) AndroidUtilities.rectTmp2.top, AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.bottom, (int) (255 * reactionsEnterProgress), Canvas.ALL_SAVE_FLAG);
                 float scale = 0.5f + reactionsEnterProgress * 0.5f;
                 canvas.scale(scale, scale, AndroidUtilities.rectTmp2.right, AndroidUtilities.rectTmp2.top);
+                super.dispatchDraw(canvas);
+                canvas.restore();
+            } else if (gapStartY == -1000000 && !glassClip.isEmpty() && isGlassMenu()) {
+                // the selectors of the first and the last items have the corners of the stock menu
+                canvas.save();
+                canvas.clipPath(glassClip);
                 super.dispatchDraw(canvas);
                 canvas.restore();
             } else {
@@ -832,6 +880,13 @@ public class ActionBarPopupWindow extends PopupWindow {
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
+            if (!glassBackdropCaptured && isGlassMenu()) {
+                glassBackdropCaptured = true;
+                final View root = getRootView();
+                if (LaunchActivity.instance == null || LaunchActivity.instance.getWindow() == null || root != LaunchActivity.instance.getWindow().getDecorView()) {
+                    glassBackdrop = AsteraGlassBackdrop.capture(this);
+                }
+            }
             if (onScrollChangedListener != null) {
                 getViewTreeObserver().addOnScrollChangedListener(onScrollChangedListener);
             }

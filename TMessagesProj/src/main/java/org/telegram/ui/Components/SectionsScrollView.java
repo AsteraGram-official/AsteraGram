@@ -24,6 +24,9 @@ import androidx.annotation.NonNull;
 import androidx.core.graphics.ColorUtils;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.ui.AsteraGlassShell;
+import com.asteragram.messenger.utils.ui.AsteraGlassTint;
+import com.asteragram.messenger.utils.ui.AsteraScreen;
 
 import org.telegram.messenger.FileLog;
 import org.telegram.ui.ActionBar.Theme;
@@ -215,6 +218,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
                 start = prev = null;
                 continue;
             }
+            RecyclerListView.clearCardBackground(child, resourcesProvider);
             if (start != null && Math.abs(getChildAlpha(prev) - getChildAlpha(child)) > 0.1f) {
                 addSection(start, prev);
                 start = null;
@@ -322,11 +326,29 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         );
     }
 
+    /** AsteraGram themes: glass cards with corners of their own over the pattern of the screen. */
+    private boolean isGlass() {
+        return AsteraScreen.isScreenColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+    }
+
+    private void drawGlassSections(Canvas canvas, RectF clipRect) {
+        final boolean dark = AsteraGlassTint.isDark(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+        for (int i = 0; i < sectionsCount; i += SECTION_VALUES_COUNT) {
+            if (!clipRect.intersects(sections[i], sections[i + 1], sections[i + 2], sections[i + 3])) continue;
+            cornerDst.set(sections[i], sections[i + 1], sections[i + 2], sections[i + 3]);
+            AsteraGlassShell.card(canvas, cornerDst, sections[i + 5], sections[i + 5], sections[i + 4], dark);
+        }
+    }
+
     private void drawSectionsBackgrounds(Canvas canvas) {
         captureRect.set(
                 getScrollX(), getScrollY(),
                 getScrollX() + getWidth(), getScrollY() + getHeight()
         );
+        if (isGlass()) {
+            drawGlassSections(canvas, captureRect);
+            return;
+        }
         for (int i = 0; i < sectionsCount; i += SECTION_VALUES_COUNT) {
             if (!captureRect.intersects(
                     sections[i], sections[i + 1], sections[i + 2], sections[i + 3])) continue;
@@ -340,6 +362,18 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         final float viewTop = getScrollY();
         final float viewRight = viewLeft + getWidth();
         final float viewBottom = viewTop + getHeight();
+        if (isGlass()) {
+            // the canvas is scrolled, the picture is not
+            canvas.save();
+            canvas.translate(viewLeft, viewTop);
+            final boolean drawn = AsteraScreen.drawBehind(canvas, this, backgroundPaint.getColor(), 0, 0, getWidth(), getHeight());
+            canvas.restore();
+            if (!drawn) {
+                canvas.drawRect(viewLeft, viewTop, viewRight, viewBottom, backgroundPaint);
+            }
+            drawSectionsBackgrounds(canvas);
+            return;
+        }
         final float sectionLeft = Math.max(viewLeft, Math.min(viewRight, contentView.getX() + contentView.getPaddingLeft()));
         final float sectionRight = Math.max(sectionLeft, Math.min(viewRight, contentView.getX() + contentView.getWidth() - contentView.getPaddingRight()));
 
@@ -479,7 +513,11 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
         try {
             canvas.clipRect(position);
             canvas.translate(-scrollX, -scrollY);
-            for (int i = 0; i < sectionsCount; i += SECTION_VALUES_COUNT) {
+            final boolean glass = isGlass();
+            if (glass) {
+                drawGlassSections(canvas, captureRect);
+            }
+            for (int i = 0; i < sectionsCount && !glass; i += SECTION_VALUES_COUNT) {
                 if (!captureRect.intersects(
                         sections[i], sections[i + 1], sections[i + 2], sections[i + 3])) {
                     continue;
@@ -541,7 +579,7 @@ public class SectionsScrollView extends ScrollView implements IBlur3Capture {
     }
 
     private void drawSectionCorners(Canvas canvas, RectF clipRect) {
-        if (sectionsCount == 0) return;
+        if (sectionsCount == 0 || isGlass()) return;
         for (int i = 0; i < sectionsCount; i += SECTION_VALUES_COUNT) {
             final float radius = sections[i + 5];
             if (radius <= 0.0f) continue;

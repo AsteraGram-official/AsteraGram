@@ -13,6 +13,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Shader;
 
@@ -29,7 +30,46 @@ public final class AsteraGlassShell {
         rim.setStyle(Paint.Style.STROKE);
     }
 
+    private static final Paint cardFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint cardRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Path cardPath = new Path();
+    private static final float[] cardRadii = new float[8];
+
+    static {
+        cardRim.setStyle(Paint.Style.STROKE);
+    }
+
     private AsteraGlassShell() {
+    }
+
+    /**
+     * A card of a list: the same glass, but even from top to bottom, since a long card is only seen in part and its sheen
+     * would run after the finger. Two flat draws and no shaders, for the lists that are full of them.
+     */
+    public static void card(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, boolean dark) {
+        if (alpha <= 0f || rect.width() <= 0 || rect.height() <= 0) {
+            return;
+        }
+        cardFill.setColor(Theme.multAlpha(dark ? 0x17FFFFFF : 0xA6FFFFFF, alpha));
+        cardRim.setColor(Theme.multAlpha(dark ? 0x30FFFFFF : 0xB8000000, alpha));
+        final float width = dpf2(dark ? 0.8f : 0.9f);
+        cardRim.setStrokeWidth(width);
+        tmp.set(rect);
+        tmp.inset(width / 2f, width / 2f);
+        if (topRadius == bottomRadius) {
+            canvas.drawRoundRect(rect, topRadius, topRadius, cardFill);
+            final float r = Math.max(0, topRadius - width / 2f);
+            canvas.drawRoundRect(tmp, r, r, cardRim);
+        } else {
+            cardRadii[0] = cardRadii[1] = cardRadii[2] = cardRadii[3] = topRadius;
+            cardRadii[4] = cardRadii[5] = cardRadii[6] = cardRadii[7] = bottomRadius;
+            cardPath.rewind();
+            cardPath.addRoundRect(rect, cardRadii, Path.Direction.CW);
+            canvas.drawPath(cardPath, cardFill);
+            cardPath.rewind();
+            cardPath.addRoundRect(tmp, cardRadii, Path.Direction.CW);
+            canvas.drawPath(cardPath, cardRim);
+        }
     }
 
     /**

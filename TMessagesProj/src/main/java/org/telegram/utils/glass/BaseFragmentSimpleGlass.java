@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.ui.AsteraScreen;
 import com.asteragram.messenger.HeaderBlurStyle;
 import com.asteragram.messenger.utils.ui.GlassProgressiveBlur;
 import com.asteragram.messenger.utils.ui.GlassUiHelper;
@@ -73,7 +74,7 @@ public class BaseFragmentSimpleGlass {
         glassEngine = engine;
         glassEngine.setGlassInvalidationListener(this::invalidate);
 
-        glassBackgroundSourceColor = new GlassSourceColor();
+        glassBackgroundSourceColor = new GlassSourceColor().asScreen();
         glassBackgroundSourceColor.setColor(themedColor.getThemedColor());
         glassEngine.addColorSource(glassBackgroundSourceColor, themedColor);
 
@@ -196,7 +197,7 @@ public class BaseFragmentSimpleGlass {
 
         glassBlurredFadeDrawable.setDirection(GlassFadeDirection.TOP);
         glassBlurredFadeDrawable.setOverlayColorSource(overlayColorSource);
-        glassBlurredFadeDrawable.setOverlayAlpha(160);
+        glassBlurredFadeDrawable.setOverlayAlpha(AsteraScreen.isActive() ? 105 : 160);
         glassBlurredFadeDrawable.setMaskRange(gradientRangeMask);
         glassBlurredFadeDrawable.setOverlayRange(gradientRangeFade);
 
@@ -235,7 +236,7 @@ public class BaseFragmentSimpleGlass {
         final GlassFadeBlurredDrawable glassBlurredFadeDrawable = new GlassFadeBlurredDrawable(blurredSource);
         glassBlurredFadeDrawable.setDirection(GlassFadeDirection.BOTTOM);
         glassBlurredFadeDrawable.setOverlayColorSource(overlayColorSource);
-        glassBlurredFadeDrawable.setOverlayAlpha(160);
+        glassBlurredFadeDrawable.setOverlayAlpha(AsteraScreen.isActive() ? 105 : 160);
         glassBlurredFadeDrawable.setMaskRange(new GlassFadeRangeParams(mask, GlassFadeRangeParams.Gravity.START, 0, 0));
         glassBlurredFadeDrawable.setOverlayRange(new GlassFadeRangeParams(overlay, GlassFadeRangeParams.Gravity.START, 0, 0));
         glassBlurredFadeDrawable.setOverlayOnlyAlpha(210);

@@ -31,6 +31,7 @@ import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.graphics.Region;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
@@ -90,6 +91,9 @@ import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import org.telegram.utils.glass.GlassEngine;
 
 import com.asteragram.messenger.security.SensitiveRequestConfirmation;
+import com.asteragram.messenger.utils.ui.AsteraGlassBackdrop;
+import com.asteragram.messenger.utils.ui.AsteraGlassShell;
+import com.asteragram.messenger.utils.ui.AsteraGlassTint;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.utils.system.VibratorUtils;
 import com.asteragram.messenger.utils.ui.predictiveback.PredictiveBackAnimationHelper;
@@ -260,7 +264,39 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
         public ColorFilter getColorFilter() {
             return colorFilter;
         }
+
+        /* AsteraGram themes: the sheet is glass over the blurred screen, inside of its stock shape */
+        private BottomSheet sheet;
+        private final Rect glassPadding = new Rect();
+        private final RectF glassRect = new RectF();
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            super.draw(canvas);
+            final BottomSheet sheet = this.sheet;
+            if (sheet == null || sheet.containerView == null || colorFilter == null || colorFilter != sheet.themedBackgroundFilter && colorFilter != sheet.glassBackgroundFilter
+                    || !AsteraGlassBackdrop.isGlassColor(sheet.internalBackgroundColor)) {
+                return;
+            }
+            getPadding(glassPadding);
+            final Rect bounds = getBounds();
+            glassRect.set(bounds.left + glassPadding.left, bounds.top + glassPadding.top, bounds.right - glassPadding.right, bounds.bottom);
+            final float radius = Math.max(0, Math.min(AndroidUtilities.dp(20), glassRect.height() / 2f));
+            final int color = sheet.internalBackgroundColor;
+            if (sheet.glassBackdrop != null) {
+                sheet.glassBackdrop.draw(canvas, sheet.containerView, glassRect, radius, AndroidUtilities.dp(24), color, AsteraGlassBackdrop.sheetDensity(color), getAlpha() / 255f);
+            } else if (glassRect.height() > 0) {
+                canvas.save();
+                canvas.clipRect(glassRect);
+                glassRect.bottom += AndroidUtilities.dp(24);
+                AsteraGlassShell.draw(canvas, glassRect, radius, getAlpha() / 255f, AsteraGlassTint.isDark(color), false);
+                canvas.restore();
+            }
+        }
     }
+
+    private AsteraGlassBackdrop glassBackdrop;
+    private ColorFilter glassBackgroundFilter;
     protected int backgroundPaddingTop;
     protected int backgroundPaddingLeft;
 
@@ -1508,6 +1544,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
         Rect padding = new Rect();
         shadowDrawable = new FilterTrackingDrawable(context.getResources().getDrawable(R.drawable.sheet_shadow_round).mutate());
+        ((FilterTrackingDrawable) shadowDrawable).sheet = this;
         shadowDrawable.setColorFilter(themedBackgroundFilter = new PorterDuffColorFilter(internalBackgroundColor = getThemedColor(Theme.key_dialogBackground), PorterDuff.Mode.MULTIPLY));
         shadowDrawable.getPadding(padding);
         backgroundPaddingLeft = padding.left;
@@ -1912,6 +1949,7 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     public void setBackgroundColor(int color) {
         shadowDrawable.setColorFilter(color, PorterDuff.Mode.MULTIPLY);
+        glassBackgroundFilter = shadowDrawable.getColorFilter();
         if (internalBackgroundColor != color) {
             internalBackgroundColor = color;
             if (container != null) {
@@ -1927,6 +1965,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
     @Override
     public void show() {
         if (!AndroidUtilities.isSafeToShow(getContext())) return;
+        if (AsteraGlassBackdrop.isGlassColor(internalBackgroundColor)) {
+            glassBackdrop = AsteraGlassBackdrop.capture(null);
+        }
         if (attachedFragment != null) {
             onCreateInternal();
         } else {

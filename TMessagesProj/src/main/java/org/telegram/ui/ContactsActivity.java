@@ -1407,6 +1407,12 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     // AsteraGram: Contacts | Calls segmented switch, pinned under the action bar.
     private static final int ASTERA_TAB_SWITCH_HEIGHT = 44;
+
+    private static float[] tabSwitchRadii() {
+        final float[] radii = new float[8];
+        java.util.Arrays.fill(radii, AndroidUtilities.dp(ASTERA_TAB_SWITCH_HEIGHT / 2f));
+        return radii;
+    }
     private android.view.View asteraTabSwitch;
     private android.widget.LinearLayout asteraTabRow;
     private boolean showAsteraTabSwitch;
@@ -1461,17 +1467,19 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
                     bubble.set(selected.getLeft(), selected.getTop(), selected.getRight(), selected.getBottom());
                     bubbleDrag.apply(bubble);
                     bubblePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider()));
-                    canvas.drawRoundRect(bubble, bubble.height() / 2f, bubble.height() / 2f, bubblePaint);
+                    final int glass = com.asteragram.messenger.utils.ui.AsteraGlassTint.isDark(bubblePaint.getColor()) ? 0x33FFFFFF : 0xF2FFFFFF;
+                    if (!com.asteragram.messenger.utils.ui.AsteraGlassShape.draw(canvas, bubble, bubble.height() / 2f, glass)) {
+                        canvas.drawRoundRect(bubble, bubble.height() / 2f, bubble.height() / 2f, bubblePaint);
+                    }
                 }
                 super.dispatchDraw(canvas);
             }
         };
         asteraTabRow = row;
         row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
-        android.graphics.drawable.GradientDrawable containerBg = new android.graphics.drawable.GradientDrawable();
-        containerBg.setCornerRadius(AndroidUtilities.dp(ASTERA_TAB_SWITCH_HEIGHT / 2f));
-        containerBg.setColor(Theme.getColor(Theme.key_actionBarActionModeDefault, getResourceProvider()));
-        row.setBackground(containerBg);
+        row.setBackground(new com.asteragram.messenger.utils.ui.AsteraGlassShape(
+            new android.graphics.drawable.shapes.RoundRectShape(tabSwitchRadii(), null, null),
+            Theme.getColor(Theme.key_actionBarActionModeDefault, getResourceProvider())));
         row.setPadding(AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3));
 
         android.widget.TextView contactsTab = buildAsteraSegTab(context, getString(R.string.Contacts), true);

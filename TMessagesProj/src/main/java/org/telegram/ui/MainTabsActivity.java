@@ -206,7 +206,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void initBlurSources() {
-        iBlur3SourceColor = new GlassSourceColor();
+        iBlur3SourceColor = new GlassSourceColor().asScreen();
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             iBlur3SourceTabGlass = createTabSource(false);
@@ -241,6 +241,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             @Override
             public void renderNodeCalculateHash(IBlur3Hash hash) {
                 hash.add(getThemedColor(Theme.key_windowBackgroundWhite));
+                hash.add(com.asteragram.messenger.utils.ui.AsteraScreen.getGeneration());
                 hash.add(SharedConfig.chatBlurEnabled());
 
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
@@ -273,7 +274,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 final int width = fragmentView.getMeasuredWidth();
                 final int height = fragmentView.getMeasuredHeight();
 
-                canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                iBlur3SourceColor.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                iBlur3SourceColor.draw(canvas, 0, 0, canvas.getWidth(), canvas.getHeight());
 
                 for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
                     final FragmentState state = fragmentsArr.valueAt(a);
@@ -1599,6 +1601,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             alpha = 0.0f;
         }
 
+        if (com.asteragram.messenger.utils.ui.AsteraScreen.isActive()) {
+            // the glass of the tab bar has something to show
+            alpha *= 0.6f;
+        }
         fadeView.setAlpha(alpha);
         fadeView.setTranslationY(isProfile * dp(48));
         fadeView.setVisibility(alpha > 0 ? View.VISIBLE : View.GONE);

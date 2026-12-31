@@ -120,7 +120,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
         addView(rippleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         if (filled) {
-            ThemeBind.fillBackground(this, Theme.createRoundRectDrawable(dp(radiusDp), backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
+            ThemeBind.fillBackground(this, com.asteragram.messenger.utils.ui.AsteraGlassShape.round(dp(radiusDp), backgroundColor = Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider)), ThemeBind.of(Theme.key_featuredStickers_addButton), resourcesProvider);
         }
 
         paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -172,7 +172,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
     }
 
     private void setFilledBackground() {
-        final Drawable drawable = Theme.createRoundRectDrawable(dp(radiusDp), backgroundColor);
+        final Drawable drawable = com.asteragram.messenger.utils.ui.AsteraGlassShape.round(dp(radiusDp), backgroundColor);
         if (customBackgroundColor) {
             setBackground(drawable);
         } else {
@@ -193,7 +193,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
     public void setColor(int color) {
         if (filled) {
             customBackgroundColor = true;
-            setBackground(Theme.createRoundRectDrawable(dp(radiusDp), backgroundColor = color));
+            setBackground(com.asteragram.messenger.utils.ui.AsteraGlassShape.round(dp(radiusDp), backgroundColor = color));
         } else {
             customTextColor = true;
             text.setTextColor(color);
@@ -203,7 +203,7 @@ public class ButtonWithCounterView extends FrameLayout implements Loadable, Them
 
     public void setColor(int color, int rippleColor) {
         if (filled) {
-            setBackground(Theme.createRoundRectDrawable(dp(radiusDp), color));
+            setBackground(com.asteragram.messenger.utils.ui.AsteraGlassShape.round(dp(radiusDp), color));
         } else {
             text.setTextColor(color);
         }

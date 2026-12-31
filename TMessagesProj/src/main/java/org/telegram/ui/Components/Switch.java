@@ -36,6 +36,8 @@ import androidx.annotation.Keep;
 import androidx.dynamicanimation.animation.FloatPropertyCompat;
 import androidx.dynamicanimation.animation.SpringAnimation;
 
+import com.asteragram.messenger.utils.ui.AsteraGlassTint;
+import com.asteragram.messenger.utils.ui.AsteraScreen;
 import com.asteragram.messenger.utils.ui.material.SwitchUiHelper;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -78,6 +80,7 @@ public class Switch extends View implements Theme.Colorable {
     private Paint paint2;
     private final float[] iconLines = new float[8];
     private Paint outlinePaint;
+    private final Paint glassEdgePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private int drawIconType;
     private float iconProgress = 1.0f;
@@ -458,6 +461,7 @@ public class Switch extends View implements Theme.Colorable {
 
     @Override
     protected void onDraw(Canvas canvas) {
+        glassEdgePaint.setStyle(Paint.Style.STROKE);
         if (getVisibility() != VISIBLE) {
             return;
         }
@@ -480,6 +484,12 @@ public class Switch extends View implements Theme.Colorable {
         int x = 0;
         float y = 0;
         int width = dp(31);
+        // AsteraGram themes: a glass capsule with the thumb inside
+        final boolean glass = !newStyle && AsteraScreen.isActive();
+        if (glass) {
+            width = dp(36);
+        }
+        final boolean glassDark = glass && AsteraGlassTint.isDark(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
         float thumbCx;
         float thumbCy;
         if (newStyle) {
@@ -488,16 +498,16 @@ public class Switch extends View implements Theme.Colorable {
         } else {
             x = (getMeasuredWidth() - width) / 2;
             y = (getMeasuredHeight() - AndroidUtilities.dpf2(14)) / 2;
-            thumbCx = x + dp(8) + (int) (dp(16) * progress);
+            thumbCx = x + dp(glass ? 10 : 8) + (int) (dp(16) * progress);
             thumbCy = getMeasuredHeight() / 2;
         }
         int tx = (int) thumbCx;
         int ty = (int) thumbCy;
 
-        final int trackColor = processColor(SwitchUiHelper.getUnselectedTrackColor(trackColorKey, resourcesProvider));
-        final int trackCheckedColor = processColor(SwitchUiHelper.getSelectedTrackColor(trackCheckedColorKey, resourcesProvider));
-        final int unselectedThumbColor = processColor(SwitchUiHelper.getUnselectedThumbColor(trackColorKey, thumbColorKey, resourcesProvider));
-        final int selectedThumbColor = processColor(SwitchUiHelper.getSelectedThumbColor(thumbCheckedColorKey, resourcesProvider));
+        final int trackColor = glass ? (glassDark ? 0x33FFFFFF : 0x24000000) : processColor(SwitchUiHelper.getUnselectedTrackColor(trackColorKey, resourcesProvider));
+        final int trackCheckedColor = glass ? (glassDark ? 0xE0FFFFFF : 0xE0111114) : processColor(SwitchUiHelper.getSelectedTrackColor(trackCheckedColorKey, resourcesProvider));
+        final int unselectedThumbColor = glass ? (glassDark ? 0xFFE9E9EE : 0xFFFFFFFF) : processColor(SwitchUiHelper.getUnselectedThumbColor(trackColorKey, thumbColorKey, resourcesProvider));
+        final int selectedThumbColor = glass ? (glassDark ? 0xFF1C1C1F : 0xFFFFFFFF) : processColor(SwitchUiHelper.getSelectedThumbColor(thumbCheckedColorKey, resourcesProvider));
 
         int color1;
         int color2;
@@ -574,6 +584,14 @@ public class Switch extends View implements Theme.Colorable {
                     rectF.inset(outlineWidth / 2f, outlineWidth / 2f);
                     canvasToDraw.drawRoundRect(rectF, trackRadius - outlineWidth / 2f, trackRadius - outlineWidth / 2f, outlinePaint);
                 }
+            } else if (glass) {
+                rectF.set(x + offset, ty - dp(10) + offset, x + width + offset, ty + dp(10) + offset);
+                canvasToDraw.drawRoundRect(rectF, dp(10), dp(10), paint);
+                final float edge = AndroidUtilities.dpf2(0.8f);
+                rectF.inset(edge / 2f, edge / 2f);
+                glassEdgePaint.setStrokeWidth(edge);
+                glassEdgePaint.setColor(glassDark ? 0x4DFFFFFF : 0x99000000);
+                canvasToDraw.drawRoundRect(rectF, dp(10) - edge / 2f, dp(10) - edge / 2f, glassEdgePaint);
             } else {
                 rectF.set(x, y, x + width, y + AndroidUtilities.dpf2(14));
                 canvasToDraw.drawRoundRect(rectF, AndroidUtilities.dpf2(7), AndroidUtilities.dpf2(7), paint);

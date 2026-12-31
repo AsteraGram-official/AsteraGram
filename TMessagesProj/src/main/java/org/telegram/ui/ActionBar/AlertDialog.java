@@ -63,6 +63,9 @@ import androidx.annotation.RequiresApi;
 import androidx.core.graphics.ColorUtils;
 
 import com.asteragram.messenger.ExteraConfig;
+import com.asteragram.messenger.utils.ui.AsteraGlassBackdrop;
+import com.asteragram.messenger.utils.ui.AsteraGlassShell;
+import com.asteragram.messenger.utils.ui.AsteraGlassTint;
 import com.asteragram.messenger.security.SensitiveRequestConfirmation;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -378,12 +381,15 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
         blurredNativeBackground = supportsNativeBlur() && progressViewStyle == ALERT_TYPE_MESSAGE;
         // the snapshot is blurred once on the CPU, so it needs no RenderEffect: below it the blur setting is hidden
         blurredBackground = (blurredNativeBackground || !supportsNativeBlur()
-            && (!LiteMode.isBlurSupported() || LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR))) && isDark;
+            && (!LiteMode.isBlurSupported() || LiteMode.isEnabled(LiteMode.FLAG_CHAT_BLUR))) && (isDark || AsteraGlassBackdrop.isGlassColor(backgroundColor));
 
         backgroundPaddings = new Rect();
         if (progressStyle != ALERT_TYPE_SPINNER || blurredBackground) {
             shadowDrawable = context.getResources().getDrawable(R.drawable.popup_fixed_alert4).mutate();
             blurOpacity = progressStyle == ALERT_TYPE_SPINNER ? 0.55f : (isDark ? 0.80f : 0.985f);
+            if (progressStyle != ALERT_TYPE_SPINNER && AsteraGlassBackdrop.isGlassColor(backgroundColor)) {
+                blurOpacity = isDark ? 0.62f : 0.80f;
+            }
             shadowDrawable.setColorFilter(new PorterDuffColorFilter(backgroundColor, PorterDuff.Mode.MULTIPLY));
             shadowDrawable.getPadding(backgroundPaddings);
         }
@@ -700,6 +706,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
                     blurDrawableBounds.bottom = (int) AndroidUtilities.rectTmp.bottom;
                     blurDrawable.setBounds(blurDrawableBounds);
                     blurDrawable.draw(canvas);
+                    if (AsteraGlassBackdrop.isGlassColor(backgroundColor)) {
+                        AsteraGlassShell.draw(canvas, AndroidUtilities.rectTmp, r, 1f, AsteraGlassTint.isDark(backgroundColor), false);
+                    }
                 } else {
                     if (backgroundPaint == null) {
                         backgroundPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -1535,6 +1544,9 @@ public class AlertDialog extends Dialog implements Drawable.Callback, Notificati
 
     /** The dialog's background at {@link #blurOpacity} over the dim, in one color over the blurred snapshot. */
     private int getBlurTint() {
+        if (progressViewStyle != ALERT_TYPE_SPINNER && AsteraGlassBackdrop.isGlassColor(backgroundColor)) {
+            return Theme.multAlpha(backgroundColor, blurOpacity);
+        }
         final int dimColor = ColorUtils.setAlphaComponent(0xFF000000, (int) (0xFF * dimAlpha));
         return ColorUtils.compositeColors(Theme.multAlpha(backgroundColor, blurOpacity), dimColor);
     }
