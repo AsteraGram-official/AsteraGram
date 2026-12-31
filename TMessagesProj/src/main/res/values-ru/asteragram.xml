@@ -1765,6 +1765,11 @@
     <string name="AsteraDeletedClearChatsConfirm">Удалённых сообщений в чатах: %1$d. Убрать их насовсем? Архив останется.</string>
     <string name="AsteraDeletedPreviewMessage">Это сообщение удалили, но вы его всё равно видите.</string>
     <string name="AsteraPickColor">Выбор цвета</string>
+    <string name="AsteraTileSample">Аа</string>
+    <string name="AsteraTileChatIn">Как тебе?</string>
+    <string name="AsteraTileChatOut">Очень стильно</string>
+    <string name="AsteraTileRestored">Вернулось</string>
+    <string name="AsteraTileDeleted">Удалено</string>
     <string name="AsteraMyStyle">Цвет имени и рамка</string>
     <string name="AsteraMyStyleSummary">Их видят все, у кого AsteraGram</string>
     <string name="AsteraMyStylePreview">Так вас видят другие</string>

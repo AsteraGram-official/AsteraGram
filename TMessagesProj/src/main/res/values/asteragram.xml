@@ -1733,6 +1733,11 @@
     <string name="AsteraDeletedClearChatsConfirm">Deleted messages that are kept in chats: %1$d. Remove them for good? The archive stays.</string>
     <string name="AsteraDeletedPreviewMessage">This message was deleted, but you still see it.</string>
     <string name="AsteraPickColor">Choose a color</string>
+    <string name="AsteraTileSample">Aa</string>
+    <string name="AsteraTileChatIn">How\'s this?</string>
+    <string name="AsteraTileChatOut">So stylish</string>
+    <string name="AsteraTileRestored">Restored</string>
+    <string name="AsteraTileDeleted">Deleted</string>
     <string name="AsteraMyStyle">Name color and avatar frame</string>
     <string name="AsteraMyStyleSummary">Everyone with AsteraGram sees them</string>
     <string name="AsteraMyStylePreview">This is how others see you</string>

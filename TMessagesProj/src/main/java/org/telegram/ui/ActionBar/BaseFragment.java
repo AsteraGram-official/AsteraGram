@@ -987,8 +987,11 @@ public abstract class BaseFragment {
         updateSheetsVisibility();
     }
 
+    /** AsteraGram: the tile this page opens from and closes into, null for the usual transition. */
+    public com.asteragram.messenger.utils.ui.AsteraReveal asteraReveal;
+
     public AnimatorSet onCustomTransitionAnimation(boolean isOpen, Runnable callback) {
-        return null;
+        return asteraReveal == null ? null : asteraReveal.create(fragmentView, isOpen, callback);
     }
 
     public void onLowMemory() {

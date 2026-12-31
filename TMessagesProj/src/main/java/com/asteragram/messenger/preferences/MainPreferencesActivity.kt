@@ -14,34 +14,45 @@
 package com.asteragram.messenger.preferences
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
-import android.view.Gravity
-import android.widget.TextView
-import com.asteragram.messenger.utils.AppUtils
+import android.widget.FrameLayout
+import androidx.core.content.pm.PackageInfoCompat
+import androidx.recyclerview.widget.RecyclerView
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.ui.PluginsActivity
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity
 import com.asteragram.messenger.preferences.appearance.AsteraThemePickerActivity
+import com.asteragram.messenger.preferences.appearance.AsteraThemePreset
 import com.asteragram.messenger.preferences.appearance.MyStyleActivity
 import com.asteragram.messenger.preferences.chats.ChatsPreferencesActivity
 import com.asteragram.messenger.preferences.chats.DeletedMessagesActivity
 import com.asteragram.messenger.preferences.chats.DeletedMessagesLookActivity
-import com.asteragram.messenger.preferences.components.HeaderSettingsCell
+import com.asteragram.messenger.preferences.home.HomeHeader
+import com.asteragram.messenger.preferences.home.HomeTile
+import com.asteragram.messenger.preferences.home.HomeTiles
+import com.asteragram.messenger.preferences.utils.IconShapeHelper
 import com.asteragram.messenger.useSystemIconShape
+import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.utils.system.VibratorUtils
+import com.asteragram.messenger.utils.ui.AsteraReveal
+import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.BuildVars
-import org.telegram.messenger.LocaleController.formatPluralString
+import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.tgnet.TLRPC
-import org.telegram.ui.ActionBar.Theme
+import org.telegram.ui.ActionBar.ActionBar
+import org.telegram.ui.ActionBar.BaseFragment
 import org.telegram.ui.Components.ItemOptions
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl
 import org.telegram.ui.LaunchActivity
 import org.telegram.ui.ProxyListActivity
 import org.telegram.ui.community.CommunitySheet
@@ -68,12 +79,16 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         val id: Int = ordinal + 1
     }
 
-    private lateinit var headerSettingsCell: HeaderSettingsCell
-    private lateinit var versionFooter: TextView
+    private lateinit var tiles: HomeTiles
+    private lateinit var header: HomeHeader
+    private var topInset = AndroidUtilities.statusBarHeight
+    private var entered = false
     private var communityRequested = false
 
     override fun getTitle(): String = getString(R.string.Preferences)
-    override fun needHideTitle(): Boolean = true
+    // the name of the app is on the page itself, and goes to the top with the scroll
+    override fun needHideTitle(): Boolean = false
+    override fun clipListToPadding(): Boolean = false
 
     override fun onFragmentCreate(): Boolean {
         notificationCenter.addWeakObserver(this, NotificationCenter.chatInfoDidLoad)
@@ -86,69 +101,121 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     }
 
     override fun createView(context: Context): View {
-        headerSettingsCell = HeaderSettingsCell(context)
-        versionFooter = TextView(context).apply {
-            text = AppUtils.getVersionAttributionText()
-            textSize = 14f
-            gravity = Gravity.CENTER
-            setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText4))
-            setPadding(dp(20f), dp(12f), dp(20f), dp(16f))
-        }
-        fragmentView = super.createView(context)
-        // Fixed card shape for this page only; the removed sections setting stays disabled.
-        listView.setSections(dp(12f), dp(18f).toFloat(), false)
+        registerLinks()
+        tiles = HomeTiles(context, currentAccount, AppUtils.getVersionAttributionText(), PluginsController.isPluginEngineSupported(), resourceProvider, object : HomeTiles.Delegate {
+            override fun onOpen(page: HomeTiles.Page, tile: HomeTile) = open(itemOf(page), tile)
+            override fun onThemePicked(index: Int, from: View) = pickTheme(index, from)
+            override fun getSelectedTheme(): Int = when (AsteraThemePreset.selected()) {
+                AsteraThemePreset.NOIR -> HomeTiles.THEME_BLACK
+                AsteraThemePreset.CLOUD -> HomeTiles.THEME_WHITE
+                AsteraThemePreset.TELEGRAM -> HomeTiles.THEME_TELEGRAM
+            }
+        })
+        val contentView = super.createView(context) as FrameLayout
+        actionBar.setTitle("")
+        actionBar.setDrawGlassTitle(false)
         if (parentLayout?.isRightLayout == true) actionBar.setBackButtonImage(R.drawable.ic_ab_close)
+
+        header = createHeader(context)
+        contentView.addView(header, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP))
+        tiles.layout.setList(listView)
+        listView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) = onListMoved()
+        })
+        listView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> onListMoved() }
+
         if (findChannel()?.min != false) {
             messagesController.userNameResolver.resolve(CHANNEL_USERNAME) { }
         }
-        return fragmentView
+        return contentView
+    }
+
+    private fun createHeader(context: Context): HomeHeader {
+        val app = context.applicationContext
+        val version = StringBuilder(BuildVars.BUILD_VERSION_STRING)
+        try {
+            val info = app.packageManager.getPackageInfo(app.packageName, 0)
+            version.append(" (").append(PackageInfoCompat.getLongVersionCode(info)).append(")")
+        } catch (e: Exception) {
+            FileLog.e(e)
+        }
+        val glass = baseSimpleGlass.factory
+        val colors = BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider)
+        return HomeHeader(
+            context,
+            BitmapFactory.decodeResource(context.resources, R.drawable.astera_icon_base),
+            BitmapFactory.decodeResource(context.resources, R.drawable.asteragram_mark, BitmapFactory.Options().apply { inSampleSize = 2 }),
+            getString(R.string.exteraAppName),
+            version.toString(),
+            { size -> IconShapeHelper.getFinalIconShapePath(size, size, size / 4f) },
+            ActionBar.getCurrentActionBarHeight(),
+            resourceProvider,
+            { owner -> glass.create(owner).setColorProvider(colors).setRadius(dp(23f).toFloat()).setPadding(dp(6f)) },
+            dp(6f)
+        ).apply {
+            setInsetTop(topInset, ActionBar.getCurrentActionBarHeight())
+            setOnClickListener {
+                if (!BuildVars.PM_BUILD) (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
+            }
+            setOnLongClickListener { view ->
+                useSystemIconShape = !useSystemIconShape
+                view.performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
+                updateShape()
+                true
+            }
+        }
+    }
+
+    /** The tiles are not rows of the list, but the search and the links to settings know them as rows. */
+    private fun registerLinks() {
+        fun link(item: PreferenceItem, title: Int, icon: Int, alias: String) {
+            uButton(item, getString(title), icon, linkAlias = alias)
+        }
+        link(PreferenceItem.THEME_CATEGORY, R.string.AsteraThemePicker, R.drawable.msg_theme, "asteraTheme")
+        link(PreferenceItem.STYLE_CATEGORY, R.string.AsteraMyStyle, R.drawable.msg_colors, "myStyle")
+        link(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance")
+        link(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats")
+        link(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general")
+        link(PreferenceItem.GHOST_CATEGORY, R.string.AsteraGhostMode, R.drawable.msg_secret, "ghostMode")
+        link(PreferenceItem.PROXY_CATEGORY, R.string.Proxy, R.drawable.msg2_data, "proxy")
+        link(PreferenceItem.ARCHIVE_CATEGORY, R.string.AsteraDeletedArchive, R.drawable.msg_delete, "deletedArchive")
+        link(PreferenceItem.DELETED_LOOK, R.string.AsteraDeletedLook, R.drawable.msg_customize, "deletedLook")
+        if (PluginsController.isPluginEngineSupported()) {
+            link(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins")
+        }
+        link(PreferenceItem.CHANNEL, R.string.AsteraSettingsOfficialChannel, R.drawable.msg_channel, "channel")
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asCustomShadow(headerSettingsCell, LayoutHelper.WRAP_CONTENT).setId(PreferenceItem.HEADER_CELL.id))
-
-        fun addCard(item: PreferenceItem, title: Int, icon: Int, alias: String, summary: Int = 0) {
-            items.add(uButton(
-                item, getString(title), icon,
-                subtext = if (summary == 0) null else getString(summary),
-                showDivider = false,
-                linkAlias = alias
-            ))
-            // A native shadow item ends the previous rounded section instead of keeping rows in one group.
-            items.add(UItem.asShadow())
-        }
-
-        addCard(PreferenceItem.THEME_CATEGORY, R.string.AsteraThemePicker, R.drawable.msg_theme, "asteraTheme", R.string.AsteraThemePickerSummary)
-        addCard(PreferenceItem.STYLE_CATEGORY, R.string.AsteraMyStyle, R.drawable.msg_colors, "myStyle", R.string.AsteraMyStyleSummary)
-        addCard(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance", R.string.AsteraCardAppearanceSummary)
-        addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
-        addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
-        addCard(PreferenceItem.GHOST_CATEGORY, R.string.AsteraGhostMode, R.drawable.msg_secret, "ghostMode", R.string.AsteraGhostCardSummary)
-        addCard(PreferenceItem.PROXY_CATEGORY, R.string.Proxy, R.drawable.msg2_data, "proxy", R.string.AsteraProxySummary)
-        addCard(PreferenceItem.ARCHIVE_CATEGORY, R.string.AsteraDeletedArchive, R.drawable.msg_delete, "deletedArchive", R.string.AsteraDeletedArchiveSummary)
-        addCard(PreferenceItem.DELETED_LOOK, R.string.AsteraDeletedLook, R.drawable.msg_customize, "deletedLook", R.string.AsteraDeletedLookSummary)
-        if (PluginsController.isPluginEngineSupported()) {
-            addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
-        }
-        addCard(PreferenceItem.CHANNEL, R.string.AsteraSettingsOfficialChannel, R.drawable.msg_channel, "channel")
-        items.add(UItem.asCustomShadow(versionFooter, LayoutHelper.WRAP_CONTENT))
+        items.add(UItem.asCustomShadow(tiles.layout, LayoutHelper.WRAP_CONTENT).setChecked(true).setId(PreferenceItem.HEADER_CELL.id))
     }
 
-    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        if (item.id <= 0 || item.id > PreferenceItem.entries.size) return
-        val clickedItem = PreferenceItem.entries[item.id - 1]
-        when (clickedItem) {
-            PreferenceItem.HEADER_CELL -> if (!BuildVars.PM_BUILD) (parentActivity as? LaunchActivity)?.checkAppUpdate(true)
-            PreferenceItem.GENERAL_CATEGORY -> presentFragment(GeneralPreferencesActivity())
-            PreferenceItem.APPEARANCE_CATEGORY -> presentFragment(AppearancePreferencesActivity())
-            PreferenceItem.CHATS_CATEGORY -> presentFragment(ChatsPreferencesActivity())
-            PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
-            PreferenceItem.GHOST_CATEGORY -> presentFragment(GhostPreferencesActivity())
-            PreferenceItem.PROXY_CATEGORY -> presentFragment(ProxyListActivity())
-            PreferenceItem.ARCHIVE_CATEGORY -> presentFragment(DeletedMessagesActivity())
-            PreferenceItem.STYLE_CATEGORY -> presentFragment(MyStyleActivity())
-            PreferenceItem.DELETED_LOOK -> presentFragment(DeletedMessagesLookActivity())
-            PreferenceItem.THEME_CATEGORY -> presentFragment(AsteraThemePickerActivity())
+    private fun itemOf(page: HomeTiles.Page): PreferenceItem = when (page) {
+        HomeTiles.Page.THEME -> PreferenceItem.THEME_CATEGORY
+        HomeTiles.Page.STYLE -> PreferenceItem.STYLE_CATEGORY
+        HomeTiles.Page.APPEARANCE -> PreferenceItem.APPEARANCE_CATEGORY
+        HomeTiles.Page.GHOST -> PreferenceItem.GHOST_CATEGORY
+        HomeTiles.Page.CHATS -> PreferenceItem.CHATS_CATEGORY
+        HomeTiles.Page.GENERAL -> PreferenceItem.GENERAL_CATEGORY
+        HomeTiles.Page.PROXY -> PreferenceItem.PROXY_CATEGORY
+        HomeTiles.Page.ARCHIVE -> PreferenceItem.ARCHIVE_CATEGORY
+        HomeTiles.Page.DELETED_LOOK -> PreferenceItem.DELETED_LOOK
+        HomeTiles.Page.PLUGINS -> PreferenceItem.PLUGINS_CATEGORY
+        HomeTiles.Page.CHANNEL -> PreferenceItem.CHANNEL
+    }
+
+    private fun open(item: PreferenceItem, view: View) {
+        when (item) {
+            PreferenceItem.GENERAL_CATEGORY -> openPage(GeneralPreferencesActivity(), view)
+            PreferenceItem.APPEARANCE_CATEGORY -> openPage(AppearancePreferencesActivity(), view)
+            PreferenceItem.CHATS_CATEGORY -> openPage(ChatsPreferencesActivity(), view)
+            PreferenceItem.PLUGINS_CATEGORY -> openPage(PluginsActivity(), view)
+            PreferenceItem.GHOST_CATEGORY -> openPage(GhostPreferencesActivity(), view)
+            PreferenceItem.PROXY_CATEGORY -> openPage(ProxyListActivity(), view)
+            PreferenceItem.ARCHIVE_CATEGORY -> openPage(DeletedMessagesActivity(), view)
+            PreferenceItem.STYLE_CATEGORY -> openPage(MyStyleActivity(), view)
+            PreferenceItem.DELETED_LOOK -> openPage(DeletedMessagesLookActivity(), view)
+            PreferenceItem.THEME_CATEGORY -> openPage(AsteraThemePickerActivity(), view)
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
             PreferenceItem.COMMUNITY -> {
@@ -160,19 +227,78 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
                     showCommunityOptions(view)
                 }
             }
+            PreferenceItem.HEADER_CELL -> Unit
         }
     }
 
-    override fun onLongClick(item: UItem, view: View, position: Int, x: Float, y: Float): Boolean {
-        if (item.id <= 0 || item.id > PreferenceItem.entries.size) return false
-        val clickedItem = PreferenceItem.entries[item.id - 1]
-        if (clickedItem == PreferenceItem.HEADER_CELL) {
-            useSystemIconShape = !useSystemIconShape
-            view.performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
-            view.invalidate()
-            return true
+    /** The page grows out of its tile. */
+    private fun openPage(fragment: BaseFragment, view: View) {
+        if (view is HomeTile) {
+            fragment.asteraReveal = AsteraReveal(view, view.radius, tiles.layout, header)
         }
-        return super.onLongClick(item, view, position, x, y)
+        presentFragment(fragment)
+    }
+
+    private fun pickTheme(index: Int, from: View) {
+        val preset = when (index) {
+            HomeTiles.THEME_BLACK -> AsteraThemePreset.NOIR
+            HomeTiles.THEME_WHITE -> AsteraThemePreset.CLOUD
+            else -> AsteraThemePreset.TELEGRAM
+        }
+        // the bubble gets to its place first: the old colors stay under the new ones as a still picture
+        AndroidUtilities.runOnUIThread({
+            if (!from.isAttachedToWindow || !preset.apply(this, from)) {
+                tiles.refresh(true)
+            }
+        }, 220)
+    }
+
+    private fun onListMoved() {
+        tiles.layout.onScroll()
+        header.setScrolled(tiles.layout.getScrolled(listView.paddingTop))
+    }
+
+    override fun onInsets(left: Int, top: Int, right: Int, bottom: Int) {
+        super.onInsets(left, top, right, bottom)
+        topInset = top
+        header.setInsetTop(top, ActionBar.getCurrentActionBarHeight())
+    }
+
+    override fun onResume() {
+        super.onResume()
+        tiles.refresh(true)
+        tiles.layout.setActive(true)
+        header.setActive(true)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        if (!::tiles.isInitialized) return
+        tiles.layout.stop()
+        header.setActive(false)
+    }
+
+    override fun onTransitionAnimationStart(isOpen: Boolean, backward: Boolean) {
+        super.onTransitionAnimationStart(isOpen, backward)
+        if (isOpen && !backward && !entered) {
+            entered = true
+            tiles.layout.playEntrance()
+            header.playEntrance()
+        }
+    }
+
+    override fun scrollToItem(itemId: Int) {
+        if (!::tiles.isInitialized) return
+        val tile = HomeTiles.Page.entries.firstOrNull { itemOf(it).id == itemId }?.let(tiles::get)
+        if (tile == null) {
+            super.scrollToItem(itemId)
+            return
+        }
+        listView.postDelayed({
+            // the middle of the tile to the middle of the page
+            layoutManager.scrollToPositionWithOffset(0, listView.height / 2 - tiles.layout.middleOf(tile) - listView.paddingTop)
+            listView.postDelayed({ tile.blink() }, 350)
+        }, 100)
     }
 
     override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
@@ -236,8 +362,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             messagesController.loadFullChat(community.id, classGuid, false)
         }
     }
-
-    override fun clipListToPadding(): Boolean = true
 
     private companion object {
         const val CHANNEL_USERNAME = "astera_gram"

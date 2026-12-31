@@ -198,7 +198,7 @@ abstract class BasePreferencesActivity : BaseFragment() {
 
     protected open fun initializeOptionStrings() {}
 
-    fun scrollToItem(itemId: Int) {
+    open fun scrollToItem(itemId: Int) {
         if (!::listView.isInitialized) return
         val position = listView.findPositionByItemId(itemId)
         if (position in 0 until (listView.adapter?.itemCount ?: 0)) {

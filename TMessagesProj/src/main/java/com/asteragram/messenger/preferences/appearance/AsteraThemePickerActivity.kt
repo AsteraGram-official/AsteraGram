@@ -18,33 +18,23 @@ import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.Theme
-import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
-import java.io.File
 
 /** AsteraGram: picks between the usual Telegram theme and the bundled black and white themes. */
 class AsteraThemePickerActivity : BasePreferencesActivity() {
-
-    private enum class Option(val asset: String?, val themeName: String?, val title: Int) {
-        TELEGRAM(null, null, R.string.AsteraThemePickerTelegram),
-        NOIR("asteragram_noir.attheme", "AsteraGram Noir", R.string.AsteraThemePickerNoir),
-        CLOUD("asteragram_cloud.attheme", "AsteraGram Cloud", R.string.AsteraThemePickerCloud);
-
-        val themeKey: String? get() = themeName?.let { "$it.attheme" }
-    }
 
     private var previews: PreviewsView? = null
 
     override fun getTitle(): String = getString(R.string.AsteraThemePicker)
 
     override fun createView(context: Context): View {
-        val options = Option.entries.map { option ->
+        val options = AsteraThemePreset.entries.map { option ->
             PreviewsView.Card(getString(option.title), colorsFor(context, option))
         }
-        previews = PreviewsView(context, options) { index, view -> apply(Option.entries[index], view) }
-        previews?.selected = selectedOption().ordinal
+        previews = PreviewsView(context, options) { index, view -> apply(AsteraThemePreset.entries[index], view) }
+        previews?.selected = AsteraThemePreset.selected().ordinal
         return super.createView(context)
     }
 
@@ -53,45 +43,15 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
         items.add(UItem.asShadow(getString(R.string.AsteraThemePickerInfo)))
     }
 
-    private fun selectedOption(): Option {
-        val key = Theme.getActiveTheme()?.getKey()
-        return Option.entries.firstOrNull { it.themeKey != null && it.themeKey == key } ?: Option.TELEGRAM
-    }
-
-    private fun apply(option: Option, from: View) {
-        val ctx = context ?: return
-        try {
-            val themeInfo = if (option.asset == null) {
-                Theme.getTheme("Blue")
-            } else {
-                val tmp = File(ctx.cacheDir, option.asset)
-                ctx.assets.open("astera_themes/${option.asset}").use { input ->
-                    tmp.outputStream().use { output -> input.copyTo(output) }
-                }
-                Theme.installBundledThemeFile(tmp, option.themeName!!)
-            }
-            if (themeInfo == null) {
-                showError()
-                return
-            }
-            if (option.asset != null) {
-                Theme.turnOffAutoNight(this)
-            }
-            previews?.selected = option.ordinal
-            if (themeInfo != Theme.getActiveTheme()) {
-                Theme.switchThemeWithReveal(themeInfo, false, -1, from)
-            }
-        } catch (e: Exception) {
-            FileLog.e(e)
-            showError()
+    private fun apply(option: AsteraThemePreset, from: View) {
+        val before = previews?.selected ?: 0
+        previews?.selected = option.ordinal
+        if (!option.apply(this, from)) {
+            previews?.selected = before
         }
     }
 
-    private fun showError() {
-        BulletinFactory.of(this).createErrorBulletin(getString(R.string.AsteraThemePickerError)).show()
-    }
-
-    private fun colorsFor(context: Context, option: Option): Map<String, Int> {
+    private fun colorsFor(context: Context, option: AsteraThemePreset): Map<String, Int> {
         if (option.asset == null) {
             return mapOf(
                 "actionBarDefault" to Theme.getDefaultColor(Theme.key_actionBarDefault),
@@ -122,7 +82,7 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
         }
         if (glassMessages) {
             // about what the chat looks like: the wallpaper, and the same glass for both sides
-            val noir = option == Option.NOIR
+            val noir = option == AsteraThemePreset.NOIR
             result["chat_wallpaper"] = if (noir) 0xFF2A2A2A.toInt() else 0xFFDCDCDC.toInt()
             result["chat_inBubble"] = if (noir) 0xFF484848.toInt() else 0xFFF4F4F4.toInt()
             result["chat_outBubble"] = if (noir) 0xFF6A6A6A.toInt() else 0xFFFFFFFF.toInt()
