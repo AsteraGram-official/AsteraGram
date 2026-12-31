@@ -183,14 +183,20 @@ public final class AsteraScreen {
         return true;
     }
 
-    /** Gives a screen with the gray background of the settings the pattern. */
-    public static void install(View view) {
+    /** Gives a screen with the gray background of the settings the pattern, its plain header too: no solid strip over it. */
+    public static void install(View view, View header) {
         if (view == null || view.getBackground() == null || view.getBackground().getClass() != ColorDrawable.class) {
             return;
         }
         final int color = ((ColorDrawable) view.getBackground()).getColor();
         if (Color.alpha(color) == 255 && color == (Theme.getColor(Theme.key_windowBackgroundGray) | 0xff000000)) {
             view.setBackground(new Background(color));
+            if (header != null && header.getBackground() != null && header.getBackground().getClass() == ColorDrawable.class) {
+                final int headerColor = ((ColorDrawable) header.getBackground()).getColor();
+                if (Color.alpha(headerColor) == 255 && isScreenColor(headerColor)) {
+                    header.setBackground(new Background(headerColor));
+                }
+            }
         }
     }
 

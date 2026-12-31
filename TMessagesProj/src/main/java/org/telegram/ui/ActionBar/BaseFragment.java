@@ -297,7 +297,7 @@ public abstract class BaseFragment {
     private View performCreateViewImpl(Context context) {
         final View view = createView(context);
         // AsteraGram: a quiet pattern under the glass cards of the settings
-        com.asteragram.messenger.utils.ui.AsteraScreen.install(view);
+        com.asteragram.messenger.utils.ui.AsteraScreen.install(view, actionBar);
 
         final RecyclerListView listViewForGlass = getListViewForSimpleGlass();
         final SectionsScrollView scrollViewForGlass = getScrollViewForSimpleGlass();

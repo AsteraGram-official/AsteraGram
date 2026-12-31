@@ -242,7 +242,9 @@ public class SimpleActionBarDoneButton extends View implements FactorAnimator.Ta
         if (style == Style.ACCENT) {
             fillPaint.setColor(ColorUtils.blendARGB(inactiveColor, accentColor, activeAnimator.getFloatValue()));
             rect.set(0, 0, w, h);
-            canvas.drawRoundRect(rect, h / 2f, h / 2f, fillPaint);
+            if (!com.asteragram.messenger.utils.ui.AsteraGlassShape.draw(canvas, rect, h / 2f, fillPaint.getColor())) {
+                canvas.drawRoundRect(rect, h / 2f, h / 2f, fillPaint);
+            }
         }
 
         final float loading = loadingAnimator.getFloatValue();
