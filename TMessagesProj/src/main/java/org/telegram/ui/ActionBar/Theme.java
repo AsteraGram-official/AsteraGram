@@ -3906,6 +3906,7 @@ public class Theme {
         }
 
         replaceAsteraSilverTheme(themeConfig);
+        restoreChosenTheme(themeConfig);
         sortThemes();
 
         ThemeInfo applyingTheme = null;
@@ -4171,6 +4172,147 @@ public class Theme {
         }
         applyTheme(applyingTheme, false, false, switchToTheme == 2);
         AndroidUtilities.runOnUIThread(Theme::checkAutoNightThemeConditions);
+    }
+
+    private static final String ASTERA_NOIR = "AsteraGram Noir.attheme", ASTERA_CLOUD = "AsteraGram Cloud.attheme";
+
+    /** AsteraGram: the bundled black or white theme, put in its place again if its file is gone. */
+    private static ThemeInfo installAsteraTheme(String key, SharedPreferences themeConfig) {
+        final ThemeInfo installed = themesDict.get(key);
+        if (installed != null && installed.pathToFile != null && new File(installed.pathToFile).length() > 0) {
+            return installed;
+        }
+        final File file = installed != null && installed.pathToFile != null ? new File(installed.pathToFile) : new File(ApplicationLoader.getFilesDirFixed(), key);
+        if (file.length() <= 0) {
+            final String asset = ASTERA_NOIR.equals(key) ? "asteragram_noir.attheme" : "asteragram_cloud.attheme";
+            try (java.io.InputStream in = ApplicationLoader.applicationContext.getAssets().open("astera_themes/" + asset)) {
+                if (!AndroidUtilities.copyFile(in, file)) {
+                    return installed;
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+                return installed;
+            }
+        }
+        if (installed != null) {
+            return installed;
+        }
+        final ThemeInfo info = new ThemeInfo();
+        info.name = key;
+        info.pathToFile = file.getAbsolutePath();
+        info.account = UserConfig.selectedAccount;
+        info.loadWallpapers(themeConfig);
+        themes.add(info);
+        otherThemes.add(info);
+        themesDict.put(info.getKey(), info);
+        saveThemesList(themeConfig);
+        return info;
+    }
+
+    /** Only the list: {@link #saveOtherThemes} also saves the accents, which are not loaded yet while the app starts. */
+    private static void saveThemesList(SharedPreferences themeConfig) {
+        final JSONArray array = new JSONArray();
+        for (int a = 0; a < otherThemes.size(); a++) {
+            final JSONObject object = otherThemes.get(a).getSaveJson();
+            if (object != null) {
+                array.put(object);
+            }
+        }
+        themeConfig.edit().putString("themes2", array.toString()).apply();
+    }
+
+    /**
+     * AsteraGram: the theme the user chose stays until they choose another one. The black and the white themes used to give
+     * way to the stock ones at the start of the app: with the automatic night mode on, a black theme of the day was taken
+     * for a mistake and replaced with the default one, and the dark mode of the phone brought "Dark Blue".
+     */
+    private static void restoreChosenTheme(SharedPreferences themeConfig) {
+        try {
+            final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+            final String saved = preferences.getString("theme", null);
+            final String chosen = themeConfig.getString("astera_chosen_theme", saved);
+            if (chosen == null) {
+                return;
+            }
+            final boolean own = ASTERA_NOIR.equals(chosen) || ASTERA_CLOUD.equals(chosen);
+            if (own) {
+                installAsteraTheme(ASTERA_NOIR, themeConfig);
+                installAsteraTheme(ASTERA_CLOUD, themeConfig);
+            }
+            if (themesDict.get(chosen) == null) {
+                return;
+            }
+            final SharedPreferences.Editor main = preferences.edit();
+            if (!chosen.equals(saved)) {
+                main.putString("theme", chosen);
+            }
+            if (own) {
+                pairAsteraThemes(themeConfig, preferences, main);
+                if (!themeConfig.getBoolean("astera_auto_night_checked", false)) {
+                    // left on from before the theme was chosen; whoever turns it on again keeps it
+                    main.putInt("selectedAutoNightType", AUTO_NIGHT_TYPE_NONE);
+                }
+            }
+            main.apply();
+            themeConfig.edit().putString("astera_chosen_theme", chosen).putBoolean("astera_auto_night_checked", true).apply();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static boolean isStockThemeKey(String key) {
+        return key == null || "Blue".equals(key) || "Default".equals(key) || "Dark Blue".equals(key) || "Dark".equals(key);
+    }
+
+    /** The day and night buttons, and the automatic night mode, go between the two themes and not to the stock ones. */
+    private static void pairAsteraThemes(SharedPreferences themeConfig, SharedPreferences preferences, SharedPreferences.Editor main) {
+        final SharedPreferences.Editor config = themeConfig.edit();
+        final String day = themeConfig.getString("lastDayTheme", null), dark = themeConfig.getString("lastDarkTheme", null);
+        if ((isStockThemeKey(day) || ASTERA_NOIR.equals(day)) && themesDict.get(ASTERA_CLOUD) != null) {
+            config.putString("lastDayTheme", ASTERA_CLOUD);
+        }
+        if ((isStockThemeKey(dark) || ASTERA_CLOUD.equals(dark)) && themesDict.get(ASTERA_NOIR) != null) {
+            config.putString("lastDarkTheme", ASTERA_NOIR);
+        }
+        config.apply();
+        final String night = preferences.getString("nighttheme", null);
+        if ((isStockThemeKey(night) || ASTERA_CLOUD.equals(night)) && themesDict.get(ASTERA_NOIR) != null) {
+            main.putString("nighttheme", ASTERA_NOIR);
+        }
+    }
+
+    /** The user chose a theme: the one to be back with at the next start. */
+    private static void rememberChosenTheme(ThemeInfo theme) {
+        if (theme == null) {
+            return;
+        }
+        try {
+            final SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+            final String key = theme.getKey();
+            themeConfig.edit()
+                .putString("astera_chosen_theme", key)
+                .putBoolean("astera_auto_night_checked", true)
+                .putString(theme.isDark() ? "lastDarkTheme" : "lastDayTheme", key)
+                .apply();
+            if (ASTERA_NOIR.equals(key) || ASTERA_CLOUD.equals(key)) {
+                final int count = themes.size();
+                installAsteraTheme(ASTERA_NOIR, themeConfig);
+                installAsteraTheme(ASTERA_CLOUD, themeConfig);
+                if (themes.size() != count) {
+                    sortThemes();
+                }
+                final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+                final SharedPreferences.Editor main = preferences.edit();
+                pairAsteraThemes(themeConfig, preferences, main);
+                main.apply();
+                final ThemeInfo noir = themesDict.get(ASTERA_NOIR);
+                if (noir != null && (currentNightTheme == null || isStockThemeKey(currentNightTheme.getKey()))) {
+                    currentNightTheme = noir;
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     /** AsteraGram: the Silver theme is gone from the mod; whoever had it gets the black one, with their wallpaper. */
@@ -4752,7 +4894,7 @@ public class Theme {
                 new int[][]{StateSet.WILD_CARD},
                 new int[]{color}
         );
-        return new BaseCell.RippleDrawableSafe(colorStateList, new ColorDrawable(backgroundColor), maskDrawable);
+        return new BaseCell.RippleDrawableSafe(colorStateList, new com.asteragram.messenger.utils.ui.AsteraScreen.Surface(backgroundColor), maskDrawable);
     }
 
     public static Drawable getSelectorDrawable(boolean whiteBackground) {
@@ -4785,7 +4927,7 @@ public class Theme {
                     new int[][]{StateSet.WILD_CARD},
                     new int[]{color}
             );
-            return new BaseCell.RippleDrawableSafe(colorStateList, new ColorDrawable(getColor(backgroundColor, resourcesProvider)), maskDrawable);
+            return new BaseCell.RippleDrawableSafe(colorStateList, new com.asteragram.messenger.utils.ui.AsteraScreen.Surface(getColor(backgroundColor, resourcesProvider)), maskDrawable);
         } else {
             return createSelectorDrawable(color, 2);
         }
@@ -5665,6 +5807,9 @@ public class Theme {
                     SharedPreferences.Editor editor = preferences.edit();
                     editor.putString("theme", themeInfo.getKey());
                     editor.apply();
+                    if (!switchingNightTheme) {
+                        rememberChosenTheme(themeInfo);
+                    }
                 }
                 String[] wallpaperLink = new String[1];
                 if (themeInfo.assetName != null) {
@@ -5789,6 +5934,9 @@ public class Theme {
                     SharedPreferences.Editor editor = preferences.edit();
                     editor.putString("theme", themeInfo.getKey());
                     editor.apply();
+                    if (!switchingNightTheme) {
+                        rememberChosenTheme(themeInfo);
+                    }
                 }
                 String[] wallpaperLink = new String[1];
                 Runnable next = () -> {
@@ -6141,10 +6289,8 @@ public class Theme {
 
     // AsteraGram: the black and the white themes under the glass messages. Their wallpaper is one plain color, and glass
     // over it has nothing to bend; their outgoing bubble has the opposite color, and it can't be clear and keep its text
-    // readable. So with the glass on they get a pattern, and both sides of a chat are of the same clear glass.
+    // readable. So they get a wallpaper of black and white, and with the glass on both sides of a chat are of the same clear glass.
     // It is done here and not in the theme files: an installed theme is a copy of an older one.
-    private static final int[] ASTERA_NOIR_WALLPAPER = { 0xff6e6e78, 0xff131316, 0xff515159, 0xff09090b };
-    private static final int[] ASTERA_CLOUD_WALLPAPER = { 0xffeff1f4, 0xffb4bcc9, 0xffe4e7ec, 0xff9aa4b4 };
     private static int[] asteraGlassOutKeys, asteraGlassInKeys;
 
     private static boolean isAsteraGlassTheme(ThemeInfo theme) {
@@ -6155,16 +6301,44 @@ public class Theme {
         return "AsteraGram Noir.attheme".equals(key) || "AsteraGram Cloud.attheme".equals(key);
     }
 
-    /** Strength of the bundled pattern over the wallpaper of a glass theme, 0 when the wallpaper is another one. */
-    private static int getAsteraGlassPatternIntensity(ThemeInfo theme, SparseIntArray colors) {
-        if (!isAsteraGlassTheme(theme)) {
-            return 0;
+    /**
+     * The plain wallpaper of the two themes becomes the black and white transition of all the screens. It goes where the
+     * user has the theme's own wallpaper; one that was chosen is not touched.
+     */
+    private static void applyAsteraWallpaper(SparseIntArray colors) {
+        if (!hasOwnServiceColors()) {
+            return;
         }
-        final int color1 = colors.get(key_chat_wallpaper), color2 = colors.get(key_chat_wallpaper_gradient_to1);
-        if (color1 == ASTERA_NOIR_WALLPAPER[0] && color2 == ASTERA_NOIR_WALLPAPER[1]) {
-            return 80;
+        final boolean white = isAsteraWhiteTheme();
+        if (colors.get(key_chat_wallpaper) == (white ? 0xfff2f3f7 : 0xff0a0a0a) && colors.get(key_chat_wallpaper_gradient_to1) == 0) {
+            final int[] wallpaper = com.asteragram.messenger.utils.ui.AsteraScreen.wallpaper(!white);
+            colors.put(key_chat_wallpaper, wallpaper[0]);
+            colors.put(key_chat_wallpaper_gradient_to1, wallpaper[1]);
+            colors.put(key_chat_wallpaper_gradient_to2, wallpaper[2]);
+            colors.put(key_chat_wallpaper_gradient_to3, wallpaper[3]);
         }
-        return color1 == ASTERA_CLOUD_WALLPAPER[0] && color2 == ASTERA_CLOUD_WALLPAPER[1] ? 55 : 0;
+    }
+
+    /** Black and white means it: the grays of the two themes, and those of the stock theme under them, lose their blue. */
+    private static void applyAsteraPureGray(SparseIntArray colors) {
+        if (!hasOwnServiceColors()) {
+            return;
+        }
+        for (int key = 0; key < colorsCount; key++) {
+            final int color = getColorFromTable(colors, key, null);
+            final int r = Color.red(color), g = Color.green(color), b = Color.blue(color);
+            final int chroma = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b));
+            if (chroma == 0 || chroma > 18 || Color.alpha(color) == 0) {
+                continue;
+            }
+            final String name = ThemeColors.getStringName(key);
+            // these are read as "is there one"
+            if (name == null || name.contains("radient") || name.contains("wallpaper")) {
+                continue;
+            }
+            final int gray = Math.round(r * 0.299f + g * 0.587f + b * 0.114f);
+            colors.put(key, Color.argb(Color.alpha(color), gray, gray, gray));
+        }
     }
 
     private static void applyAsteraGlassColors(SparseIntArray colors) {
@@ -6229,20 +6403,12 @@ public class Theme {
         colors.put(key_chat_outAdminText, getColorFromTable(colors, key_chat_inAdminText, null));
         colors.put(key_chat_outAdminSelectedText, getColorFromTable(colors, key_chat_inAdminSelectedText, null));
 
-        final int bubble = noir ? 0xff6a6a75 : 0xffa9b4c6;
+        final int bubble = noir ? 0xff6a6a6a : 0xffb4b4b4;
         colors.put(key_chat_outBubble, bubble);
         colors.put(key_chat_outBubbleSelected, bubble);
         colors.delete(key_chat_outBubbleGradient1);
         colors.delete(key_chat_outBubbleGradient2);
         colors.delete(key_chat_outBubbleGradient3);
-
-        if (colors.get(key_chat_wallpaper) == (noir ? 0xff0a0a0a : 0xfff2f3f7) && colors.get(key_chat_wallpaper_gradient_to1) == 0) {
-            final int[] wallpaper = noir ? ASTERA_NOIR_WALLPAPER : ASTERA_CLOUD_WALLPAPER;
-            colors.put(key_chat_wallpaper, wallpaper[0]);
-            colors.put(key_chat_wallpaper_gradient_to1, wallpaper[1]);
-            colors.put(key_chat_wallpaper_gradient_to2, wallpaper[2]);
-            colors.put(key_chat_wallpaper_gradient_to3, wallpaper[3]);
-        }
     }
 
     private static void ensureAsteraNoirSurfaceContrast(SparseIntArray colors, int surfaceKey, int containerKey, int label, int darkSurface) {
@@ -6254,9 +6420,9 @@ public class Theme {
     }
 
 
-    /** The brightest (the darkest in the white theme) of a glass card over the pattern of the screens, see AsteraScreen. */
+    /** The brightest (the darkest in the white theme) of the picture of the screens and the glass cards over it, see AsteraScreen. */
     private static int screenSurface(int windowGray) {
-        return !hasOwnServiceColors() ? windowGray : isAsteraWhiteTheme() ? 0xffd3dbe9 : 0xff3c3c44;
+        return !hasOwnServiceColors() ? windowGray : isAsteraWhiteTheme() ? 0xffb0b0b0 : 0xff585858;
     }
 
     private static void applyAsteraPresetTextContrast(SparseIntArray colors) {
@@ -6324,6 +6490,19 @@ public class Theme {
         return "AsteraGram Noir.attheme".equals(key) || "AsteraGram Cloud.attheme".equals(key);
     }
 
+    /** The round button of the message field: black (white in the white theme), a chat with a theme of its own keeps its color. */
+    public static int composerCircleColor(ResourcesProvider resourcesProvider) {
+        final int color = getColor(key_chat_messagePanelSend, resourcesProvider);
+        return hasOwnServiceColors() && color == getColor(key_chat_messagePanelSend) ? isAsteraWhiteTheme() ? 0xffffffff : 0xff000000 : color;
+    }
+
+    /** What is drawn on {@link #composerCircleColor}. */
+    public static int composerCircleIconColor(ResourcesProvider resourcesProvider) {
+        final boolean own = hasOwnServiceColors() && isAsteraWhiteTheme()
+            && getColor(key_chat_messagePanelSend, resourcesProvider) == getColor(key_chat_messagePanelSend);
+        return own ? 0xff000000 : isCurrentThemeMonet(resourcesProvider) ? getColor(key_chats_actionIcon, resourcesProvider) : 0xffffffff;
+    }
+
     private static boolean isAsteraWhiteTheme() {
         final ThemeInfo theme = currentTheme;
         return theme != null && "AsteraGram Cloud.attheme".equals(theme.getKey());
@@ -6351,8 +6530,10 @@ public class Theme {
                 key_inappPlayerTitle, key_emptyListPlaceholder, key_chat_muteIcon, key_sharedMedia_startStopLoadIcon);
         correctPresetText(colors, new int[] { surfaceOf(colors, key_graySection, window) }, key_graySectionText);
         correctPresetText(colors, new int[] { surfaceOf(colors, key_sharedMedia_linkPlaceholder, window) }, key_sharedMedia_linkPlaceholderText);
-        correctPresetText(colors, new int[] { surfaceOf(colors, key_windowBackgroundChecked, window), surfaceOf(colors, key_windowBackgroundUnchecked, window) },
-                key_windowBackgroundCheckText);
+        // the row with the main switch of a screen: the same glass as the others, not a solid one
+        colors.put(key_windowBackgroundChecked, window);
+        colors.put(key_windowBackgroundUnchecked, window);
+        colors.put(key_windowBackgroundCheckText, getColorFromTable(colors, key_windowBackgroundWhiteBlackText, null));
         correctPresetText(colors, new int[] { surfaceOf(colors, key_actionBarDefaultSubmenuBackground, window) },
                 key_actionBarDefaultSubmenuItem, key_actionBarDefaultSubmenuItemIcon);
         correctPresetText(colors, new int[] { dialog, surfaceOf(colors, key_dialogSearchBackground, dialog) },
@@ -6386,8 +6567,24 @@ public class Theme {
                 key_chat_compact_inTimeText, key_chat_compact_replyText);
         correctPresetText(colors, new int[] { surfaceOf(colors, key_chat_compact_outBackground, window) },
                 key_chat_compact_outTimeText, key_chat_compact_outSecondaryText);
-        colors.put(key_chat_serviceBackground, isAsteraWhiteTheme() ? 0xb8ffffff : 0xa6242428);
-        colors.put(key_chat_serviceBackgroundSelected, isAsteraWhiteTheme() ? 0xe0dfe3ea : 0xc83c3c42);
+        // the numbers of unread, muted or not: black on white (white on black in the white theme)
+        final int counter = isAsteraWhiteTheme() ? 0xff000000 : 0xffffffff, counterText = isAsteraWhiteTheme() ? 0xffffffff : 0xff000000;
+        final int muted = getColorFromTable(colors, key_chats_unreadCounterMuted, null);
+        for (int key : new int[] { key_avatar_backgroundArchived, key_chats_archivePinBackground, key_checkboxDisabled, key_chats_archivePullDownBackground }) {
+            if (colors.indexOfKey(key) < 0) {
+                colors.put(key, muted);
+            }
+        }
+        colors.put(key_chats_unreadCounter, counter);
+        colors.put(key_chats_unreadCounterMuted, counter);
+        colors.put(key_chats_unreadCounterText, counterText);
+        colors.put(key_chats_tabUnreadActiveBackground, counter);
+        colors.put(key_chats_tabUnreadUnactiveBackground, counter);
+        colors.put(key_chats_pinnedOverlay, isAsteraWhiteTheme() ? 0x01000000 : 0x01ffffff);
+        // what is drawn on the round button of the message field, see composerCircleColor
+        colors.put(key_chat_messagePanelVoicePressed, isAsteraWhiteTheme() ? 0xff000000 : 0xffffffff);
+        colors.put(key_chat_serviceBackground, isAsteraWhiteTheme() ? 0xb8ffffff : 0xa6262626);
+        colors.put(key_chat_serviceBackgroundSelected, isAsteraWhiteTheme() ? 0xe0e3e3e3 : 0xc83e3e3e);
         // over the wallpaper, on the chips of the service messages: one color with their text
         // (not from the table: it answers white while the wallpaper of the previous theme is still in use)
         final int service = isAsteraWhiteTheme() ? 0xff111114 : 0xffffffff;
@@ -6463,6 +6660,8 @@ public class Theme {
         applyAsteraNoirContrast(colors);
         applyAsteraPresetTextContrast(colors);
         applyAsteraGlassColors(colors);
+        applyAsteraWallpaper(colors);
+        applyAsteraPureGray(colors);
         LiteMode.setGlassKept(hasOwnServiceColors());
         com.asteragram.messenger.utils.ui.AsteraScreen.prepare(
             getColorFromTable(colors, key_windowBackgroundWhite, null), getColorFromTable(colors, key_windowBackgroundGray, null));
@@ -7066,7 +7265,9 @@ public class Theme {
         } else {
             ThemeInfo dayTheme = currentDayTheme;
             if (dayTheme != null && dayTheme.isDark() && selectedAutoNightType != AUTO_NIGHT_TYPE_NONE && defaultTheme != null) {
-                dayTheme = defaultTheme;
+                // AsteraGram: the white theme for the days of the black one, not the stock blue one
+                final ThemeInfo cloud = ASTERA_NOIR.equals(dayTheme.getKey()) ? themesDict.get(ASTERA_CLOUD) : null;
+                dayTheme = cloud != null ? cloud : defaultTheme;
             }
             if (currentTheme != dayTheme && (currentTheme == null || dayTheme != null && currentTheme.isDark() != dayTheme.isDark())) {
                 isInNigthMode = false;
@@ -7258,6 +7459,7 @@ public class Theme {
                 SharedPreferences.Editor editor = preferences.edit();
                 editor.putString("theme", currentDayTheme.getKey());
                 editor.apply();
+                rememberChosenTheme(currentDayTheme);
             }
         } catch (Exception e) {
             FileLog.e(e);
@@ -9937,14 +10139,6 @@ public class Theme {
             int gradientToColor2 = currentColors.get(key_chat_wallpaper_gradient_to2);
             int gradientToColor1 = currentColors.get(key_chat_wallpaper_gradient_to1);
             ThemeAccent accent = currentTheme.getAccent(false);
-
-            if (TextUtils.isEmpty(patternSlug)) {
-                final int glassIntensity = getAsteraGlassPatternIntensity(currentTheme, currentColors);
-                if (glassIntensity > 0) {
-                    patternSlug = WallpaperMaskStore.BUNDLED_PATTERN_SLUG;
-                    intensity = glassIntensity;
-                }
-            }
 
             if (backgroundColor != 0 && MonetAccentHelper.isFallbackPattern(accent)) {
                 int rotation = currentColors.get(key_chat_wallpaper_gradient_rotation, 45);

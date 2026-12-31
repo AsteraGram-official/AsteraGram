@@ -920,7 +920,7 @@ public class TwoStepVerificationSetupActivity extends BaseFragment {
 
                     @Override
                     protected void onDraw(Canvas canvas) {
-                        paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                        com.asteragram.messenger.utils.ui.AsteraScreen.fill(paint, Theme.getColor(Theme.key_windowBackgroundWhite));
                         int h = getMeasuredHeight() - AndroidUtilities.dp(3);
                         canvas.drawRect(0, 0, getMeasuredWidth(), h, paint);
                         parentLayout.drawHeaderShadow(canvas, h);

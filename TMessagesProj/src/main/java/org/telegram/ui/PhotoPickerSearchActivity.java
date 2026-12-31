@@ -404,7 +404,8 @@ public class PhotoPickerSearchActivity extends BaseFragment {
 
             @Override
             protected void onDraw(Canvas canvas) {
-                backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundGray));
+                com.asteragram.messenger.utils.ui.AsteraScreen.setRoot(this);
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(backgroundPaint, Theme.getColor(Theme.key_windowBackgroundGray));
                 canvas.drawRect(0, actionBar.getMeasuredHeight() + actionBar.getTranslationY(), getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
             }
 

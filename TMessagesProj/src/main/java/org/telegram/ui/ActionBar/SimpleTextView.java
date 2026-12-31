@@ -154,9 +154,25 @@ public class SimpleTextView extends View implements Drawable.Callback {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
     }
 
+    private int plainColor;
+    private int asteraColor;
+
     public void setTextColor(int color) {
-        textPaint.setColor(color);
+        plainColor = color;
+        textPaint.setColor(asteraColor != 0 ? asteraColor & 0x00ffffff | color & 0xff000000 : color);
         invalidate();
+    }
+
+    /** AsteraGram: the color that the user picked for the own name; 0 = the color of the view */
+    public void setAsteraColor(int color) {
+        if (asteraColor == color) {
+            return;
+        }
+        if (asteraColor == 0) {
+            plainColor = textPaint.getColor();
+        }
+        asteraColor = color;
+        setTextColor(plainColor);
     }
 
     public void setLinkTextColor(int color) {

@@ -102,7 +102,7 @@ public final class AsteraHolidayVisuals implements View.OnAttachStateChangeListe
             return;
         }
         boolean motion = animationsAllowed(host.getContext());
-        boolean logo = !launchHandled && motion;
+        boolean logo = false; // the app opens straight on the chats
         boolean firework = newYear && motion;
         launchHandled = true;
 

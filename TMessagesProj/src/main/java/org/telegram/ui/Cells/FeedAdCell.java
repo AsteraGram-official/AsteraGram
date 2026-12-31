@@ -540,6 +540,7 @@ public class FeedAdCell extends View implements ItemOptions.ScrimView {
         int black = color(Theme.key_windowBackgroundWhiteBlackText);
 
         boolean card = style.design == NewsAds.DESIGN_CARD;
+        if (!card && !drawingScrim && isGlass(resourcesProvider)) drawGlass(canvas, this, resourcesProvider);
         if (card) {
             lerpRect(rect, c.card, e.card, p);
             fill.setColor(ColorUtils.blendARGB(white, accent, Theme.isCurrentThemeDark() ? .10f : .06f));
@@ -646,10 +647,24 @@ public class FeedAdCell extends View implements ItemOptions.ScrimView {
             }
         }
 
-        if (needDivider && !card && !drawingScrim) {
+        if (needDivider && !card && !drawingScrim && !isGlass(resourcesProvider)) {
             float start = lerp(c.dividerX, e.dividerX, p);
             canvas.drawLine(start, getHeight() - 1, getWidth(), getHeight() - 1, Theme.dividerPaint);
         }
+    }
+
+    private static final RectF glassRect = new RectF();
+
+    /** AsteraGram themes: each post is a card of clear glass over the picture of the screen. */
+    static boolean isGlass(Theme.ResourcesProvider resourcesProvider) {
+        return com.asteragram.messenger.utils.ui.AsteraScreen.isScreenColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+    }
+
+    static void drawGlass(Canvas canvas, View view, Theme.ResourcesProvider resourcesProvider) {
+        // the list has its padding at the sides; the space between the cards is a part of the rows, their heights are not touched
+        glassRect.set(dp(2), dp(3), view.getWidth() - dp(2), view.getHeight() - dp(3));
+        com.asteragram.messenger.utils.ui.AsteraGlassShell.card(canvas, glassRect, dp(18), dp(18), 1f,
+            com.asteragram.messenger.utils.ui.AsteraGlassTint.isDark(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)));
     }
 
     private void drawPill(Canvas canvas, RectF r, int color, float alpha) {

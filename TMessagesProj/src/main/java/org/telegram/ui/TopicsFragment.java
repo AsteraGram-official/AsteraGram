@@ -1681,7 +1681,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
             }
             super.dispatchDraw(canvas);
             if (drawMovingViewsOverlayed()) {
-                paint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(paint, getThemedColor(Theme.key_windowBackgroundWhite));
                 for (int i = 0; i < getChildCount(); i++) {
                     View view = getChildAt(i);
 
@@ -3191,7 +3191,9 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
             xOffset = inPreviewMode && checkBox != null ? checkBox.getProgress() * AndroidUtilities.dp(30) : 0;
             canvas.save();
             canvas.translate(xOffset, translateY = -AndroidUtilities.dp(4));
-            canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            if (!com.asteragram.messenger.utils.ui.AsteraScreen.matches(getThemedColor(Theme.key_windowBackgroundWhite)) || isMoving()) {
+                canvas.drawColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            }
             super.onDraw(canvas);
             canvas.restore();
             canvas.save();

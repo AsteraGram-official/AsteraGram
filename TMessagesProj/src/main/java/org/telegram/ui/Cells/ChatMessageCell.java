@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import com.asteragram.messenger.style.AsteraUserStyle;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.find;
@@ -6686,6 +6687,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public MultiLayoutTypingAnimator botDraftTypingAnimator;
 
     private void setMessageContent(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean bottomNear, boolean topNear, boolean firstInChat, boolean lastInChatList) {
+        updateDeletedAlpha(messageObject);
         boolean widePostsEnabled = WidePosts.isEnabledFor(messageObject);
         boolean widePostsChanged = widePosts != widePostsEnabled;
         widePosts = widePostsEnabled;
@@ -16735,14 +16737,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
         timeString = timeString(currentMessageObject, messageObject, edited, currentMessagesGroup != null ? currentMessagesGroup.getMaxEditDate() : messageObject.messageOwner.edit_date);
         if (retainedDeletion && !TextUtils.isEmpty(timeString)) {
-            SpannableStringBuilder withIcon = new SpannableStringBuilder("\uFFFC ").append(timeString);
-            ColoredImageSpan trash = new ColoredImageSpan(R.drawable.astera_mini_deleted, ColoredImageSpan.ALIGN_CENTER);
-            trash.setSize(dp(12));
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                trash.setContentDescription(getString(R.string.AsteraGhostDeletedMarker));
-            }
-            withIcon.setSpan(trash, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            timeString = withIcon;
+            timeString = com.asteragram.messenger.deleted.DeletedMark.before(timeString);
         }
         if (currentMessageObject.messageOwner.video_processing_pending) {
             timeString = formatString(R.string.ScheduledTimeApprox, timeString);
@@ -18459,6 +18454,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         return null;
     }
 
+    private int getAsteraNameColor() {
+        final TLObject peer = getNamePeerObject();
+        return peer instanceof TLRPC.User ? AsteraUserStyle.getNameColor(((TLRPC.User) peer).id, resourcesProvider) : 0;
+    }
+
     private int getNamePeerColor() {
         TLObject peer = getNamePeerObject();
         TLRPC.PeerColor color;
@@ -18710,6 +18710,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void drawAvatarWithOnlineStatus(Canvas canvas, ImageReceiver imageReceiver) {
+        drawAvatarWithOnlineStatusInternal(canvas, imageReceiver);
+        drawAsteraFrame(canvas, imageReceiver);
+    }
+
+    /** AsteraGram: the frame that the author of the message has around the avatar */
+    private void drawAsteraFrame(Canvas canvas, ImageReceiver imageReceiver) {
+        final TLObject peer = getNamePeerObject();
+        if (peer instanceof TLRPC.User && (currentMessageObject == null || !currentMessageObject.isSavedFromMegagroup() || widePostsEmbeddedProfileAvatar)) {
+            AsteraUserStyle.drawFrame(canvas, ((TLRPC.User) peer).id, imageReceiver);
+        }
+    }
+
+    private void drawAvatarWithOnlineStatusInternal(Canvas canvas, ImageReceiver imageReceiver) {
         if (!isAvatarVisibleOutside()) {
             imageReceiver.draw(canvas);
             return;
@@ -21139,7 +21152,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             int oldAlpha;
 
             if (currentMessageObject.shouldDrawWithoutBackground() && !isWidePostsMediaProfileHeader() && !isCompactIn()) {
-                Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_stickerNameText));
+                final int stickerNameColor = getAsteraNameColor();
+                Theme.chat_namePaint.setColor(stickerNameColor != 0 ? stickerNameColor : getThemedColor(Theme.key_chat_stickerNameText));
                 if (currentMessageObject.isOutOwner()) {
                     nameX = dp(28);
                 } else {
@@ -21211,6 +21225,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     Theme.chat_namePaint.setColor(namePeerColor);
                 } else {
                     Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_inForwardedNameText));
+                }
+                final int asteraNameColor = getAsteraNameColor();
+                if (asteraNameColor != 0) {
+                    Theme.chat_namePaint.setColor(asteraNameColor);
                 }
                 if (nameBackgroundAlpha > 0f) {
                     Theme.chat_namePaint.setColor(ColorUtils.blendARGB(Theme.chat_namePaint.getColor(), getThemedColor(Theme.key_chat_serviceText), nameBackgroundAlpha));
@@ -21290,6 +21308,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 avatarImage.setRoundRadius(ExteraConfig.getAvatarCorners(avatarImage.getImageWidth(), true));
                 avatarImage.setAlpha(avatarAlpha);
                 avatarImage.draw(canvas);
+                drawAsteraFrame(canvas, avatarImage);
                 if (widePostsEmbeddedProfileAvatar && drawNameAvatar && nameAlpha > 0f) {
                     nameAvatarBounds.set(avatarX, avatarY, avatarX + avatarSize, avatarY + avatarSize);
                 }
@@ -25908,6 +25927,18 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
+    // AsteraGram: a message deleted by its sender stays in the chat, faded
+    private float chatAlpha = 1f, deletedAlpha = 1f;
+
+    private void updateDeletedAlpha(MessageObject messageObject) {
+        final boolean deleted = messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.asteraDeletedLocally;
+        final float alpha = deleted ? com.asteragram.messenger.deleted.DeletedMark.getAlpha() : 1f;
+        if (deletedAlpha != alpha || alpha != 1f && Math.abs(getAlpha() - chatAlpha * alpha) > 0.01f) {
+            deletedAlpha = alpha;
+            setAlpha(chatAlpha);
+        }
+    }
+
     @Override
     public float getAlpha() {
         if (ALPHA_PROPERTY_WORKAROUND) {
@@ -25918,6 +25949,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     @Override
     public void setAlpha(float alpha) {
+        chatAlpha = alpha;
+        alpha *= deletedAlpha;
         if ((alpha == 1f) != (getAlpha() == 1)) {
             invalidate();
         }

@@ -1751,4 +1751,26 @@
     <string name="AsteraGiftValueInfoStar">1 звезда = $%1$s, это цена звезды в Telegram.</string>
     <string name="AsteraGiftValueInfoRates">Курсы валют: %1$s, %2$s.</string>
     <string name="AsteraGiftValueInfoNoRates">Курсы валют не загрузились, поэтому итог в долларах.</string>
+    <string name="AsteraDeletedMark">Удалено</string>
+    <string name="AsteraDeletedLook">Вид удалённых сообщений</string>
+    <string name="AsteraDeletedLookSummary">Прозрачность, пометка, значок и цвет</string>
+    <string name="AsteraDeletedInChat">Показывать в чате</string>
+    <string name="AsteraDeletedInChatSummary">Сообщения, которые удалили другие, остаются на своём месте. Хранятся только на этом устройстве.</string>
+    <string name="AsteraDeletedOpacity">Прозрачность</string>
+    <string name="AsteraDeletedMarkText">Текст пометки</string>
+    <string name="AsteraDeletedMarkIcon">Значок</string>
+    <string name="AsteraDeletedMarkColor">Цвет пометки</string>
+    <string name="AsteraDeletedReset">Вернуть как было</string>
+    <string name="AsteraDeletedClearChats">Убрать удалённые из чатов</string>
+    <string name="AsteraDeletedClearChatsConfirm">Удалённых сообщений в чатах: %1$d. Убрать их насовсем? Архив останется.</string>
+    <string name="AsteraDeletedPreviewMessage">Это сообщение удалили, но вы его всё равно видите.</string>
+    <string name="AsteraPickColor">Выбор цвета</string>
+    <string name="AsteraMyStyle">Цвет имени и рамка</string>
+    <string name="AsteraMyStyleSummary">Их видят все, у кого AsteraGram</string>
+    <string name="AsteraMyStylePreview">Так вас видят другие</string>
+    <string name="AsteraMyNameColor">Цвет имени</string>
+    <string name="AsteraMyFrameColor">Рамка аватарки</string>
+    <string name="AsteraMyStyleSaving">Сохраняю…</string>
+    <string name="AsteraMyStyleFailed">Пока цвета видите только вы. %1$s</string>
+    <string name="AsteraMyStyleInfo">Эти цвета видят все, у кого AsteraGram: в чатах, в списке чатов и в вашем профиле. Менять их можете только вы. Если цвет не читается на теме, он станет чуть светлее или темнее.</string>
 </resources>

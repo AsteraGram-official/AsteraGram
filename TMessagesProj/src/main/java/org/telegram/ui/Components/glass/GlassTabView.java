@@ -143,7 +143,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         counter.setTypeface(AndroidUtilities.bold());
         counter.setCallback(this);
         counter.setGravity(Gravity.CENTER);
-        counter.setTextColor(Theme.getColor(Theme.key_glass_targetMainTabs));
+        counter.setTextColor(Theme.getColor(Theme.hasOwnServiceColors() ? Theme.key_chats_unreadCounterText : Theme.key_glass_targetMainTabs));
         counter.setTextSize(dp(10));
         counter.setOverrideFullWidth(dp(200));
     }
@@ -283,7 +283,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
                 premiumStarDrawable.setBounds(x, y, x + dp(14), y + dp(14));
                 premiumStarDrawable.draw(canvas);
             } else {
-                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
+                paintCounterBackground.setColor(ColorUtils.blendARGB(Theme.getColor(Theme.hasOwnServiceColors() ? Theme.key_chats_unreadCounter : Theme.key_telegram_color), Theme.getColor(Theme.key_fill_RedNormal), isHasCounterErrorAnimator.getFloatValue()));
                 canvas.drawRoundRect(tmpRectF, rInner, rInner, paintCounterBackground);
                 counter.setBounds(tmpRectF);
                 counter.draw(canvas);
@@ -406,7 +406,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         }
         imageView.setColorFilter(filter);
         textView.setTextColor(colorText);
-        counter.setTextColor(Theme.getColor(Theme.key_glass_targetMainTabs));
+        counter.setTextColor(Theme.getColor(Theme.hasOwnServiceColors() ? Theme.key_chats_unreadCounterText : Theme.key_glass_targetMainTabs));
     }
 
     @Override

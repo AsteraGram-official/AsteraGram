@@ -496,7 +496,8 @@ public abstract class GradientHeaderActivity extends BaseFragment {
 
             gradientTools.gradientMatrix(0, 0, getMeasuredWidth(), getMeasuredHeight(), -getMeasuredWidth() * 0.1f * progress, 0);
             if (whiteBackground) {
-                backgroundGradientPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                com.asteragram.messenger.utils.ui.AsteraScreen.setRoot(this);
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(backgroundGradientPaint, getThemedColor(Theme.key_windowBackgroundGray));
                 canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundGradientPaint);
             } else {
                 canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), gradientTools.paint);

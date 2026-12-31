@@ -399,7 +399,7 @@ public class PremiumFeatureBottomSheet extends BottomSheet implements Notificati
         LinearLayout linearLayout = new LinearLayout(getContext());
         linearLayout.addView(frameLayout);
         linearLayout.setOrientation(LinearLayout.VERTICAL);
-        bottomPages.setColor(Theme.key_chats_unreadCounterMuted, Theme.key_chats_actionBackground);
+        bottomPages.setColor(Theme.key_checkboxDisabled, Theme.key_chats_actionBackground);
         if (!onlySelectedType) {
             linearLayout.addView(bottomPages, LayoutHelper.createLinear(11 * premiumFeatures.size(), 5, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 10));
         }

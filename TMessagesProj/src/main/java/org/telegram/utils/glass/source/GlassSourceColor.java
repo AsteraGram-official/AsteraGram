@@ -18,6 +18,10 @@ public final class GlassSourceColor implements GlassSource {
         return this;
     }
 
+    public boolean isScreen() {
+        return screen;
+    }
+
     public void setColor(int color) {
         if (this.color != color) {
             this.color = color;

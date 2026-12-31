@@ -729,10 +729,11 @@ public class PremiumPreviewFragment extends BaseFragment implements Notification
                 }
                 gradientTools.gradientMatrix(0, 0, getMeasuredWidth(), getMeasuredHeight(), -getMeasuredWidth() * 0.1f * progress, 0);
                 if (whiteBackground) {
-                    backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                    com.asteragram.messenger.utils.ui.AsteraScreen.setRoot(this);
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(backgroundPaint, getThemedColor(Theme.key_windowBackgroundGray));
                     canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
                     if (progressToFull > 0 && actionBar != null) {
-                        backgroundPaint.setColor(ColorUtils.blendARGB(getThemedColor(Theme.key_windowBackgroundGray), getThemedColor(Theme.key_windowBackgroundWhite), progressToFull));
+                        com.asteragram.messenger.utils.ui.AsteraScreen.fill(backgroundPaint, ColorUtils.blendARGB(getThemedColor(Theme.key_windowBackgroundGray), getThemedColor(Theme.key_windowBackgroundWhite), progressToFull));
                         canvas.drawRect(0, 0, getMeasuredWidth(), actionBar.getHeight(), backgroundPaint);
                     }
                 } else {

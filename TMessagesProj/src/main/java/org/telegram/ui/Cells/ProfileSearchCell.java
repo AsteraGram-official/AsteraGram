@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import com.asteragram.messenger.style.AsteraUserStyle;
 import org.telegram.messenger.FileLog;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -1029,7 +1030,13 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
 
             canvas.save();
             canvas.translate(nameLeft, nameTop);
+            final int asteraNameColor = user != null && encryptedChat == null && !savedMessages ? AsteraUserStyle.getNameColor(user.id, resourcesProvider) : 0;
+            final int plainNameColor = nameLayout.getPaint().getColor();
+            if (asteraNameColor != 0) {
+                nameLayout.getPaint().setColor(asteraNameColor);
+            }
             nameLayout.draw(canvas);
+            nameLayout.getPaint().setColor(plainNameColor);
             canvas.restore();
 
             if (LocaleController.isRTL) {
@@ -1131,6 +1138,7 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
             avatarImage.draw(canvas);
             canvas.restore();
         } else if (user != null) {
+            avatarStoryParams.withoutAsteraFrame = savedMessages;
             StoriesUtilities.drawAvatarWithStory(user.id, canvas, avatarImage, avatarStoryParams);
         } else if (chat != null) {
             if (ChatObject.isCommunity(chat)) {

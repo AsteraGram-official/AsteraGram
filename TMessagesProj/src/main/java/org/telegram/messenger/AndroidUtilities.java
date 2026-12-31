@@ -6903,6 +6903,12 @@ public class AndroidUtilities {
 
     public static void drawNavigationBarProtection(Canvas canvas, View view, int color, int navigationBarHeight, float alpha) {
         navbarProtactionPaint.setColor(Theme.multAlpha(color, alpha * AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 0.75f, navigationBarHeight)));
+        if (com.asteragram.messenger.utils.ui.AsteraScreen.matches(color)) {
+            // the screen goes on under the buttons of the system
+            com.asteragram.messenger.utils.ui.AsteraScreen.draw(canvas, 0, view.getY() + view.getMeasuredHeight() - navigationBarHeight, view.getMeasuredWidth(), view.getY() + view.getMeasuredHeight(),
+                0, 0, navbarProtactionPaint.getAlpha() / 255f);
+            return;
+        }
         // bug? : view.getY() is unnecessary
         canvas.drawRect(
                 0, view.getY() + view.getMeasuredHeight() - navigationBarHeight,

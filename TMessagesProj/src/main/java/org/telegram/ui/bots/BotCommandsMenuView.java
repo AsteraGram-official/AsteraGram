@@ -102,8 +102,8 @@ public class BotCommandsMenuView extends View implements Theme.Colorable {
     @Override
     public void updateColors() {
         try {
-            paint.setColor(Theme.getColor(Theme.key_chat_messagePanelVoiceBackground));
-            int textColor = Theme.getColor(Theme.key_chat_messagePanelVoiceDuration);
+            paint.setColor(Theme.composerCircleColor(null));
+            int textColor = Theme.hasOwnServiceColors() ? Theme.composerCircleIconColor(null) : Theme.getColor(Theme.key_chat_messagePanelVoiceDuration);
             backDrawable.setBackColor(textColor);
             backDrawable.setIconColor(textColor);
             if (webViewAnimation != null && (webViewAnimation != lastWebViewAnimation || textColor != lastWebViewAnimationColor)) {

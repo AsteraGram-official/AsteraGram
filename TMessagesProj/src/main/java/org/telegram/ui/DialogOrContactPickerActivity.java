@@ -327,7 +327,8 @@ public class DialogOrContactPickerActivity extends BaseFragment {
 
             @Override
             protected void onDraw(Canvas canvas) {
-                backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                com.asteragram.messenger.utils.ui.AsteraScreen.setRoot(this);
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(backgroundPaint, Theme.getColor(Theme.key_windowBackgroundWhite));
                 canvas.drawRect(0, actionBar.getMeasuredHeight() + actionBar.getTranslationY(), getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
             }
 

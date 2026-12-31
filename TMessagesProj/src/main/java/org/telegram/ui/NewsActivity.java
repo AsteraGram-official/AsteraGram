@@ -513,10 +513,12 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         // The main tabs' bottom fade turned upside down: the feed's white, mostly opaque, fading out over its last 60dp.
         headerFade = new HeaderFade(context) {
             private final Paint fadePaint = new Paint();
-            private int fadeColor, fadeHeight;
+            private int fadeColor, fadeHeight, fadeGeneration;
             @Override protected void onDraw(Canvas canvas) {
                 int color = getThemedColor(Theme.key_windowBackgroundWhite);
-                if (fadePaint.getShader() == null || fadeColor != color || fadeHeight != getHeight()) {
+                final int generation = com.asteragram.messenger.utils.ui.AsteraScreen.matches(color) ? com.asteragram.messenger.utils.ui.AsteraScreen.getGeneration() : 0;
+                if (fadePaint.getShader() == null || fadeColor != color || fadeHeight != getHeight() || fadeGeneration != generation) {
+                    fadeGeneration = generation;
                     fadeColor = color;
                     fadeHeight = getHeight();
                     int alpha = Color.alpha(color);
@@ -526,6 +528,8 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                         ColorUtils.setAlphaComponent(color, 0x60 * alpha / 285),
                         ColorUtils.setAlphaComponent(color, 0),
                     }, null, Shader.TileMode.CLAMP));
+                    final Shader picture = generation == 0 ? null : com.asteragram.messenger.utils.ui.AsteraScreen.fade(color, fadePaint.getShader(), -getLeft(), -getTop(), 1f);
+                    if (picture != null) fadePaint.setShader(picture);
                 }
                 canvas.drawRect(0, 0, getWidth(), getHeight(), fadePaint);
             }
@@ -719,7 +723,9 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             return true;
         });
         list.setClipToPadding(false);
-        list.setPadding(0, getHeaderHeight(), 0, getListBottomPadding(page));
+        final int side = getCardsPadding();
+        list.setPadding(side, getHeaderHeight(), side, getListBottomPadding(page));
+        if (side > 0) list.setSelectorRadius(dp(18));
         list.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override public void onScrollStateChanged(RecyclerView recyclerView, int newState) {
                 if (newState != RecyclerView.SCROLL_STATE_DRAGGING) return;
@@ -880,7 +886,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             // The feeds start under the search pill; search results start under the header.
             int listTop = (i == SEARCH ? getSearchFieldOpenTop() : getSearchFieldTop()) + dp(DialogsActivity.SEARCH_FIELD_HEIGHT);
             if (state.list != null && state.list.getPaddingTop() != listTop) {
-                state.list.setPadding(0, listTop, 0, state.list.getPaddingBottom());
+                state.list.setPadding(getCardsPadding(), listTop, getCardsPadding(), state.list.getPaddingBottom());
             }
             if (state.refreshLayout != null) state.refreshLayout.setIndicatorTop(listTop);
         }
@@ -1441,7 +1447,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             if (state.list == null) continue;
             int padding = getListBottomPadding(i);
             if (state.list.getPaddingBottom() == padding) continue;
-            state.list.setPadding(0, state.list.getPaddingTop(), 0, padding);
+            state.list.setPadding(getCardsPadding(), state.list.getPaddingTop(), getCardsPadding(), padding);
             // The fullscreen empty view subtracts list padding, so it shrinks above the keyboard.
             if (state.emptyView != null) state.emptyView.requestLayout();
         }
@@ -2224,6 +2230,11 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             .forceBottom(true)
             .hideScrimUnder()
             .show();
+    }
+
+    /** AsteraGram themes: the posts are cards of glass, away from the edges of the screen. */
+    private static int getCardsPadding() {
+        return com.asteragram.messenger.utils.ui.AsteraScreen.isActive() ? dp(6) : 0;
     }
 
     /** The fade under the header; a post lifted into its menu passes under it too. */

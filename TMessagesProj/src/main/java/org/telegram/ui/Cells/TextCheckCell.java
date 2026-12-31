@@ -387,6 +387,11 @@ public class TextCheckCell extends FrameLayout {
     }
 
     public void setBackgroundColorAnimated(boolean checked, int color) {
+        if (com.asteragram.messenger.utils.ui.AsteraScreen.isScreenColor(color)) {
+            // glass both ways: nothing to spread
+            setBackgroundColor(color);
+            return;
+        }
         if (animator != null) {
             animator.cancel();
             animator = null;
@@ -425,6 +430,11 @@ public class TextCheckCell extends FrameLayout {
     }
 
     public void setBackgroundColorAnimatedReverse(int color) {
+        if (com.asteragram.messenger.utils.ui.AsteraScreen.isScreenColor(color)) {
+            // glass both ways: nothing to spread
+            setBackgroundColor(color);
+            return;
+        }
         if (animator != null) {
             animator.cancel();
             animator = null;

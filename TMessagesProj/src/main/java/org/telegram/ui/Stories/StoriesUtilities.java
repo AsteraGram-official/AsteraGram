@@ -1,5 +1,6 @@
 package org.telegram.ui.Stories;
 
+import com.asteragram.messenger.style.AsteraUserStyle;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
 import static org.telegram.messenger.LocaleController.getString;
@@ -121,6 +122,17 @@ public class StoriesUtilities {
     };
 
     public static void drawAvatarWithStory(long dialogId, Canvas canvas, ImageReceiver avatarImage, boolean hasStories, AvatarStoryParams params) {
+        drawAvatarWithStoryInternal(dialogId, canvas, avatarImage, hasStories, params);
+        if (dialogId > 0 && !params.withoutAsteraFrame && AsteraUserStyle.getFrameColor(dialogId) != 0) {
+            final float scale = params.buttonBounce != null ? params.buttonBounce.getScale(0.08f) : 1f;
+            canvas.save();
+            canvas.scale(scale, scale, params.originalAvatarRect.centerX(), params.originalAvatarRect.centerY());
+            AsteraUserStyle.drawFrame(canvas, dialogId, avatarImage);
+            canvas.restore();
+        }
+    }
+
+    private static void drawAvatarWithStoryInternal(long dialogId, Canvas canvas, ImageReceiver avatarImage, boolean hasStories, AvatarStoryParams params) {
         if (ExteraConfig.getHideStories()) {
             applyAvatarRadius(avatarImage, params, 0);
             avatarImage.setImageCoords(params.originalAvatarRect);
@@ -1332,6 +1344,7 @@ public class StoriesUtilities {
     }
 
     public static class AvatarStoryParams {
+        public boolean withoutAsteraFrame;
         public boolean drawSegments = true;
         public float avatarRadius = -1;
         public boolean animate = true;

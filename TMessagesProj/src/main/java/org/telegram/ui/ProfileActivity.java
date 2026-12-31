@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import com.asteragram.messenger.style.AsteraUserStyle;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -997,6 +998,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         public ImageReceiver foregroundImageReceiver;
         public float foregroundAlpha;
+        /** AsteraGram: whose frame lies around the avatar, 0 = none */
+        public long asteraFrameUser;
+        public float asteraFrameAlpha = 1f;
         private ImageReceiver.BitmapHolder drawableHolder;
         public boolean drawForeground = true;
         float progressToExpand;
@@ -1225,6 +1229,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 canvas.translate(inset, inset + thisHeight);
                 float fraction = !isPulledDown && !blurView.isUsingRenderNode() && avatarsViewPager.getRealPosition() != 0 ? 1f : (1f - blurSizeFraction);
                 blurView.draw(canvas, this, thisWidth - inset * 2f, thisHeight - inset * 2f, true, fraction, alpha);
+            } else if (asteraFrameUser != 0 && progressToExpand < 1f) {
+                final int frameColor = AsteraUserStyle.getFrameColor(asteraFrameUser);
+                if (frameColor != 0) {
+                    rect.set(inset, inset, thisWidth - inset, thisHeight - inset);
+                    AsteraUserStyle.drawFrame(canvas, frameColor, rect, r > 0 ? r : getRoundRadius()[0], asteraFrameAlpha * (1f - progressToExpand) * (1f - foregroundAlpha));
+                }
             }
 
             canvas.restore();
@@ -1636,7 +1646,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
-    private final GlassSourceColor headerFadeColor = new GlassSourceColor();
+    private final GlassSourceColor headerFadeColor = new GlassSourceColor().asScreen();
     private GlassFadeBlurredDrawable headerBlurDrawable, headerFadeDrawable;
 
     /** The header's blur fades into the colour at the top of the screen: the profile's colours, not the grey. */
@@ -1929,7 +1939,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (mediaTop > y1) {
                     final float colored = getBackdropProgress();
                     if (colored < 1f) {
-                        gapPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                        com.asteragram.messenger.utils.ui.AsteraScreen.fill(gapPaint, getThemedColor(Theme.key_windowBackgroundGray));
                         canvas.drawRect(0, y1, getMeasuredWidth(), Math.min(v, mediaTop), gapPaint);
                     }
                     if (colored > 0f) {
@@ -1943,8 +1953,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (y1 > 0) {
                 var a = calculateHeaderExtraDiff() * (playProfileAnimation == 0 ? 1.0f : avatarAnimationProgress);
                 if (a > 0) {
-                    paint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), a));
-                    canvas.drawRect(0, Math.max(0, y1 - dp(1)), getMeasuredWidth(), y1, paint);
+                    final int gray = getThemedColor(Theme.key_windowBackgroundGray);
+                    if (com.asteragram.messenger.utils.ui.AsteraScreen.matches(gray)) {
+                        com.asteragram.messenger.utils.ui.AsteraScreen.draw(canvas, 0, Math.max(0, y1 - dp(1)), getMeasuredWidth(), y1, 0, 0, Math.min(1f, a));
+                    } else {
+                        paint.setColor(Theme.multAlpha(gray, a));
+                        canvas.drawRect(0, Math.max(0, y1 - dp(1)), getMeasuredWidth(), y1, paint);
+                    }
                 }
             }
         }
@@ -3959,9 +3974,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             @Override
             protected void dispatchDraw(Canvas canvas) {
                 drawScreenBackground(canvas);
-                whitePaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(whitePaint, getThemedColor(Theme.key_windowBackgroundGray));
                 if (listView.getVisibility() == VISIBLE) {
-                    grayPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                    com.asteragram.messenger.utils.ui.AsteraScreen.fill(grayPaint, getThemedColor(Theme.key_windowBackgroundGray));
                     if (transitionAnimationInProress) {
                         whitePaint.setAlpha((int) (255 * listView.getAlpha()));
                     }
@@ -4712,6 +4727,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         fragmentView.setWillNotDraw(false);
         contentView = ((NestedFrameLayout) fragmentView);
+        com.asteragram.messenger.utils.ui.AsteraScreen.setRoot(contentView);
         // the pages of the media slide under the header: nothing may clip them to the list
         contentView.setClipChildren(false);
 
@@ -6697,7 +6713,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     c.restore();
                 }
                 if (colored < 1f) {
-                    captureFillPaint.setColor(getThemedColor(Theme.key_windowBackgroundGray));
+                    com.asteragram.messenger.utils.ui.AsteraScreen.fill(captureFillPaint, getThemedColor(Theme.key_windowBackgroundGray));
                     captureFillPaint.setAlpha((int) (255 * mediaProgress * (1f - colored)));
                     c.drawRect(p.left, p.top, p.right, Math.min(p.bottom, mediaTop), captureFillPaint);
                 }
@@ -7122,6 +7138,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         avatarImage.setHasStories(needInsetForStories());
         avatarImage.setRoundRadiusForExpand((int) AndroidUtilities.lerp(getAvatarBaseRadius(), 0f, currentExpandAnimatorValue));
+        avatarImage.asteraFrameAlpha = 1f - currentExpandAnimatorValue;
     }
 
 
@@ -7348,6 +7365,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer.setScaleY(avatarScale);
         avatarContainer.setTranslationY(lerp((float) Math.ceil(avatarY), 0f, value));
         avatarImage.setRoundRadiusForExpand((int) AndroidUtilities.lerp(getAvatarBaseRadius(), 0f, value));
+        avatarImage.asteraFrameAlpha = 1f - value;
         avatarImage.setBlurRadiusProgressForExpand(value, avatarScale, isPulledDown);
         if (storyView != null) {
             storyView.setExpandProgress(value);
@@ -9952,6 +9970,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
 
                 avatarImage.setRoundRadiusForExpand((int) AndroidUtilities.lerp(getAvatarBaseRadius(), 0f, avatarAnimationProgress));
+                avatarImage.asteraFrameAlpha = 1f - avatarAnimationProgress;
                 avatarContainer.setTranslationX(AndroidUtilities.lerp(avX, 0, avatarAnimationProgress));
                 avatarContainer.setTranslationY(AndroidUtilities.lerp((float) Math.ceil(avY), 0f, avatarAnimationProgress));
                 previousChatAvatarTransition.updateBadgePositionsFromExpandedAvatar(avatarContainer, avatarScale, timeItem, communityItem, starBgItem, starFgItem);
@@ -12944,6 +12963,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (!nameTextView.getText().equals(newString)) {
                     nameTextView.setText(newString);
                 }
+                AsteraUserStyle.applyName(nameTextView, userId, resourcesProvider);
+                avatarImage.asteraFrameUser = userId;
+                avatarImage.invalidate();
                 if (simpleActionBar != null) {
                     simpleActionBar.setTitle(newString);
                 }

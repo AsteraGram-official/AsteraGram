@@ -1,5 +1,6 @@
 package org.telegram.ui.Components.blur3;
 
+import com.asteragram.messenger.utils.ui.AsteraScreen;
 import static com.asteragram.messenger.debug.DebugConfig.getDisableChatFadeWallpaperBlend;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
@@ -116,6 +117,7 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
         drawable.setBounds(bounds);
     }
 
+    private int lastPictureKey;
     private final Paint colorStaticPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int colorStaticLast;
     private boolean ignoreFastWay;
@@ -149,6 +151,13 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
             // fast way - just draw gradient
 
             final int color = ((GlassSourceColor) source).getColor();
+            // AsteraGram: over a screen with a picture the content fades into the picture
+            final boolean pictured = ((GlassSourceColor) source).isScreen() && AsteraScreen.matches(color);
+            final int pictureKey = pictured ? AsteraScreen.getGeneration() : 0;
+            if (pictureKey != lastPictureKey) {
+                lastPictureKey = pictureKey;
+                gradientShader = null;
+            }
             if (colorStaticLast != color ||gradientShader == null) {
                 gradientShader = createGradient(color, opacity);
                 colorStaticLast = color;
@@ -164,6 +173,16 @@ public class BlurredBackgroundWithFadeDrawable extends Drawable implements Theme
             matrixTmp.postTranslate(bounds.left, bounds.top + offset);
             gradientShader.setLocalMatrix(matrixTmp);
 
+            if (pictured) {
+                final Shader fade = AsteraScreen.fade(color, gradientShader, -drawable.getSourceOffsetX(), -drawable.getSourceOffsetY(), 1f);
+                if (fade != null) {
+                    bitmapPaint.setShader(fade);
+                    bitmapPaint.setAlpha(alpha);
+                    canvas.drawRect(bounds, bitmapPaint);
+                    bitmapPaint.setShader(composeShader);
+                    return;
+                }
+            }
             colorStaticPaint.setAlpha(alpha);
             canvas.drawRect(bounds, colorStaticPaint);
             return;

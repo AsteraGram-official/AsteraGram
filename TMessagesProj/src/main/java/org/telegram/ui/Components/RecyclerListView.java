@@ -2617,9 +2617,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             child.setEnabled(false);
             child.setAccessibilityDelegate(null);
         }
-        if (hasSections() && !ownSectionsBackground) {
-            clearCardBackground(child, resourcesProvider);
-        }
+        clearCardBackground(child, resourcesProvider);
         super.onChildAttachedToWindow(child);
     }
 
@@ -4213,12 +4211,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     /** AsteraGram: many rows fill themselves with the color of the card, which would cover the glass one. */
     public static void clearCardBackground(View child, Theme.ResourcesProvider resourcesProvider) {
-        if (AsteraScreen.isActive() && child.getBackground() instanceof ColorDrawable) {
-            final int color = ((ColorDrawable) child.getBackground()).getColor();
-            if (AsteraScreen.isScreenColor(color) && Color.alpha(color) == 255 && color == Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)) {
-                child.setBackground(null);
-            }
-        }
+        AsteraScreen.adoptTree(child);
     }
 
     private final Path clipPath = new Path();

@@ -945,7 +945,7 @@ public class ChangeUsernameActivity extends BaseFragment {
             linkDrawables[1].setColorFilter(new PorterDuffColorFilter(linkIconColor, PorterDuff.Mode.MULTIPLY));
 
             linkBackgroundActive.setColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
-            linkBackgroundInactive.setColor(Theme.getColor(Theme.key_chats_unreadCounterMuted, resourcesProvider));
+            linkBackgroundInactive.setColor(Theme.getColor(Theme.key_checkboxDisabled, resourcesProvider));
         }
 
         public float loadingFloat;
@@ -1077,7 +1077,7 @@ public class ChangeUsernameActivity extends BaseFragment {
         public void updateColors() {
             try {
                 linkBackgroundActive.setColor(Theme.getColor(Theme.key_featuredStickers_addButton, resourcesProvider));
-                linkBackgroundInactive.setColor(Theme.getColor(Theme.key_chats_unreadCounterMuted, resourcesProvider));
+                linkBackgroundInactive.setColor(Theme.getColor(Theme.key_checkboxDisabled, resourcesProvider));
                 if ((activeViewTextColorAnimator == null || !activeViewTextColorAnimator.isRunning()) && loadingDrawable != null && activeView != null) {
                     final int color = ColorUtils.blendARGB(
                         Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2, resourcesProvider),
@@ -1096,7 +1096,7 @@ public class ChangeUsernameActivity extends BaseFragment {
         @Override
         public void addColorKeys(java.util.HashSet<Integer> colors) {
             colors.add(Theme.key_featuredStickers_addButton);
-            colors.add(Theme.key_chats_unreadCounterMuted);
+            colors.add(Theme.key_checkboxDisabled);
             colors.add(Theme.key_windowBackgroundWhiteGrayText2);
             colors.add(Theme.key_windowBackgroundWhiteBlueText);
         }

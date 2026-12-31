@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Components;
 
+import com.asteragram.messenger.style.AsteraUserStyle;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.replaceArrows;
@@ -240,6 +241,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                         dialogId = ((TopicsFragment) baseFragment).getDialogId();
                     }
 
+                    params.withoutAsteraFrame = getAsteraStyleUser() == 0;
                     StoriesUtilities.drawAvatarWithStory(dialogId, canvas, imageReceiver, params);
                 } else {
                     super.onDraw(canvas);
@@ -1025,6 +1027,15 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         return botVerificationDrawable;
     }
 
+    /** AsteraGram: the user whose name color and avatar frame this header shows, 0 = none */
+    private long getAsteraStyleUser() {
+        if (parentFragment == null || parentFragment.getChatMode() != 0 || parentFragment.getCurrentEncryptedChat() != null) {
+            return 0;
+        }
+        final TLRPC.User user = parentFragment.getCurrentUser();
+        return user == null || UserObject.isUserSelf(user) || UserObject.isReplyUser(user) ? 0 : user.id;
+    }
+
     public void setTitle(CharSequence value) {
         setTitle(value, false, false, false, false, null, null, false);
     }
@@ -1046,6 +1057,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
         }
         titleTextView.setText(value);
+        AsteraUserStyle.applyName(titleTextView, getAsteraStyleUser(), resourcesProvider);
         if (spam) {
             badge = null;
             verified = false;

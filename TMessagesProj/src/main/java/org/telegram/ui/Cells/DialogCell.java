@@ -8,6 +8,7 @@
 
 package org.telegram.ui.Cells;
 
+import com.asteragram.messenger.style.AsteraUserStyle;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.LocaleController.getString;
@@ -186,6 +187,11 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     public TLRPC.TL_forumTopic forumTopic;
     public boolean useFromUserAsAvatar;
     private boolean isTopic;
+
+    /** AsteraGram: a chat with a person, not Saved Messages or a folder: only there the name color and the frame are theirs */
+    private boolean hasAsteraStyle() {
+        return currentDialogId > 0 && currentDialogFolderId == 0 && user != null && encryptedChat == null && !isTopic && !UserObject.isUserSelf(user);
+    }
     private boolean twoLinesForName;
     private boolean nameIsEllipsized;
     private Paint topicCounterPaint;
@@ -4378,7 +4384,8 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 } else if (encryptedChat != null || customDialog != null && customDialog.type == 2) {
                     Theme.dialogs_namePaint[paintIndex].setColor(Theme.dialogs_namePaint[paintIndex].linkColor = Theme.getColor(Theme.key_chats_secretName, resourcesProvider));
                 } else {
-                    Theme.dialogs_namePaint[paintIndex].setColor(Theme.dialogs_namePaint[paintIndex].linkColor = Theme.getColor(Theme.key_chats_name, resourcesProvider));
+                    final int asteraNameColor = hasAsteraStyle() ? AsteraUserStyle.getNameColor(currentDialogId, resourcesProvider) : 0;
+                    Theme.dialogs_namePaint[paintIndex].setColor(Theme.dialogs_namePaint[paintIndex].linkColor = asteraNameColor != 0 ? asteraNameColor : Theme.getColor(Theme.key_chats_name, resourcesProvider));
                 }
                 canvas.save();
                 canvas.translate(nameLeft + nameLayoutTranslateX, nameTop);
@@ -5020,6 +5027,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (isShareToStoryCell) {
                     storyParams.forceState = StoriesUtilities.STATE_HAS_UNREAD;
                 }
+                storyParams.withoutAsteraFrame = !hasAsteraStyle();
                 StoriesUtilities.drawAvatarWithStory(currentDialogId, canvas, avatarImage, storyParams);
                 if (storyParams.drawnLive) {
                     checkTtl();

@@ -23634,7 +23634,7 @@ public class ChatActivity extends BaseFragment implements
         }
 
         if (postponedScroll) {
-            if (load_type == 0 && isCache && messArr.size() < count) {
+            if (load_type == 0 && isCache && com.asteragram.messenger.deleted.KeptMessages.countLoaded(messArr) < count) {
                 postponedScrollToLastMessageQueryIndex = lastLoadIndex;
                 waitingForLoad.add(lastLoadIndex);
                 getMessagesController().loadMessages(dialog_id, mergeDialogId, false, count, 0, 0, false, 0, classGuid, 0, 0, chatMode, threadMessageId, replyMaxReadId, lastLoadIndex++, isTopic);
@@ -23888,7 +23888,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (!isTopic && !threadMessageAdded && isThreadChat() && (load_type == 0 && messArr.size() < count || (load_type == 2 || load_type == 3) && endReached[0])) {
+        if (!isTopic && !threadMessageAdded && isThreadChat() && (load_type == 0 && com.asteragram.messenger.deleted.KeptMessages.countLoaded(messArr) < count || (load_type == 2 || load_type == 3) && endReached[0])) {
             TLRPC.Message msg = new TLRPC.TL_message();
             if (threadMessageObject.getRepliesCount() == 0) {
                 if (isComments) {
@@ -24339,7 +24339,7 @@ public class ChatActivity extends BaseFragment implements
 
         final boolean waitForMoreMessages = isCache && load_type != 1 && messages.isEmpty() && !endReached[0] && mergeDialogId == 0 && currentEncryptedChat == null && !chatAdapter.isFiltered;
         if (load_type == 1) {
-            if (!chatWasReset && messArr.size() != count && (!isCache || currentEncryptedChat != null || forwardEndReached[loadIndex])) {
+            if (!chatWasReset && com.asteragram.messenger.deleted.KeptMessages.countLoaded(messArr) != count && (!isCache || currentEncryptedChat != null || forwardEndReached[loadIndex])) {
                 forwardEndReached[loadIndex] = true;
                 if (loadIndex != 1) {
                     first_unread_id = 0;
@@ -24388,7 +24388,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 loadingForward = false;
             } else {
-                if (messArr.size() < count && load_type != 3 && load_type != 4) {
+                if (com.asteragram.messenger.deleted.KeptMessages.countLoaded(messArr) < count && load_type != 3 && load_type != 4) {
                     if (isCache) {
                         if (currentEncryptedChat != null || loadIndex == 1 && mergeDialogId != 0 && isEnd) {
                             endReached[loadIndex] = true;
@@ -25275,6 +25275,7 @@ public class ChatActivity extends BaseFragment implements
                 MessageObject object = messagesDict[0].get(messageId);
                 if (object != null) {
                     object.messageOwner.asteraDeletedLocally = true;
+                    object.forceUpdate = true;
                     marked.add(messageId);
                 }
             }
@@ -25286,7 +25287,7 @@ public class ChatActivity extends BaseFragment implements
             if (scheduled != (chatMode == MODE_SCHEDULED)) {
                 return;
             }
-            ArrayList<Integer> markAsDeletedMessages = (ArrayList<Integer>) args[0];
+            ArrayList<Integer> allDeletedMessages = (ArrayList<Integer>) args[0];
             long channelId = (Long) args[1];
             boolean update = args.length > 2 && (boolean) args[2];
             boolean sent = args.length > 3 && (boolean) args[3];
@@ -25294,6 +25295,20 @@ public class ChatActivity extends BaseFragment implements
             ArrayList<Integer> sentMessages = null;
             if (args.length > 6) sentMessages = (ArrayList<Integer>) args[6];
             boolean movedToScheduled = args.length > 4 && (boolean) args[4] || sentMessages != null && !sentMessages.isEmpty();
+            if (chatMode == 0 && !isFeedSearch()) {
+                final ArrayList<MessageObject> archived = new ArrayList<>();
+                for (int msg_id : allDeletedMessages) {
+                    final MessageObject msg = messagesDict[0].get(msg_id);
+                    if (msg != null) {
+                        archived.add(msg);
+                    }
+                }
+                com.asteragram.messenger.DeletedMessagesArchive.captureDeleted(currentAccount, dialog_id, archived);
+            }
+            ArrayList<Integer> markAsDeletedMessages = movedToScheduled ? allDeletedMessages : withoutKeptMessages(allDeletedMessages, channelId);
+            if (markAsDeletedMessages.isEmpty() && !allDeletedMessages.isEmpty()) {
+                return;
+            }
             if (isFeedSearch()) {
                 if (channelId == 0) {
                     return;
@@ -25320,9 +25335,6 @@ public class ChatActivity extends BaseFragment implements
                     }
                     messages.add(msg);
                 }
-            }
-            if (chatMode == 0) {
-                com.asteragram.messenger.DeletedMessagesArchive.captureDeleted(currentAccount, dialog_id, messages);
             }
             if (scheduleNowDialog != null && selectedObject != null && markAsDeletedMessages.contains(selectedObject.getId())) {
                 scheduleNowDialog.dismiss();
@@ -29529,6 +29541,29 @@ public class ChatActivity extends BaseFragment implements
             sponsoredMessagesCount++;
         }
         return sponsoredMessagesCount;
+    }
+
+    /** AsteraGram: the messages deleted by others stay on the screen, faded and marked. The rest is to be removed. */
+    private ArrayList<Integer> withoutKeptMessages(ArrayList<Integer> deleted, long channelId) {
+        if (chatMode != MODE_DEFAULT || isFeedSearch() || currentEncryptedChat != null || !com.asteragram.messenger.deleted.KeptMessages.isEnabled()
+                || (ChatObject.isChannel(currentChat) ? channelId != -dialog_id && channelId != currentChat.id : channelId != 0)) {
+            return deleted;
+        }
+        final HashSet<Integer> kept = new HashSet<>();
+        for (int id : deleted) {
+            final MessageObject object = messagesDict[0].get(id);
+            if (object != null && object.getDialogId() == dialog_id && com.asteragram.messenger.deleted.KeptMessages.keep(currentAccount, dialog_id, object.messageOwner)) {
+                object.forceUpdate = true;
+                kept.add(id);
+            }
+        }
+        if (kept.isEmpty()) {
+            return deleted;
+        }
+        updateVisibleRows(object -> object != null && object.getDialogId() == dialog_id && kept.contains(object.getId()));
+        final ArrayList<Integer> left = new ArrayList<>(deleted);
+        left.removeAll(kept);
+        return left;
     }
 
     private void processDeletedMessages(ArrayList<Integer> markAsDeletedMessages, long channelId, boolean sent) {

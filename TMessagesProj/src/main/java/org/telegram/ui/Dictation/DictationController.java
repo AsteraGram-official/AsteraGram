@@ -284,7 +284,7 @@ public class DictationController implements DictationRecognizer.Listener, Dictat
         DictationGlow.setNightAccent(Theme.getColor(Theme.key_chat_messagePanelSend, rp)); // [DICT-NIGHT-HUE] before the palettes below (Day: only the Enhance shimmer / dust use it; the Day glow is wallpaper-adaptive)
         resolveDayPalette();
         if (controls != null) {
-            controls.setColors(Theme.getColor(Theme.key_glass_defaultIcon, rp), Theme.getColor(Theme.key_chat_messagePanelSend, rp));
+            controls.setColors(Theme.getColor(Theme.key_glass_defaultIcon, rp), Theme.composerCircleColor(rp));
             controls.setPalette(dark, Theme.getColor(Theme.key_glass_defaultIcon, rp));
             controls.setSendIconColor(Theme.getColor(Theme.key_chat_messagePanelVoicePressed, rp)); // = the native icon's tint
         }

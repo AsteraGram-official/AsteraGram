@@ -388,6 +388,37 @@ public class BannerNet {
 
     private static void send(final int account, final Bitmap banner, final Utilities.Callback<String> done) {
         final long self = UserConfig.getInstance(account).getClientUserId();
+        requestWebView(account, (bot, url) -> NET.execute(() -> upload(self, url, banner, done)), done);
+    }
+
+    /** the data that Telegram signs for this account: it proves to a server of AsteraGram who asks. Gives the id of the bot and the data. */
+    public static void requestInitData(final int account, final Utilities.Callback2<Long, String> ready, final Utilities.Callback<String> failed) {
+        requestWebView(account, (bot, url) -> {
+            String initData = null;
+            try {
+                initData = initData(url);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            if (initData == null) {
+                finish(failed, str(R.string.AsteraBannerErrorSign));
+            } else {
+                ready.run(bot, initData);
+            }
+        }, failed);
+    }
+
+    private static String initData(String url) throws Exception {
+        int a = url.indexOf("tgWebAppData=");
+        if (a < 0) {
+            return null;
+        }
+        a += "tgWebAppData=".length();
+        int b = url.indexOf('&', a);
+        return URLDecoder.decode(b < 0 ? url.substring(a) : url.substring(a, b), "UTF-8");
+    }
+
+    private static void requestWebView(final int account, final Utilities.Callback2<Long, String> ready, final Utilities.Callback<String> done) {
         NET.execute(() -> {
             String name = cachedBot();
             if (name == null) {
@@ -433,7 +464,7 @@ public class BannerNet {
                         return;
                     }
                     final String url = ((TLRPC.TL_webViewResultUrl) response).url;
-                    NET.execute(() -> upload(self, url, banner, done));
+                    ready.run(user.id, url);
                 });
             }));
         });
@@ -442,14 +473,11 @@ public class BannerNet {
     private static void upload(long self, String url, Bitmap banner, Utilities.Callback<String> done) {
         HttpURLConnection c = null;
         try {
-            int a = url.indexOf("tgWebAppData=");
-            if (a < 0) {
+            String initData = initData(url);
+            if (initData == null) {
                 finish(done, str(R.string.AsteraBannerErrorSign));
                 return;
             }
-            a += "tgWebAppData=".length();
-            int b = url.indexOf('&', a);
-            String initData = URLDecoder.decode(b < 0 ? url.substring(a) : url.substring(a, b), "UTF-8");
             c = open("/me", banner == null ? "DELETE" : "POST");
             c.setRequestProperty("x-init-data", initData);
             if (banner != null) {

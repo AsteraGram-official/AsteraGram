@@ -49,6 +49,8 @@ public class MessagesPreviewCell extends LinearLayout implements CustomPreferenc
 
     public static final int TYPE_DEFAULT = 0;
     public static final int TYPE_SINGLE = 1;
+    /** AsteraGram: one received message that its author deleted */
+    public static final int TYPE_DELETED = 2;
 
     private ChatMessageCell[] cells;
     private final MessageObject[] messageObjects;
@@ -80,7 +82,7 @@ public class MessagesPreviewCell extends LinearLayout implements CustomPreferenc
         parentLayout = layout;
         this.type = type;
 
-        int cellsCount = type == TYPE_SINGLE ? 1 : 2;
+        int cellsCount = type == TYPE_DEFAULT ? 2 : 1;
         cells = new ChatMessageCell[cellsCount];
         messageObjects = new MessageObject[cellsCount];
 
@@ -179,6 +181,22 @@ public class MessagesPreviewCell extends LinearLayout implements CustomPreferenc
             messageObjects[0] = new MessageObject(UserConfig.selectedAccount, message, true, false);
             messageObjects[0].viewsReloaded = true;
             messageObjects[0].forceAvatar = true;
+            messageObjects[0].resetLayout();
+            messageObjects[0].eventId = 1;
+        } else if (type == TYPE_DELETED) {
+            message.message = LocaleController.getString(R.string.AsteraDeletedPreviewMessage);
+            message.date = date + 60;
+            message.dialog_id = 1;
+            message.flags = 259;
+            message.from_id = new TLRPC.TL_peerUser();
+            message.from_id.user_id = 1;
+            message.id = 1;
+            message.media = new TLRPC.TL_messageMediaEmpty();
+            message.out = false;
+            message.peer_id = new TLRPC.TL_peerUser();
+            message.peer_id.user_id = 1;
+            message.asteraDeletedLocally = true;
+            messageObjects[0] = new MessageObject(UserConfig.selectedAccount, message, true, false);
             messageObjects[0].resetLayout();
             messageObjects[0].eventId = 1;
         }
@@ -353,7 +371,7 @@ public class MessagesPreviewCell extends LinearLayout implements CustomPreferenc
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
-        if (type == TYPE_SINGLE) {
+        if (type != TYPE_DEFAULT) {
             return false;
         }
         return super.onInterceptTouchEvent(ev);
@@ -361,7 +379,7 @@ public class MessagesPreviewCell extends LinearLayout implements CustomPreferenc
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (type == TYPE_SINGLE) {
+        if (type != TYPE_DEFAULT) {
             return false;
         }
         return super.dispatchTouchEvent(ev);
@@ -375,7 +393,7 @@ public class MessagesPreviewCell extends LinearLayout implements CustomPreferenc
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        if (type == TYPE_SINGLE) {
+        if (type != TYPE_DEFAULT) {
             return false;
         }
         return super.onTouchEvent(event);

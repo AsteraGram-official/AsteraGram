@@ -231,6 +231,13 @@ fun setLocallyPinned(id: Long, pinned: Boolean) {
 // AsteraGram deleted/edited message archive (local, received messages only)
 var deletedArchiveEnabled by BooleanPref(true)
 
+// AsteraGram: messages deleted by others stay in their chat, faded and with a mark (deleted/KeptMessages, DeletedMark)
+var deletedInChat by BooleanPref(true)
+var deletedOpacity by IntegerPref(55)
+var deletedMarkText by StringPref("")
+var deletedMarkIcon by IntegerPref(1)
+var deletedMarkColor by IntegerPref(0)
+
 // AsteraGram private per-chat notes (local, visible only to the user)
 private var chatNotesRaw by StringPref("")
 private var chatNotesCache: HashMap<Long, String>? = null

@@ -121,12 +121,12 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
             FileLog.e(e)
         }
         if (glassMessages) {
-            // about what the chat looks like: a patterned wallpaper, and the same glass for both sides
+            // about what the chat looks like: the wallpaper, and the same glass for both sides
             val noir = option == Option.NOIR
-            result["chat_wallpaper"] = if (noir) 0xFF303036.toInt() else 0xFFC3CAD5.toInt()
-            result["chat_inBubble"] = if (noir) 0xFF4A4A52.toInt() else 0xFFF1F3F7.toInt()
-            result["chat_outBubble"] = if (noir) 0xFF6A6A75.toInt() else 0xFFDCE1EA.toInt()
-            result["chat_messageTextOut"] = if (noir) 0xFFFFFFFF.toInt() else 0xFF111114.toInt()
+            result["chat_wallpaper"] = if (noir) 0xFF2A2A2A.toInt() else 0xFFDCDCDC.toInt()
+            result["chat_inBubble"] = if (noir) 0xFF484848.toInt() else 0xFFF4F4F4.toInt()
+            result["chat_outBubble"] = if (noir) 0xFF6A6A6A.toInt() else 0xFFFFFFFF.toInt()
+            result["chat_messageTextOut"] = if (noir) 0xFFFFFFFF.toInt() else 0xFF111111.toInt()
         }
         return result
     }

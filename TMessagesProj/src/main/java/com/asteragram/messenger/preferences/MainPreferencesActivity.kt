@@ -23,7 +23,10 @@ import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.ui.PluginsActivity
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity
 import com.asteragram.messenger.preferences.appearance.AsteraThemePickerActivity
+import com.asteragram.messenger.preferences.appearance.MyStyleActivity
 import com.asteragram.messenger.preferences.chats.ChatsPreferencesActivity
+import com.asteragram.messenger.preferences.chats.DeletedMessagesActivity
+import com.asteragram.messenger.preferences.chats.DeletedMessagesLookActivity
 import com.asteragram.messenger.preferences.components.HeaderSettingsCell
 import com.asteragram.messenger.useSystemIconShape
 import com.asteragram.messenger.utils.system.VibratorUtils
@@ -58,7 +61,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         GHOST_CATEGORY,
         PROXY_CATEGORY,
         ARCHIVE_CATEGORY,
-        THEME_CATEGORY;
+        THEME_CATEGORY,
+        STYLE_CATEGORY,
+        DELETED_LOOK;
 
         val id: Int = ordinal + 1
     }
@@ -114,12 +119,14 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         }
 
         addCard(PreferenceItem.THEME_CATEGORY, R.string.AsteraThemePicker, R.drawable.msg_theme, "asteraTheme", R.string.AsteraThemePickerSummary)
+        addCard(PreferenceItem.STYLE_CATEGORY, R.string.AsteraMyStyle, R.drawable.msg_colors, "myStyle", R.string.AsteraMyStyleSummary)
         addCard(PreferenceItem.APPEARANCE_CATEGORY, R.string.Appearance, R.drawable.msg_theme, "appearance", R.string.AsteraCardAppearanceSummary)
         addCard(PreferenceItem.CHATS_CATEGORY, R.string.SearchAllChatsShort, R.drawable.msg_discussion, "chats", R.string.AsteraCardChatsSummary)
         addCard(PreferenceItem.GENERAL_CATEGORY, R.string.General, R.drawable.msg_media, "general", R.string.AsteraCardGeneralSummary)
         addCard(PreferenceItem.GHOST_CATEGORY, R.string.AsteraGhostMode, R.drawable.msg_secret, "ghostMode", R.string.AsteraGhostCardSummary)
         addCard(PreferenceItem.PROXY_CATEGORY, R.string.Proxy, R.drawable.msg2_data, "proxy", R.string.AsteraProxySummary)
         addCard(PreferenceItem.ARCHIVE_CATEGORY, R.string.AsteraDeletedArchive, R.drawable.msg_delete, "deletedArchive", R.string.AsteraDeletedArchiveSummary)
+        addCard(PreferenceItem.DELETED_LOOK, R.string.AsteraDeletedLook, R.drawable.msg_customize, "deletedLook", R.string.AsteraDeletedLookSummary)
         if (PluginsController.isPluginEngineSupported()) {
             addCard(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins", R.string.AsteraSettingsPluginsSummary)
         }
@@ -138,7 +145,9 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.PLUGINS_CATEGORY -> presentFragment(PluginsActivity())
             PreferenceItem.GHOST_CATEGORY -> presentFragment(GhostPreferencesActivity())
             PreferenceItem.PROXY_CATEGORY -> presentFragment(ProxyListActivity())
-            PreferenceItem.ARCHIVE_CATEGORY -> presentFragment(org.telegram.ui.DeletedMessagesActivity())
+            PreferenceItem.ARCHIVE_CATEGORY -> presentFragment(DeletedMessagesActivity())
+            PreferenceItem.STYLE_CATEGORY -> presentFragment(MyStyleActivity())
+            PreferenceItem.DELETED_LOOK -> presentFragment(DeletedMessagesLookActivity())
             PreferenceItem.THEME_CATEGORY -> presentFragment(AsteraThemePickerActivity())
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
             PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)

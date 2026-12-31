@@ -279,6 +279,10 @@ public class FeedPromptCell extends ViewGroup implements NotificationCenter.Noti
     @Override
     protected void onDraw(Canvas canvas) {
         if (bare) return;
+        if (FeedAdCell.isGlass(resourcesProvider)) {
+            FeedAdCell.drawGlass(canvas, this, resourcesProvider);
+            return;
+        }
         canvas.drawLine(dp(14), getHeight() - 1, getWidth() - dp(14), getHeight() - 1, Theme.dividerPaint);
     }
 

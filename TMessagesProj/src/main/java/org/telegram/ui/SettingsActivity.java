@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import com.asteragram.messenger.style.AsteraUserStyle;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -459,7 +460,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         contentView.addView(avatarGooey, contentView.indexOfChild(listView) + 1, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
         avatarDrawable = new AvatarDrawable();
-        avatarView = new BackupImageView(context);
+        avatarView = new BackupImageView(context) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                super.onDraw(canvas);
+                AsteraUserStyle.drawFrame(canvas, getUserConfig().getClientUserId(), getImageReceiver());
+            }
+        };
         avatarView.setRoundRadius(ExteraConfig.getAvatarCorners(90));
         avatarContainer.addView(avatarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
 
@@ -597,6 +604,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         avatarDrawable.setInfo(user);
         avatarView.setForUserOrChat(user, avatarDrawable);
         titleView.setText(Emoji.replaceEmoji(UserObject.getUserName(user), titleView.getPaint().getFontMetricsInt(), false));
+        updateNameColor();
         final StringBuilder sb = new StringBuilder();
         if (user != null && !ExteraConfig.getHidePhoneNumber()) {
             sb.append(PhoneFormat.getInstance().format("+" + user.phone));
@@ -616,8 +624,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
 
     private int lastNavigationBarColor;
 
+    private void updateNameColor() {
+        final int color = AsteraUserStyle.getNameColor(getUserConfig().getClientUserId(), getResourceProvider());
+        titleView.setTextColor(color != 0 ? color : getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        if (avatarView != null) {
+            avatarView.invalidate();
+        }
+    }
+
     public void updateColors() {
-        titleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        updateNameColor();
         subtitleView.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
         cameraButton.setBackground(Theme.createCircleDrawable(dp(32), getThemedColor(Theme.key_windowBackgroundGray)));
         cameraBackground.setBackground(Theme.createCircleDrawable(dp(30), getThemedColor(Theme.key_featuredStickers_addButton)));

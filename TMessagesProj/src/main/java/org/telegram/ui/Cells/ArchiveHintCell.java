@@ -63,7 +63,7 @@ public class ArchiveHintCell extends FrameLayout {
         });
 
         bottomPages = new BottomPagesView(context, viewPager, 3);
-        bottomPages.setColor(Theme.key_chats_unreadCounterMuted, Theme.key_chats_actionBackground);
+        bottomPages.setColor(Theme.key_checkboxDisabled, Theme.key_chats_actionBackground);
         addView(bottomPages, LayoutHelper.createFrame(33, 5, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, 0, 0, 19));
     }
 

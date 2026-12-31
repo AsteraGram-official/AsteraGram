@@ -197,7 +197,7 @@ public class BaseFragmentSimpleGlass {
 
         glassBlurredFadeDrawable.setDirection(GlassFadeDirection.TOP);
         glassBlurredFadeDrawable.setOverlayColorSource(overlayColorSource);
-        glassBlurredFadeDrawable.setOverlayAlpha(AsteraScreen.isActive() ? 105 : 160);
+        glassBlurredFadeDrawable.setOverlayAlpha(AsteraScreen.isActive() ? 140 : 160);
         glassBlurredFadeDrawable.setMaskRange(gradientRangeMask);
         glassBlurredFadeDrawable.setOverlayRange(gradientRangeFade);
 
@@ -236,7 +236,7 @@ public class BaseFragmentSimpleGlass {
         final GlassFadeBlurredDrawable glassBlurredFadeDrawable = new GlassFadeBlurredDrawable(blurredSource);
         glassBlurredFadeDrawable.setDirection(GlassFadeDirection.BOTTOM);
         glassBlurredFadeDrawable.setOverlayColorSource(overlayColorSource);
-        glassBlurredFadeDrawable.setOverlayAlpha(AsteraScreen.isActive() ? 105 : 160);
+        glassBlurredFadeDrawable.setOverlayAlpha(AsteraScreen.isActive() ? 140 : 160);
         glassBlurredFadeDrawable.setMaskRange(new GlassFadeRangeParams(mask, GlassFadeRangeParams.Gravity.START, 0, 0));
         glassBlurredFadeDrawable.setOverlayRange(new GlassFadeRangeParams(overlay, GlassFadeRangeParams.Gravity.START, 0, 0));
         glassBlurredFadeDrawable.setOverlayOnlyAlpha(210);

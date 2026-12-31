@@ -1866,7 +1866,9 @@ public class FeedItemCell extends FrameLayout implements ItemOptions.ScrimView {
     @Override
     protected void dispatchDraw(Canvas canvas) {
         float offset = swipeOffset;
+        final boolean glass = !drawingScrim && FeedAdCell.isGlass(resourcesProvider);
         if (offset == 0) {
+            if (glass) FeedAdCell.drawGlass(canvas, this, resourcesProvider);
             super.dispatchDraw(canvas);
             drawGhosts(canvas);
             drawDivider(canvas);
@@ -1901,7 +1903,8 @@ public class FeedItemCell extends FrameLayout implements ItemOptions.ScrimView {
         canvas.save();
         canvas.translate(rtl ? -offset : offset, 0);
         swipePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
-        canvas.drawRect(0, 0, width, height, swipePaint);
+        if (glass) FeedAdCell.drawGlass(canvas, this, resourcesProvider);
+        else canvas.drawRect(0, 0, width, height, swipePaint);
         super.dispatchDraw(canvas);
         drawGhosts(canvas);
         drawDivider(canvas);
@@ -1941,7 +1944,7 @@ public class FeedItemCell extends FrameLayout implements ItemOptions.ScrimView {
     }
 
     private void drawDivider(Canvas canvas) {
-        if (!needDivider || drawingScrim) return;
+        if (!needDivider || drawingScrim || FeedAdCell.isGlass(resourcesProvider)) return;
         float start = lerp(dp(14), expandedColumn(), progress);
         if (LocaleController.isRTL) canvas.drawLine(0, getHeight() - 1, getWidth() - start, getHeight() - 1, Theme.dividerPaint);
         else canvas.drawLine(start, getHeight() - 1, getWidth(), getHeight() - 1, Theme.dividerPaint);

@@ -616,8 +616,12 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 wallpaper.draw(canvas);
                 canvas.restore();
             } else if (drawPageBackground) {
-                backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider));
-                canvas.drawRect(-side, top, getWidth() + side, bottom, backgroundPaint);
+                final int color = Theme.getColor(Theme.key_windowBackgroundGray, resourcesProvider);
+                // AsteraGram: the picture of the screen goes on under the pages
+                if (!com.asteragram.messenger.utils.ui.AsteraScreen.drawBehind(canvas, this, color, -side, top, getWidth() + side, bottom)) {
+                    backgroundPaint.setColor(color);
+                    canvas.drawRect(-side, top, getWidth() + side, bottom, backgroundPaint);
+                }
             }
         }
 
@@ -3487,7 +3491,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 @Override
                 protected void onDraw(Canvas canvas) {
                     // a host drawing the screen's background itself: the placeholders only
-                    if (pagesBackground == null) {
+                    if (pagesBackground == null && !com.asteragram.messenger.utils.ui.AsteraScreen.drawBehind(canvas, this, getThemedColor(Theme.key_windowBackgroundWhite), 0, 0, getMeasuredWidth(), getMeasuredHeight())) {
                         backgroundPaint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
                         canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
                     }

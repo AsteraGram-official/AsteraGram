@@ -348,6 +348,7 @@ public final class ThemeBind {
     private static void bindBackground(View view, int key, int key2, int op, float value, Theme.ResourcesProvider resourcesProvider) {
         final int color = resolve(key, key2, op, value, resourcesProvider);
         view.setBackgroundColor(color);
+        com.asteragram.messenger.utils.ui.AsteraScreen.adopt(view);
         put(view, BACKGROUND, key, key2, op, value, resourcesProvider, color, null);
     }
 

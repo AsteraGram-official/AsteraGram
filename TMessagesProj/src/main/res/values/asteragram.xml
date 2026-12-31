@@ -1719,4 +1719,26 @@
     <string name="AsteraGiftValueInfoStar">1 star = $%1$s, the price of a star in Telegram.</string>
     <string name="AsteraGiftValueInfoRates">Exchange rates: %1$s, %2$s.</string>
     <string name="AsteraGiftValueInfoNoRates">Exchange rates didn\'t load, so the total is in dollars.</string>
+    <string name="AsteraDeletedMark">Deleted</string>
+    <string name="AsteraDeletedLook">Look of deleted messages</string>
+    <string name="AsteraDeletedLookSummary">Transparency, mark, icon and color</string>
+    <string name="AsteraDeletedInChat">Show in the chat</string>
+    <string name="AsteraDeletedInChatSummary">Messages that others deleted stay in their place. They are kept only on this device.</string>
+    <string name="AsteraDeletedOpacity">Transparency</string>
+    <string name="AsteraDeletedMarkText">Text of the mark</string>
+    <string name="AsteraDeletedMarkIcon">Icon</string>
+    <string name="AsteraDeletedMarkColor">Color of the mark</string>
+    <string name="AsteraDeletedReset">Reset</string>
+    <string name="AsteraDeletedClearChats">Remove from chats</string>
+    <string name="AsteraDeletedClearChatsConfirm">Deleted messages that are kept in chats: %1$d. Remove them for good? The archive stays.</string>
+    <string name="AsteraDeletedPreviewMessage">This message was deleted, but you still see it.</string>
+    <string name="AsteraPickColor">Choose a color</string>
+    <string name="AsteraMyStyle">Name color and avatar frame</string>
+    <string name="AsteraMyStyleSummary">Everyone with AsteraGram sees them</string>
+    <string name="AsteraMyStylePreview">This is how others see you</string>
+    <string name="AsteraMyNameColor">Name color</string>
+    <string name="AsteraMyFrameColor">Avatar frame</string>
+    <string name="AsteraMyStyleSaving">Saving…</string>
+    <string name="AsteraMyStyleFailed">Only you see the colors so far. %1$s</string>
+    <string name="AsteraMyStyleInfo">Everyone with AsteraGram sees these colors in chats, in the chat list and in your profile. Only you can change them. A color that cannot be read on the theme becomes a little lighter or darker.</string>
 </resources>

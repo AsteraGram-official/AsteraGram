@@ -980,7 +980,7 @@ public class DataUsage2Activity extends BaseFragment {
         public RoundingCell(Context context) {
             super(context);
             paint.setShadowLayer(dp(1), 0, dp(-0.66f), 0x0f000000);
-            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            paint.setColor(com.asteragram.messenger.utils.ui.AsteraScreen.cardColor(Theme.getColor(Theme.key_windowBackgroundWhite)));
         }
 
         private boolean top = true;
@@ -1020,7 +1020,7 @@ public class DataUsage2Activity extends BaseFragment {
         @Override
         public void updateColors() {
             try {
-                paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                paint.setColor(com.asteragram.messenger.utils.ui.AsteraScreen.cardColor(Theme.getColor(Theme.key_windowBackgroundWhite)));
                 invalidate();
             } catch (Exception e) {
                 FileLog.e(e);

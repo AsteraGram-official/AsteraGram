@@ -7546,6 +7546,9 @@ public class MessagesController extends BaseController implements NotificationCe
         if ((messages == null || messages.isEmpty()) && taskId == 0) {
             return;
         }
+        if (taskId == 0 && mode == ChatActivity.MODE_DEFAULT) {
+            com.asteragram.messenger.deleted.KeptMessages.onDeletedByMe(currentAccount, dialogId, messages);
+        }
         ArrayList<Integer> toSend = null;
         long channelId;
         if (taskId == 0) {
@@ -8285,6 +8288,9 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteDialog(long did, int first, int onlyHistory, int max_id, boolean revoke, TLRPC.InputPeer peer, long taskId) {
+        if (first == 1) {
+            com.asteragram.messenger.deleted.KeptMessages.onDialogDeleted(currentAccount, did);
+        }
         if (onlyHistory == 2) {
             if (did == getUserConfig().getClientUserId()) {
                 getSavedMessagesController().deleteAllDialogs();
@@ -10390,16 +10396,30 @@ public class MessagesController extends BaseController implements NotificationCe
             });
             return;
         }
+        // a copy: the storage is saving the loaded list on its own thread
+        final ArrayList<TLRPC.Message> shownMessages = new ArrayList<>(messagesRes.messages);
+        if (mode == ChatActivity.MODE_DEFAULT) {
+            // AsteraGram: the messages deleted by others, in their places
+            int maxLoadedId = 0;
+            for (int a = 0; a < size; a++) {
+                maxLoadedId = Math.max(maxLoadedId, messagesRes.messages.get(a).id);
+            }
+            final boolean older = load_type == LOAD_BACKWARD;
+            final boolean newest = older && max_id == 0 && offset_date == 0 || last_message_id > 0 && maxLoadedId >= last_message_id;
+            com.asteragram.messenger.deleted.KeptMessages.merge(currentAccount, dialogId, threadMessageId, shownMessages, max_id, older, load_type == LOAD_FORWARD,
+                newest, older && !isCache && size < count, usersDict, chatsDict);
+            size = shownMessages.size();
+        }
         final ArrayList<MessageObject> objects = new ArrayList<>();
         final ArrayList<Integer> messagesToReload = new ArrayList<>();
         final HashMap<String, ArrayList<MessageObject>> webpagesToReload = new HashMap<>();
         for (int a = 0; a < size; a++) {
-            final TLRPC.Message message = messagesRes.messages.get(a);
+            final TLRPC.Message message = shownMessages.get(a);
             message.dialog_id = dialogId;
             final MessageObject messageObject = new MessageObject(currentAccount, message, usersDict, chatsDict, true, false, mode == ChatActivity.MODE_SAVED);
             messageObject.scheduled = mode == 1;
             objects.add(messageObject);
-            if (isCache) {
+            if (isCache && !message.asteraDeletedLocally) {
                 if (message.legacy && message.layer < TLRPC.LAYER) {
                     messagesToReload.add(message.id);
                 } else if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaUnsupported) {

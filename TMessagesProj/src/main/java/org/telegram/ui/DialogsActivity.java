@@ -1273,12 +1273,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
 
             final boolean isThemeLight = resourceProvider != null ? !resourceProvider.isDark() : !Theme.isCurrentThemeDark();
-            int blurAlpha = patterned ? 120 : isThemeLight ? 216 : ChatActivity.ACTION_BAR_BLUR_ALPHA;
+            int blurAlpha = isThemeLight ? 216 : ChatActivity.ACTION_BAR_BLUR_ALPHA;
             canvas.save();
             canvas.translate(0, -y);
             iBlur3SourceGlassFrosted.draw(canvas, rectTmp.left, rectTmp.top + y, rectTmp.right, rectTmp.bottom + y);
             canvas.restore();
 
+            if (patterned) {
+                // the header is the same screen: its picture over the blurred rows, not a darker strip
+                com.asteragram.messenger.utils.ui.AsteraScreen.draw(canvas, rectTmp.left, rectTmp.top, rectTmp.right, rectTmp.bottom, 0, 0, 0.72f);
+                return;
+            }
             final int oldScrimAlpha = blurScrimPaint.getAlpha();
             blurScrimPaint.setAlpha(blurAlpha);
             canvas.drawRect(rectTmp, blurScrimPaint);
@@ -2144,6 +2149,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             canvas.save();
             if (rightFragmentOpenedProgress > 0) {
                 canvas.clipRect(0, 0, AndroidUtilities.lerp(getMeasuredWidth(), dp(RightSlidingDialogContainer.getRightPaddingSize()), rightFragmentOpenedProgress), getMeasuredHeight());
+                paint.setShader(null);
+                // AsteraGram: the strip is the same screen, the overlay of its theme is next to nothing
                 paint.setColor(getThemedColor(Theme.key_chats_pinnedOverlay));
                 paint.setAlpha((int) (paint.getAlpha() * rightFragmentOpenedProgress));
                 canvas.drawRect(0, 0, dp(RightSlidingDialogContainer.getRightPaddingSize()), getMeasuredHeight(), paint);
@@ -2324,7 +2331,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
 
             if (drawMovingViewsOverlayed()) {
-                paint.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(paint, getThemedColor(Theme.key_windowBackgroundWhite));
                 for (int i = 0; i < getChildCount(); i++) {
                     View view = getChildAt(i);
 

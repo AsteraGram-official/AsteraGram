@@ -34,11 +34,14 @@ public class DialogsActivityTopBubblesFadeView extends View {
                     ColorUtils.setAlphaComponent(color, 0)
             }, null, Shader.TileMode.CLAMP);
             paint.setShader(shader);
+            pictureGeneration = 0;
             shader.setLocalMatrix(matrix);
             invalidate();
         }
     }
 
+    private int pictureGeneration, pictureX, pictureY;
+    private float pictureStart, pictureHeight;
     private float fadeStart, fadeHeight;
 
     public void setPosition(float fadeStart, float fadeHeight) {
@@ -58,6 +61,17 @@ public class DialogsActivityTopBubblesFadeView extends View {
 
     @Override
     protected void onDraw(@NonNull Canvas canvas) {
+        // AsteraGram: over a screen with a picture the fade is of the picture
+        final int generation = com.asteragram.messenger.utils.ui.AsteraScreen.matches(lastColor) ? com.asteragram.messenger.utils.ui.AsteraScreen.getGeneration() : 0;
+        if (shader != null && (generation != pictureGeneration || generation != 0 && (pictureX != getLeft() || pictureY != getTop() || pictureStart != fadeStart || pictureHeight != fadeHeight))) {
+            pictureGeneration = generation;
+            pictureX = getLeft();
+            pictureY = getTop();
+            pictureStart = fadeStart;
+            pictureHeight = fadeHeight;
+            final Shader picture = generation == 0 ? null : com.asteragram.messenger.utils.ui.AsteraScreen.fade(lastColor, shader, -pictureX, -pictureY, 1f);
+            paint.setShader(picture != null ? picture : shader);
+        }
         canvas.drawRect(0, 0, getMeasuredWidth(), fadeStart + fadeHeight, paint);
     }
 }

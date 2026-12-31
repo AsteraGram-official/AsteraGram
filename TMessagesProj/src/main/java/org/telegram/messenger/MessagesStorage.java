@@ -5139,6 +5139,7 @@ public class MessagesStorage extends BaseController {
                     getFileLoader().cancelLoadFiles(namesToDelete);
                     getMessagesController().markDialogMessageAsDeleted(dialogId, mids);
                 });
+                com.asteragram.messenger.deleted.KeptMessages.onDeletedByMe(currentAccount, dialogId, mids);
                 markMessagesAsDeletedInternal(dialogId, mids, false, 0, 0);
                 updateDialogsWithDeletedMessagesInternal(dialogId, DialogObject.isChatDialog(dialogId) ? -dialogId : 0, mids, null);
                 getFileLoader().deleteFiles(filesToDelete, 0);
@@ -15673,7 +15674,7 @@ public class MessagesStorage extends BaseController {
                 String ids = TextUtils.join(",", messages);
 
                 // AsteraGram: archive deleted incoming messages globally (works even when the chat is not open)
-                if (com.asteragram.messenger.ExteraConfig.getDeletedArchiveEnabled()) {
+                if (com.asteragram.messenger.ExteraConfig.getDeletedArchiveEnabled() || com.asteragram.messenger.deleted.KeptMessages.isEnabled()) {
                     SQLiteCursor capCursor = null;
                     try {
                         if (dialogId != 0) {
@@ -15691,6 +15692,7 @@ public class MessagesStorage extends BaseController {
                                 try {
                                     TLRPC.Message capMsg = TLRPC.Message.TLdeserialize(capData, capData.readInt32(false), false);
                                     com.asteragram.messenger.DeletedMessagesArchive.captureRawDeleted(currentAccount, capDid, capMsg);
+                                    com.asteragram.messenger.deleted.KeptMessages.keepCached(currentAccount, capDid, capMsg, capCursor.byteArrayValue(1));
                                 } catch (Throwable ignore) {
                                 } finally {
                                     capData.reuse();
@@ -15756,7 +15758,8 @@ public class MessagesStorage extends BaseController {
                                 deletedMessages.add(message);
                             }
                             data.reuse();
-                            if (DialogObject.isEncryptedDialog(did) || deleteFiles) {
+                            // the media of a message which stays in its chat stays with it
+                            if ((DialogObject.isEncryptedDialog(did) || deleteFiles) && !com.asteragram.messenger.deleted.KeptMessages.isKept(currentAccount, did, mid)) {
                                 addFilesToDelete(message, filesToDelete, idsToDelete, namesToDelete, false);
                             }
 

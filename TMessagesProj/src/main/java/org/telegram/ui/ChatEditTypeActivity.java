@@ -1167,7 +1167,7 @@ public class ChatEditTypeActivity extends BaseFragment implements NotificationCe
             }
 
             if (top < bottom) {
-                backgroundPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+                backgroundPaint.setColor(com.asteragram.messenger.utils.ui.AsteraScreen.cardColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider)));
                 canvas.drawRect(0, top, getWidth(), bottom, backgroundPaint);
             }
 

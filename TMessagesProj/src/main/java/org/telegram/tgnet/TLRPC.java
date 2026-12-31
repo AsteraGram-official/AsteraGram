@@ -59959,6 +59959,7 @@ public class TLRPC {
         public boolean summarizedOpen; //custom
         public TL_textWithEntities summaryText; //custom
         public boolean asteraDeletedLocally; // custom_params only, never sent to Telegram
+        public transient boolean asteraKept; // custom, comes from KeptMessages and is not counted among the loaded messages
         public String translatedSummaryLanguage; //custom
         public TL_textWithEntities translatedSummaryText; //custom
         public int ephemeralAnchorMsgId; // custom

@@ -29,6 +29,7 @@ import org.intellij.lang.annotations.Language;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.utils.GradientProtectionDrawable;
 import org.telegram.ui.ActionBar.Theme;
+import com.asteragram.messenger.utils.ui.AsteraScreen;
 import org.telegram.utils.glass.source.GlassSourceColor;
 import org.telegram.utils.glass.GlassDrawable;
 import org.telegram.utils.glass.GlassSettings;
@@ -271,7 +272,45 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
 
         boundsRelativeRoot.set(bounds);
         boundsRelativeRoot.offset(getSourceOffsetX(), getSourceOffsetY());
+        if (overlaySourceColor != null && overlaySourceColor.isScreen()
+                && (overlayLeft != boundsRelativeRoot.left || overlayTop != boundsRelativeRoot.top || overlayGeneration != AsteraScreen.getGeneration())) {
+            overlayLeft = boundsRelativeRoot.left;
+            overlayTop = boundsRelativeRoot.top;
+            overlayGeneration = AsteraScreen.getGeneration();
+            shaderDirty = true;
+            overlayOnlyDirty = true;
+        }
         impl.buildDisplayList(bounds, boundsRelativeRoot);
+    }
+
+    private float overlayLeft = Float.NaN, overlayTop;
+    private int overlayGeneration;
+
+    /** AsteraGram: over a screen with a picture the content fades into the picture and not into a plain color. */
+    private Shader createOverlay(@Nullable GlassFadeRangeParams range, float axisLength, float marginEnd, int color, int downsample) {
+        if (overlaySourceColor != null && overlaySourceColor.isScreen()) {
+            final Shader fade = AsteraScreen.fade(overlaySourceColor.getColor(), createGradient(range, axisLength, marginEnd, color, downsample),
+                    -boundsRelativeRoot.left, -boundsRelativeRoot.top, 1f / downsample);
+            if (fade != null) {
+                return fade;
+            }
+        }
+        return createGradient(range, axisLength, marginEnd, color, downsample);
+    }
+
+    /** What is under the blurred content: the same picture. In the coordinates of the root. */
+    private void drawUnderContent(Canvas canvas, float left, float top, float right, float bottom) {
+        if (overlaySourceColor != null && overlaySourceColor.isScreen() && AsteraScreen.matches(overlaySourceColor.getColor())) {
+            AsteraScreen.draw(canvas, left, top, right, bottom, 0, 0, 1f);
+        }
+    }
+
+    private void drawUnderContent(Canvas canvas, int downsample, float originX, float originY, int width, int height) {
+        canvas.save();
+        canvas.scale(1f / downsample, 1f / downsample);
+        canvas.translate(-originX, -originY);
+        drawUnderContent(canvas, originX, originY, originX + width * downsample, originY + height * downsample);
+        canvas.restore();
     }
 
     private LinearGradient createGradient(@Nullable GlassFadeRangeParams range, float axisLength,
@@ -387,7 +426,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
             final float axisLength = direction == GlassFadeDirection.TOP
                     || direction == GlassFadeDirection.BOTTOM ? height : width;
 
-            gradientPaint.setShader(createGradient(overlayOnlyRange, axisLength,
+            gradientPaint.setShader(createOverlay(overlayOnlyRange, axisLength,
                     overlayOnlyRange.marginEnd, overlayOnlyColor, 1));
             overlayNode.setPosition(0, 0, width, height);
             final RecordingCanvas canvas = overlayNode.beginRecording();
@@ -442,10 +481,10 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                 if (drawContent) {
                     maskPaint.setShader(createGradient(maskRange, axisLength,
                             maskRange.marginEnd, Color.WHITE, LEGACY_DOWNSAMPLE));
-                    overlayPaint.setShader(createGradient(overlayRange, axisLength,
+                    overlayPaint.setShader(createOverlay(overlayRange, axisLength,
                             overlayRange.marginEnd, overlayColor, LEGACY_DOWNSAMPLE));
                 } else {
-                    overlayPaint.setShader(createGradient(overlayOnlyRange, axisLength,
+                    overlayPaint.setShader(createOverlay(overlayOnlyRange, axisLength,
                             overlayOnlyRange.marginEnd, overlayOnlyColor, 1));
                 }
                 shaderWidth = width;
@@ -571,7 +610,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                         maskRange.marginEnd,
                         Color.WHITE, downsample);
                 maskPaint.setShader(maskShader);
-                final Shader overlay = createGradient(overlayRange, axisLength,
+                final Shader overlay = createOverlay(overlayRange, axisLength,
                         overlayRange.marginEnd, overlayColor, downsample);
                 overlayNode.setPosition(0, 0, overlayWidth, overlayHeight);
                 overlayNode.setPivotX(0f);
@@ -602,6 +641,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
             final RecordingCanvas canvas = contentNode.beginRecording();
             canvas.saveLayer(0f, 0f, width, height, null);
             canvas.drawColor(0xFF000000 | (overlayColor & 0x00FFFFFF));
+            drawUnderContent(canvas, downsample, originX, originY, width, height);
             if (useDownsampledSource) {
                 downsampledSource.drawDownsampled(
                         canvas, boundsRelativeRoot, downsample, originX, originY);
@@ -712,7 +752,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                 runtimeShader.setInputShader("alphaMask", createGradient(maskRange, axisLength,
                         maskRange.marginEnd,
                         Color.WHITE, downsample));
-                runtimeShader.setInputShader("overlay", createGradient(overlayRange, axisLength,
+                runtimeShader.setInputShader("overlay", createOverlay(overlayRange, axisLength,
                         overlayRange.marginEnd, overlayColor, downsample));
                 runtimeShader.setFloatUniform("background_color_premultiplied",
                         Color.red(overlayColor) / 255f,
@@ -759,6 +799,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
             contentNode.setTranslationY(nodeOffsetY);
 
             final RecordingCanvas canvas = contentNode.beginRecording();
+            drawUnderContent(canvas, downsample, originX, originY, width, height);
             if (useDownsampledSource) {
                 downsampledSource.drawDownsampled(
                         canvas, boundsRelativeRoot, downsample, originX, originY);
@@ -790,7 +831,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                 final float axisLength = vertical ? height : width;
                 runtimeShader.setInputShader("alphaMask", createGradient(maskRange, axisLength,
                         maskRange.marginEnd, Color.WHITE, 1));
-                runtimeShader.setInputShader("overlay", createGradient(overlayRange, axisLength,
+                runtimeShader.setInputShader("overlay", createOverlay(overlayRange, axisLength,
                         overlayRange.marginEnd, overlayColor, 1));
                 runtimeShader.setFloatUniform("background_color_premultiplied",
                         Color.red(overlayColor) / 255f,
@@ -807,6 +848,7 @@ public class GlassFadeBlurredDrawable extends GlassDrawable {
                     direction == GlassFadeDirection.TOP || direction == GlassFadeDirection.LEFT);
 
             final RecordingCanvas sharpCanvas = progressiveBlur.beginRecording(overlayColor);
+            drawUnderContent(sharpCanvas, 1, boundsRelativeRoot.left, boundsRelativeRoot.top, width, height);
             if (canDrawDownsampled()) {
                 downsampledSource.drawDownsampled(sharpCanvas, boundsRelativeRoot, 1,
                         boundsRelativeRoot.left, boundsRelativeRoot.top);

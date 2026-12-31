@@ -1324,7 +1324,7 @@ public class ManageLinksActivity extends BaseFragment implements NotificationCen
             } else if (state == LINK_STATE_YELLOW) {
                 return Theme.getColor(Theme.key_chat_attachPollBackground);
             } else if (state == LINK_STATE_GRAY) {
-                return Theme.getColor(Theme.key_chats_unreadCounterMuted);
+                return Theme.getColor(Theme.key_checkboxDisabled);
             } else {
                 return Theme.getColor(Theme.key_featuredStickers_addButton);
             }
@@ -1811,7 +1811,7 @@ public class ManageLinksActivity extends BaseFragment implements NotificationCen
         keys.add(Theme.key_windowBackgroundWhiteBlueText2);
         keys.add(Theme.key_windowBackgroundWhiteBlueIcon);
         keys.add(Theme.key_windowBackgroundWhiteBlueButton);
-        keys.add(Theme.key_chats_unreadCounterMuted);
+        keys.add(Theme.key_checkboxDisabled);
         keys.add(Theme.key_chats_message);
         keys.add(Theme.key_avatar_backgroundPink);
         keys.add(Theme.key_avatar_backgroundBlue);

@@ -466,6 +466,11 @@ public class Switch extends View implements Theme.Colorable {
             return;
         }
 
+        // AsteraGram: the glass switch is clear, so the spare layer of the ripple, which stays on, would lie over it for good
+        final boolean glass = !SwitchUiHelper.isMaterial3SwitchStyle() && AsteraScreen.isActive();
+        if (glass) {
+            overrideColorProgress = 0;
+        }
         if (overrideColorProgress != 0) {
             checkBitmaps();
             if (!bitmapsCreated) {
@@ -485,7 +490,6 @@ public class Switch extends View implements Theme.Colorable {
         float y = 0;
         int width = dp(31);
         // AsteraGram themes: a glass capsule with the thumb inside
-        final boolean glass = !newStyle && AsteraScreen.isActive();
         if (glass) {
             width = dp(36);
         }

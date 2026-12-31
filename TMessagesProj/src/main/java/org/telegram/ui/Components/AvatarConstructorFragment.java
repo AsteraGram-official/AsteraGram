@@ -292,7 +292,7 @@ public class AvatarConstructorFragment extends BaseFragment {
                     return true;
                 }
                 if (child == actionBar && keyboardVisibleProgress > 0) {
-                    actionBarPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    com.asteragram.messenger.utils.ui.AsteraScreen.fill(actionBarPaint, Theme.getColor(Theme.key_windowBackgroundWhite));
                     actionBarPaint.setAlpha((int) (255 * keyboardVisibleProgress));
                     canvas.drawRect(0, 0, child.getMeasuredWidth(), child.getMeasuredHeight(), actionBarPaint);
                     getParentLayout().drawHeaderShadow(canvas, (int) (255 * keyboardVisibleProgress), child.getMeasuredHeight());

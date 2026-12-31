@@ -73,11 +73,11 @@ public class SendButtonBlockedByTypingView extends View {
         final float cy = getHeight() / 2f;
 
         super.onDraw(canvas);
-        final int color = Theme.isCurrentThemeMonet(resourcesProvider) ? Theme.getColor(Theme.key_chats_actionIcon, resourcesProvider) : Color.WHITE;
+        final int color = Theme.composerCircleIconColor(resourcesProvider);
         if (iconColor != color) {
             typingDotsDrawable.setColor(iconColor = color);
         }
-        paint.setColor(Theme.getColor(Theme.key_chat_messagePanelSend, resourcesProvider));
+        paint.setColor(Theme.composerCircleColor(resourcesProvider));
         canvas.drawCircle(cx, cy, dp(20), paint);
 
         final float factorStop = animatorStopAllowed.getFloatValue();
