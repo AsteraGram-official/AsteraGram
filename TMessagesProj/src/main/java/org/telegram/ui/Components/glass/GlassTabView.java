@@ -222,7 +222,7 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
             final float drawScale = scale * MathUtils.clamp(attachScale, 0, 1);
             canvas.save();
             canvas.scale(drawScale, drawScale, tmpRectF.centerX(), tmpRectF.centerY());
-            if (!useMainTabSelectedIndicator && com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+            if (com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.isEnabled(resourcesProvider)) {
                 com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble.draw(canvas, tmpRectF, bubbleAlpha, resourcesProvider);
             } else {
             canvas.drawRoundRect(tmpRectF, r, r, paintCounterBackground);

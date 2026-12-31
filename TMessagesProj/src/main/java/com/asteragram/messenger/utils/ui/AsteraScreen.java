@@ -295,7 +295,11 @@ public final class AsteraScreen {
                     placeCards |= v instanceof org.telegram.ui.Components.RecyclerListView && ((org.telegram.ui.Components.RecyclerListView) v).hasSections()
                         || v instanceof org.telegram.ui.Components.SectionsScrollView;
                 }
-                if (isRoot(v)) {
+                if (v.getTag(R.id.astera_screen_root) == PAINTED_BY_LIST) {
+                    // the list paints the picture, not this view: what scrolls elsewhere in it has nothing behind
+                    placeRooted = !placeScrolled;
+                    placeGray = true;
+                } else if (isRoot(v)) {
                     placeRooted = true;
                     placeGray = !(v.getBackground() instanceof Background) || (((Background) v.getBackground()).getColor() | 0xff000000) == gray;
                 }
@@ -312,12 +316,38 @@ public final class AsteraScreen {
         view.setTag(R.id.astera_screen_root, Boolean.TRUE);
     }
 
+    // the tag of a screen with no background of its own, where a list paints the picture
+    private static final Object PAINTED_BY_LIST = Boolean.FALSE;
+
+    /**
+     * Such a list is the screen for its rows, and their plain colors give way to the picture and to the cards. What lies
+     * around the list, like a header, takes its part of the picture.
+     */
+    private static void setPaintedByList(View list) {
+        if (list.getTag(R.id.astera_screen_root) == null) {
+            setRoot(list);
+        }
+        View v = list;
+        while (v.getParent() instanceof View) {
+            if (v.getParent() instanceof ActionBarLayout.LayoutContainer) {
+                if (v != list && !isRoot(v)) {
+                    v.setTag(R.id.astera_screen_root, PAINTED_BY_LIST);
+                }
+                return;
+            }
+            v = (View) v.getParent();
+        }
+    }
+
     /** The background of a list drawn by itself, going on from the screen's. False: a plain color is to be drawn. */
     public static boolean drawBehind(Canvas canvas, View view, int color, float left, float top, float right, float bottom) {
         if (!matches(color)) {
             return false;
         }
         place(view);
+        if (!placeRooted) {
+            setPaintedByList(view);
+        }
         if (!placeRooted || !placeScrolled) {
             draw(canvas, left, top, right, bottom, -placeX, -placeY, 1f);
         }
