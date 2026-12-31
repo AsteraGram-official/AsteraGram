@@ -6503,7 +6503,7 @@ public class Theme {
         return own ? 0xff000000 : isCurrentThemeMonet(resourcesProvider) ? getColor(key_chats_actionIcon, resourcesProvider) : 0xffffffff;
     }
 
-    private static boolean isAsteraWhiteTheme() {
+    public static boolean isAsteraWhiteTheme() {
         final ThemeInfo theme = currentTheme;
         return theme != null && "AsteraGram Cloud.attheme".equals(theme.getKey());
     }
@@ -8309,37 +8309,49 @@ public class Theme {
         dialogs_archiveAvatarDrawableRecolored = false;
         dialogs_archiveAvatarDrawable.setAllowDecodeSingleFrame(true);
 
+        // the icons beside a swiped chat
+        final boolean swipeGlass = com.asteragram.messenger.utils.ui.AsteraSwipePlate.isActive();
+        final int swipeIcon = swipeGlass ? com.asteragram.messenger.utils.ui.AsteraSwipePlate.ink() : getNonAnimatedColor(key_chats_archiveIcon);
+        final int swipeCut = swipeGlass ? com.asteragram.messenger.utils.ui.AsteraSwipePlate.cut() : getNonAnimatedColor(key_chats_archiveBackground);
+        final int swipeCutSecond = swipeGlass ? com.asteragram.messenger.utils.ui.AsteraSwipePlate.cut() : getNonAnimatedColor(key_chats_archivePinBackground);
+        for (RLottieDrawable drawable : new RLottieDrawable[] {
+                dialogs_swipeMuteDrawable, dialogs_swipeUnmuteDrawable, dialogs_swipeReadDrawable, dialogs_swipeUnreadDrawable,
+                dialogs_swipeDeleteDrawable, dialogs_swipeUnpinDrawable, dialogs_swipePinDrawable, dialogs_swipeCommunityUngroup
+        }) {
+            drawable.setColorFilter(swipeGlass ? new PorterDuffColorFilter(swipeIcon, PorterDuff.Mode.SRC_IN) : null);
+        }
+
         dialogs_pinArchiveDrawable.beginApplyLayerColors();
-        dialogs_pinArchiveDrawable.setLayerColor("Arrow", getNonAnimatedColor(key_chats_archiveIcon));
-        dialogs_pinArchiveDrawable.setLayerColor("Line", getNonAnimatedColor(key_chats_archiveIcon));
+        dialogs_pinArchiveDrawable.setLayerColor("Arrow", swipeIcon);
+        dialogs_pinArchiveDrawable.setLayerColor("Line", swipeIcon);
         dialogs_pinArchiveDrawable.commitApplyLayerColors();
 
         dialogs_unpinArchiveDrawable.beginApplyLayerColors();
-        dialogs_unpinArchiveDrawable.setLayerColor("Arrow", getNonAnimatedColor(key_chats_archiveIcon));
-        dialogs_unpinArchiveDrawable.setLayerColor("Line", getNonAnimatedColor(key_chats_archiveIcon));
+        dialogs_unpinArchiveDrawable.setLayerColor("Arrow", swipeIcon);
+        dialogs_unpinArchiveDrawable.setLayerColor("Line", swipeIcon);
         dialogs_unpinArchiveDrawable.commitApplyLayerColors();
 
         dialogs_hidePsaDrawable.beginApplyLayerColors();
-        dialogs_hidePsaDrawable.setLayerColor("Line 1", getNonAnimatedColor(key_chats_archiveBackground));
-        dialogs_hidePsaDrawable.setLayerColor("Line 2", getNonAnimatedColor(key_chats_archiveBackground));
-        dialogs_hidePsaDrawable.setLayerColor("Line 3", getNonAnimatedColor(key_chats_archiveBackground));
-        dialogs_hidePsaDrawable.setLayerColor("Cup Red", getNonAnimatedColor(key_chats_archiveIcon));
-        dialogs_hidePsaDrawable.setLayerColor("Box", getNonAnimatedColor(key_chats_archiveIcon));
+        dialogs_hidePsaDrawable.setLayerColor("Line 1", swipeCut);
+        dialogs_hidePsaDrawable.setLayerColor("Line 2", swipeCut);
+        dialogs_hidePsaDrawable.setLayerColor("Line 3", swipeCut);
+        dialogs_hidePsaDrawable.setLayerColor("Cup Red", swipeIcon);
+        dialogs_hidePsaDrawable.setLayerColor("Box", swipeIcon);
         dialogs_hidePsaDrawable.commitApplyLayerColors();
         dialogs_hidePsaDrawableRecolored = false;
 
         dialogs_archiveDrawable.beginApplyLayerColors();
-        dialogs_archiveDrawable.setLayerColor("Arrow", getNonAnimatedColor(key_chats_archiveBackground));
-        dialogs_archiveDrawable.setLayerColor("Box2", getNonAnimatedColor(key_chats_archiveIcon));
-        dialogs_archiveDrawable.setLayerColor("Box1", getNonAnimatedColor(key_chats_archiveIcon));
+        dialogs_archiveDrawable.setLayerColor("Arrow", swipeCut);
+        dialogs_archiveDrawable.setLayerColor("Box2", swipeIcon);
+        dialogs_archiveDrawable.setLayerColor("Box1", swipeIcon);
         dialogs_archiveDrawable.commitApplyLayerColors();
         dialogs_archiveDrawableRecolored = false;
 
         dialogs_unarchiveDrawable.beginApplyLayerColors();
-        dialogs_unarchiveDrawable.setLayerColor("Arrow1", getNonAnimatedColor(key_chats_archiveIcon));
-        dialogs_unarchiveDrawable.setLayerColor("Arrow2", getNonAnimatedColor(key_chats_archivePinBackground));
-        dialogs_unarchiveDrawable.setLayerColor("Box2", getNonAnimatedColor(key_chats_archiveIcon));
-        dialogs_unarchiveDrawable.setLayerColor("Box1", getNonAnimatedColor(key_chats_archiveIcon));
+        dialogs_unarchiveDrawable.setLayerColor("Arrow1", swipeIcon);
+        dialogs_unarchiveDrawable.setLayerColor("Arrow2", swipeCutSecond);
+        dialogs_unarchiveDrawable.setLayerColor("Box2", swipeIcon);
+        dialogs_unarchiveDrawable.setLayerColor("Box1", swipeIcon);
         dialogs_unarchiveDrawable.commitApplyLayerColors();
 
         chat_animatedEmojiTextColorFilter = new PorterDuffColorFilter(getColor(key_windowBackgroundWhiteBlackText), PorterDuff.Mode.SRC_IN);
@@ -8496,8 +8508,8 @@ public class Theme {
         dialogs_timePaintBoldAccent.setColor(getColor(key_telegram_color_text));
         dialogs_countTextPaint.setColor(getColor(key_chats_unreadCounterText));
         dialogs_countTextPaint2.setColor(getColor(key_chats_unreadCounterText));
-        dialogs_archiveTextPaint.setColor(getColor(key_chats_archiveText));
-        dialogs_archiveTextPaintSmall.setColor(getColor(key_chats_archiveText));
+        dialogs_archiveTextPaint.setColor(com.asteragram.messenger.utils.ui.AsteraSwipePlate.isActive() ? com.asteragram.messenger.utils.ui.AsteraSwipePlate.ink() : getColor(key_chats_archiveText));
+        dialogs_archiveTextPaintSmall.setColor(com.asteragram.messenger.utils.ui.AsteraSwipePlate.isActive() ? com.asteragram.messenger.utils.ui.AsteraSwipePlate.ink() : getColor(key_chats_archiveText));
         dialogs_countPaint.setColor(getColor(key_chats_unreadCounter));
         dialogs_countGrayPaint.setColor(getColor(key_chats_unreadCounterMuted));
         dialogs_actionMessagePaint.setColor(getColor(key_chats_actionMessage));

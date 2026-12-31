@@ -4178,10 +4178,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
 
             float tx = getMeasuredWidth() + translationX;
+            final boolean glassPlate = com.asteragram.messenger.utils.ui.AsteraSwipePlate.isActive();
             if (currentRevealProgress < 1.0f) {
-                Theme.dialogs_pinnedPaint.setColor(backgroundColor);
-                canvas.drawRect(tx - dp(8), 0, getMeasuredWidth(), getMeasuredHeight(), Theme.dialogs_pinnedPaint);
-                if (currentRevealProgress == 0) {
+                if (!glassPlate) {
+                    Theme.dialogs_pinnedPaint.setColor(backgroundColor);
+                    canvas.drawRect(tx - dp(8), 0, getMeasuredWidth(), getMeasuredHeight(), Theme.dialogs_pinnedPaint);
+                }
+                if (currentRevealProgress == 0 && !glassPlate) {
                     if (Theme.dialogs_archiveDrawableRecolored) {
                         Theme.dialogs_archiveDrawable.setLayerColor("Arrow", Theme.getNonAnimatedColor(Theme.key_chats_archiveBackground));
                         Theme.dialogs_archiveDrawableRecolored = false;
@@ -4196,12 +4199,16 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                     }
                 }
             }
-            int drawableX = getMeasuredWidth() - dp(43) - translationDrawable.getIntrinsicWidth() / 2;
+            // the glass ends before the side of the list, so what is on it stands a little further in
+            final int swipeIconCenter = dp(glassPlate ? 51 : 43);
+            int drawableX = getMeasuredWidth() - swipeIconCenter - translationDrawable.getIntrinsicWidth() / 2;
             int drawableY = (getMeasuredHeight() - dp(52)) / 2;
             int drawableCx = drawableX + translationDrawable.getIntrinsicWidth() / 2;
             int drawableCy = drawableY + translationDrawable.getIntrinsicHeight() / 2;
 
-            if (currentRevealProgress > 0.0f) {
+            if (glassPlate) {
+                com.asteragram.messenger.utils.ui.AsteraSwipePlate.draw(canvas, tx, getMeasuredWidth(), getMeasuredHeight(), backgroundColor, AndroidUtilities.accelerateInterpolator.getInterpolation(currentRevealProgress), drawableCx, drawableCy);
+            } else if (currentRevealProgress > 0.0f) {
                 canvas.save();
                 canvas.clipRect(tx - dp(8), 0, getMeasuredWidth(), getMeasuredHeight());
                 Theme.dialogs_pinnedPaint.setColor(revealBackgroundColor);
@@ -4251,7 +4258,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (swipeMessageTextLayout != null) {
                 canvas.save();
                 float yOffset = swipeMessageTextLayout.getLineCount() > 1 ? -dp(4) : 0;
-                canvas.translate(getMeasuredWidth() - dp(43) - swipeMessageTextLayout.getWidth() / 2f, drawableY + dp(52 - 16) + yOffset);
+                canvas.translate(getMeasuredWidth() - swipeIconCenter - swipeMessageTextLayout.getWidth() / 2f, drawableY + dp(52 - 16) + yOffset);
                 swipeMessageTextLayout.draw(canvas);
                 canvas.restore();
             }
@@ -4315,10 +4322,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             if (translationX != 0 || cornerProgress != 0.0f) {
                 canvas.save();
 
-                Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
                 rect.set(getMeasuredWidth() - dp(64), 0, getMeasuredWidth(), getMeasuredHeight());
                 rect.offset(0, -translateY);
-                canvas.drawRoundRect(rect, cornersRadius, cornersRadius, Theme.dialogs_pinnedPaint);
+                // the chat is clear in the AsteraGram themes, there is nothing to hide under its side
+                if (!com.asteragram.messenger.utils.ui.AsteraSwipePlate.isActive()) {
+                    Theme.dialogs_pinnedPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider));
+                    canvas.drawRoundRect(rect, cornersRadius, cornersRadius, Theme.dialogs_pinnedPaint);
+                }
 
                 if (isSelected) {
                     canvas.drawRoundRect(rect, cornersRadius, cornersRadius, Theme.dialogs_tabletSeletedPaint);
