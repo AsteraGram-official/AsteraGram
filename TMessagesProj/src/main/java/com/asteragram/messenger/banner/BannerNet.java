@@ -319,6 +319,12 @@ public class BannerNet {
                     if (view != null) {
                         view.invalidate();
                     }
+                } else {
+                    // the photo stays until the banner is loaded again; every frame would ask for the video otherwise
+                    final Entry entry = CACHE.get(userId);
+                    if (entry != null) {
+                        entry.hasVideo = false;
+                    }
                 }
                 VIDEO_LOADING.remove(userId);
             });

@@ -156,7 +156,7 @@ public class AppIconsActivity extends BaseFragment {
         updateButton(false);
 
         buttonContainer = new FrameLayout(context);
-        buttonContainer.setBackground(UIUtil.createBottomFade(getThemedColor(Theme.key_windowBackgroundWhite)));
+        buttonContainer.setBackground(UIUtil.createScreenBottomFade(getThemedColor(Theme.key_windowBackgroundWhite)));
         buttonContainer.addView(button, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM, 16, 12, 16, 12));
         buttonContainer.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> updateListPadding());
         contentView.addView(buttonContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
@@ -449,7 +449,7 @@ public class AppIconsActivity extends BaseFragment {
             if (buttonFaded != !twoPane) {
                 buttonFaded = !twoPane;
                 buttonContainer.setBackground(buttonFaded
-                        ? UIUtil.createBottomFade(getThemedColor(Theme.key_windowBackgroundWhite)) : null);
+                        ? UIUtil.createScreenBottomFade(getThemedColor(Theme.key_windowBackgroundWhite)) : null);
             }
 
             final int spanCount = getSpanCount(getGridWidth(width, height));
@@ -484,7 +484,7 @@ public class AppIconsActivity extends BaseFragment {
             actionBar.setItemsColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText), false);
             actionBar.setItemsBackgroundColor(getThemedColor(Theme.key_listSelector), false);
             if (buttonFaded) {
-                buttonContainer.setBackground(UIUtil.createBottomFade(getThemedColor(Theme.key_windowBackgroundWhite)));
+                buttonContainer.setBackground(UIUtil.createScreenBottomFade(getThemedColor(Theme.key_windowBackgroundWhite)));
             }
             invalidateHeader();
         }

@@ -93,7 +93,7 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
         getNotificationCenter().removeObserver(this, NotificationCenter.chatInfoDidLoad);
         // Safety net: if we edited the description and never restored it, restore now.
         if (pendingRestoreAbout != null) {
-            editAbout(pendingRestoreAbout, null);
+            restoreAbout(pendingRestoreAbout, 0);
             pendingRestoreAbout = null;
         }
         super.onFragmentDestroy();
@@ -227,27 +227,38 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
         return code;
     }
 
-    private void editAbout(String about, Runnable onResponse) {
+    private void editAbout(String about, Utilities.Callback<Boolean> onResponse) {
         try {
             TLRPC.TL_messages_editChatAbout req = new TLRPC.TL_messages_editChatAbout();
             req.peer = getMessagesController().getInputPeer(-chatId);
             req.about = about != null ? about : "";
             getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
-                if (chatInfo != null) {
+                // the server refuses to write the text that is there already
+                final boolean ok = error == null || error.text != null && error.text.contains("NOT_MODIFIED");
+                if (ok && chatInfo != null) {
                     chatInfo.about = req.about;
                 }
                 if (onResponse != null) {
-                    onResponse.run();
+                    onResponse.run(ok);
                 }
             }));
         } catch (Throwable t) {
             FileLog.e(t);
             AndroidUtilities.runOnUIThread(() -> {
                 if (onResponse != null) {
-                    onResponse.run();
+                    onResponse.run(false);
                 }
             });
         }
+    }
+
+    /** The code must not stay in the description of the channel, so a refusal is not the end. */
+    private void restoreAbout(String original, int attempt) {
+        editAbout(original, ok -> {
+            if (!ok && attempt < 4) {
+                AndroidUtilities.runOnUIThread(() -> restoreAbout(original, attempt + 1), 3000L << attempt);
+            }
+        });
     }
 
     /** The whole invisible admin-verified flow: write code -> upload/remove -> restore description. */
@@ -277,16 +288,25 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
         AsteraChannelBanner.requestCode(username, (code, codeErr) -> {
             if (code == null) {
                 busy = false;
-                toast(getString(R.string.AsteraTranscribeError));
+                toast(getString(R.string.AsteraChannelBannerRetry));
                 rebuild();
                 return;
             }
             pendingRestoreAbout = original;
-            editAbout(aboutWithCode(original, code), () -> {
+            editAbout(aboutWithCode(original, code), edited -> {
+                if (!edited) {
+                    // no right to change the description, or no network: the server would find no code there
+                    restoreAbout(original, 0);
+                    pendingRestoreAbout = null;
+                    busy = false;
+                    toast(getString(R.string.AsteraChannelBannerRetry));
+                    rebuild();
+                    return;
+                }
                 // give t.me a moment to reflect the edited description
                 AndroidUtilities.runOnUIThread(() -> {
                     AsteraChannelBanner.Callback done = error -> {
-                        editAbout(original, null);
+                        restoreAbout(original, 0);
                         pendingRestoreAbout = null;
                         busy = false;
                         toast(error == null
@@ -315,7 +335,7 @@ public class ChannelBannerActivity extends BaseFragment implements NotificationC
             case "too_big":
                 return getString(R.string.AsteraBannerErrorPhoto);
             default:
-                return getString(R.string.AsteraTranscribeError);
+                return getString(R.string.AsteraChannelBannerRetry);
         }
     }
 

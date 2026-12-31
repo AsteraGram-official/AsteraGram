@@ -174,7 +174,7 @@ class FeedCategoryEditActivity(
             setOnClickListener { save() }
         }
         buttonContainer = FrameLayout(context).apply {
-            background = UIUtil.createBottomFade(getThemedColor(Theme.key_windowBackgroundGray))
+            background = UIUtil.createScreenBottomFade(getThemedColor(Theme.key_windowBackgroundGray))
             addView(button, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48f, Gravity.BOTTOM, 16f, 12f, 16f, 12f))
         }
         (view as FrameLayout).addView(buttonContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM))
@@ -227,7 +227,7 @@ class FeedCategoryEditActivity(
 
     private fun createIconCircle(context: Context, imageView: BackupImageView): FrameLayout {
         return FrameLayout(context).apply {
-            background = Theme.createCircleDrawable(dp(100f), getThemedColor(Theme.key_windowBackgroundWhite))
+            background = Theme.createCircleDrawable(dp(100f), com.asteragram.messenger.utils.ui.AsteraScreen.cardColor(getThemedColor(Theme.key_windowBackgroundWhite)))
             addView(imageView, LayoutHelper.createFrame(64, 64, Gravity.CENTER))
         }
     }

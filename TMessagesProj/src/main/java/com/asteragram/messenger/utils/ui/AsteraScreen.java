@@ -60,7 +60,7 @@ public final class AsteraScreen {
     private static final float[] LIGHTS_Y = { 0.10f, 0.25f, 0.90f, 0.75f };
 
     private static volatile boolean active;
-    private static volatile int white, gray;
+    private static volatile int white, gray, section;
     private static volatile Bitmap picture;
     private static volatile BitmapShader shader;
     private static int generation;
@@ -79,10 +79,11 @@ public final class AsteraScreen {
     }
 
     /** The colors of the theme were built. */
-    public static void prepare(int windowWhite, int windowGray) {
+    public static void prepare(int windowWhite, int windowGray, int sectionGray) {
         final boolean own = Theme.hasOwnServiceColors();
         white = windowWhite | 0xff000000;
         gray = windowGray | 0xff000000;
+        section = sectionGray | 0xff000000;
         active = own;
         if (!own) {
             return;
@@ -210,6 +211,11 @@ public final class AsteraScreen {
             || between(Color.red(color), Color.red(white), Color.red(gray))
                 && between(Color.green(color), Color.green(white), Color.green(gray))
                 && between(Color.blue(color), Color.blue(white), Color.blue(gray));
+    }
+
+    /** The strips with the titles of the sections, in the lists of search and of people: they may be a little transparent. */
+    private static boolean isSectionColor(int color) {
+        return active && Color.alpha(color) >= 0xf0 && (color | 0xff000000) == section && section != white && section != gray;
     }
 
     private static boolean between(int value, int a, int b) {
@@ -354,6 +360,27 @@ public final class AsteraScreen {
         return true;
     }
 
+    private static View pinned;
+    private static float pinnedX, pinnedY;
+
+    /** A list draws the title of a section at a place of its own. {@link #endPinned} after it. */
+    public static void beginPinned(View list, View header, float x, float y) {
+        if (!active) {
+            return;
+        }
+        adopt(header);
+        place(list);
+        if (placeRooted || list.getTag(R.id.astera_screen_root) != null) {
+            pinned = header;
+            pinnedX = placeX + x;
+            pinnedY = placeY + y;
+        }
+    }
+
+    public static void endPinned() {
+        pinned = null;
+    }
+
     /** Gives a screen the picture, its plain header and all its rows too: no solid patches over it. */
     public static void install(View view, View header) {
         if (view == null) {
@@ -374,6 +401,14 @@ public final class AsteraScreen {
         }
     }
 
+    /** A screen that got its color from the layout, after {@link #install}: it is the picture too, and all in it stands on it. */
+    public static void adoptRoot(View view) {
+        final Drawable background = view.getBackground();
+        if (active && background != null && background.getClass() == Surface.class) {
+            view.setBackground(new Background(((Surface) background).getColor()));
+        }
+    }
+
     /** The plain color of a view becomes a {@link Surface}, if it is the color of the screen. */
     public static void adopt(View view) {
         if (!active || view == null) {
@@ -384,9 +419,23 @@ public final class AsteraScreen {
             return;
         }
         final int color = ((ColorDrawable) background).getColor();
-        if (Color.alpha(color) == 255 && background.getAlpha() == 255 && isScreenColor(color)) {
+        if (background.getAlpha() == 255 && (Color.alpha(color) == 255 && isScreenColor(color) || isSectionColor(color))) {
             view.setBackground(new Surface(color));
         }
+    }
+
+    /** The same for a color under another drawable, like the shadow of a divider: its background, if it is not to change. */
+    public static Drawable adoptLayer(Drawable background, Drawable.Callback owner) {
+        if (!active || background == null || background.getClass() != ColorDrawable.class) {
+            return background;
+        }
+        final int color = ((ColorDrawable) background).getColor();
+        if (Color.alpha(color) != 255 || background.getAlpha() != 255 || !isScreenColor(color)) {
+            return background;
+        }
+        final Surface surface = new Layer(color, (ColorDrawable) background);
+        surface.setCallback(owner);
+        return surface;
     }
 
     public static void adoptTree(View view) {
@@ -428,13 +477,30 @@ public final class AsteraScreen {
         @Override
         public void draw(@NonNull Canvas canvas) {
             final int color = getColor();
-            final View view = getAlpha() == 255 && Color.alpha(color) == 255 && matches(color) ? getView() : null;
+            final View view = getAlpha() == 255 && (Color.alpha(color) == 255 && matches(color) || shader != null && isSectionColor(color)) ? getView() : null;
             if (view == null) {
                 super.draw(canvas);
                 return;
             }
+            if (view == pinned && view.getParent() == null) {
+                // the title that stays over the list: what scrolls under it is not to be seen
+                AsteraScreen.draw(canvas, getBounds().left, getBounds().top, getBounds().right, getBounds().bottom, -pinnedX, -pinnedY, 1f);
+                return;
+            }
             place(view);
             if (!placeRooted) {
+                if (view.getTag(R.id.astera_screen_root) != null) {
+                    // a list which is the background of its screen
+                    setPaintedByList(view);
+                    AsteraScreen.draw(canvas, getBounds().left, getBounds().top, getBounds().right, getBounds().bottom, -placeX, -placeY, 1f);
+                    return;
+                }
+                if (view.getParent() instanceof ActionBarLayout.LayoutContainer && !(view instanceof org.telegram.ui.ActionBar.ActionBar)) {
+                    // the screen itself, colored after it was made or when the theme changed
+                    setRoot(view);
+                    AsteraScreen.draw(canvas, getBounds().left, getBounds().top, getBounds().right, getBounds().bottom, -placeX, -placeY, 1f);
+                    return;
+                }
                 super.draw(canvas);
             } else if (!placeScrolled) {
                 AsteraScreen.draw(canvas, getBounds().left, getBounds().top, getBounds().right, getBounds().bottom, -placeX, -placeY, 1f);
@@ -443,6 +509,36 @@ public final class AsteraScreen {
                 rowPaint.setColor(AsteraGlassTint.isDark(color) ? 0x17FFFFFF : 0xA6FFFFFF);
                 canvas.drawRect(getBounds(), rowPaint);
             }
+        }
+    }
+
+    /** Stands for a color under another drawable. The original may be kept and recolored by its owner. */
+    private static final class Layer extends Surface {
+
+        private final ColorDrawable original;
+        private final int first;
+        private final boolean wasGray;
+
+        Layer(int color, ColorDrawable original) {
+            super(color);
+            this.original = original;
+            first = color;
+            wasGray = (color | 0xff000000) == gray;
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            if (getColor() == first && !isScreenColor(first)) {
+                // the theme has changed since
+                if (!active) {
+                    original.setBounds(getBounds());
+                    original.setAlpha(getAlpha());
+                    original.draw(canvas);
+                    return;
+                }
+                setColor(wasGray ? gray : white);
+            }
+            super.draw(canvas);
         }
     }
 

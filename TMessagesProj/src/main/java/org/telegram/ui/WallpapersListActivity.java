@@ -709,6 +709,7 @@ public class WallpapersListActivity extends BaseFragment implements Notification
         listView = new RecyclerListView(context);
         listView.setSections();
         ThemeBind.backgroundColor(listView, Theme.key_windowBackgroundGray, getResourceProvider());
+        com.asteragram.messenger.utils.ui.AsteraScreen.setRoot(listView);
         listView.setHorizontalScrollBarEnabled(false);
         listView.setVerticalScrollBarEnabled(false);
         listView.setItemAnimator(null);

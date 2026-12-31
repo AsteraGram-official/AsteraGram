@@ -55,7 +55,12 @@ public class DialogsRequestedEmptyCell extends LinearLayout implements Notificat
                 if (paint.getColor() != color) {
                     paint.setColor(color);
                 }
-                canvas.drawPath(path, paint);
+                if (com.asteragram.messenger.utils.ui.AsteraScreen.isActive()) {
+                    AndroidUtilities.rectTmp.set(AndroidUtilities.dp(12), AndroidUtilities.dp(6), getMeasuredWidth() - AndroidUtilities.dp(12), getMeasuredHeight() - AndroidUtilities.dp(12));
+                    com.asteragram.messenger.utils.ui.AsteraGlassShell.card(canvas, AndroidUtilities.rectTmp, AndroidUtilities.dp(16), AndroidUtilities.dp(16), 1f, com.asteragram.messenger.utils.ui.AsteraGlassTint.isDark(color));
+                } else {
+                    canvas.drawPath(path, paint);
+                }
                 super.onDraw(canvas);
             }
 

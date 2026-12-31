@@ -53,6 +53,9 @@ public final class AsteraNowPlaying {
     // ---- publishing (called by the notification-listener service) ----
 
     private static volatile String lastSignature = "";
+    private static volatile long lastTime;
+    /** the server forgets a track after ten minutes, and a long one goes on */
+    static final long REPEAT = 4 * 60 * 1000L;
 
     /** Posts the current track for the active account. Dedupes identical consecutive updates. */
     public static void publish(final String title, final String artist, final String app, final boolean playing) {
@@ -65,11 +68,13 @@ public final class AsteraNowPlaying {
         if (selfId == 0) {
             return;
         }
-        final String sig = playing + "|" + title + "|" + artist;
-        if (sig.equals(lastSignature)) {
+        final String sig = selfId + "|" + playing + "|" + title + "|" + artist;
+        final long now = android.os.SystemClock.elapsedRealtime();
+        if (sig.equals(lastSignature) && (!playing || now - lastTime < REPEAT)) {
             return;
         }
         lastSignature = sig;
+        lastTime = now;
         new Thread(() -> {
             HttpURLConnection c = null;
             try {

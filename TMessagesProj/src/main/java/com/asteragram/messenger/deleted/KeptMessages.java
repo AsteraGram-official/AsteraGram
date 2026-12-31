@@ -64,7 +64,7 @@ public final class KeptMessages {
         return ExteraConfig.getDeletedInChat();
     }
 
-    private static SQLiteDatabase db() {
+    private static synchronized SQLiteDatabase db() {
         if (helper == null) {
             helper = new Helper(ApplicationLoader.applicationContext);
         }

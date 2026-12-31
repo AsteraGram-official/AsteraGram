@@ -2826,6 +2826,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
     @Override
     public boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        // a plain color set after the row came: it would lie over the background as a solid block
+        AsteraScreen.adopt(child);
         if (sectionsItemDecoration != null && child != draggingChild) {
             canvas.save();
             clipChild(canvas, child);
@@ -2897,7 +2899,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                     }
                 }
                 canvas.clipRect(0, 0, getWidth(), pinnedHeader.getMeasuredHeight());
+                AsteraScreen.beginPinned(this, pinnedHeader, LocaleController.isRTL ? getWidth() - pinnedHeader.getWidth() : 0, top);
                 pinnedHeader.draw(canvas);
+                AsteraScreen.endPinned();
                 canvas.restoreToCount(saveCount);
             }
         }

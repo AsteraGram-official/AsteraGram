@@ -669,6 +669,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int channel_stories = 39;
     private final static int edit_color = 40;
     private final static int edit_profile_banner = 0x7e1f; // asteragram: profile banner
+    private final static int edit_my_style = 0x7e2f; // asteragram: name color and avatar frame
     private final static int edit_channel_banner = 0x7e20; // asteragram: channel/group banner
     private final static int edit_chat_note = 0x7e21; // asteragram: private per-chat note
     private final static int edit_profile = 41;
@@ -3443,6 +3444,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(new UserInfoActivity());
                 } else if (id == edit_profile_banner) {
                     presentFragment(new com.asteragram.messenger.banner.ui.ProfileBannerActivity());
+                } else if (id == edit_my_style) {
+                    presentFragment(new com.asteragram.messenger.preferences.appearance.MyStyleActivity());
                 } else if (id == edit_channel_banner) {
                     presentFragment(new com.asteragram.messenger.banner.ui.ChannelBannerActivity(chatId));
                 } else if (id == edit_chat_note) {
@@ -13600,6 +13603,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 editColorItem = otherItem.addSubItem(edit_color, R.drawable.menu_profile_colors, LocaleController.getString(R.string.ProfileColorEdit));
                 otherItem.addSubItem(edit_profile_banner, R.drawable.msg_addphoto, LocaleController.getString(R.string.AsteraProfileBanner));
+                otherItem.addSubItem(edit_my_style, R.drawable.msg_colors, LocaleController.getString(R.string.AsteraMyStyle));
                 updateEditColorIcon();
                 if (myProfile) {
                     setUsernameItem = otherItem.addSubItem(set_username, R.drawable.menu_username_change, getString(R.string.ProfileUsernameEdit));

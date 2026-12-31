@@ -74,6 +74,7 @@ public class AsteraNowPlayingService extends NotificationListenerService {
                 sessionManager.removeOnActiveSessionsChangedListener(sessionsChanged);
             }
             unbindControllers();
+            handler.removeCallbacks(readTask);
         } catch (Throwable ignore) {
         }
     }
@@ -156,6 +157,8 @@ public class AsteraNowPlayingService extends NotificationListenerService {
             }
             String app = best.getPackageName();
             AsteraNowPlaying.publish(title, artist, app, true);
+            handler.removeCallbacks(readTask);
+            handler.postDelayed(readTask, AsteraNowPlaying.REPEAT + 1000);
         } catch (Throwable ignore) {
         }
     }

@@ -53,7 +53,7 @@ class DeletedMessagesActivity : BasePreferencesActivity() {
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        val entries = DeletedMessagesArchive.getEntries().toList()
+        val entries = DeletedMessagesArchive.copyEntries()
         if (entries.isEmpty()) {
             items.add(UItem.asCustomShadow(emptyText, LayoutHelper.WRAP_CONTENT))
             return

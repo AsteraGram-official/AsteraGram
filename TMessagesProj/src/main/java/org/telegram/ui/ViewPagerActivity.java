@@ -117,6 +117,7 @@ public abstract class ViewPagerActivity extends BaseFragment {
                 AndroidUtilities.removeFromParent(fragmentView);
                 if (!fragment.hasOwnBackground() && fragmentView.getBackground() == null) {
                     ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+                    com.asteragram.messenger.utils.ui.AsteraScreen.adoptRoot(fragmentView);
                 }
 
                 container.addView(fragmentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));

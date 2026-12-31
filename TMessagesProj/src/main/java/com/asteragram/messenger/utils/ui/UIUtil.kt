@@ -38,6 +38,11 @@ object UIUtil {
     fun createBottomFade(@ColorInt color: Int): GradientDrawable =
         createFade(color, GradientDrawable.Orientation.TOP_BOTTOM)
 
+    /** The same at the bottom of a screen: over the picture of [AsteraScreen] it would be a stripe of a plain color. */
+    @JvmStatic
+    fun createScreenBottomFade(@ColorInt color: Int): GradientDrawable =
+        createBottomFade(if (AsteraScreen.matches(color)) 0 else color)
+
     @JvmStatic
     fun createTopFade(@ColorInt color: Int): GradientDrawable =
         createFade(color, GradientDrawable.Orientation.BOTTOM_TOP)
@@ -49,7 +54,7 @@ object UIUtil {
         orientation,
         intArrayOf(
             ColorUtils.setAlphaComponent(color, 0),
-            ColorUtils.setAlphaComponent(color, 60),
+            ColorUtils.setAlphaComponent(color, if (color == 0) 0 else 60),
             color
         )
     )

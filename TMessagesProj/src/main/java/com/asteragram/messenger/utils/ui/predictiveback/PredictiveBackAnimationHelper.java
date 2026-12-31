@@ -118,6 +118,10 @@ public final class PredictiveBackAnimationHelper {
         if (background == null) {
             return;
         }
+        if (background instanceof ColorDrawable && com.asteragram.messenger.utils.ui.AsteraScreen.matches(((ColorDrawable) background).getColor())) {
+            com.asteragram.messenger.utils.ui.AsteraScreen.draw(canvas, 0, 0, width, height, 0, 0, 1f);
+            return;
+        }
         background.copyBounds(previousBounds);
         background.setBounds(0, 0, width, height);
         background.draw(canvas);

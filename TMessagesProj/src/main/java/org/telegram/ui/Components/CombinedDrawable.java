@@ -35,7 +35,7 @@ public class CombinedDrawable extends Drawable implements Drawable.Callback {
     public float translateX, translateY;
 
     public CombinedDrawable(Drawable backgroundDrawable, Drawable iconDrawable, int leftOffset, int topOffset) {
-        background = backgroundDrawable;
+        background = com.asteragram.messenger.utils.ui.AsteraScreen.adoptLayer(backgroundDrawable, this);
         icon = iconDrawable;
         left = leftOffset;
         top = topOffset;
@@ -60,7 +60,7 @@ public class CombinedDrawable extends Drawable implements Drawable.Callback {
     }
 
     public CombinedDrawable(Drawable backgroundDrawable, Drawable iconDrawable) {
-        background = backgroundDrawable;
+        background = com.asteragram.messenger.utils.ui.AsteraScreen.adoptLayer(backgroundDrawable, this);
         icon = iconDrawable;
         if (iconDrawable != null) {
             iconDrawable.setCallback(this);
@@ -68,7 +68,7 @@ public class CombinedDrawable extends Drawable implements Drawable.Callback {
     }
 
     public void setBackgroundDrawable(Drawable backgroundDrawable) {
-        background = backgroundDrawable;
+        background = com.asteragram.messenger.utils.ui.AsteraScreen.adoptLayer(backgroundDrawable, this);
         invalidateSelf();
     }
 

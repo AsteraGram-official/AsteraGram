@@ -32,6 +32,7 @@ public class ProfileBanner {
     private static boolean loaded;
     private static Boolean hasVideoCache;
     private static volatile boolean decodingSelfVideo;
+    private static volatile long failedSelfVideo; // the clip that can't be shown: not to try at every frame
     private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final Paint SHADE = new Paint();
     private static final Rect SRC = new Rect();
@@ -182,10 +183,17 @@ public class ProfileBanner {
         if (decodingSelfVideo) {
             return;
         }
-        decodingSelfVideo = true;
         final File f = videoFile();
+        final long version = f.lastModified();
+        if (version != 0 && version == failedSelfVideo) {
+            return;
+        }
+        decodingSelfVideo = true;
         Utilities.globalQueue.postRunnable(() -> {
             BannerVideo.Anim a = BannerVideo.decode(f);
+            if (a == null) {
+                failedSelfVideo = version;
+            }
             decodingSelfVideo = false;
             if (a != null) {
                 BannerVideo.put(BannerVideo.SELF_KEY, a);

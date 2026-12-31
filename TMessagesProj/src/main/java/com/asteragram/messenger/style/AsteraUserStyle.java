@@ -262,7 +262,7 @@ public final class AsteraUserStyle {
                     error = null;
                 } else {
                     FileLog.d("astera style: " + code);
-                    error = LocaleController.getString(R.string.AsteraBannerErrorNotReady);
+                    error = LocaleController.getString(R.string.AsteraChannelBannerRetry);
                 }
             } catch (Throwable t) {
                 FileLog.e(t);

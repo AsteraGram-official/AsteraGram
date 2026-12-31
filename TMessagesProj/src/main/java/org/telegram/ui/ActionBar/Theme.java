@@ -6578,6 +6578,9 @@ public class Theme {
         colors.put(key_chats_unreadCounter, counter);
         colors.put(key_chats_unreadCounterMuted, counter);
         colors.put(key_chats_unreadCounterText, counterText);
+        // the same over the round buttons of a chat: down, mentions, reactions
+        colors.put(key_chat_goDownButtonCounterBackground, counter);
+        colors.put(key_chat_goDownButtonCounter, counterText);
         colors.put(key_chats_tabUnreadActiveBackground, counter);
         colors.put(key_chats_tabUnreadUnactiveBackground, counter);
         colors.put(key_chats_pinnedOverlay, isAsteraWhiteTheme() ? 0x01000000 : 0x01ffffff);
@@ -6664,7 +6667,8 @@ public class Theme {
         applyAsteraPureGray(colors);
         LiteMode.setGlassKept(hasOwnServiceColors());
         com.asteragram.messenger.utils.ui.AsteraScreen.prepare(
-            getColorFromTable(colors, key_windowBackgroundWhite, null), getColorFromTable(colors, key_windowBackgroundGray, null));
+            getColorFromTable(colors, key_windowBackgroundWhite, null), getColorFromTable(colors, key_windowBackgroundGray, null),
+            getColorFromTable(colors, key_graySection, null));
         shouldDrawGradientIcons = gradientIcons;
         currentColors = colors;
         if (!messages) {

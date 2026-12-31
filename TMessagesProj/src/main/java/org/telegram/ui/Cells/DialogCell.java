@@ -5144,9 +5144,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             }
 
             final float alpha = MathUtils.clamp(((1f - archivePullProgress) - 0.05f) * 10, 0, 1);
+            // over a clear list it is a stripe of a plain color
+            archiveFadeGradientDrawable.setVisible(!com.asteragram.messenger.utils.ui.AsteraScreen.matches(color), false);
             archiveFadeGradientDrawable.setBounds(0, cy, getMeasuredWidth(), cy + dp(6));
             archiveFadeGradientDrawable.setAlpha((int) (255 * alpha));
-            archiveFadeGradientDrawable.draw(canvas);
+            if (archiveFadeGradientDrawable.isVisible()) {
+                archiveFadeGradientDrawable.draw(canvas);
+            }
             canvas.restore();
         }
 

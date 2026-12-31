@@ -135,7 +135,9 @@ public class NowPlayingCardView extends FrameLayout {
         rect.set(AndroidUtilities.dp(12), AndroidUtilities.dp(2), getWidth() - AndroidUtilities.dp(12), getHeight() - AndroidUtilities.dp(6));
         // a soft Spotify-green tinted glass card
         cardPaint.setStyle(Paint.Style.FILL);
-        cardPaint.setColor(ColorUtils.blendARGB(bg, SPOTIFY_GREEN, dark ? 0.22f : 0.12f) & 0xF5FFFFFF);
+        cardPaint.setColor(com.asteragram.messenger.utils.ui.AsteraScreen.isActive()
+            ? ColorUtils.setAlphaComponent(SPOTIFY_GREEN, dark ? 0x33 : 0x26)
+            : ColorUtils.blendARGB(bg, SPOTIFY_GREEN, dark ? 0.22f : 0.12f) & 0xF5FFFFFF);
         canvas.drawRoundRect(rect, AndroidUtilities.dp(18), AndroidUtilities.dp(18), cardPaint);
         cardPaint.setStyle(Paint.Style.STROKE);
         cardPaint.setStrokeWidth(AndroidUtilities.dp(1));

@@ -85,6 +85,11 @@ public final class DeletedMessagesArchive {
         return cache;
     }
 
+    /** A copy for the screens: messages are added to the archive on the thread of the storage meanwhile. */
+    public static synchronized List<Entry> copyEntries() {
+        return new ArrayList<>(getEntries());
+    }
+
     private static synchronized void persist() {
         try {
             JSONArray arr = new JSONArray();

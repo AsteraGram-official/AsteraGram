@@ -455,8 +455,9 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             if (fragmentPanTranslationOffset != 0) {
                 int color = Theme.getColor(Theme.key_windowBackgroundWhite);
                 if (backgroundColor != color) {
-                    backgroundPaint.setColor(backgroundColor = Theme.getColor(Theme.key_windowBackgroundWhite));
+                    backgroundColor = color;
                 }
+                com.asteragram.messenger.utils.ui.AsteraScreen.fill(backgroundPaint, color);
                 canvas.drawRect(0, getMeasuredHeight() - fragmentPanTranslationOffset - 3, getMeasuredWidth(), getMeasuredHeight(), backgroundPaint);
             }
             super.onDraw(canvas);
@@ -1590,6 +1591,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         lastFragment.attachSheets(containerViewBack);
         if (!lastFragment.hasOwnBackground && fragmentView.getBackground() == null) {
             ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            com.asteragram.messenger.utils.ui.AsteraScreen.adoptRoot(fragmentView);
         }
         lastFragment.onResume();
         if (themeAnimatorSet != null) {
@@ -2778,6 +2780,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         currentActionBar = fragment.actionBar;
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
             ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            com.asteragram.messenger.utils.ui.AsteraScreen.adoptRoot(fragmentView);
         }
 
         LayoutContainer temp = containerView;
@@ -3119,6 +3122,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         }
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
             ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            com.asteragram.messenger.utils.ui.AsteraScreen.adoptRoot(fragmentView);
         }
         containerView.setShouldHandleBottomInsets(fragment.getEdgeToEdgeSupportMode());
         containerView.addView(fragmentView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -3154,6 +3158,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         }
         if (!fragment.hasOwnBackground && fragmentView.getBackground() == null) {
             ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            com.asteragram.messenger.utils.ui.AsteraScreen.adoptRoot(fragmentView);
         }
         containerView.setShouldHandleBottomInsets(fragment.getEdgeToEdgeSupportMode());
         containerView.addView(fragmentView, Utilities.clamp(position, containerView.getChildCount(), 0), LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -3410,6 +3415,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
             currentActionBar = previousFragment.actionBar;
             if (!previousFragment.hasOwnBackground && fragmentView.getBackground() == null) {
                 ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+                com.asteragram.messenger.utils.ui.AsteraScreen.adoptRoot(fragmentView);
             }
 
             if (needAnimation) {
@@ -3597,6 +3603,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         currentActionBar = previousFragment.actionBar;
         if (!previousFragment.hasOwnBackground && fragmentView.getBackground() == null) {
             ThemeBind.backgroundColor(fragmentView, Theme.key_windowBackgroundWhite);
+            com.asteragram.messenger.utils.ui.AsteraScreen.adoptRoot(fragmentView);
         }
     }
 
