@@ -30,7 +30,7 @@ public final class AppIconController {
     private static final List<AppIcon> allIcons =
             Collections.unmodifiableList(Arrays.asList(GeneratedAppIcons.create()));
     private static final List<String> selectableIds = Arrays.asList(
-            AppIcon.DEFAULT_ID, "astera_luna", "astera_prism", "astera_dusk",
+            AppIcon.DEFAULT_ID, "astera_violet", "astera_luna", "astera_prism", "astera_dusk",
             "astera_aurora", "astera_orbit", "astera_ember",
             "astera_graphite", "astera_silver", "astera_onyx", "astera_carbon", "astera_steel",
             "astera_noir", "astera_cloud", "astera_astra", "astera_chrome",

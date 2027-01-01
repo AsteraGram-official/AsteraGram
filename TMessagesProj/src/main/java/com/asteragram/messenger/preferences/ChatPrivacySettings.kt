@@ -1,5 +1,6 @@
 package com.asteragram.messenger.preferences
 
+import com.asteragram.messenger.deletedInChat
 import org.telegram.messenger.MessagesController
 
 /** Per-account preferences for locally generated chat activity indicators. */
@@ -42,17 +43,25 @@ object ChatPrivacySettings {
         MessagesController.getMainSettings(account).edit().putBoolean(HIDE_STORY_VIEWS, enabled).apply()
     }
 
+    /**
+     * This was a part of the ghost mode. The messages are kept by the archive now, see "Show in the chat" on the page with
+     * the look of deleted messages, and whoever had it on here gets it there.
+     */
     @JvmStatic
-    fun keepDeletedMessages(account: Int): Boolean =
-        MessagesController.getMainSettings(account).getBoolean(KEEP_DELETED_MESSAGES, false)
-
-    fun setKeepDeletedMessages(account: Int, enabled: Boolean) {
-        MessagesController.getMainSettings(account).edit().putBoolean(KEEP_DELETED_MESSAGES, enabled).apply()
+    fun keepDeletedMessages(account: Int): Boolean {
+        val settings = MessagesController.getMainSettings(account)
+        if (settings.getBoolean(KEEP_DELETED_MESSAGES, false)) {
+            settings.edit().remove(KEEP_DELETED_MESSAGES).apply()
+            deletedInChat = true
+        }
+        return false
     }
 
-    fun allEnabled(account: Int): Boolean =
-        hideOnline(account) && hideTyping(account) && hideAutomaticRead(account) && hideStoryViews(account) &&
-                keepDeletedMessages(account)
+    /** What is hidden from the others: online, typing, reading, views of stories. */
+    fun hidden(account: Int): BooleanArray =
+        booleanArrayOf(hideOnline(account), hideTyping(account), hideAutomaticRead(account), hideStoryViews(account))
+
+    fun allEnabled(account: Int): Boolean = hidden(account).all { it }
 
     fun setAll(account: Int, enabled: Boolean) {
         MessagesController.getMainSettings(account).edit()
@@ -60,7 +69,6 @@ object ChatPrivacySettings {
             .putBoolean(HIDE_TYPING, enabled)
             .putBoolean(HIDE_AUTOMATIC_READ, enabled)
             .putBoolean(HIDE_STORY_VIEWS, enabled)
-            .putBoolean(KEEP_DELETED_MESSAGES, enabled)
             .apply()
     }
 }

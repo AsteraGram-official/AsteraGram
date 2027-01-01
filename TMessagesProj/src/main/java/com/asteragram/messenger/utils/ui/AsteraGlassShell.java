@@ -12,8 +12,10 @@ import static org.telegram.messenger.AndroidUtilities.dpf2;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 
@@ -69,6 +71,43 @@ public final class AsteraGlassShell {
             cardPath.rewind();
             cardPath.addRoundRect(tmp, cardRadii, Path.Direction.CW);
             canvas.drawPath(cardPath, cardRim);
+        }
+    }
+
+    private static final float LIGHT_RADIUS_DP = 190;
+    private static final Paint cardLight = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Matrix lightMatrix = new Matrix();
+    private static RadialGradient lightShader;
+    private static int lightColor;
+    private static float lightReach;
+
+    /**
+     * The colored light in a card. It stands still on the screen, and the cards go through it with the scroll.
+     *
+     * @param color of the page
+     */
+    public static void light(Canvas canvas, RectF rect, float topRadius, float bottomRadius, float alpha, int color, float lightX, float lightY) {
+        final float reach = dp(LIGHT_RADIUS_DP);
+        if (alpha <= 0f || lightX < rect.left - reach || lightX > rect.right + reach || lightY < rect.top - reach || lightY > rect.bottom + reach) {
+            return;
+        }
+        if (lightShader == null || lightColor != color || lightReach != reach) {
+            lightColor = color;
+            lightReach = reach;
+            lightShader = new RadialGradient(0, 0, reach, color, color & 0xFFFFFF, Shader.TileMode.CLAMP);
+        }
+        lightMatrix.setTranslate(lightX, lightY);
+        lightShader.setLocalMatrix(lightMatrix);
+        cardLight.setShader(lightShader);
+        cardLight.setAlpha(Math.round(255 * alpha));
+        if (topRadius == bottomRadius) {
+            canvas.drawRoundRect(rect, topRadius, topRadius, cardLight);
+        } else {
+            cardRadii[0] = cardRadii[1] = cardRadii[2] = cardRadii[3] = topRadius;
+            cardRadii[4] = cardRadii[5] = cardRadii[6] = cardRadii[7] = bottomRadius;
+            cardPath.rewind();
+            cardPath.addRoundRect(rect, cardRadii, Path.Direction.CW);
+            canvas.drawPath(cardPath, cardLight);
         }
     }
 

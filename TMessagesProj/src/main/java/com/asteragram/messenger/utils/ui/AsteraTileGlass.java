@@ -43,7 +43,8 @@ public final class AsteraTileGlass {
         edge.setStyle(Paint.Style.STROKE);
     }
 
-    private static RadialGradient lightDark, lightWhite;
+    private RadialGradient tinted, lava;
+    private int lavaFirst, lavaSecond;
 
     private LinearGradient ring, glint;
     private float madeWidth, madeHeight;
@@ -52,8 +53,9 @@ public final class AsteraTileGlass {
     /**
      * @param glass   an AsteraGram theme. Otherwise a plain card of the given color, as the other pages have
      * @param lightX  the light, in the coordinates of the canvas
+     * @param first   the colors of the page the tile opens
      */
-    public void draw(Canvas canvas, RectF rect, float radius, boolean glass, boolean dark, int plain, float lightX, float lightY) {
+    public void draw(Canvas canvas, RectF rect, float radius, boolean glass, boolean dark, int plain, float lightX, float lightY, int first, int second) {
         if (rect.width() <= 0 || rect.height() <= 0) {
             return;
         }
@@ -61,6 +63,7 @@ public final class AsteraTileGlass {
         if (!glass) {
             fill.setColor(plain);
             canvas.drawRoundRect(rect, r, r, fill);
+            glow(canvas, rect, r, first, second, lightY, .3f);
             return;
         }
         fill.setColor(dark ? 0x14FFFFFF : 0x66FFFFFF);
@@ -68,12 +71,17 @@ public final class AsteraTileGlass {
 
         final float reach = dp(LIGHT_RADIUS_DP);
         if (lightX > rect.left - reach && lightX < rect.right + reach && lightY > rect.top - reach && lightY < rect.bottom + reach) {
-            final RadialGradient shader = lightOf(dark, reach);
-            matrix.setTranslate(lightX, lightY);
-            shader.setLocalMatrix(matrix);
-            light.setShader(shader);
+            if (lava == null || lavaFirst != first || lavaSecond != second) {
+                makeLights(first, second);
+            }
+            matrix.setScale(reach, reach);
+            matrix.postTranslate(lightX, lightY);
+            tinted.setLocalMatrix(matrix);
+            light.setShader(tinted);
+            light.setAlpha(Math.round(255 * (dark ? .52f : .38f)));
             canvas.drawRoundRect(rect, r, r, light);
         }
+        glow(canvas, rect, r, first, second, lightY, dark ? .6f : .46f);
 
         if (ring == null || madeWidth != rect.width() || madeHeight != rect.height() || madeDark != dark || madeGlass != glass) {
             madeWidth = rect.width();
@@ -105,17 +113,29 @@ public final class AsteraTileGlass {
         canvas.drawRoundRect(tmp, r, r, edge);
     }
 
-    private static RadialGradient lightOf(boolean dark, float radius) {
-        if (dark) {
-            if (lightDark == null) {
-                lightDark = new RadialGradient(0, 0, radius, 0x38FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
-            }
-            return lightDark;
+    /** The second color comes from the right top corner. It drifts as the page is scrolled. */
+    private void glow(Canvas canvas, RectF rect, float r, int first, int second, float lightY, float strength) {
+        if (lava == null || lavaFirst != first || lavaSecond != second) {
+            makeLights(first, second);
         }
-        if (lightWhite == null) {
-            lightWhite = new RadialGradient(0, 0, radius, 0xD9FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP);
-        }
-        return lightWhite;
+        final float w = rect.width(), h = rect.height();
+        final float reach = Math.min(w * .48f, dp(150));
+        final double phase = lightY / dp(240);
+        final float x = rect.right - reach * .54f - (float) (1 + Math.sin(phase)) * reach * .2f;
+        final float y = rect.top + Math.min(h * .3f, reach * .28f) + (float) Math.cos(phase * .8) * reach * .12f;
+        matrix.setScale(reach, reach);
+        matrix.postTranslate(x, y);
+        lava.setLocalMatrix(matrix);
+        light.setShader(lava);
+        light.setAlpha(Math.round(255 * strength));
+        canvas.drawRoundRect(rect, r, r, light);
+    }
+
+    private void makeLights(int first, int second) {
+        lavaFirst = first;
+        lavaSecond = second;
+        tinted = new RadialGradient(0, 0, 1, first | 0xFF000000, first & 0xFFFFFF, Shader.TileMode.CLAMP);
+        lava = new RadialGradient(0, 0, 1, new int[] { second | 0xFF000000, first & 0xFFFFFF | 0x60000000, first & 0xFFFFFF }, new float[] { 0, .62f, 1 }, Shader.TileMode.CLAMP);
     }
 
     // the shadow: blurred once, then nine parts of a small picture

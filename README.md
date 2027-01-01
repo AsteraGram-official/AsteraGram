@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="branding/asteragram-logo-purple.png" width="100" alt="Логотип AsteraGram">
+  <img src="branding/asteragram-logo-glass.png" width="100" alt="Логотип AsteraGram">
 </p>
 
 <h1 align="center">AsteraGram</h1>

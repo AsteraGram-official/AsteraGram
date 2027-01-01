@@ -15,34 +15,40 @@ package com.asteragram.messenger.preferences.appearance
 
 import android.content.Context
 import android.view.View
-import androidx.annotation.StringRes
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import com.asteragram.messenger.*
 import com.asteragram.messenger.appicons.AppIcon
 import com.asteragram.messenger.appicons.AppIconController
 import com.asteragram.messenger.appicons.AppIconPreviewDrawable
 import com.asteragram.messenger.appicons.ui.AppIconsActivity
 import com.asteragram.messenger.preferences.BasePreferencesActivity
-import com.asteragram.messenger.preferences.appearance.components.AvatarCornersPreviewCell
-import com.asteragram.messenger.preferences.appearance.components.ChatListPreviewCell
-import com.asteragram.messenger.utils.addIf
+import com.asteragram.messenger.preferences.home.HomeSegment
+import com.asteragram.messenger.preferences.home.LookScenes
+import com.asteragram.messenger.preferences.home.PageBox
+import com.asteragram.messenger.preferences.home.PageChips
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PagePair
+import com.asteragram.messenger.preferences.home.PageSlider
+import com.asteragram.messenger.preferences.home.PageText
+import com.asteragram.messenger.preferences.home.PageTint
 import org.telegram.messenger.AndroidUtilities
-import org.telegram.messenger.LocaleController.formatString
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.ui.ActionBar.Theme
-import org.telegram.ui.Cells.SlideIntChooseView
-import org.telegram.ui.Cells.TextCell
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import java.util.ArrayList
+import kotlin.math.roundToInt
 
 class AppearancePreferencesActivity : BasePreferencesActivity() {
 
     companion object {
-        private const val APP_ICON_PREVIEW_SIZE_DP = 34
+        private const val APP_ICON_PREVIEW_SIZE_DP = 56
         private const val SNOW_STYLE_CUSTOM = 3
-        private val SNOW_LEVELS = IntArray(10) { it + 1 }
+        private const val TILES = 1001
+        private const val WINTER = 1002
     }
 
     enum class AppearanceItem {
@@ -89,161 +95,202 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
         FALLING_SNOW_STYLE,
         FALLING_SNOW_SIZE,
         FALLING_SNOW_DENSITY,
-        GLASS_MESSAGES;
+        GLASS_MESSAGES,
+        SMOOTH_TRANSITIONS,
+        AVATAR_SLIDER,
+        TITLE_SWITCH;
 
         val id: Int = ordinal + 1
     }
 
-    private lateinit var titles: Array<CharSequence>
-    private lateinit var snowStyles: Array<CharSequence>
     private val titleTextValues = intArrayOf(TITLE_TEXT_APP_NAME, TITLE_TEXT_CHATS)
     private val titleTextOption: Int
         get() = titleTextValues.indexOf(titleText).coerceAtLeast(0)
-    private var chatListPreviewCell: ChatListPreviewCell? = null
-    private var avatarPreviewCell: AvatarCornersPreviewCell? = null
     private var appIconDrawableIcon: AppIcon? = null
     private var appIconDrawableShape = false
     private var appIconDrawable: AppIconPreviewDrawable? = null
 
-    override fun initializeOptionStrings() {
-        titles = arrayOf(
-            getString(R.string.exteraAppName),
-            getString(R.string.FilterChats)
-        )
-        snowStyles = arrayOf(
-            getString(R.string.AsteraHolidaySnowFine),
-            getString(R.string.AsteraHolidaySnowFlakes),
-            getString(R.string.AsteraHolidaySnowSparse),
-            getString(R.string.AsteraHolidaySnowCustom)
-        )
-    }
-
-    override fun createView(context: Context): View {
-        chatListPreviewCell = ChatListPreviewCell(context)
-        avatarPreviewCell = AvatarCornersPreviewCell(context, this, resourceProvider, AvatarCornersPreviewCell.Mode.MOCK.ordinal)
-        return super.createView(context)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        listView.adapter?.update(true)
-    }
+    private lateinit var chats: LookScenes.Chats
+    private lateinit var titleSwitch: FrameLayout
+    private lateinit var avatars: LookScenes.Avatars
+    private lateinit var avatarSlider: PageSlider
+    private lateinit var glassScene: LookScenes.Glass
+    private lateinit var iconScene: LookScenes.Icon
+    private lateinit var fontScene: LookScenes.Fonts
+    private lateinit var winter: LookScenes.Winter
+    private lateinit var snowStyles: PageChips
+    private lateinit var snowSize: PageSlider
+    private lateinit var snowDensity: PageSlider
+    private lateinit var springs: LookScenes.Springs
 
     override fun getTitle(): String = getString(R.string.Appearance)
 
+    override val pageTint get() = PageTint.LOOK
+
+    override fun createView(context: Context): View {
+        val colors = pageColors
+        chats = LookScenes.Chats(context)
+        avatars = LookScenes.Avatars(context)
+        glassScene = LookScenes.Glass(context, glassMessages)
+        winter = LookScenes.Winter(context)
+        springs = LookScenes.Springs(context, springAnimations)
+        fontScene = LookScenes.Fonts(context)
+        iconScene = LookScenes.Icon(context)
+        listOf(chats, avatars, glassScene, winter, springs).forEach { it.setColors(colors) }
+
+        val segment = HomeSegment(context, arrayOf<CharSequence>(getString(R.string.exteraAppName), getString(R.string.FilterChats)), false, 50, resourceProvider) { index, _ ->
+            titleText = titleTextValues[index]
+            showChats()
+            notificationCenter.postNotificationName(NotificationCenter.currentUserPremiumStatusChanged)
+        }
+        segment.setColors(colors)
+        segment.setSelected(titleTextOption, false)
+        titleSwitch = PageBox(context, getString(R.string.AsteraLookTitle), segment, colors)
+
+        avatarSlider = PageSlider(context, 0, 28, avatarCorners.roundToInt(), colors) { value, done ->
+            avatarCorners = value.toFloat()
+            showChats()
+            if (done) rebuildUnder()
+        }.ends(getString(R.string.AsteraLookSquare), getString(R.string.AsteraLookCircle))
+        avatarSlider.contentDescription = getString(R.string.AsteraLookAvatarShape)
+
+        snowStyles = PageChips(context, colors) { index, _ ->
+            fallingCapsuleSnowStyle = index
+            snowStyles.setSelected(index, true)
+            showWinter()
+            listView.adapter?.update(true)
+        }.add(getString(R.string.AsteraSnowFine)).add(getString(R.string.AsteraSnowFlakes), PageIcon.SNOW).add(getString(R.string.AsteraSnowSparse)).add(getString(R.string.AsteraSnowOwn))
+        snowStyles.setSelected(fallingCapsuleSnowStyle, false)
+        // the snow over the app listens to these, so it changes while the knob moves
+        snowSize = PageSlider(context, 1, 10, fallingCapsuleSnowSize, colors) { value, _ ->
+            fallingCapsuleSnowSize = value
+            showWinter()
+        }.title(getString(R.string.AsteraSnowSize))
+        snowDensity = PageSlider(context, 1, 10, fallingCapsuleSnowDensity, colors) { value, _ ->
+            fallingCapsuleSnowDensity = value
+            showWinter()
+        }.title(getString(R.string.AsteraSnowDensity))
+
+        showChats()
+        showWinter()
+        return super.createView(context)
+    }
+
+    private fun showChats() {
+        val corners = avatarCorners / 28f
+        chats.setState(titleTextOption == 1, centerTitle, senderMiniAvatars, corners)
+        avatars.setCorners(corners)
+    }
+
+    private fun showWinter() {
+        chats.setWinter(showFallingCapsuleSnow, fallingCapsuleSnowStyle, fallingCapsuleSnowSize, fallingCapsuleSnowDensity, showChatHeaderGarland)
+        winter.setWinter(showFallingCapsuleSnow, fallingCapsuleSnowStyle, fallingCapsuleSnowSize, fallingCapsuleSnowDensity, showChatHeaderGarland)
+    }
+
+    private var tiles: PagePair? = null
+    private var tilesFor: String? = null
+
+    /** The names on the tiles change after their pages. */
+    private fun tiles(): PagePair {
+        val font = InterfaceFontsActivity.selectedTitle()
+        val icon = AppIconController.getSelectedIcon()
+        val key = "$font/${icon.id}/$useSystemIconShape"
+        tiles?.takeIf { tilesFor == key }?.let { return it }
+        iconScene.setIcon(getAppIconDrawable())
+        fontScene.refresh()
+        (fontScene.parent as? ViewGroup)?.removeView(fontScene)
+        (iconScene.parent as? ViewGroup)?.removeView(iconScene)
+        return PagePair(context, pageColors)
+            .addLink(fontScene, getString(R.string.AsteraLookFont), font) { presentFragment(InterfaceFontsActivity()) }
+            .addLink(iconScene, getString(R.string.AsteraLookIcon), icon.getTitle()) { presentFragment(AppIconsActivity()) }
+            .also {
+                tiles = it
+                tilesFor = key
+            }
+    }
+
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asHeader(getString(R.string.ListOfChats)))
-        items.add(UItem.asCustom(AppearanceItem.CHAT_LIST_PREVIEW.id, chatListPreviewCell))
-        items.add(uButton(AppearanceItem.ACTION_BAR_TITLE, getString(R.string.ActionBarTitle), value = titles[titleTextOption], linkAlias = "actionBarTitle"))
-        items.addIf(userConfig.isPremium, uCheck(AppearanceItem.HIDE_ACTION_BAR_STATUS, getString(R.string.HideActionBarStatus), hideActionBarStatus, linkAlias = "hideActionBarStatus"))
-        items.add(uCheck(AppearanceItem.CENTER_TITLE, getString(R.string.CenterTitle), centerTitle, linkAlias = "centerTitle"))
-        items.add(UItem.asShadow(getString(R.string.ListOfChatsInfo)))
+        items.add(UItem.asCustom(AppearanceItem.CHAT_LIST_PREVIEW.id, chats))
 
-        items.add(UItem.asHeader(getString(R.string.AsteraCardInChat)))
-        items.add(uCheck(AppearanceItem.GLASS_MESSAGES, getString(R.string.AsteraGlassMessages), glassMessages, getString(R.string.AsteraGlassMessagesSummary), linkAlias = "glassMessages", multiline = true))
-        items.add(uCheck(AppearanceItem.SENDER_MINI_AVATARS, getString(R.string.AsteraCardSenderAvatars), senderMiniAvatars, linkAlias = "senderMiniAvatars"))
-        items.add(UItem.asShadow())
+        items.add(PageText.Factory.section(getString(R.string.AsteraLookList)))
+        hosted(uLink(AppearanceItem.ACTION_BAR_TITLE, PageIcon.PEN, getString(R.string.ActionBarTitle), linkAlias = "actionBarTitle"), AppearanceItem.TITLE_SWITCH.id)
+        items.add(UItem.asCustom(AppearanceItem.TITLE_SWITCH.id, titleSwitch))
+        items.add(uSwitch(AppearanceItem.CENTER_TITLE, PageIcon.CENTER, getString(R.string.AsteraLookCenter), centerTitle, linkAlias = "centerTitle"))
+        items.add(uSwitch(AppearanceItem.SENDER_MINI_AVATARS, PageIcon.SENDER, getString(R.string.AsteraLookMini), senderMiniAvatars, getString(R.string.AsteraLookMiniInfo), linkAlias = "senderMiniAvatars"))
+        if (userConfig.isPremium) {
+            items.add(uSwitch(AppearanceItem.HIDE_ACTION_BAR_STATUS, PageIcon.STAR, getString(R.string.AsteraLookStatus), hideActionBarStatus, linkAlias = "hideActionBarStatus"))
+        }
 
-        items.add(UItem.asHeader(getString(R.string.AsteraSettingsAvatars)))
-        items.add(UItem.asCustom(AppearanceItem.AVATAR_CORNERS_PREVIEW.id, avatarPreviewCell)
-            .setLinkAlias("avatarCorners", this))
-        items.add(UItem.asShadow(getString(R.string.AsteraAvatarShapeSummary)))
+        items.add(PageText.Factory.section(getString(R.string.AsteraSettingsAvatars)))
+        items.add(UItem.asCustom(AppearanceItem.AVATAR_CORNERS_PREVIEW.id, avatars).setLinkAlias("avatarCorners", this))
+        items.add(UItem.asCustom(AppearanceItem.AVATAR_SLIDER.id, avatarSlider))
+        items.add(PageText.Factory.note(getString(R.string.AsteraLookAvatarsInfo)))
 
-        items.add(UItem.asHeader(getString(R.string.AsteraSettingsAppStyle)))
-        items.add(uButton(
-            AppearanceItem.USE_SYSTEM_FONTS, getString(R.string.AsteraInterfaceFont),
-            value = InterfaceFontsActivity.selectedTitle(),
-            linkAlias = "interfaceFont"
-        ))
-        items.add(uCheck(AppearanceItem.FALLING_CAPSULE_SNOW, getString(R.string.AsteraWinterSnow),
-            showFallingCapsuleSnow, linkAlias = "fallingCapsuleSnow"))
+        items.add(PageText.Factory.section(getString(R.string.AsteraLookMessages)))
+        items.add(UItem.asCustom(glassScene))
+        items.add(uSwitch(AppearanceItem.GLASS_MESSAGES, PageIcon.GLASS, getString(R.string.AsteraGlassMessages), glassMessages, getString(R.string.AsteraLookGlassInfo), linkAlias = "glassMessages"))
+        items.add(PageText.Factory.gap())
+
+        hosted(uLink(AppearanceItem.USE_SYSTEM_FONTS, PageIcon.PEN, getString(R.string.AsteraInterfaceFont), linkAlias = "interfaceFont"), TILES)
+        hosted(uLink(AppearanceItem.APP_ICON, PageIcon.IMAGE, getString(R.string.AppIcon), linkAlias = "appIcon"), TILES)
+        items.add(UItem.asCustomShadow(TILES, tiles()).setChecked(true))
+
+        items.add(PageText.Factory.section(getString(R.string.AsteraLookWinter)))
+        items.add(UItem.asCustom(WINTER, winter))
+        items.add(uSwitch(AppearanceItem.FALLING_CAPSULE_SNOW, PageIcon.SNOW, getString(R.string.AsteraLookSnow), showFallingCapsuleSnow, linkAlias = "fallingCapsuleSnow"))
         if (showFallingCapsuleSnow) {
-            items.add(uButton(AppearanceItem.FALLING_SNOW_STYLE, getString(R.string.AsteraHolidaySnowStyle),
-                value = snowStyles[fallingCapsuleSnowStyle], linkAlias = "fallingCapsuleSnowStyle"))
+            hosted(uLink(AppearanceItem.FALLING_SNOW_STYLE, PageIcon.SNOW, getString(R.string.AsteraHolidaySnowStyle), linkAlias = "fallingCapsuleSnowStyle"), AppearanceItem.FALLING_SNOW_STYLE.id)
+            items.add(UItem.asCustom(AppearanceItem.FALLING_SNOW_STYLE.id, snowStyles))
             if (fallingCapsuleSnowStyle == SNOW_STYLE_CUSTOM) {
-                items.add(uSnowSlider(AppearanceItem.FALLING_SNOW_SIZE, R.string.AsteraHolidaySnowSize,
-                    fallingCapsuleSnowSize) { fallingCapsuleSnowSize = it })
-                items.add(uSnowSlider(AppearanceItem.FALLING_SNOW_DENSITY, R.string.AsteraHolidaySnowDensity,
-                    fallingCapsuleSnowDensity) { fallingCapsuleSnowDensity = it })
+                items.add(UItem.asCustom(AppearanceItem.FALLING_SNOW_SIZE.id, snowSize))
+                items.add(UItem.asCustom(AppearanceItem.FALLING_SNOW_DENSITY.id, snowDensity))
             }
         }
-        items.add(uCheck(AppearanceItem.CHAT_HEADER_GARLAND, getString(R.string.AsteraWinterGarland),
-            showChatHeaderGarland, linkAlias = "chatHeaderGarland"))
-        items.add(uButton(AppearanceItem.APP_ICON, getString(R.string.AppIcon), R.drawable.menu_edit_appearance, subtext = AppIconController.getSelectedIcon().getTitle(), linkAlias = "appIcon")
-            .onBind { view ->
-                if (view !is TextCell) return@onBind
-                view.apply {
-                    valueImageView.visibility = View.VISIBLE
-                    valueImageView.setImageDrawable(getAppIconDrawable())
-                    valueImageRight = (view.heightDp - APP_ICON_PREVIEW_SIZE_DP) / 2
-                }
-            }
-        )
-        items.add(UItem.asShadow())
+        items.add(uSwitch(AppearanceItem.CHAT_HEADER_GARLAND, PageIcon.GARLAND, getString(R.string.AsteraLookGarland), showChatHeaderGarland, linkAlias = "chatHeaderGarland"))
+
+        items.add(PageText.Factory.section(getString(R.string.AsteraLookMotion)))
+        items.add(UItem.asCustom(springs))
+        items.add(uSwitch(AppearanceItem.SMOOTH_TRANSITIONS, PageIcon.SPRING, getString(R.string.AsteraSmoothTransitions), springAnimations, getString(R.string.AsteraLookSpringInfo), linkAlias = "asteraSmoothTransitions"))
+        items.add(PageText.Factory.gap(24))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        if (item.id <= 0 || item.id > AppearanceItem.entries.size) return
-        val clickedItem = AppearanceItem.entries[item.id - 1]
-        when (clickedItem) {
-            AppearanceItem.ACTION_BAR_TITLE ->
-                showListDialog(item, titles, getString(R.string.ActionBarTitle), titleTextOption) { i ->
-                    titleText = titleTextValues[i]
-                    handleActionBarTitleClick()
-                }
+        when (AppearanceItem.entries.getOrNull(item.id - 1) ?: return) {
             AppearanceItem.HIDE_ACTION_BAR_STATUS -> {
                 toggleBooleanSettingAndRefresh(item) { hideActionBarStatus = it }
-                chatListPreviewCell?.updateStatus(true)
-                parentLayout.rebuildFragments(0)
+                rebuildUnder()
             }
             AppearanceItem.CENTER_TITLE -> {
                 toggleBooleanSettingAndRefresh(item) { centerTitle = it }
-                chatListPreviewCell?.updateCentered(true)
+                showChats()
                 actionBar.refreshTitlePosition(true)
-                parentLayout.rebuildFragments(0)
+                rebuildUnder()
             }
             AppearanceItem.GLASS_MESSAGES -> {
                 toggleBooleanSettingAndRefresh(item) { glassMessages = it }
+                glassScene.setOn(glassMessages)
                 // the bundled themes have other wallpapers and message colors with the glass
                 Theme.refreshThemeColors()
-                parentLayout.rebuildFragments(0)
+                rebuildUnder()
             }
-            AppearanceItem.SENDER_MINI_AVATARS ->
+            AppearanceItem.SENDER_MINI_AVATARS -> {
                 toggleBooleanSettingAndRefresh(item) { senderMiniAvatars = it }
-            AppearanceItem.APP_ICON -> presentFragment(AppIconsActivity())
-            AppearanceItem.USE_SYSTEM_FONTS -> presentFragment(InterfaceFontsActivity())
-            AppearanceItem.FALLING_CAPSULE_SNOW ->
+                showChats()
+            }
+            AppearanceItem.FALLING_CAPSULE_SNOW -> {
                 toggleBooleanSettingAndRefresh(item) { showFallingCapsuleSnow = it }
-            AppearanceItem.FALLING_SNOW_STYLE ->
-                showListDialog(item, snowStyles, getString(R.string.AsteraHolidaySnowStyle), fallingCapsuleSnowStyle) { i ->
-                    fallingCapsuleSnowStyle = i
-                }
-            AppearanceItem.CHAT_HEADER_GARLAND ->
+                showWinter()
+            }
+            AppearanceItem.CHAT_HEADER_GARLAND -> {
                 toggleBooleanSettingAndRefresh(item) { showChatHeaderGarland = it }
-            else -> {}
+                showWinter()
+            }
+            AppearanceItem.SMOOTH_TRANSITIONS -> {
+                toggleBooleanSettingAndRefresh(item) { transitionAnimation = if (it) TransitionAnimation.SPRING else TransitionAnimation.DEFAULT }
+                springs.setOn(springAnimations)
+            }
+            else -> Unit
         }
-    }
-
-    /** A 1–10 slider; the overlay listens to these preferences, so the snow changes while dragging. */
-    private fun uSnowSlider(
-        entry: AppearanceItem,
-        @StringRes title: Int,
-        level: Int,
-        onChange: (Int) -> Unit
-    ): UItem = UItem.asIntSlideView(
-        0, SNOW_LEVELS.first(), level, SNOW_LEVELS.last(),
-        { value -> value.toString() },
-        { value -> onChange(value) }
-    ).apply {
-        id = entry.id
-        `object` = SlideIntChooseView.Options.make(0, SNOW_LEVELS, 1) { type, value ->
-            if (type == 0) formatString(title, value) else value.toString()
-        }
-    }
-
-    private fun handleActionBarTitleClick() {
-        chatListPreviewCell?.updateStatus(true)
-        notificationCenter.postNotificationName(NotificationCenter.currentUserPremiumStatusChanged)
     }
 
     private fun getAppIconDrawable(): AppIconPreviewDrawable {

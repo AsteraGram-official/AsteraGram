@@ -19,7 +19,7 @@ import java.util.EnumMap;
 @SuppressLint("ViewConstructor")
 public final class HomeTiles {
 
-    public enum Page { THEME, STYLE, APPEARANCE, GHOST, CHATS, GENERAL, PROXY, ARCHIVE, DELETED_LOOK, PLUGINS, CHANNEL }
+    public enum Page { THEME, STYLE, APPEARANCE, GHOST, CHATS, GENERAL, PROXY, ARCHIVE, DELETED_LOOK, PLUGINS, CHANNEL, REPOSITORY, FORUM }
 
     /** The order on the switch of the themes. */
     public static final int THEME_BLACK = 0, THEME_WHITE = 1, THEME_TELEGRAM = 2;
@@ -38,7 +38,7 @@ public final class HomeTiles {
     private final int account;
     private final Delegate delegate;
     private final EnumMap<Page, HomeTile> tiles = new EnumMap<>(Page.class);
-    private final HomeThemeSwitch themes;
+    private final HomeSegment themes;
     private final HomeScenes.Ghost ghost;
     private final HomeToggle ghostToggle;
 
@@ -48,9 +48,9 @@ public final class HomeTiles {
         this.delegate = delegate;
         layout = new HomeTilesLayout(context, version, resourcesProvider);
 
-        themes = new HomeThemeSwitch(context, new CharSequence[] {
+        themes = new HomeSegment(context, new CharSequence[] {
             getString(R.string.AsteraThemePickerNoir), getString(R.string.AsteraThemePickerCloud), getString(R.string.AsteraThemePickerTelegram)
-        }, resourcesProvider, delegate::onThemePicked);
+        }, true, 54, resourcesProvider, delegate::onThemePicked);
         ghost = new HomeScenes.Ghost(context);
         ghostToggle = new HomeToggle(context);
         ghostToggle.setContentDescription(getString(R.string.AsteraGhostMode));
@@ -60,19 +60,21 @@ public final class HomeTiles {
             showGhost(true);
         });
 
-        add(Page.THEME, HomeTilesLayout.WIDE, HomeTile.CONTROL, 134, R.string.AsteraThemePicker, R.string.AsteraThemePickerSummary, null, themes);
-        add(Page.STYLE, HomeTilesLayout.FIRST, HomeTile.ABOVE, 180, R.string.AsteraMyStyle, R.string.AsteraMyStyleSummary, new HomeScenes.Name(context, account), null);
-        add(Page.APPEARANCE, HomeTilesLayout.SECOND, HomeTile.ABOVE, 180, R.string.Appearance, R.string.AsteraCardAppearanceSummary, new HomeScenes.Look(context, getString(R.string.AsteraTileSample)), null);
-        add(Page.GHOST, HomeTilesLayout.WIDE, HomeTile.GHOST, 158, R.string.AsteraGhostMode, R.string.AsteraGhostCardSummary, ghost, ghostToggle);
-        add(Page.CHATS, HomeTilesLayout.FIRST_TALL, HomeTile.ABOVE, 274, R.string.SearchAllChatsShort, R.string.AsteraCardChatsSummary, new HomeScenes.Chat(context, getString(R.string.AsteraTileChatIn), getString(R.string.AsteraTileChatOut)), null);
-        add(Page.GENERAL, HomeTilesLayout.SECOND, HomeTile.ABOVE, 132, R.string.General, R.string.AsteraCardGeneralSummary, new HomeScenes.General(context), null);
-        add(Page.PROXY, HomeTilesLayout.SECOND, HomeTile.ABOVE, 132, R.string.Proxy, R.string.AsteraProxySummary, new HomeScenes.Proxy(context), null);
-        add(Page.ARCHIVE, HomeTilesLayout.FIRST, HomeTile.ABOVE, 196, R.string.AsteraDeletedArchive, R.string.AsteraDeletedArchiveSummary, new HomeScenes.Deleted(context, getString(R.string.AsteraTileRestored)), null);
-        add(Page.DELETED_LOOK, HomeTilesLayout.SECOND, HomeTile.ABOVE, 196, R.string.AsteraDeletedLook, R.string.AsteraDeletedLookSummary, new HomeScenes.DeletedLook(context, getString(R.string.AsteraTileDeleted)), null);
+        add(Page.THEME, PageTint.THEME, HomeTilesLayout.WIDE, HomeTile.CONTROL, 134, R.string.AsteraThemePicker, R.string.AsteraThemePickerSummary, null, themes);
+        add(Page.STYLE, PageTint.NAME, HomeTilesLayout.FIRST, HomeTile.ABOVE, 180, R.string.AsteraMyStyle, R.string.AsteraMyStyleSummary, new HomeScenes.Name(context, account), null);
+        add(Page.APPEARANCE, PageTint.LOOK, HomeTilesLayout.SECOND, HomeTile.ABOVE, 180, R.string.Appearance, R.string.AsteraCardAppearanceSummary, new HomeScenes.Look(context, getString(R.string.AsteraTileSample)), null);
+        add(Page.GHOST, PageTint.GHOST, HomeTilesLayout.WIDE, HomeTile.GHOST, 158, R.string.AsteraGhostMode, R.string.AsteraGhostCardSummary, ghost, ghostToggle);
+        add(Page.CHATS, PageTint.CHATS, HomeTilesLayout.FIRST_TALL, HomeTile.ABOVE, 274, R.string.SearchAllChatsShort, R.string.AsteraCardChatsSummary, new HomeScenes.Chat(context, getString(R.string.AsteraTileChatIn), getString(R.string.AsteraTileChatOut)), null);
+        add(Page.GENERAL, PageTint.GENERAL, HomeTilesLayout.SECOND, HomeTile.ABOVE, 132, R.string.General, R.string.AsteraCardGeneralSummary, new HomeScenes.General(context), null);
+        add(Page.PROXY, PageTint.PROXY, HomeTilesLayout.SECOND, HomeTile.ABOVE, 132, R.string.Proxy, R.string.AsteraProxySummary, new HomeScenes.Proxy(context), null);
+        add(Page.ARCHIVE, PageTint.DELETED, HomeTilesLayout.FIRST, HomeTile.ABOVE, 196, R.string.AsteraDeletedArchive, R.string.AsteraDeletedArchiveSummary, new HomeScenes.Deleted(context, getString(R.string.AsteraTileRestored)), null);
+        add(Page.DELETED_LOOK, PageTint.DELETED_LOOK, HomeTilesLayout.SECOND, HomeTile.ABOVE, 196, R.string.AsteraDeletedLook, R.string.AsteraDeletedLookSummary, new HomeScenes.DeletedLook(context, getString(R.string.AsteraTileDeleted)), null);
         if (plugins) {
-            add(Page.PLUGINS, HomeTilesLayout.WIDE, HomeTile.BESIDE, 120, R.string.Plugins, R.string.AsteraSettingsPluginsSummary, new HomeScenes.Plugins(context), null);
+            add(Page.PLUGINS, PageTint.PLUGINS, HomeTilesLayout.WIDE, HomeTile.BESIDE, 120, R.string.Plugins, R.string.AsteraSettingsPluginsSummary, new HomeScenes.Plugins(context), null);
         }
-        add(Page.CHANNEL, HomeTilesLayout.WIDE, HomeTile.LINE, 66, R.string.AsteraSettingsOfficialChannel, 0, null, null);
+        add(Page.CHANNEL, PageTint.CHANNEL, HomeTilesLayout.WIDE, HomeTile.LINE, 66, R.string.AsteraSettingsOfficialChannel, 0, null, null);
+        add(Page.REPOSITORY, PageTint.REPOSITORY, HomeTilesLayout.FIRST, HomeTile.ABOVE, 142, R.string.AsteraRepository, R.string.AsteraRepositorySummary, new HomeScenes.Tree(context), null);
+        add(Page.FORUM, PageTint.FORUM, HomeTilesLayout.SECOND, HomeTile.ABOVE, 142, R.string.AsteraForum, R.string.AsteraForumSummary, new HomeScenes.Talk(context), null);
         try {
             final BitmapFactory.Options options = new BitmapFactory.Options();
             options.inSampleSize = 4;
@@ -85,8 +87,8 @@ public final class HomeTiles {
         showGhost(false);
     }
 
-    private void add(Page page, int column, int kind, int minHeight, int name, int about, HomeScene scene, View control) {
-        final HomeTile tile = new HomeTile(context, kind, minHeight, getString(name), about == 0 ? null : getString(about), scene, control);
+    private void add(Page page, PageTint tint, int column, int kind, int minHeight, int name, int about, HomeScene scene, View control) {
+        final HomeTile tile = new HomeTile(context, tint, kind, minHeight, getString(name), about == 0 ? null : getString(about), scene, control);
         tile.setOnClickListener(v -> delegate.onOpen(page, tile));
         tiles.put(page, tile);
         layout.add(tile, column);

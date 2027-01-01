@@ -17,8 +17,11 @@ import android.content.Context
 import android.view.View
 import com.asteragram.messenger.*
 import com.asteragram.messenger.preferences.BasePreferencesActivity
-import com.asteragram.messenger.preferences.SwitchGroup
-import com.asteragram.messenger.preferences.chats.components.MessagesPreviewCell
+import com.asteragram.messenger.preferences.home.ChatScenes
+import com.asteragram.messenger.preferences.home.PageChips
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PageText
+import com.asteragram.messenger.preferences.home.PageTint
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
@@ -111,68 +114,83 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
         val id: Int = ordinal + 1
     }
 
-    private var messagesPreviewCell: MessagesPreviewCell? = null
+    override fun getTitle(): String = getString(R.string.SearchAllChatsShort)
 
-    private val replyElements =
-        SwitchGroup(this, ChatsItem.REPLY_ELEMENTS, R.string.RepliesTitle, linkAlias = "replyElements").apply {
-            onChanged(this@ChatsPreferencesActivity::updateReplySettings)
-            add(ChatsItem.REPLY_COLORS, R.string.BackgroundColors, ::replyColors)
-            add(ChatsItem.REPLY_EMOJI, R.string.Emoji, ::replyEmoji)
-            add(ChatsItem.REPLY_BACKGROUND, R.string.ReplyBackground, ::replyBackground)
-        }
+    override val pageTint get() = PageTint.CHATS
 
-    private val hideReactions =
-        SwitchGroup(this, ChatsItem.HIDE_REACTIONS, R.string.HideReactions, linkAlias = "hideReactions").apply {
-            onChanged(this@ChatsPreferencesActivity::updateReplySettings)
-            add(ChatsItem.CHANNELS, R.string.ChannelsTab, ::hideReactionsInChannels)
-            add(ChatsItem.GROUPS, R.string.SaveToGalleryGroups, ::hideReactionsInGroups)
-            add(ChatsItem.PRIVATE_CHATS, R.string.PrivateChats, ::hideReactionsInPrivateChats)
-        }
+    private lateinit var talk: ChatScenes.Talk
+    private lateinit var replies: PageChips
+    private lateinit var hearts: ChatScenes.Hearts
+
+    private val replyParts = listOf(::replyColors, ::replyEmoji, ::replyBackground)
+    private val hiddenIn = listOf(::hideReactionsInChannels, ::hideReactionsInGroups, ::hideReactionsInPrivateChats)
 
     override fun createView(context: Context): View {
-        messagesPreviewCell = MessagesPreviewCell(context, parentLayout, MessagesPreviewCell.TYPE_SINGLE)
+        val colors = pageColors
+        talk = ChatScenes.Talk(context).apply { setColors(colors) }
+        showTalk()
+        replies = PageChips(context, colors) { index, _ ->
+            replyParts[index].set(!replyParts[index].get())
+            replies.setSelected(index, replyParts[index].get(), true)
+            onLookChanged()
+        }
+            .add(getString(R.string.AsteraChatReplyColors))
+            .add(getString(R.string.AsteraChatReplyEmoji))
+            .add(getString(R.string.AsteraChatReplyBackground))
+        replyParts.forEachIndexed { index, part -> replies.setSelected(index, part.get(), false) }
+        hearts = ChatScenes.Hearts(
+            context, colors,
+            arrayOf(getString(R.string.AsteraChatChannels), getString(R.string.AsteraChatGroups), getString(R.string.AsteraChatPrivate)),
+            BooleanArray(3) { hiddenIn[it].get() }
+        ) { index ->
+            hiddenIn[index].set(!hiddenIn[index].get())
+            onLookChanged()
+            hiddenIn[index].get()
+        }
         return super.createView(context)
     }
 
-    override fun getTitle(): String = getString(R.string.SearchAllChatsShort)
+    private fun showTalk() = talk.setState(replaceEditedWithIcon, showOnlineStatus, replyColors, replyEmoji, replyBackground, !hideReactionsInPrivateChats)
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asHeader(getString(R.string.AsteraSettingsChatTools)))
-        items.add(uButton(ChatsItem.CHAT_SETTINGS, getString(R.string.ChatSettings), R.drawable.msg_discussion, subtext = getString(R.string.ChatSettingsInfo), searchable = false, linkAlias = "chatSettings"))
-        items.add(UItem.asShadow())
+        items.add(UItem.asCustom(ChatsItem.MESSAGES_PREVIEW.id, talk))
 
-        items.add(UItem.asHeader(getString(R.string.AsteraCardMessageLook)))
-        items.add(UItem.asCustom(ChatsItem.MESSAGES_PREVIEW.id, messagesPreviewCell))
-        items.add(uCheck(ChatsItem.REPLACE_EDITED_WITH_ICON, LocaleController.formatString(R.string.ReplaceEditedWithIcon, getString(R.string.EditedMessage)), replaceEditedWithIcon, linkAlias = "replaceEditedWithIcon"))
-        items.add(uCheck(ChatsItem.SHOW_ONLINE_STATUS, getString(R.string.ShowOnlineStatus), showOnlineStatus, linkAlias = "showOnlineStatus"))
-        replyElements.fill(items)
-        items.add(UItem.asShadow())
+        items.add(PageText.Factory.section(getString(R.string.AsteraChatLook)))
+        items.add(uSwitch(ChatsItem.REPLACE_EDITED_WITH_ICON, PageIcon.PEN, LocaleController.formatString(R.string.AsteraChatPen, getString(R.string.EditedMessage)), replaceEditedWithIcon, linkAlias = "replaceEditedWithIcon"))
+        items.add(uSwitch(ChatsItem.SHOW_ONLINE_STATUS, PageIcon.ONLINE, getString(R.string.AsteraChatDot), showOnlineStatus, linkAlias = "showOnlineStatus"))
 
-        items.add(UItem.asHeader(getString(R.string.AsteraCardReactions)))
-        hideReactions.fill(items)
-        items.add(UItem.asShadow(getString(R.string.HideReactionsInfo)))
+        items.add(PageText.Factory.section(getString(R.string.AsteraChatReplies)))
+        // the chips and the hearts are not rows, the search and the links still know them
+        hosted(uLink(ChatsItem.REPLY_ELEMENTS, PageIcon.CHAT, getString(R.string.RepliesTitle), linkAlias = "replyElements"), ChatsItem.REPLY_ELEMENTS.id)
+        items.add(UItem.asCustom(ChatsItem.REPLY_ELEMENTS.id, replies))
+        items.add(PageText.Factory.note(getString(R.string.AsteraChatRepliesInfo)))
+
+        items.add(PageText.Factory.section(getString(R.string.AsteraChatHideReactions)))
+        hosted(uLink(ChatsItem.HIDE_REACTIONS, PageIcon.HEART, getString(R.string.HideReactions), linkAlias = "hideReactions"), ChatsItem.HIDE_REACTIONS.id)
+        items.add(UItem.asCustom(ChatsItem.HIDE_REACTIONS.id, hearts))
+        items.add(PageText.Factory.note(getString(R.string.AsteraChatHideReactionsInfo)))
+
+        items.add(uLink(ChatsItem.CHAT_SETTINGS, PageIcon.SLIDERS, getString(R.string.AsteraChatTools), subtext = getString(R.string.AsteraChatToolsInfo), searchable = false, linkAlias = "chatSettings"))
+        items.add(PageText.Factory.gap(24))
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        if (item.id <= 0 || item.id > ChatsItem.entries.size) return
-        val clickedItem = ChatsItem.entries[item.id - 1]
-        when (clickedItem) {
-            ChatsItem.REPLY_ELEMENTS, ChatsItem.REPLY_COLORS, ChatsItem.REPLY_EMOJI, ChatsItem.REPLY_BACKGROUND -> replyElements.onClick(item)
+        when (ChatsItem.entries.getOrNull(item.id - 1) ?: return) {
             ChatsItem.CHAT_SETTINGS -> presentFragment(ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))
-            ChatsItem.HIDE_REACTIONS, ChatsItem.CHANNELS, ChatsItem.GROUPS, ChatsItem.PRIVATE_CHATS -> hideReactions.onClick(item)
             ChatsItem.REPLACE_EDITED_WITH_ICON -> {
                 toggleBooleanSettingAndRefresh(item) { replaceEditedWithIcon = it }
-                messagesPreviewCell?.refreshMessages()
+                onLookChanged()
             }
             ChatsItem.SHOW_ONLINE_STATUS -> {
                 toggleBooleanSettingAndRefresh(item) { showOnlineStatus = it }
-                messagesPreviewCell?.refreshMessages()
+                onLookChanged()
             }
-            else -> {}
+            else -> Unit
         }
     }
 
-    private fun updateReplySettings() {
-        parentLayout.rebuildFragments(0)
+    private fun onLookChanged() {
+        showTalk()
+        rebuildUnder()
     }
 }

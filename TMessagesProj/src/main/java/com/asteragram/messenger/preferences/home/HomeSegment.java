@@ -19,28 +19,35 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleLens;
 import com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.Theme;
 
-/** The themes side by side under a clear bubble: it is dragged with a finger and stretches as it goes, or comes to a tap. */
+/**
+ * A few choices side by side under a clear bubble: it is dragged with a finger and stretches as it goes, or comes to a tap.
+ * In the hand it grows over the edges, a drop of glass with the words in it.
+ */
 @SuppressLint("ViewConstructor")
-final class HomeThemeSwitch extends ViewGroup {
+public final class HomeSegment extends ViewGroup implements PageLive {
 
-    interface Delegate {
-        void onThemePicked(int index, View from);
+    public interface Delegate {
+        void onPicked(int index, View from);
     }
 
-    private static final int HEIGHT_DP = 54, INSET_DP = 3;
+    private static final int INSET_DP = 3;
     // black, white, the blue of Telegram: the light side and the dark side of the balls
     private static final int[][] BALLS = { { 0xFF777777, 0xFF000000 }, { 0xFFFFFFFF, 0xFFD2D2D2 }, { 0xFF7CC9FF, 0xFF1F86DC } };
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final Delegate delegate;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF rect = new RectF();
+    private final RectF rect = new RectF(), bubble = new RectF();
+    private final AsteraBubbleLens lens = new AsteraBubbleLens();
+    private final int heightDp;
+    private final boolean balls;
     private HomeColors colors;
     private int selected;
 
@@ -52,8 +59,11 @@ final class HomeThemeSwitch extends ViewGroup {
     private boolean tracking, dragging;
     private float downX, downY, startX;
 
-    HomeThemeSwitch(Context context, CharSequence[] titles, Theme.ResourcesProvider resourcesProvider, Delegate delegate) {
+    /** @param balls the little balls of the three themes before the words */
+    public HomeSegment(Context context, CharSequence[] titles, boolean balls, int heightDp, Theme.ResourcesProvider resourcesProvider, Delegate delegate) {
         super(context);
+        this.balls = balls;
+        this.heightDp = heightDp;
         this.resourcesProvider = resourcesProvider;
         this.delegate = delegate;
         setWillNotDraw(false);
@@ -63,7 +73,12 @@ final class HomeThemeSwitch extends ViewGroup {
         }
     }
 
-    void setColors(HomeColors colors) {
+    @Override
+    public void setRunning(boolean running) {
+    }
+
+    @Override
+    public void setColors(HomeColors colors) {
         this.colors = colors;
         invalidate();
         for (int i = 0; i < getChildCount(); i++) {
@@ -71,7 +86,7 @@ final class HomeThemeSwitch extends ViewGroup {
         }
     }
 
-    void setSelected(int index, boolean animated) {
+    public void setSelected(int index, boolean animated) {
         selected = index;
         for (int i = 0; i < getChildCount(); i++) {
             getChildAt(i).setSelected(i == index);
@@ -92,12 +107,20 @@ final class HomeThemeSwitch extends ViewGroup {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-        final int width = MeasureSpec.getSize(widthMeasureSpec), height = dp(HEIGHT_DP);
+        final int width = MeasureSpec.getSize(widthMeasureSpec), height = dp(heightDp);
         final int cell = Math.max(0, (width - 2 * dp(INSET_DP)) / Math.max(1, getChildCount()));
         for (int i = 0; i < getChildCount(); i++) {
             getChildAt(i).measure(MeasureSpec.makeMeasureSpec(cell, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY));
         }
         setMeasuredDimension(width, height);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        lens.reset();
+        tracking = false;
+        press = pressTarget = 0;
     }
 
     @Override
@@ -144,39 +167,48 @@ final class HomeThemeSwitch extends ViewGroup {
         }
     }
 
-    @Override
-    protected void onDraw(Canvas canvas) {
-        if (colors == null) {
-            return;
-        }
+    private void drawContent(Canvas canvas) {
         rect.set(0, 0, getWidth(), getHeight());
         paint.setShader(null);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(colors.soft);
         canvas.drawRoundRect(rect, getHeight() / 2f, getHeight() / 2f, paint);
+        super.dispatchDraw(canvas);
     }
 
     @Override
     protected void dispatchDraw(Canvas canvas) {
-        super.dispatchDraw(canvas);
         if (colors == null || getChildCount() == 0) {
             return;
         }
         step();
         final float inset = dp(INSET_DP);
-        rect.set(inset + x, inset, inset + x + cell(), getHeight() - inset);
+        if (colors.glass && lens.isActive()) {
+            bubble.set(inset + x, inset, inset + x + cell(), getHeight() - inset);
+            if (lens.step(bubble.centerX())) {
+                postInvalidateOnAnimation();
+            }
+        }
+        if (colors.glass && lens.isActive()) {
+            // in the hand: a clear drop over the edges, the words under it are seen closer
+            lens.shape(bubble, 0, getHeight(), dp(5));
+            lens.draw(canvas, bubble, this::drawContent, resourcesProvider);
+            return;
+        }
+        drawContent(canvas);
+        bubble.set(inset + x, inset, inset + x + cell(), getHeight() - inset);
         final float stretch = Math.min(.28f, Math.abs(velocity) / AndroidUtilities.density / 3600f);
         canvas.save();
-        canvas.scale(1 + stretch + press * .06f, 1 - stretch * .55f + press * .12f, rect.centerX(), rect.centerY());
+        canvas.scale(1 + stretch + press * .06f, 1 - stretch * .55f + press * .12f, bubble.centerX(), bubble.centerY());
         if (colors.glass) {
-            AsteraLiquidBubble.draw(canvas, rect, 1f, resourcesProvider);
+            AsteraLiquidBubble.draw(canvas, bubble, 1f, resourcesProvider);
         } else {
             final float width = dpf2(1.6f);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(width);
             paint.setColor(colors.solid);
-            rect.inset(width / 2f, width / 2f);
-            canvas.drawRoundRect(rect, rect.height() / 2f, rect.height() / 2f, paint);
+            bubble.inset(width / 2f, width / 2f);
+            canvas.drawRoundRect(bubble, bubble.height() / 2f, bubble.height() / 2f, paint);
         }
         canvas.restore();
     }
@@ -197,6 +229,7 @@ final class HomeThemeSwitch extends ViewGroup {
                 downY = ev.getY();
                 startX = target;
                 pressTarget = HomeMotion.isAllowed() ? 1 : 0;
+                lens.setLifted(pressTarget > 0);
                 invalidate();
                 return true;
             case MotionEvent.ACTION_MOVE:
@@ -240,6 +273,7 @@ final class HomeThemeSwitch extends ViewGroup {
     private void release() {
         tracking = false;
         pressTarget = 0;
+        lens.setLifted(false);
         invalidate();
     }
 
@@ -252,7 +286,7 @@ final class HomeThemeSwitch extends ViewGroup {
             haptic();
         }
         setSelected(index, true);
-        delegate.onThemePicked(index, getChildAt(index));
+        delegate.onPicked(index, getChildAt(index));
     }
 
     private void haptic() {
@@ -286,7 +320,7 @@ final class HomeThemeSwitch extends ViewGroup {
             if (colors == null) {
                 return;
             }
-            final float size = dpf2(20), gap = dpf2(7);
+            final float size = balls ? dpf2(20) : 0, gap = balls ? dpf2(7) : 0;
             final float space = getWidth() - dp(12) - size - gap;
             // a long name in some language gets smaller, not cut
             float textSize = dpf2(14);
@@ -299,14 +333,16 @@ final class HomeThemeSwitch extends ViewGroup {
             final float width = text.measureText(title, 0, title.length());
             final boolean mirror = LocaleController.isRTL;
             final float left = (getWidth() - size - gap - width) / 2f, middle = getHeight() / 2f;
-            canvas.save();
-            canvas.translate(mirror ? left + width + gap : left, middle - size / 2f);
-            canvas.drawCircle(size / 2f, size / 2f, size / 2f, ball);
-            paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dpf2(1));
-            paint.setColor(0x59808080);
-            canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint);
-            canvas.restore();
+            if (balls) {
+                canvas.save();
+                canvas.translate(mirror ? left + width + gap : left, middle - size / 2f);
+                canvas.drawCircle(size / 2f, size / 2f, size / 2f, ball);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(dpf2(1));
+                paint.setColor(0x59808080);
+                canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint);
+                canvas.restore();
+            }
             text.setColor(colors.ink);
             canvas.drawText(title, 0, title.length(), mirror ? left : left + size + gap, middle - (text.ascent() + text.descent()) / 2f, text);
         }

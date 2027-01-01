@@ -14,6 +14,7 @@
 package com.asteragram.messenger.preferences
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -21,6 +22,8 @@ import android.view.View
 import android.widget.FrameLayout
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.asteragram.messenger.appicons.AppIconController
+import com.asteragram.messenger.appicons.AppIconPreviewLoader
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.ui.PluginsActivity
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity
@@ -45,6 +48,7 @@ import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
+import org.telegram.messenger.browser.Browser
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.BaseFragment
@@ -74,13 +78,16 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         ARCHIVE_CATEGORY,
         THEME_CATEGORY,
         STYLE_CATEGORY,
-        DELETED_LOOK;
+        DELETED_LOOK,
+        REPOSITORY;
 
         val id: Int = ordinal + 1
     }
 
     private lateinit var tiles: HomeTiles
     private lateinit var header: HomeHeader
+    private var ownIcon: Bitmap? = null
+    private var ownPlane: Bitmap? = null
     private var topInset = AndroidUtilities.statusBarHeight
     private var entered = false
     private var communityRequested = false
@@ -141,10 +148,12 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         }
         val glass = baseSimpleGlass.factory
         val colors = BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider)
+        ownIcon = BitmapFactory.decodeResource(context.resources, R.drawable.astera_icon_base)
+        ownPlane = BitmapFactory.decodeResource(context.resources, R.drawable.asteragram_mark, BitmapFactory.Options().apply { inSampleSize = 2 })
         return HomeHeader(
             context,
-            BitmapFactory.decodeResource(context.resources, R.drawable.astera_icon_base),
-            BitmapFactory.decodeResource(context.resources, R.drawable.asteragram_mark, BitmapFactory.Options().apply { inSampleSize = 2 }),
+            ownIcon,
+            ownPlane,
             getString(R.string.exteraAppName),
             version.toString(),
             { size -> IconShapeHelper.getFinalIconShapePath(size, size, size / 4f) },
@@ -162,6 +171,24 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
                 view.performHapticFeedback(VibratorUtils.getType(HapticFeedbackConstants.KEYBOARD_TAP), HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING)
                 updateShape()
                 true
+            }
+        }
+    }
+
+    /** The header has the icon that the app has on the phone. */
+    private fun showIcon() {
+        val icon = AppIconController.getSelectedIcon()
+        if (icon.isDefault) {
+            header.setIcon(ownIcon, ownPlane)
+            return
+        }
+        val size = dp(112f)
+        val cached = AppIconPreviewLoader.getCached(icon, size)
+        if (cached != null) {
+            header.setIcon(cached, null)
+        } else {
+            AppIconPreviewLoader.load(icon, size) { loaded, _, bitmap ->
+                if (bitmap != null && loaded.id == AppIconController.getSelectedIcon().id) header.setIcon(bitmap, null)
             }
         }
     }
@@ -184,6 +211,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             link(PreferenceItem.PLUGINS_CATEGORY, R.string.Plugins, R.drawable.msg_plugins, "plugins")
         }
         link(PreferenceItem.CHANNEL, R.string.AsteraSettingsOfficialChannel, R.drawable.msg_channel, "channel")
+        link(PreferenceItem.REPOSITORY, R.string.AsteraRepository, R.drawable.msg_link2, "repository")
+        link(PreferenceItem.FORUM, R.string.AsteraForum, R.drawable.msg_groups, "forum")
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
@@ -202,6 +231,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
         HomeTiles.Page.DELETED_LOOK -> PreferenceItem.DELETED_LOOK
         HomeTiles.Page.PLUGINS -> PreferenceItem.PLUGINS_CATEGORY
         HomeTiles.Page.CHANNEL -> PreferenceItem.CHANNEL
+        HomeTiles.Page.REPOSITORY -> PreferenceItem.REPOSITORY
+        HomeTiles.Page.FORUM -> PreferenceItem.FORUM
     }
 
     private fun open(item: PreferenceItem, view: View) {
@@ -217,7 +248,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             PreferenceItem.DELETED_LOOK -> openPage(DeletedMessagesLookActivity(), view)
             PreferenceItem.THEME_CATEGORY -> openPage(AsteraThemePickerActivity(), view)
             PreferenceItem.CHANNEL -> messagesController.openByUserName(CHANNEL_USERNAME, this, 1)
-            PreferenceItem.FORUM -> messagesController.openByUserName(FORUM_USERNAME, this, 1)
+            PreferenceItem.FORUM -> Browser.openUrl(parentActivity, FORUM_URL)
+            PreferenceItem.REPOSITORY -> Browser.openUrl(parentActivity, REPOSITORY_URL)
             PreferenceItem.COMMUNITY -> {
                 requestCommunity()
                 val community = findCommunity()
@@ -267,6 +299,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     override fun onResume() {
         super.onResume()
         tiles.refresh(true)
+        showIcon()
         tiles.layout.setActive(true)
         header.setActive(true)
     }
@@ -365,6 +398,8 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
 
     private companion object {
         const val CHANNEL_USERNAME = "astera_gram"
+        const val REPOSITORY_URL = "https://github.com/AsteraGram-official/AsteraGram"
+        const val FORUM_URL = "https://t.me/+rOMn_MxtmotjZDFi"
         const val FORUM_USERNAME = "exteraForum"
         const val COMMUNITY_SOURCE_USERNAME = "exteraDevLog"
     }

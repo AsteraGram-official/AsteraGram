@@ -45,11 +45,11 @@ public final class HomeHeader extends View implements Theme.Colorable {
     private static final float ICON = 112, SMALL = 32;
     private static final float SCROLL = 158;
     // where the plane lies on the icon
-    private static final float PLANE_SIZE = .6748f, PLANE_X = .1515f, PLANE_Y = .1799f;
+    private static final float PLANE_SIZE = .6081f, PLANE_X = .1775f, PLANE_Y = .2137f;
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final Shape shapes;
-    private final Bitmap base, plane;
+    private Bitmap base, plane;
     private final String title, version;
     private final Drawable capsule;
     private final int capsulePadding;
@@ -148,6 +148,17 @@ public final class HomeHeader extends View implements Theme.Colorable {
         }
     }
 
+    /** Another icon was picked for the app. The plane is null when it can't be taken apart from the rest. */
+    public void setIcon(Bitmap base, Bitmap plane) {
+        if (this.base == base && this.plane == plane) {
+            return;
+        }
+        this.base = base;
+        this.plane = plane;
+        paint.setShader(null);
+        invalidate();
+    }
+
     /** The shape of the icon was changed. */
     public void updateShape() {
         shape = shapes.get(ICON);
@@ -191,6 +202,7 @@ public final class HomeHeader extends View implements Theme.Colorable {
         final float iconY = HomeMotion.mix(insetTop + dp(45), row - dp(SMALL) / 2f, fast);
         final float iconSize = HomeMotion.mix(dp(ICON), dp(SMALL), fast);
         iconPlace.set(iconX, iconY, iconX + iconSize, iconY + iconSize);
+        drawHalo(canvas, iconPlace.centerX(), iconPlace.centerY(), (1f - HomeMotion.clamp(p * 1.9f)) * fade);
         canvas.save();
         canvas.translate(iconX, iconY);
         canvas.scale(iconSize / dp(ICON), iconSize / dp(ICON));
@@ -213,6 +225,37 @@ public final class HomeHeader extends View implements Theme.Colorable {
         if (seen > 0) {
             versionPaint.setColor(HomeScene.alpha(colors.sub, seen));
             canvas.drawText(version, (width - versionPaint.measureText(version)) / 2f, insetTop + dp(213) - scrolled - versionPaint.ascent(), versionPaint);
+        }
+    }
+
+    private static final int[] HALO = { 0xFFFF2D78, 0xFFFF9A1F, 0xFFFFD02E, 0xFF2FD66F, 0xFF19C3FF, 0xFF1F6BFF, 0xFFFF2D78 };
+    private final Paint haloPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+    private Bitmap halo;
+
+    /** A soft ring of all the colors turns behind the icon. It is blurred once, a small picture is enough for it. */
+    private void drawHalo(Canvas canvas, float x, float y, float alpha) {
+        if (alpha <= 0) {
+            return;
+        }
+        if (halo == null) {
+            final int size = 128;
+            halo = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+            final float c = size / 2f;
+            p.setShader(new android.graphics.ComposeShader(new android.graphics.SweepGradient(c, c, HALO, null),
+                new android.graphics.RadialGradient(c, c, c, new int[] { 0xFF000000, 0xFF000000, 0x73000000, 0 }, new float[] { 0, .55f, .76f, 1 }, Shader.TileMode.CLAMP),
+                android.graphics.PorterDuff.Mode.DST_IN));
+            new Canvas(halo).drawRect(0, 0, size, size, p);
+        }
+        final boolean turns = active && HomeMotion.isAllowed();
+        canvas.save();
+        canvas.rotate(turns ? SystemClock.uptimeMillis() % 9000 / 25f : 0, x, y);
+        haloPaint.setAlpha(Math.round(255 * alpha * (colors.glass ? .55f : .35f)));
+        rect.set(x - dp(96), y - dp(96), x + dp(96), y + dp(96));
+        canvas.drawBitmap(halo, null, rect, haloPaint);
+        canvas.restore();
+        if (turns) {
+            postInvalidateDelayed(16);
         }
     }
 

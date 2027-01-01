@@ -6,10 +6,21 @@
       "resource": "ic_launcher",
       "component": "DefaultIcon",
       "titleRes": "AppIconDefault",
+      "descriptionRes": "AppIconDefaultGlassInfo",
       "foreground": "asteragram-foreground.png",
-      "background": "@color/ic_background",
+      "background": "asteragram-background.png",
+      "monochrome": "@drawable/ic_asteragram_monochrome",
       "round": true,
       "author": "AsteraGram"
+    },
+    {
+      "id": "astera_violet",
+      "title": "Violet",
+      "descriptionRes": "AppIconAsteraVioletInfo",
+      "foreground": "@mipmap/ic_launcher_astera_luna_foreground",
+      "monochrome": "@drawable/ic_asteragram_monochrome",
+      "author": "AsteraGram",
+      "authorName": "AsteraGram"
     },
     {
       "id": "astera_luna",
@@ -146,7 +157,7 @@
       "id": "orbit",
       "titleRes": "AppIconOrbit",
       "descriptionRes": "AppIconOrbitInfo",
-      "background": "@color/ic_background",
+      "background": "@color/ic_background_violet",
       "monochrome": "@drawable/ic_monochrome_orbit",
       "author": "AsteraGram"
     },

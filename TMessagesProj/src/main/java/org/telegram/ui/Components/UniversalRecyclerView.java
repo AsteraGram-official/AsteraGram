@@ -30,6 +30,8 @@ public class UniversalRecyclerView extends RecyclerListView {
     public LinearLayoutManager layoutManager;
     public final UniversalAdapter adapter;
     public ItemTouchHelper itemTouchHelper;
+    /** AsteraGram: the bright pair of a settings' page, its rows and cards take them from here. */
+    public com.asteragram.messenger.preferences.home.HomeColors pageColors;
 
     private boolean doNotDetachViews;
     public void doNotDetachViews() {

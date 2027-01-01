@@ -27,8 +27,8 @@ import org.telegram.messenger.LocaleController;
 @SuppressLint("ViewConstructor")
 public final class HomeTile extends ViewGroup {
 
-    /** the drawing above the text; beside it; the text above a control; one line with a picture and an arrow */
-    static final int ABOVE = 0, GHOST = 1, BESIDE = 2, CONTROL = 3, LINE = 4;
+    /** the drawing above the text; beside it; the text above a control; one line with a picture and an arrow; a switch under the drawing */
+    static final int ABOVE = 0, GHOST = 1, BESIDE = 2, CONTROL = 3, LINE = 4, SWITCH = 5;
 
     private static final int PAD_DP = 15;
 
@@ -49,8 +49,11 @@ public final class HomeTile extends ViewGroup {
 
     private float scrollAlpha = 1, scrollShift, scrollScale = 1, press, entrance = 1, entranceShift;
 
-    HomeTile(Context context, int kind, int minHeightDp, CharSequence name, CharSequence about, HomeScene scene, View control) {
+    final PageTint tint;
+
+    HomeTile(Context context, PageTint tint, int kind, int minHeightDp, CharSequence name, CharSequence about, HomeScene scene, View control) {
         super(context);
+        this.tint = tint;
         this.kind = kind;
         this.minHeightDp = minHeightDp;
         this.scene = scene;
@@ -99,12 +102,25 @@ public final class HomeTile extends ViewGroup {
         if (scene != null) {
             scene.setColors(colors);
         }
-        if (control instanceof HomeThemeSwitch) {
-            ((HomeThemeSwitch) control).setColors(colors);
+        if (control instanceof HomeSegment) {
+            ((HomeSegment) control).setColors(colors);
         } else if (control instanceof HomeToggle) {
             ((HomeToggle) control).setColors(colors);
         }
         invalidate();
+    }
+
+    View control() {
+        return control;
+    }
+
+    private boolean checked;
+
+    /** For those who listen to the screen: the whole tile is a switch. */
+    void setSwitch(boolean checked) {
+        this.checked = checked;
+        setSelected(false);
+        sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
     }
 
     public float getRadius() {
@@ -119,6 +135,17 @@ public final class HomeTile extends ViewGroup {
 
     private void measureText(int width) {
         final int w = MeasureSpec.makeMeasureSpec(Math.max(0, width), MeasureSpec.EXACTLY), h = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        if (kind == SWITCH) {
+            // beside the switch there is little room: a long word gets smaller, it is not broken
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            float word = 0;
+            for (String part : title.getText().toString().split("\\s+")) {
+                word = Math.max(word, title.getPaint().measureText(part));
+            }
+            if (word > width && width > 0) {
+                title.setTextSize(TypedValue.COMPLEX_UNIT_PX, Math.max(dp(11), title.getTextSize() * width / word * .98f));
+            }
+        }
         title.measure(w, h);
         if (subtitle != null) {
             subtitle.measure(w, h);
@@ -146,6 +173,10 @@ public final class HomeTile extends ViewGroup {
             case CONTROL:
                 measureText(width - 2 * pad);
                 need = pad + textHeight() + dp(14) + dp(54) + dp(11);
+                break;
+            case SWITCH:
+                measureText(width - dp(14 + 10 + 48 + 13));
+                need = dp(12) + sceneHeight + dp(8) + Math.max(dp(30), textHeight()) + dp(14);
                 break;
             case LINE:
                 measureText(width - dp(14 + 40 + 12 + 12 + 34 + 16));
@@ -190,6 +221,12 @@ public final class HomeTile extends ViewGroup {
                 textY = pad;
                 place(control, width, dp(11), height - dp(11) - control.getMeasuredHeight(), mirror);
                 break;
+            case SWITCH:
+                place(scene, width, pad, dp(12), mirror);
+                textX = dp(14);
+                textY = height - dp(14) - Math.max(dp(30), textHeight()) + (Math.max(dp(30), textHeight()) - textHeight()) / 2;
+                place(control, width, width - dp(13) - control.getMeasuredWidth(), height - dp(14) - (Math.max(dp(30), textHeight()) + control.getMeasuredHeight()) / 2, mirror);
+                break;
             case LINE:
                 textX = dp(14 + 40 + 12);
                 textY = (height - textHeight()) / 2;
@@ -217,7 +254,7 @@ public final class HomeTile extends ViewGroup {
         }
         rect.set(0, 0, getWidth(), getHeight());
         glass.draw(canvas, rect, getRadius(), colors.glass, colors.dark, colors.plain,
-            HomeMotion.mix(lightX, touchX, touched), HomeMotion.mix(lightY, touchY, touched));
+            HomeMotion.mix(lightX, touchX, touched), HomeMotion.mix(lightY, touchY, touched), colors.a, colors.b);
         if (kind == LINE) {
             final boolean mirror = LocaleController.isRTL;
             final float middle = getHeight() / 2f;
@@ -368,6 +405,10 @@ public final class HomeTile extends ViewGroup {
     @Override
     public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
-        info.setClassName("android.widget.Button");
+        info.setClassName(kind == SWITCH ? "android.widget.Switch" : "android.widget.Button");
+        if (kind == SWITCH) {
+            info.setCheckable(true);
+            info.setChecked(checked);
+        }
     }
 }

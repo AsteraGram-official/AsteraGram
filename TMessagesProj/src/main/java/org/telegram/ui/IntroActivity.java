@@ -795,7 +795,7 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
                 int size = dp(138);
                 Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
                 Drawable mark = ContextCompat.getDrawable(getParentActivity(), R.drawable.asteragram_mark);
-                int inset = Math.round(size * .12f);
+                int inset = Math.round(size * .2f);
                 mark.setBounds(inset, inset, size - inset, size - inset);
                 mark.setFilterBitmap(true);
                 mark.draw(new Canvas(bitmap));

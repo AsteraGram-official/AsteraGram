@@ -24,6 +24,12 @@ import androidx.annotation.StringRes
 import androidx.collection.LongSparseArray
 import androidx.core.util.Consumer
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.asteragram.messenger.preferences.home.HomeColors
+import com.asteragram.messenger.preferences.home.PageFrame
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PageRow
+import com.asteragram.messenger.preferences.home.PageTint
+import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.preferences.utils.SettingsRegistry
 import com.asteragram.messenger.utils.ui.ChatHeaderUiHelper
 import com.asteragram.messenger.utils.ui.PopupUtils
@@ -37,6 +43,7 @@ import org.telegram.messenger.SavedMessagesController
 import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.BaseFragment
+import org.telegram.ui.ActionBar.INavigationLayout
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Cells.CheckBoxCell
 import org.telegram.ui.ChatActivity
@@ -62,6 +69,15 @@ abstract class BasePreferencesActivity : BaseFragment() {
     protected lateinit var layoutManager: LinearLayoutManager
     private var headerFadeView: View? = null
     private var recyclerViewState: Parcelable? = null
+
+    /** The bright pair of a page that has the big title. Null for a page of the usual kind. */
+    protected open val pageTint: PageTint?
+        get() = null
+    internal var page: PageFrame? = null
+        private set
+    /** The colors of the page for the views it makes itself. */
+    protected val pageColors: HomeColors
+        get() = page?.colors() ?: HomeColors(resourceProvider, pageTint ?: PageTint.NONE)
 
     protected open val pinnedHeaderHeight = 48f
     protected open val pinnedHeaderMargin = 7f
@@ -112,7 +128,8 @@ abstract class BasePreferencesActivity : BaseFragment() {
 
         pinnedHeader = createPinnedHeader(context, simpleGlass.factory)
 
-        listView = UniversalRecyclerView(this, ::fillItems, ::onClick, ::onLongClick).apply {
+        page = null
+        listView = UniversalRecyclerView(this, ::fillPage, ::onClick, ::onLongClick).apply {
             setSections()
             if (needHideTitle()) actionBar.setAdaptiveBackground(this, true)
             adapter.setApplyBackground(false)
@@ -126,6 +143,11 @@ abstract class BasePreferencesActivity : BaseFragment() {
                 this@BasePreferencesActivity.layoutManager.onRestoreInstanceState(it)
                 recyclerViewState = null
             }
+        }
+
+        pageTint?.let {
+            page = PageFrame(listView, actionBar, getTitle(), it, resourceProvider)
+            listView.adapter?.update(false)
         }
 
         contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT.toFloat()))
@@ -176,12 +198,25 @@ abstract class BasePreferencesActivity : BaseFragment() {
 
         override fun updateColors() {
             setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray))
+            page?.updateColors()
         }
+    }
+
+    private fun fillPage(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        page?.let { items.add(it.head()) }
+        // the list asks for its items before the page is made: the views of the page need its colors
+        if (page != null || pageTint == null) fillItems(items, adapter)
+    }
+
+    override fun onTransitionAnimationStart(isOpen: Boolean, backward: Boolean) {
+        super.onTransitionAnimationStart(isOpen, backward)
+        if (isOpen && !backward) page?.playEntrance()
     }
 
     override fun onResume() {
         super.onResume()
         listView.adapter?.update(false)
+        page?.setResumed(true)
         Bulletin.addDelegate(this, object : Bulletin.Delegate {
             override fun getTopOffset(tag: Int): Int =
                 AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() + getPinnedHeaderOffset()
@@ -191,6 +226,7 @@ abstract class BasePreferencesActivity : BaseFragment() {
 
     override fun onPause() {
         super.onPause()
+        page?.stop()
         Bulletin.removeDelegate(this)
     }
 
@@ -200,10 +236,10 @@ abstract class BasePreferencesActivity : BaseFragment() {
 
     open fun scrollToItem(itemId: Int) {
         if (!::listView.isInitialized) return
-        val position = listView.findPositionByItemId(itemId)
+        val position = listView.findPositionByItemId(hosts[itemId] ?: itemId)
         if (position in 0 until (listView.adapter?.itemCount ?: 0)) {
             layoutManager.scrollToPositionWithOffset(position, dp(80f))
-            listView.highlightRow { listView.findPositionByItemId(itemId) }
+            if (itemId !in hosts) listView.highlightRow { listView.findPositionByItemId(itemId) }
         } else {
             SettingsRegistry.getInstance().onSettingNotFound(this)
         }
@@ -467,4 +503,58 @@ abstract class BasePreferencesActivity : BaseFragment() {
         showDivider?.let { showDivider(it) }
         prioritizeTitleOverValue?.let { prioritizeTitleOverValue(it) }
     }
+
+    private var rebuild: Runnable? = null
+
+    /** The pages under this one are made anew with a new look, a moment later: not in the middle of a switch's move. */
+    protected fun rebuildUnder() {
+        rebuild?.let(AndroidUtilities::cancelRunOnUIThread)
+        val layout = parentLayout ?: return
+        rebuild = Runnable {
+            rebuild = null
+            val closed = layout.fragmentStack.lastOrNull() !== this
+            layout.rebuildFragments(if (closed) INavigationLayout.REBUILD_FLAG_REBUILD_LAST else 0)
+        }.also { AndroidUtilities.runOnUIThread(it, 360) }
+    }
+
+    // the rows of a page with a tint
+
+    private val hosts = HashMap<Int, Int>()
+
+    /** A setting that has no row of its own: a link to it opens the item of the list where it is. */
+    protected fun hosted(item: UItem, hostId: Int) {
+        hosts[item.id] = hostId
+    }
+
+    private fun UItem.known(searchable: Boolean, linkAlias: String?): UItem = apply {
+        if (searchable) setSearchable(this@BasePreferencesActivity)
+        linkAlias?.let { setLinkAlias(it, this@BasePreferencesActivity) }
+    }
+
+    /** A setting that is on or off. */
+    internal fun uSwitch(
+        enumEntry: Enum<*>,
+        icon: PageIcon,
+        text: CharSequence,
+        checked: Boolean,
+        subtext: CharSequence? = null,
+        locked: Boolean = false,
+        searchable: Boolean = true,
+        linkAlias: String? = null,
+    ): UItem = PageRow.Factory.of(enumEntry.ordinal + 1, RowLook(RowLook.SWITCH).icon(icon).apply { this.locked = locked }, text, subtext, null)
+        .setChecked(checked)
+        .known(searchable, linkAlias)
+
+    /** A way to another page, or to a choice. */
+    internal fun uLink(
+        enumEntry: Enum<*>,
+        icon: PageIcon,
+        text: CharSequence,
+        value: CharSequence? = null,
+        subtext: CharSequence? = null,
+        locked: Boolean = false,
+        searchable: Boolean = true,
+        linkAlias: String? = null,
+    ): UItem = PageRow.Factory.of(enumEntry.ordinal + 1, RowLook(RowLook.LINK).icon(icon).apply { this.locked = locked }, text, subtext, value)
+        .known(searchable, linkAlias)
 }

@@ -68,7 +68,6 @@ public final class HomeTilesLayout extends ViewGroup implements Theme.Colorable 
         tiles.add(tile);
         columns.add(column);
         addView(tile);
-        tile.setColors(colors);
     }
 
     /** All tiles are added. */
@@ -81,7 +80,7 @@ public final class HomeTilesLayout extends ViewGroup implements Theme.Colorable 
         colors = new HomeColors(resourcesProvider);
         footer.setTextColor(colors.sub);
         for (int i = 0; i < tiles.size(); i++) {
-            tiles.get(i).setColors(colors);
+            tiles.get(i).setColors(new HomeColors(resourcesProvider, tiles.get(i).tint));
         }
         invalidate();
     }

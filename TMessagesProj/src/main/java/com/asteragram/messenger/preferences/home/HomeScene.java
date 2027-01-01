@@ -16,7 +16,7 @@ import org.telegram.messenger.AndroidUtilities;
  * see {@link HomeTilesLayout}. Drawn in dp.
  */
 @SuppressLint("ViewConstructor")
-abstract class HomeScene extends View {
+public abstract class HomeScene extends View implements PageLive {
 
     protected final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     protected final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -45,17 +45,24 @@ abstract class HomeScene extends View {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    void setColors(HomeColors colors) {
+    @Override
+    public void setColors(HomeColors colors) {
         this.colors = colors;
+        onColors();
         invalidate();
     }
 
+    /** The shaders of the old colors are of no use. */
+    protected void onColors() {
+    }
+
     /** The settings may have changed on another page. */
-    void refresh() {
+    public void refresh() {
     }
 
     /** Whether the drawing is on the screen of a page which is open. */
-    void setRunning(boolean value) {
+    @Override
+    public void setRunning(boolean value) {
         if (running == value) {
             return;
         }
@@ -63,10 +70,14 @@ abstract class HomeScene extends View {
         if (!value) {
             startedAt = 0;
         }
+        onRunning(value);
         invalidate();
     }
 
-    final boolean isRunning() {
+    protected void onRunning(boolean running) {
+    }
+
+    public final boolean isRunning() {
         return running;
     }
 
@@ -107,13 +118,77 @@ abstract class HomeScene extends View {
             width = minWidthDp;
         }
         canvas.scale(scale, scale);
+        again = false;
         render(canvas, width, time, endless && running ? now : 0);
         canvas.restore();
-        if (time >= 0) {
+        if (time >= 0 || again) {
             postInvalidateOnAnimation();
         } else if (endless && running) {
             // slow moves: 60 frames are enough on a screen of 120
             postInvalidateDelayed(16);
+        }
+    }
+
+    /** As high as it is made, as wide as there is room: a scene on a page lies in a list. */
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        } else {
+            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), AndroidUtilities.dp(heightDp));
+        }
+    }
+
+    private boolean again;
+
+    /** A number that goes to its next value by itself while the scene is drawn. */
+    protected final class Smooth {
+
+        private final long length;
+        private final android.view.animation.Interpolator curve;
+        private float from, to;
+        private long since;
+
+        Smooth(float value, long length, android.view.animation.Interpolator curve) {
+            from = to = value;
+            this.length = length;
+            this.curve = curve;
+        }
+
+        void set(float value) {
+            if (to == value) {
+                return;
+            }
+            from = get();
+            to = value;
+            since = isAttachedToWindow() && HomeMotion.isAllowed() ? SystemClock.uptimeMillis() : 0;
+            if (since == 0) {
+                from = to;
+            }
+            invalidate();
+        }
+
+        float target() {
+            return to;
+        }
+
+        /** 0..1, how long ago the value was changed. */
+        float progress() {
+            return since == 0 ? 1f : HomeMotion.clamp((SystemClock.uptimeMillis() - since) / (float) length);
+        }
+
+        float get() {
+            if (since == 0) {
+                return to;
+            }
+            final float t = progress();
+            if (t >= 1f) {
+                since = 0;
+                from = to;
+                return to;
+            }
+            again = true;
+            return HomeMotion.mix(from, to, curve.getInterpolation(t));
         }
     }
 
@@ -138,6 +213,36 @@ abstract class HomeScene extends View {
         line.setColor(color);
         line.setStrokeWidth(width);
         return line;
+    }
+
+    private final android.util.LongSparseArray<android.graphics.LinearGradient> pairs = new android.util.LongSparseArray<>();
+    private final android.graphics.Matrix pairMatrix = new android.graphics.Matrix();
+
+    /** From one color at the left top of the shape to the other at the right bottom. */
+    protected final Paint fill(int first, int second, float left, float top, float right, float bottom) {
+        fill.setColor(0xFFFFFFFF);
+        fill.setShader(pair(first, second, left, top, right, bottom));
+        return fill;
+    }
+
+    protected final android.graphics.Shader pair(int first, int second, float left, float top, float right, float bottom) {
+        final long key = (long) first << 32 | second & 0xFFFFFFFFL;
+        android.graphics.LinearGradient shader = pairs.get(key);
+        if (shader == null) {
+            if (pairs.size() > 24) {
+                pairs.clear();
+            }
+            pairs.put(key, shader = new android.graphics.LinearGradient(0, 0, 1, 1, first, second, android.graphics.Shader.TileMode.CLAMP));
+        }
+        pairMatrix.setScale(Math.max(.1f, right - left), Math.max(.1f, bottom - top));
+        pairMatrix.postTranslate(left, top);
+        shader.setLocalMatrix(pairMatrix);
+        return shader;
+    }
+
+    /** A shape of one bright color with the light from above. */
+    protected final Paint bright(int color, float left, float top, float right, float bottom) {
+        return fill(HomeColors.lit(color), color | 0xFF000000, left, top, right, bottom);
     }
 
     protected static int alpha(int color, float alpha) {

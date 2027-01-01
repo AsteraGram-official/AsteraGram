@@ -3020,6 +3020,19 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
     }
 
+    private float glassTitleAlpha = 1f;
+
+    /** AsteraGram: the name of a settings' page comes into the bar when the big one has gone with the scroll. */
+    public void setGlassTitleAlpha(float alpha) {
+        if (glassTitleAlpha != alpha) {
+            glassTitleAlpha = alpha;
+            if (titleTextView[0] != null && !isSearchFieldVisible()) {
+                titleTextView[0].setAlpha(alpha);
+            }
+            invalidate();
+        }
+    }
+
     private Path sectionsPath;
 
     @Override
@@ -3076,7 +3089,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int b = t + s + p * 2;
 
         final boolean searchMorph = isGlassSearchMorph() && searchFieldVisibleAlpha > 0f;
-        final float middlePillAlpha = glassOnlyBack ? 0f : (drawGlassMiddlePill || searchMorph ? 1f : Math.max(searchFactor, searchFieldVisibleAlpha));
+        final float middlePillAlpha = glassOnlyBack ? 0f : (drawGlassMiddlePill || searchMorph ? 1f : Math.max(searchFactor, searchFieldVisibleAlpha)) * Math.max(glassTitleAlpha, Math.max(searchFactor, searchFieldVisibleAlpha));
         if (glassDrawable != null && middlePillAlpha > 0f && drawGlassTitle && centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
             final int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
             final int titleLeft = (getWidth() - titleWidth) / 2 + Math.round(titleTextView[0].getTranslationX());
