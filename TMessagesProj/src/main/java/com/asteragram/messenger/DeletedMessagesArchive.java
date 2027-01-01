@@ -12,6 +12,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
 
@@ -34,6 +35,8 @@ public final class DeletedMessagesArchive {
 
     public static final class Entry {
         public int account;
+        /** the user of the account; 0 in what was saved before it was known */
+        public long userId;
         public long dialogId;
         public int messageId;
         public long senderId;
@@ -67,6 +70,7 @@ public final class DeletedMessagesArchive {
                     JSONObject o = arr.getJSONObject(i);
                     Entry e = new Entry();
                     e.account = o.optInt("ac");
+                    e.userId = o.optLong("u");
                     e.dialogId = o.optLong("d");
                     e.messageId = o.optInt("m");
                     e.senderId = o.optLong("s");
@@ -85,9 +89,19 @@ public final class DeletedMessagesArchive {
         return cache;
     }
 
-    /** A copy for the screens: messages are added to the archive on the thread of the storage meanwhile. */
-    public static synchronized List<Entry> copyEntries() {
-        return new ArrayList<>(getEntries());
+    private static boolean isOf(Entry entry, int account) {
+        return entry.userId == 0 ? entry.account == account : entry.userId == UserConfig.getInstance(account).getClientUserId();
+    }
+
+    /** Those of one account. A copy for the screens: messages are added on the thread of the storage meanwhile. */
+    public static synchronized List<Entry> copyEntries(int account) {
+        final ArrayList<Entry> result = new ArrayList<>();
+        for (Entry entry : getEntries()) {
+            if (isOf(entry, account)) {
+                result.add(entry);
+            }
+        }
+        return result;
     }
 
     private static synchronized void persist() {
@@ -97,6 +111,7 @@ public final class DeletedMessagesArchive {
             for (Entry e : list) {
                 JSONObject o = new JSONObject();
                 o.put("ac", e.account);
+                o.put("u", e.userId);
                 o.put("d", e.dialogId);
                 o.put("m", e.messageId);
                 o.put("s", e.senderId);
@@ -113,13 +128,9 @@ public final class DeletedMessagesArchive {
         }
     }
 
-    public static synchronized void clear() {
-        getEntries().clear();
-        prefs().edit().remove(KEY).apply();
-    }
-
-    public static synchronized int size() {
-        return getEntries().size();
+    public static synchronized void clear(int account) {
+        getEntries().removeIf(entry -> isOf(entry, account));
+        persist();
     }
 
     private static String mediaLabel(MessageObject obj) {
@@ -348,6 +359,7 @@ public final class DeletedMessagesArchive {
             }
             Entry e = new Entry();
             e.account = account;
+            e.userId = UserConfig.getInstance(account).getClientUserId();
             e.dialogId = dialogId;
             e.messageId = messageId;
             e.senderId = senderId;

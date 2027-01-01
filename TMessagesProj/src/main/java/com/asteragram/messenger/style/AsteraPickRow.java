@@ -35,7 +35,7 @@ import org.telegram.ui.Components.Paint.ColorPickerBottomSheet;
 public class AsteraPickRow extends View {
 
     private static final int IN_LINE = 7;
-    private static final int[] COLORS = {
+    public static final int[] COLORS = {
         0xffff3b30, 0xffff9500, 0xffffcc00, 0xff34c759, 0xff00c7be, 0xff32ade6, 0xff007aff, 0xff5856d6, 0xffaf52de, 0xffff2d55, 0xffffffff, 0xff000000
     };
 
@@ -142,22 +142,27 @@ public class AsteraPickRow extends View {
         return COLORS.length + 1;
     }
 
+    /** The sheet with every color there is; nothing is answered when none was picked. */
+    public static void pickAny(Context context, int value, Theme.ResourcesProvider resourcesProvider, Utilities.Callback<Integer> onPick) {
+        final int start = value != 0 ? value : COLORS[6];
+        new ColorPickerBottomSheet(context, resourcesProvider)
+            .setPipetteDelegate(new NoPipette())
+            .setColor(start)
+            .setColorListener(color -> {
+                // the sheet answers also when it is closed with nothing picked
+                if ((color | 0xff000000) != start) {
+                    onPick.run(color | 0xff000000);
+                }
+            })
+            .show();
+    }
+
     private void pick(int index) {
         if (index < 0 || index >= count()) {
             return;
         }
         if (isPicker(index)) {
-            final int start = value != 0 ? value : COLORS[6];
-            new ColorPickerBottomSheet(getContext(), resourcesProvider)
-                .setPipetteDelegate(new NoPipette())
-                .setColor(start)
-                .setColorListener(color -> {
-                    // the sheet answers also when it is closed with nothing picked
-                    if ((color | 0xff000000) != start) {
-                        set(color | 0xff000000);
-                    }
-                })
-                .show();
+            pickAny(getContext(), value, resourcesProvider, this::set);
         } else {
             set(icons != null || index == 0 ? index : COLORS[index - 1]);
         }

@@ -14,7 +14,14 @@ import com.asteragram.messenger.deletedMarkIcon
 import com.asteragram.messenger.deletedMarkText
 import com.asteragram.messenger.deletedOpacity
 import com.asteragram.messenger.preferences.BasePreferencesActivity
-import com.asteragram.messenger.preferences.chats.components.MessagesPreviewCell
+import com.asteragram.messenger.preferences.ChatPrivacySettings
+import com.asteragram.messenger.preferences.home.DeletedScenes
+import com.asteragram.messenger.preferences.home.PageChips
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PagePair
+import com.asteragram.messenger.preferences.home.PageSlider
+import com.asteragram.messenger.preferences.home.PageText
+import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.style.AsteraPickRow
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.AndroidUtilities.dp
@@ -36,71 +43,142 @@ class DeletedMessagesLookActivity : BasePreferencesActivity() {
         SHOW, TEXT, RESET, CLEAR
     }
 
-    private lateinit var preview: MessagesPreviewCell
-    private lateinit var iconRow: AsteraPickRow
-    private lateinit var colorRow: AsteraPickRow
+    private val mark = DeletedScenes.Mark()
+    private lateinit var scenes: List<DeletedScenes.Marked>
+    private lateinit var story: DeletedScenes.Story
+    private lateinit var both: DeletedScenes.Both
+    private lateinit var through: DeletedScenes.Through
+    private lateinit var slider: PageSlider
+    private lateinit var word: DeletedScenes.Word
+    private lateinit var words: PageChips
+    private lateinit var bigMark: DeletedScenes.BigMark
+    private lateinit var markRow: DeletedScenes.MarkRow
+    private lateinit var wheel: DeletedScenes.Wheel
+    private val ready = listOf(R.string.AsteraDeletedMark, R.string.AsteraWordErased, R.string.AsteraWordWasHere, R.string.AsteraWordOops)
 
     override fun getTitle(): String = getString(R.string.AsteraDeletedLook)
 
+    override val pageTint get() = PageTint.DELETED_LOOK
+
     override fun createView(context: Context): View {
-        preview = MessagesPreviewCell(context, parentLayout, MessagesPreviewCell.TYPE_DELETED)
-        iconRow = AsteraPickRow.icons(context, DeletedMark.getIcons(), deletedMarkIcon, resourceProvider) {
+        // whoever kept the deleted messages by the old setting has them on here
+        ChatPrivacySettings.keepDeletedMessages(currentAccount)
+        val colors = pageColors
+        story = DeletedScenes.Story(context)
+        both = DeletedScenes.Both(context)
+        through = DeletedScenes.Through(context)
+        slider = PageSlider(context, 0, 90, 100 - deletedOpacity.coerceIn(10, 100), colors) { value, _ ->
+            deletedOpacity = 100 - value
+            show()
+        }
+        slider.contentDescription = getString(R.string.AsteraDeletedOpacity)
+        word = DeletedScenes.Word(context)
+        words = PageChips(context, colors) { index, _ ->
+            if (index == ready.size) askText() else setText(if (index == 0) "" else getString(ready[index]))
+        }
+        ready.forEach { words.add(getString(it)) }
+        words.add(getString(R.string.AsteraWordOwn), PageIcon.PEN)
+        bigMark = DeletedScenes.BigMark(context)
+        markRow = DeletedScenes.MarkRow(context) {
             deletedMarkIcon = it
-            preview.refreshMessages()
+            show()
         }
-        colorRow = AsteraPickRow.colors(context, deletedMarkColor, resourceProvider) {
-            deletedMarkColor = it
-            preview.refreshMessages()
+        wheel = DeletedScenes.Wheel(context, AsteraPickRow.COLORS, ::setColor) {
+            AsteraPickRow.pickAny(context, deletedMarkColor, resourceProvider) { setColor(it) }
         }
+        scenes = listOf(story, both, through, word, bigMark, markRow, wheel)
+        scenes.forEach { it.setColors(colors) }
+        pair = null
+        show()
         val view = super.createView(context)
-        listView.setSections(dp(12f), dp(18f).toFloat(), false)
+        tint()
         return view
     }
 
-    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
-        items.add(UItem.asCustom(preview, LayoutHelper.WRAP_CONTENT))
-        items.add(UItem.asShadow())
-        items.add(uCheck(Item.SHOW, getString(R.string.AsteraDeletedInChat), deletedInChat,
-            subtext = getString(R.string.AsteraDeletedInChatSummary), linkAlias = "deletedInChat").showDivider(false))
-        items.add(UItem.asShadow())
-        items.add(UItem.asHeader(getString(R.string.AsteraDeletedOpacity)))
-        items.add(UItem.asIntSlideView(1, 0, 100 - deletedOpacity.coerceIn(10, 100), 90, { "$it%" }) {
-            deletedOpacity = 100 - it
-            preview.refreshMessages()
-        })
-        items.add(UItem.asShadow())
-        items.add(uButton(Item.TEXT, getString(R.string.AsteraDeletedMarkText), value = DeletedMark.getText(), showDivider = false, linkAlias = "deletedMarkText"))
-        items.add(UItem.asShadow())
-        items.add(UItem.asHeader(getString(R.string.AsteraDeletedMarkIcon)))
-        items.add(UItem.asCustom(iconRow, LayoutHelper.WRAP_CONTENT))
-        items.add(UItem.asShadow())
-        items.add(UItem.asHeader(getString(R.string.AsteraDeletedMarkColor)))
-        items.add(UItem.asCustom(colorRow, LayoutHelper.WRAP_CONTENT))
-        items.add(UItem.asShadow())
-        items.add(uButton(Item.RESET, getString(R.string.AsteraDeletedReset), R.drawable.msg_reset, showDivider = false))
-        items.add(UItem.asShadow())
-        if (KeptMessages.count(currentAccount) > 0) {
-            items.add(uButton(Item.CLEAR, getString(R.string.AsteraDeletedClearChats), R.drawable.msg_delete, showDivider = false, red = true))
-            items.add(UItem.asShadow())
+    private fun show() {
+        mark.text = DeletedMark.getText()
+        mark.icon = deletedMarkIcon
+        mark.color = deletedMarkColor
+        mark.alpha = DeletedMark.getAlpha()
+        mark.shown = deletedInChat
+        scenes.forEach { it.setMark(mark) }
+        val chosen = if (deletedMarkText.isBlank()) 0 else ready.indexOfFirst { getString(it) == deletedMarkText }.let { if (it < 0) ready.size else it }
+        words.setSelected(chosen, words.isAttachedToWindow)
+    }
+
+    /** The page takes the color of the mark. */
+    private fun tint() {
+        val colors = DeletedScenes.tintOf(deletedMarkColor)
+        page?.setTint(colors[0], colors[1])
+        // those which are out of the screen now are not in the list
+        scenes.forEach { it.setColors(pageColors) }
+        words.setColors(pageColors)
+        slider.setColors(pageColors)
+        pair?.setColors(pageColors)
+    }
+
+    private fun setColor(color: Int) {
+        deletedMarkColor = color
+        show()
+        tint()
+    }
+
+    private fun setText(text: String) {
+        deletedMarkText = text
+        show()
+    }
+
+    private var pair: PagePair? = null
+    private var pairHasClear = false
+
+    private fun pair(): PagePair {
+        val clear = KeptMessages.count(currentAccount) > 0
+        pair?.takeIf { pairHasClear == clear }?.let { return it }
+        pairHasClear = clear
+        return PagePair(context, pageColors).apply {
+            addLink(DeletedScenes.Back(context), getString(R.string.AsteraDeletedReset), getString(R.string.AsteraDeletedResetInfo)) { reset() }
+            if (clear) addLink(DeletedScenes.Clean(context), getString(R.string.AsteraDeletedClearChats), getString(R.string.AsteraDeletedClearInfo)) { askClear() }
+            pair = this
         }
     }
 
+    override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        hosted(uLink(Item.TEXT, PageIcon.PEN, getString(R.string.AsteraDeletedMarkText), linkAlias = "deletedMarkText"), WORD)
+        items.add(UItem.asCustom(STORY, story))
+        items.add(PageText.Factory.gap())
+        items.add(UItem.asCustom(BOTH, both))
+        items.add(uSwitch(Item.SHOW, PageIcon.CHAT, getString(R.string.AsteraBothSwitch), deletedInChat, linkAlias = "deletedInChat"))
+        items.add(PageText.Factory.gap())
+        items.add(UItem.asCustom(THROUGH, through))
+        items.add(UItem.asCustom(SLIDER, slider))
+        items.add(PageText.Factory.gap())
+        items.add(UItem.asCustom(WORD, word))
+        items.add(UItem.asCustom(WORDS, words))
+        items.add(PageText.Factory.gap())
+        items.add(UItem.asCustom(BIG, bigMark))
+        items.add(UItem.asCustom(ROW, markRow))
+        items.add(PageText.Factory.gap())
+        items.add(UItem.asCustom(WHEEL, wheel))
+        items.add(PageText.Factory.gap())
+        items.add(UItem.asCustomShadow(PAIR, pair()).setChecked(true))
+        items.add(PageText.Factory.gap(24))
+    }
+
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        when (Item.entries.getOrNull(item.id - 1) ?: return) {
-            Item.SHOW -> toggleBooleanSettingAndRefresh(item) { deletedInChat = it }
-            Item.TEXT -> askText()
-            Item.RESET -> {
-                deletedOpacity = 55
-                deletedMarkText = ""
-                deletedMarkIcon = 1
-                deletedMarkColor = 0
-                iconRow.setValue(1)
-                colorRow.setValue(0)
-                preview.refreshMessages()
-                listView.adapter?.update(true)
-            }
-            Item.CLEAR -> askClear()
+        if (item.id == Item.SHOW.ordinal + 1) {
+            toggleBooleanSettingAndRefresh(item) { deletedInChat = it }
+            show()
         }
+    }
+
+    private fun reset() {
+        deletedOpacity = 55
+        deletedMarkText = ""
+        deletedMarkIcon = 1
+        deletedMarkColor = 0
+        slider.setValue(45)
+        show()
+        tint()
     }
 
     private fun askText() {
@@ -135,9 +213,7 @@ class DeletedMessagesLookActivity : BasePreferencesActivity() {
             setView(container)
             setWidth(dp(292f))
             setPositiveButton(getString(R.string.Done)) { _, _ ->
-                deletedMarkText = editText.text?.toString()?.trim() ?: ""
-                preview.refreshMessages()
-                listView.adapter?.update(true)
+                setText(editText.text?.toString()?.trim() ?: "")
             }
             setNegativeButton(getString(R.string.Cancel), null)
         }.create()
@@ -162,5 +238,18 @@ class DeletedMessagesLookActivity : BasePreferencesActivity() {
             .create()
         showDialog(dialog)
         dialog.redPositive()
+    }
+
+    private companion object {
+        const val STORY = 21
+        const val BOTH = 22
+        const val THROUGH = 23
+        const val SLIDER = 24
+        const val WORD = 25
+        const val WORDS = 26
+        const val BIG = 27
+        const val ROW = 28
+        const val WHEEL = 29
+        const val PAIR = 30
     }
 }
