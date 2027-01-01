@@ -113,15 +113,29 @@ public final class PageRow extends View implements Theme.Colorable {
             }
         }
         if (texts) {
-            titlePaint.setTypeface(look.titleFace != null ? look.titleFace : AndroidUtilities.bold());
-            subPaint.setTypeface(AndroidUtilities.regular());
-            valuePaint.setTypeface(AndroidUtilities.regular());
-            madeWidth = -1;
-            requestLayout();
+            updateFont();
         }
         setChecked(item.checked, same && isAttachedToWindow());
         setContentDescription(TextUtils.isEmpty(subText) ? titleText : TextUtils.concat(titleText, ", ", subText));
         invalidate();
+    }
+
+    /** Also when the font of the app is another one now. */
+    void updateFont() {
+        titlePaint.setTypeface(look.titleFace != null ? look.titleFace : AndroidUtilities.bold());
+        subPaint.setTypeface(AndroidUtilities.regular());
+        valuePaint.setTypeface(AndroidUtilities.regular());
+        madeWidth = -1;
+        requestLayout();
+        invalidate();
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        if (subPaint.getTypeface() != AndroidUtilities.regular()) {
+            updateFont();
+        }
     }
 
     private boolean isSwitch() {

@@ -3,22 +3,29 @@ package com.asteragram.messenger.style;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 
+import android.animation.ValueAnimator;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
+
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Paint.ColorPickerBottomSheet;
@@ -40,6 +47,10 @@ public class AsteraPickRow extends View {
     private final Paint rainbow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private int value;
     private float touchX, touchY;
+    /** the last choice and how far its ring is, 0..1 */
+    private int chosen = -1, before = -1;
+    private float way = 1;
+    private ValueAnimator wayAnimator;
 
     /** gives 0 for "as in the theme" or an opaque color */
     public static AsteraPickRow colors(Context context, int color, Theme.ResourcesProvider resourcesProvider, Utilities.Callback<Integer> onPick) {
@@ -73,6 +84,42 @@ public class AsteraPickRow extends View {
             this.value = value;
             invalidate();
         }
+    }
+
+    /** The ring goes from one dot to another: it closes on the old one and opens on the new one. */
+    private void follow(int selected) {
+        if (chosen == selected) {
+            return;
+        }
+        final boolean first = chosen == -1;
+        before = chosen;
+        chosen = selected;
+        if (wayAnimator != null) {
+            wayAnimator.cancel();
+        }
+        if (first || !isAttachedToWindow() || !SharedConfig.animationsEnabled()) {
+            way = 1;
+            return;
+        }
+        way = 0;
+        wayAnimator = ValueAnimator.ofFloat(0, 1);
+        wayAnimator.setDuration(420);
+        wayAnimator.setInterpolator(new OvershootInterpolator(2.2f));
+        wayAnimator.addUpdateListener(a -> {
+            way = (float) a.getAnimatedValue();
+            invalidate();
+        });
+        wayAnimator.start();
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (wayAnimator != null) {
+            wayAnimator.cancel();
+            wayAnimator = null;
+        }
+        way = 1;
     }
 
     private int count() {
@@ -152,12 +199,14 @@ public class AsteraPickRow extends View {
     protected void onDraw(Canvas canvas) {
         final int text = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, resourcesProvider);
         final int selected = selected();
+        follow(selected);
         for (int i = 0; i < count(); i++) {
             final float cx = dp(8) + cell() * (i % IN_LINE + .5f), cy = dp(6) + dp(46) * (i / IN_LINE + .5f);
-            final float radius = dpf2(i == selected ? 12 : 15);
-            if (i == selected) {
-                stroke(text, 2);
-                canvas.drawCircle(cx, cy, dpf2(17), paint);
+            final float in = i == selected ? way : i == before ? 1 - Math.min(1, way * 1.6f) : 0;
+            final float radius = dpf2(15.5f - 3.5f * in);
+            if (in > .01f) {
+                stroke(Theme.multAlpha(text, Math.min(1, in)), 2);
+                canvas.drawCircle(cx, cy, dpf2(13 + 5 * in), paint);
             }
             if (icons != null && drawables[i] != null) {
                 final int half = dp(10);
@@ -196,8 +245,11 @@ public class AsteraPickRow extends View {
 
     private void fill(Canvas canvas, float cx, float cy, float radius, int color, int text) {
         paint.setStyle(Paint.Style.FILL);
-        paint.setColor(color);
+        paint.setColor(0xffffffff);
+        // the light from above, as on all the shapes of these pages
+        paint.setShader(new LinearGradient(cx - radius, cy - radius, cx + radius, cy + radius, ColorUtils.blendARGB(color, 0xffffffff, .2f), color, Shader.TileMode.CLAMP));
         canvas.drawCircle(cx, cy, radius, paint);
+        paint.setShader(null);
         // so that black is seen on black and white on white
         stroke(Theme.multAlpha(text, .25f), 1);
         canvas.drawCircle(cx, cy, radius, paint);

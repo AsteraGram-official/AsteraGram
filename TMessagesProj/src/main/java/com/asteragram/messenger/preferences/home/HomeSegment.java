@@ -86,6 +86,10 @@ public final class HomeSegment extends ViewGroup implements PageLive {
         }
     }
 
+    public int getSelected() {
+        return selected;
+    }
+
     public void setSelected(int index, boolean animated) {
         selected = index;
         for (int i = 0; i < getChildCount(); i++) {

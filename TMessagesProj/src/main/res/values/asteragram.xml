@@ -1531,7 +1531,7 @@
     <string name="AsteraAccentGreen">Green</string>
     <string name="AsteraFontPreview">Aa Bb 123</string>
     <string name="AsteraFontImport">Import font</string>
-    <string name="AsteraFontImportHint">TTF or OTF, up to 12 MB. Up to 8 fonts on this device.</string>
+    <string name="AsteraFontImportHint">Up to 14 fonts of your own. Hold a font of your own to delete it.</string>
     <string name="AsteraFontImportError">Could not import the font. Check the file or remove an imported font.</string>
     <string name="AsteraFontRemove">Remove font</string>
     <string name="AsteraFontRemoveError">Could not remove the font.</string>
@@ -1584,7 +1584,7 @@
     <string name="AsteraSmoothTransitionsSummary">Springy animation when opening pages.</string>
     <string name="AsteraStyleColors">Style: custom colours</string>
     <string name="AsteraStyleColorsInfo">Open the theme editor to recolour the app to your taste.</string>
-    <string name="AsteraThemePickerInfo">Tap a theme to apply it. Choosing the black or white theme turns off automatic night mode.</string>
+    <string name="AsteraThemePickerInfo">Turn the phones with a finger or tap the one you want. The black and white themes turn off the automatic night mode.</string>
     <string name="AsteraThemePickerError">Could not apply the theme</string>
     <string name="AsteraMainTabsNews">News</string>
     <string name="AsteraWinterSnow">Snow</string>
@@ -1854,4 +1854,17 @@
     <string name="AsteraSnowOwn">Own size</string>
     <string name="AsteraSnowSize">Size of flakes</string>
     <string name="AsteraSnowDensity">Density</string>
+    <string name="AsteraThemeNoirInfo">White glass on black</string>
+    <string name="AsteraThemeCloudInfo">Black letters on light glass</string>
+    <string name="AsteraThemeTelegramInfo">The usual colors of Telegram</string>
+    <string name="AsteraThemeTalk1">Seen the new theme?</string>
+    <string name="AsteraThemeTalk2">Yes, I have just turned it on</string>
+    <string name="AsteraThemeTalk3">How do you like it?</string>
+    <string name="AsteraStyleInList">This is how the chat list shows it</string>
+    <string name="AsteraStyleInGroup">And this is a group</string>
+    <string name="AsteraMyStyleOnlyYou">Only you can see these colors so far</string>
+    <string name="AsteraFontPhrase">The quick brown fox jumps</string>
+    <string name="AsteraFontAndroidInfo">As on the whole phone</string>
+    <string name="AsteraFontNoRussian">Russian letters will be in the system font</string>
+    <string name="AsteraFontImportInfo">TTF or OTF, up to 12 MB</string>
 </resources>

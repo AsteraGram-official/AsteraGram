@@ -1463,8 +1463,8 @@
     <string name="AsteraGhostOnlinePrivacy">Скрывать статус онлайн</string>
     <string name="AsteraAvatarShapeSummary">Меняет форму аватарок только на этом устройстве.</string>
     <string name="AsteraInterfaceFont">Шрифт интерфейса</string>
-    <string name="AsteraFontAndroid">Системный шрифт Android</string>
-    <string name="AsteraFontBundled">Встроенный шрифт приложения</string>
+    <string name="AsteraFontAndroid">Системный</string>
+    <string name="AsteraFontBundled">Встроенный</string>
     <string name="AsteraThemes">Темы AsteraGram</string>
     <string name="AsteraThemeVioletSummary">Тёмный фиолетовый и сиреневые акценты</string>
     <string name="AsteraThemePineSummary">Хвойный зелёный и мятные акценты</string>
@@ -1485,7 +1485,7 @@
     <string name="AsteraAccentGreen">Зелёный</string>
     <string name="AsteraFontPreview">Аа Бб 123</string>
     <string name="AsteraFontImport">Загрузить шрифт</string>
-    <string name="AsteraFontImportHint">TTF или OTF, до 12 МБ. До 8 шрифтов на этом устройстве.</string>
+    <string name="AsteraFontImportHint">До 14 своих шрифтов. Чтобы удалить свой шрифт, зажмите его.</string>
     <string name="AsteraFontImportError">Не удалось загрузить шрифт. Проверьте файл или удалите один из загруженных шрифтов.</string>
     <string name="AsteraFontRemove">Удалить шрифт</string>
     <string name="AsteraFontRemoveError">Не удалось удалить шрифт.</string>
@@ -1538,7 +1538,7 @@
     <string name="AsteraSmoothTransitionsSummary">Пружинная анимация при открытии страниц.</string>
     <string name="AsteraStyleColors">Стиль: свои цвета</string>
     <string name="AsteraStyleColorsInfo">Открой редактор тем и перекрась приложение под себя.</string>
-    <string name="AsteraThemePickerInfo">Нажмите на тему, чтобы включить её. Чёрная и белая темы выключают автоматический ночной режим.</string>
+    <string name="AsteraThemePickerInfo">Листайте телефоны пальцем или нажмите на нужный. Чёрная и белая темы выключают автоматический ночной режим.</string>
     <string name="AsteraThemePickerError">Не получилось включить тему</string>
     <string name="AsteraMainTabsNews">Новости</string>
     <string name="AsteraWinterSnow">Снег</string>
@@ -1886,4 +1886,17 @@
     <string name="AsteraSnowOwn">Свой размер</string>
     <string name="AsteraSnowSize">Размер снежинок</string>
     <string name="AsteraSnowDensity">Густота</string>
+    <string name="AsteraThemeNoirInfo">Белое стекло на чёрном</string>
+    <string name="AsteraThemeCloudInfo">Чёрные буквы на светлом стекле</string>
+    <string name="AsteraThemeTelegramInfo">Обычные цвета Telegram</string>
+    <string name="AsteraThemeTalk1">Видели новую тему?</string>
+    <string name="AsteraThemeTalk2">Да, только что включил</string>
+    <string name="AsteraThemeTalk3">И как вам?</string>
+    <string name="AsteraStyleInList">Так в списке чатов</string>
+    <string name="AsteraStyleInGroup">А так в группе</string>
+    <string name="AsteraMyStyleOnlyYou">Пока эти цвета видите только вы</string>
+    <string name="AsteraFontPhrase">Съешь ещё этих мягких булок</string>
+    <string name="AsteraFontAndroidInfo">Как на всём телефоне</string>
+    <string name="AsteraFontNoRussian">Русские буквы будут системными</string>
+    <string name="AsteraFontImportInfo">TTF или OTF, до 12 МБ</string>
 </resources>

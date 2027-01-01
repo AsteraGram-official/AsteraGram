@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.LayoutHelper;
@@ -101,6 +102,30 @@ public final class PageFrame {
             final ViewGroup group = (ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) {
                 recolor(group.getChildAt(i));
+            }
+        }
+    }
+
+    /** The font of the app is another one now. */
+    public void updateFonts() {
+        for (int i = 0; i < list.getChildCount(); i++) {
+            updateFont(list.getChildAt(i));
+        }
+        if (actionBar != null && actionBar.getTitleTextView() != null) {
+            actionBar.getTitleTextView().setTypeface(AndroidUtilities.bold());
+        }
+    }
+
+    private static void updateFont(View view) {
+        if (view instanceof PageRow) {
+            ((PageRow) view).updateFont();
+        } else {
+            view.requestLayout();
+        }
+        if (view instanceof ViewGroup) {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                updateFont(group.getChildAt(i));
             }
         }
     }

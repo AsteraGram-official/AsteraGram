@@ -3,10 +3,15 @@ package com.asteragram.messenger.preferences.appearance
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
-import android.view.Gravity
+import android.graphics.Typeface
 import android.view.View
-import android.widget.TextView
 import com.asteragram.messenger.preferences.BasePreferencesActivity
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PageRow
+import com.asteragram.messenger.preferences.home.PageText
+import com.asteragram.messenger.preferences.home.PageTint
+import com.asteragram.messenger.preferences.home.RowLook
+import com.asteragram.messenger.preferences.home.StyleScenes
 import com.asteragram.messenger.useSystemFonts
 import com.asteragram.messenger.utils.ui.InterfaceFontStore
 import org.telegram.messenger.AndroidUtilities
@@ -14,8 +19,6 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.messenger.Utilities
 import org.telegram.ui.ActionBar.AlertDialog
-import org.telegram.ui.ActionBar.INavigationLayout.REBUILD_FLAG_REBUILD_LAST
-import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -24,22 +27,18 @@ import java.util.ArrayList
 class InterfaceFontsActivity : BasePreferencesActivity() {
 
     private var fonts = ArrayList<InterfaceFontStore.Entry>()
-    private var preview: TextView? = null
+    private lateinit var letters: StyleScenes.Letters
     private var importing = false
     private var destroyed = false
 
-    override fun getTitle(): String = getString(R.string.AsteraInterfaceFont)
+    override fun getTitle(): String = getString(R.string.AsteraLookFont)
+
+    override val pageTint get() = PageTint.FONT
 
     override fun createView(context: Context): View {
-        preview = TextView(context).apply {
-            text = getString(R.string.AsteraFontPreview)
-            textSize = 27f
-            gravity = Gravity.CENTER
-            setPadding(AndroidUtilities.dp(20f), AndroidUtilities.dp(14f),
-                AndroidUtilities.dp(20f), AndroidUtilities.dp(14f))
-            setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText))
-            typeface = AndroidUtilities.regular()
-        }
+        letters = StyleScenes.Letters(context)
+        letters.setColors(pageColors)
+        letters.setFace(AndroidUtilities.bold(), AndroidUtilities.regular(), true)
         return super.createView(context)
     }
 
@@ -54,22 +53,30 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
         fonts = InterfaceFontStore.entries(ctx)
         val selected = InterfaceFontStore.selectedId(ctx)
 
-        preview?.let { items.add(UItem.asCustom(it)) }
-        items.add(UItem.asRadio(SYSTEM, getString(R.string.AsteraFontAndroid))
-            .setChecked(selected.isEmpty() && useSystemFonts))
-        items.add(UItem.asRadio(BUILT_IN, getString(R.string.AsteraFontBundled))
-            .setChecked(selected.isEmpty() && !useSystemFonts))
-        items.add(UItem.asShadow())
+        items.add(UItem.asCustomShadow(LETTERS, letters).setChecked(true))
+        items.add(row(ctx, SYSTEM, 0, null, getString(R.string.AsteraFontAndroid), getString(R.string.AsteraFontAndroidInfo), selected.isEmpty() && useSystemFonts))
+        items.add(row(ctx, BUILT_IN, 1, null, getString(R.string.AsteraFontBundled), null, selected.isEmpty() && !useSystemFonts))
 
         if (fonts.isNotEmpty()) {
-            items.add(UItem.asHeader(getString(R.string.AsteraFontImported)))
+            items.add(PageText.Factory.section(getString(R.string.AsteraFontImported)))
             fonts.forEachIndexed { index, font ->
-                items.add(UItem.asRadio(FIRST_FONT + index, font.name).setChecked(font.id == selected))
+                val badge = if (InterfaceFontStore.isRussian(ctx, font.id)) null else getString(R.string.AsteraFontNoRussian)
+                items.add(row(ctx, FIRST_FONT + index, index, font.id, font.name, badge, font.id == selected, badge != null))
             }
-            items.add(UItem.asShadow())
         }
-        items.add(uButton(IMPORT, getString(R.string.AsteraFontImport), searchable = false))
-        items.add(UItem.asShadow(getString(R.string.AsteraFontImportHint)))
+        items.add(PageText.Factory.gap())
+        items.add(PageRow.Factory.of(IMPORT, RowLook(RowLook.LINK).icon(PageIcon.PLUS), getString(R.string.AsteraFontImport), getString(R.string.AsteraFontImportInfo), null))
+        items.add(PageText.Factory.note(getString(R.string.AsteraFontImportHint)))
+        items.add(PageText.Factory.gap(24))
+    }
+
+    private fun row(context: Context, id: Int, index: Int, font: String?, name: CharSequence, info: CharSequence?, checked: Boolean, badge: Boolean = false): UItem {
+        val look = RowLook(RowLook.RADIO)
+        val face = font?.let { InterfaceFontStore.sample(context, it, true) }
+        look.letters("Aa", face ?: if (id == SYSTEM) Typeface.DEFAULT_BOLD else AndroidUtilities.bold(), PageTint.RAINBOW[index % PageTint.RAINBOW.size])
+        look.titleFace = font?.let { InterfaceFontStore.sample(context, it, false) }
+        look.badge = badge
+        return PageRow.Factory.of(id, look, name, info, null).setChecked(checked)
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
@@ -83,6 +90,7 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
 
     override fun onLongClick(item: UItem, view: View, position: Int, x: Float, y: Float): Boolean {
         val font = fonts.getOrNull(item.id - FIRST_FONT) ?: return false
+        if (InterfaceFontStore.isBundled(font.id)) return false
         val ctx = context ?: return false
         showDialog(AlertDialog.Builder(ctx, resourceProvider)
             .setTitle(getString(R.string.AsteraFontRemove))
@@ -105,9 +113,10 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
 
     private fun refresh() {
         AndroidUtilities.clearTypefaceCache()
-        preview?.typeface = AndroidUtilities.regular()
+        letters.setFace(AndroidUtilities.bold(), AndroidUtilities.regular(), true)
         listView.adapter?.update(true)
-        parentLayout?.rebuildFragments(REBUILD_FLAG_REBUILD_LAST)
+        page?.updateFonts()
+        rebuildUnder()
     }
 
     private fun openPicker() {
@@ -157,6 +166,7 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
         private const val SYSTEM = 1
         private const val BUILT_IN = 2
         private const val IMPORT = 3
+        private const val LETTERS = 4
         private const val FIRST_FONT = 20
         private const val IMPORT_REQUEST = 19835
 

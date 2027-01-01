@@ -85,6 +85,36 @@ public final class InterfaceFontStore {
         return result;
     }
 
+    /** Those of the app come back by themselves, so there is no use in deleting them. */
+    public static boolean isBundled(String id) {
+        for (String[] f : BUNDLED) {
+            if (id.equals(md5Hex(f[f.length - 1]))) return true;
+        }
+        return false;
+    }
+
+    private static final HashMap<String, Typeface> samples = new HashMap<>();
+    private static final HashMap<String, Boolean> russian = new HashMap<>();
+
+    /** The font itself, to show its name with it. Null if it can't be read. */
+    public static synchronized Typeface sample(Context context, String id, boolean bold) {
+        if (!validId(id)) return null;
+        String key = bold ? id + "b" : id;
+        if (!samples.containsKey(key)) {
+            Typeface font = load(new File(dir(context), id));
+            if (font != null && bold) font = Typeface.create(font, Typeface.BOLD);
+            samples.put(key, font);
+        }
+        return samples.get(key);
+    }
+
+    /** {@link #hasCyrillic} reads the file, so its answer is kept. */
+    public static synchronized boolean isRussian(Context context, String id) {
+        Boolean known = russian.get(id);
+        if (known == null) russian.put(id, known = hasCyrillic(context, id));
+        return known;
+    }
+
     public static synchronized String selectedId(Context context) {
         if (selected == null) {
             replaceGivenUp(context);
