@@ -52,6 +52,9 @@ public final class AutoProxyFinder {
     public interface Callback {
         /** Progress update; one of the messages passed to find(). */
         void onStatus(String message);
+        /** One more proxy has answered, or not: then ping is negative. */
+        default void onChecked(int pingMs) {
+        }
         /** Done. success true → best proxy enabled with the given ping (ms). */
         void onFinished(boolean success, SharedConfig.ProxyInfo chosen, int pingMs);
     }
@@ -295,6 +298,11 @@ public final class AutoProxyFinder {
                     if (answer.ping >= 0) {
                         working.add(answer);
                     }
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (!isCancelled(search) && search.callback != null) {
+                            search.callback.onChecked(answer.ping);
+                        }
+                    });
                 }
             } catch (InterruptedException e) {
                 break;

@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.View
 import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.home.HomeSegment
+import com.asteragram.messenger.preferences.home.PageBox
 import com.asteragram.messenger.preferences.home.PageText
 import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.ThemePhones

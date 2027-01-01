@@ -116,6 +116,7 @@ public final class PageRow extends View implements Theme.Colorable {
             updateFont();
         }
         setChecked(item.checked, same && isAttachedToWindow());
+        setBar(Math.max(0, look.bar), same && isAttachedToWindow());
         setContentDescription(TextUtils.isEmpty(subText) ? titleText : TextUtils.concat(titleText, ", ", subText));
         invalidate();
     }
@@ -135,6 +136,49 @@ public final class PageRow extends View implements Theme.Colorable {
         super.onAttachedToWindow();
         if (subPaint.getTypeface() != AndroidUtilities.regular()) {
             updateFont();
+        }
+    }
+
+    private float bar, barFrom, barTo;
+    private long barSince;
+
+    private void setBar(float value, boolean animated) {
+        if (barTo == value) {
+            return;
+        }
+        barFrom = animated && HomeMotion.isAllowed() ? bar : value;
+        barTo = value;
+        barSince = android.os.SystemClock.uptimeMillis();
+    }
+
+    /** How good something is: a line which is longer for the better. */
+    private void drawBar(Canvas canvas, float left, float top, float width, boolean mirror) {
+        final long now = android.os.SystemClock.uptimeMillis();
+        final float height = dpf2(6), r = height / 2f;
+        fill.setShader(null);
+        fill.setColor(colors.soft);
+        canvas.drawRoundRect(left, top, left + width, top + height, r, r, fill);
+        float from = 0, to;
+        if (look.busy) {
+            final boolean moves = HomeMotion.isAllowed() && isAttachedToWindow();
+            final float t = moves ? (float) (1 - Math.cos(now % 1400 / 1400.0 * Math.PI * 2)) / 2f : .4f;
+            from = .7f * t;
+            to = from + .3f;
+            fill.setColor(colors.a);
+            if (moves) {
+                postInvalidateOnAnimation();
+            }
+        } else {
+            final float t = HomeMotion.clamp((now - barSince) / 800f);
+            to = bar = HomeMotion.mix(barFrom, barTo, HomeMotion.SPRING_SOFT.getInterpolation(t));
+            if (t < 1 && barFrom != barTo) {
+                postInvalidateOnAnimation();
+            }
+            fill.setColor(look.barColor);
+        }
+        if (to > 0) {
+            final float a = mirror ? 1 - to : from, b = mirror ? 1 - from : to;
+            canvas.drawRoundRect(left + width * Math.max(0, a), top, left + width * Math.min(1, b), top + height, r, r, fill);
         }
     }
 
@@ -268,12 +312,17 @@ public final class PageRow extends View implements Theme.Colorable {
             value = make(valueText, valuePaint, taken, 2, true);
             space -= taken + dpf2(10);
         }
-        title = make(titleText == null ? "" : titleText, titlePaint, space, 6, false);
+        if (look.bar >= 0 && titleText != null) {
+            // an address is one word: its end, with the port, has to be seen
+            title = make(TextUtils.ellipsize(titleText, titlePaint, space - 1, TextUtils.TruncateAt.MIDDLE), titlePaint, space, 1, false);
+        } else {
+            title = make(titleText == null ? "" : titleText, titlePaint, space, 6, false);
+        }
         sub = TextUtils.isEmpty(subText) ? null : make(subText, subPaint, space, 8, false);
     }
 
     private int textHeight() {
-        return title.getHeight() + (sub == null ? 0 : Math.round(dpf2(3)) + sub.getHeight());
+        return title.getHeight() + (sub == null ? 0 : Math.round(dpf2(3)) + sub.getHeight()) + (look.bar >= 0 ? Math.round(dpf2(13)) : 0);
     }
 
     @Override
@@ -315,6 +364,9 @@ public final class PageRow extends View implements Theme.Colorable {
         drawText(canvas, title, mirror ? getWidth() - start - title.getWidth() : start, y);
         if (sub != null) {
             drawText(canvas, sub, mirror ? getWidth() - start - sub.getWidth() : start, y + title.getHeight() + Math.round(dpf2(3)));
+        }
+        if (look.bar >= 0) {
+            drawBar(canvas, mirror ? getWidth() - start - title.getWidth() : start, y + textHeight() - dpf2(6), title.getWidth(), mirror);
         }
         if (value != null) {
             valuePaint.setColor(HomeScene.alpha(colors.sub, off));

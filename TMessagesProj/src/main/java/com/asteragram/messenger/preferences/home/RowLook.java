@@ -18,6 +18,10 @@ public final class RowLook {
     public Typeface titleFace;
     /** of the plate, 0: of the icon */
     public int color;
+    /** a bar under the title, 0..1; -1: none. Busy: it isn't known yet */
+    public float bar = -1;
+    public int barColor;
+    public boolean busy;
     /** the switch can't be turned yet */
     public boolean locked;
     /** the second line is a warning */
@@ -54,7 +58,7 @@ public final class RowLook {
         }
         final RowLook other = (RowLook) object;
         return kind == other.kind && icon == other.icon && iconRes == other.iconRes && color == other.color && locked == other.locked
-            && badge == other.badge && face == other.face && titleFace == other.titleFace && TextUtils.equals(letters, other.letters);
+            && badge == other.badge && bar == other.bar && barColor == other.barColor && busy == other.busy && face == other.face && titleFace == other.titleFace && TextUtils.equals(letters, other.letters);
     }
 
     @Override

@@ -42,6 +42,9 @@ public final class PageBox extends FrameLayout implements PageLive {
         }
         final LayoutParams params = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         params.setMargins(dp(13), top, dp(13), dp(13));
+        if (control instanceof PageChips) {
+            control.setPadding(0, 0, 0, 0); // the box has its own
+        }
         addView(control, params);
     }
 
