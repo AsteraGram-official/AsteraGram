@@ -1879,14 +1879,14 @@
     <string name="AsteraProxyAddInfo">The address, the port and the key, or a link</string>
     <string name="AsteraProxyCheck">Check all</string>
     <string name="AsteraProxyChecking">Checking…</string>
-    <string name="AsteraProxyDeleteDead">Delete those that don\\'t work</string>
-    <string name="AsteraProxyDeleteDeadAsk">%1$d of the proxies didn\\'t answer the last check.</string>
+    <string name="AsteraProxyDeleteDead">Delete those that don\'t work</string>
+    <string name="AsteraProxyDeleteDeadAsk">%1$d of the proxies didn\'t answer the last check.</string>
     <string name="AsteraProxyDeleteAll">Delete all</string>
     <string name="AsteraProxyDeleteAllAsk">All proxies will be deleted from the list, and the proxy will be turned off.</string>
     <string name="AsteraProxyHold">Hold a proxy to change, pin, share or delete it.</string>
     <string name="AsteraProxyAuto">By itself</string>
     <string name="AsteraProxyRotation">Switch to a proxy that works</string>
-    <string name="AsteraProxyRotationInfo">When the current one doesn\\'t answer any more</string>
+    <string name="AsteraProxyRotationInfo">When the current one doesn\'t answer any more</string>
     <string name="AsteraProxyWait">Wait for an answer</string>
     <string name="AsteraProxyOffWhen">Turn the proxy off when there is</string>
     <string name="AsteraProxySeconds">%1$d s</string>
@@ -1896,7 +1896,7 @@
     <string name="AsteraProxyHigher">Move up</string>
     <string name="AsteraDustGone">This was deleted</string>
     <string name="AsteraDustStays">But you still have it</string>
-    <string name="AsteraStoryBefore">Don\\'t tell anyone</string>
+    <string name="AsteraStoryBefore">Don\'t tell anyone</string>
     <string name="AsteraStorySecret">I have bought us tickets to the sea</string>
     <string name="AsteraStoryAfter">Too late, I see it</string>
     <string name="AsteraStoryWrites">typing…</string>
@@ -1926,7 +1926,7 @@
     <string name="AsteraMarkCross">Cross</string>
     <string name="AsteraMarkCrossInfo">Crossed out</string>
     <string name="AsteraMarkBan">No entry</string>
-    <string name="AsteraMarkBanInfo">Didn\\'t work out</string>
+    <string name="AsteraMarkBanInfo">Didn\'t work out</string>
     <string name="AsteraMarkEye">Eye</string>
     <string name="AsteraMarkEyeInfo">You have seen it all</string>
     <string name="AsteraWheelInfo">The whole page takes this color</string>
