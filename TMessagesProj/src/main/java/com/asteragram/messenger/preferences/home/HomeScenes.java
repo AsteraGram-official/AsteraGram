@@ -705,8 +705,8 @@ final class HomeScenes {
 
     static final class Plugins extends HomeScene {
 
-        private static final int[][] SIDES = { { 0, 1, -1, 0 }, { 0, 0, 1, -1 }, { 1, -1, 0, 0 }, { -1, 0, 0, 1 } };
-        private static final int[] COLORS = { 0xFF1F6BFF, 0xFFFF2D78, 0xFF16B34A, 0xFFFFB300 };
+        static final int[][] SIDES = { { 0, 1, -1, 0 }, { 0, 0, 1, -1 }, { 1, -1, 0, 0 }, { -1, 0, 0, 1 } };
+        static final int[] COLORS = { 0xFF1F6BFF, 0xFFFF2D78, 0xFF16B34A, 0xFFFFB300 };
         private final Path[] pieces = new Path[4];
 
         Plugins(Context context) {
@@ -717,7 +717,7 @@ final class HomeScenes {
         }
 
         /** Every side has a knob (1), a hole for the knob of the next piece (-1), or is flat (0). */
-        private static Path piece(float left, float top, int[] sides) {
+        static Path piece(float left, float top, int[] sides) {
             final Path path = new Path();
             path.moveTo(left, top);
             for (int side = 0; side < 4; side++) {

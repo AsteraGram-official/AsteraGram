@@ -18,7 +18,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 
 /** The switch on a tile. */
-final class HomeToggle extends View {
+public final class HomeToggle extends View {
 
     static final int WIDTH_DP = 62, HEIGHT_DP = 36;
 
@@ -30,13 +30,13 @@ final class HomeToggle extends View {
     private ValueAnimator animator;
     private LinearGradient green;
 
-    HomeToggle(Context context) {
+    public HomeToggle(Context context) {
         super(context);
         setClickable(true);
         setFocusable(true);
     }
 
-    void setColors(HomeColors colors) {
+    public void setColors(HomeColors colors) {
         this.colors = colors;
         invalidate();
     }
@@ -44,16 +44,16 @@ final class HomeToggle extends View {
     private float size = 1;
 
     /** For a tile of half the width. */
-    void setSmall() {
+    public void setSmall() {
         size = 48f / WIDTH_DP;
         requestLayout();
     }
 
-    boolean isChecked() {
+    public boolean isChecked() {
         return checked;
     }
 
-    void setChecked(boolean value, boolean animated) {
+    public void setChecked(boolean value, boolean animated) {
         if (checked == value) {
             return;
         }

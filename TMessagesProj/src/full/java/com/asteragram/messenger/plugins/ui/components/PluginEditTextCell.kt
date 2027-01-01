@@ -62,7 +62,6 @@ class PluginEditTextCell(
     init {
         layoutParams =
             RecyclerView.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-        setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider))
         editText.addTextChangedListener(saveTextWatcher)
     }
 

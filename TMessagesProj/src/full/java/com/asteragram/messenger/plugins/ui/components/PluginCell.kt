@@ -15,24 +15,23 @@ package com.asteragram.messenger.plugins.ui.components
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffColorFilter
 import android.text.SpannableStringBuilder
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
-import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.annotation.DrawableRes
-import com.asteragram.messenger.getSectionRadiusDp
 import com.asteragram.messenger.plugins.Plugin
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.pluginsCompactView
+import com.asteragram.messenger.preferences.home.HomeColors
+import com.asteragram.messenger.preferences.home.HomeToggle
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PageTint
+import com.asteragram.messenger.preferences.home.PageTool
+import com.asteragram.messenger.preferences.home.PluginScenes
 import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
@@ -49,517 +48,188 @@ import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.EffectsTextView
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.RecyclerListView
-import org.telegram.ui.Components.Switch
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 import org.telegram.ui.Components.UniversalRecyclerView
 import org.telegram.ui.LaunchActivity
-import kotlin.math.max
 
+/** An installed plugin: its icon, what it is, what can be done with it, and a switch. */
 @SuppressLint("ViewConstructor")
-class PluginCell(context: Context) : FrameLayout(context),
-    NotificationCenter.NotificationCenterDelegate {
-    private val imageView: BackupImageView
-    private val pluginNameView: TextView
-    private val subtitleView: EffectsTextView
-    private val descriptionView: EffectsTextView
-    private val requirementsLayout: PluginRequirementsView
-    private val checkBox: Switch
-    private val settingsButton: ImageView
-    private val shareButton: ImageView
-    private val openInButton: ImageView
-    private val deleteButton: ImageView
-    private val pinButton: ImageView
-    private val headerLayout: LinearLayout
+class PluginCell(context: Context, private val resourcesProvider: Theme.ResourcesProvider? = null) : LinearLayout(context),
+    NotificationCenter.NotificationCenterDelegate, Theme.Colorable {
+
+    private val plate = PluginScenes.Plate(context)
+    private val imageView = BackupImageView(context).apply {
+        outlineProvider = ViewOutlineProviderImpl.boundsWithRoundRect(dp(15f).toFloat())
+        clipToOutline = true
+        imageReceiver.setAutoRepeat(1)
+    }
+    private val nameView = TextView(context).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16f)
+        typeface = AndroidUtilities.bold()
+        gravity = start()
+    }
+    private val subtitleView = text(13f)
+    private val descriptionView = text(14f)
+    private val requirementsView = PluginRequirementsView(context, resourcesProvider)
+    private val settingsButton = PageTool(context, PageIcon.GEAR, LocaleController.getString(R.string.AsteraPluginSettings)) { delegate?.openPluginSettings() }
+    private val pinButton = PageTool(context, PageIcon.PIN, LocaleController.getString(R.string.AsteraPluginPin)) { delegate?.pinPlugin(this) }
+    private val shareButton = PageTool(context, PageIcon.SHARE, LocaleController.getString(R.string.ShareFile)) { delegate?.sharePlugin() }
+    private val openInButton = PageTool(context, PageIcon.OPEN, LocaleController.getString(R.string.AsteraPluginOpenIn)) { delegate?.openInExternalApp() }
+    private val deleteButton = PageTool(context, PageIcon.BIN, LocaleController.getString(R.string.PluginDelete)) { delegate?.deletePlugin() }
+    private val more = LinearLayout(context).apply { orientation = VERTICAL }
+    private val toggle = HomeToggle(context).apply { setSmall() }
 
     private var plugin: Plugin? = null
-    private var pluginCellDelegate: PluginCellDelegate? = null
-    private var compactMode = false
+    private var delegate: PluginCellDelegate? = null
+
+    private fun start() = if (LocaleController.isRTL) Gravity.RIGHT else Gravity.LEFT
+
+    private fun text(size: Float) = EffectsTextView(context).apply {
+        setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
+        typeface = AndroidUtilities.regular()
+        movementMethod = AndroidUtilities.LinkMovementMethodMy()
+        gravity = start()
+    }
 
     init {
-        isClickable = false
+        orientation = HORIZONTAL
+        layoutDirection = if (LocaleController.isRTL) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR
+        setPadding(dp(15f), dp(14f), dp(15f), dp(14f))
         clipChildren = false
         clipToPadding = false
 
-        val contentLayout = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
+        val icon = FrameLayout(context)
+        icon.addView(plate, FrameLayout.LayoutParams(dp(46f), dp(46f)))
+        icon.addView(imageView, FrameLayout.LayoutParams(dp(46f), dp(46f)))
+        addView(icon, LayoutParams(dp(46f), dp(46f)).apply { marginEnd = dp(12f) })
+
+        val texts = LinearLayout(context).apply { orientation = VERTICAL }
+        val names = LinearLayout(context).apply { orientation = VERTICAL }
+        names.addView(nameView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        names.addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 1f, 0f, 0f))
+        // the switch is beside the name only: what is under it takes the whole width
+        val head = LinearLayout(context).apply { orientation = HORIZONTAL }
+        head.addView(names, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10f) })
+        head.addView(toggle, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply { topMargin = dp(6f) })
+        texts.addView(head, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        more.addView(descriptionView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 5f, 0f, 0f))
+        more.addView(requirementsView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 8f, 0f, 0f))
+        val tools = LinearLayout(context).apply { orientation = HORIZONTAL }
+        arrayOf(settingsButton, pinButton, shareButton, openInButton, deleteButton).forEach {
+            tools.addView(it, LayoutParams(dp(40f), dp(40f)).apply { marginEnd = dp(6f) })
         }
-        addView(
-            contentLayout,
-            LayoutHelper.createFrame(
-                LayoutHelper.MATCH_PARENT,
-                LayoutHelper.WRAP_CONTENT.toFloat(),
-                Gravity.FILL,
-                16f,
-                16f,
-                16f,
-                8f
-            ),
-        )
-
-        headerLayout = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        contentLayout.addView(
-            headerLayout,
-            LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT)
-        )
-
-        imageView = BackupImageView(context).apply {
-            visibility = GONE
-            outlineProvider = createPluginIconOutlineProvider()
-            clipToOutline = true
-            imageReceiver.setAutoRepeat(1)
-        }
-        headerLayout.addView(
-            imageView,
-            LayoutHelper.createLinear(56, 56, Gravity.LEFT or Gravity.TOP, 0f, 0f, 0f, 12f)
-        )
-
-        val textLayout = LinearLayout(context).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        headerLayout.addView(
-            textLayout,
-            LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT)
-        )
-
-        pluginNameView = TextView(context).apply {
-            gravity = Gravity.LEFT
-            setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText))
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f)
-            ellipsize = TextUtils.TruncateAt.END
-            typeface = AndroidUtilities.bold()
-        }
-        textLayout.addView(
-            pluginNameView,
-            LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT)
-        )
-
-        subtitleView = EffectsTextView(context).apply {
-            gravity = Gravity.LEFT
-            typeface = AndroidUtilities.regular()
-            movementMethod = AndroidUtilities.LinkMovementMethodMy()
-            setLinkTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteLinkText))
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14f)
-            ellipsize = TextUtils.TruncateAt.END
-            setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText))
-        }
-        textLayout.addView(
-            subtitleView,
-            LayoutHelper.createLinear(
-                LayoutHelper.MATCH_PARENT,
-                LayoutHelper.WRAP_CONTENT,
-                0f,
-                2f,
-                0f,
-                0f
-            )
-        )
-
-        descriptionView = EffectsTextView(context).apply {
-            gravity = Gravity.LEFT
-            typeface = AndroidUtilities.regular()
-            movementMethod = AndroidUtilities.LinkMovementMethodMy()
-            setLinkTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteLinkText))
-        }
-        contentLayout.addView(
-            descriptionView,
-            LayoutHelper.createLinear(
-                LayoutHelper.MATCH_PARENT,
-                LayoutHelper.WRAP_CONTENT,
-                0,
-                0,
-                12,
-                0,
-                0
-            )
-        )
-
-        requirementsLayout = PluginRequirementsView(context).apply {
-            visibility = GONE
-        }
-        contentLayout.addView(
-            requirementsLayout,
-            LayoutHelper.createLinear(
-                LayoutHelper.MATCH_PARENT,
-                LayoutHelper.WRAP_CONTENT,
-                0,
-                0,
-                12,
-                0,
-                0
-            )
-        )
-
-        val separator = View(context).apply {
-            setBackgroundColor(Theme.getDividerColor(null))
-        }
-        contentLayout.addView(
-            separator,
-            LayoutHelper.createLinear(
-                LayoutHelper.MATCH_PARENT,
-                1f / AndroidUtilities.density,
-                0,
-                0,
-                12,
-                0,
-                8
-            )
-        )
-
-        val buttonsLayout = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-        }
-
-        shareButton = createButton(context, R.drawable.msg_share, false) {
-            pluginCellDelegate?.sharePlugin()
-        }
-        buttonsLayout.addView(
-            shareButton,
-            LayoutHelper.createFrame(40, 40f, Gravity.LEFT or Gravity.TOP, 0f, 0f, 8f, 0f)
-        )
-
-        openInButton = createButton(context, R.drawable.msg_openin, false) {
-            pluginCellDelegate?.openInExternalApp()
-        }
-        buttonsLayout.addView(
-            openInButton,
-            LayoutHelper.createFrame(40, 40f, Gravity.LEFT or Gravity.TOP, 0f, 0f, 8f, 0f)
-        )
-
-        pinButton = createButton(context, R.drawable.msg_pin, false) {
-            pluginCellDelegate?.pinPlugin(this)
-        }
-        buttonsLayout.addView(
-            pinButton,
-            LayoutHelper.createFrame(40, 40f, Gravity.LEFT or Gravity.TOP, 0f, 0f, 8f, 0f)
-        )
-
-        settingsButton = createButton(context, R.drawable.msg_settings, false) {
-            pluginCellDelegate?.openPluginSettings()
-        }.apply {
-            visibility = GONE
-        }
-        buttonsLayout.addView(
-            settingsButton,
-            LayoutHelper.createFrame(40, 40f, Gravity.LEFT or Gravity.TOP, 0f, 0f, 8f, 0f)
-        )
-
-        deleteButton = createButton(context, R.drawable.msg_delete, true) {
-            pluginCellDelegate?.deletePlugin()
-        }
-
-        addView(
-            deleteButton,
-            LayoutHelper.createFrame(40, 40f, Gravity.RIGHT or Gravity.BOTTOM, 0f, 0f, 16f, 8f)
-        )
-        contentLayout.addView(
-            buttonsLayout,
-            LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM or Gravity.LEFT)
-        )
-
-        checkBox = Switch(context).apply {
-            setColors(
-                Theme.key_switchTrack,
-                Theme.key_switchTrackChecked,
-                Theme.key_windowBackgroundWhite,
-                Theme.key_windowBackgroundWhite,
-            )
-            isFocusable = false
-        }
-        addView(
-            checkBox,
-            LayoutHelper.createFrame(37, 40f, Gravity.RIGHT or Gravity.TOP, 0f, 16f, 24f, 0f)
-        )
-
-        setCompact(pluginsCompactView)
+        more.addView(tools, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0f, 10f, 0f, 0f))
+        texts.addView(more, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        addView(texts, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+        toggle.setOnClickListener { delegate?.togglePlugin(this) }
+        updateColors()
     }
 
-    fun setCompact(compact: Boolean) {
-        if (compactMode == compact) {
-            return
-        }
-        compactMode = compact
-        updateLayout()
-    }
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(
-            MeasureSpec.makeMeasureSpec(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.EXACTLY),
-            heightMeasureSpec,
-        )
-    }
-
-    private fun updateLayout() {
-        val plugin = plugin ?: return
-
-        val textLayout = headerLayout.getChildAt(1) as LinearLayout
-        headerLayout.orientation =
-            if (compactMode) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
-
-        val imageLp = imageView.layoutParams as LinearLayout.LayoutParams
-        imageLp.rightMargin = if (compactMode) dp(16f) else 0
-        imageLp.bottomMargin = if (compactMode) 0 else dp(12f)
-        imageLp.width = if (compactMode) dp(49f) else dp(56f)
-        imageLp.height = if (compactMode) dp(49f) else dp(56f)
-
-        val textLp = textLayout.layoutParams as LinearLayout.LayoutParams
-        textLp.gravity = if (compactMode) Gravity.CENTER_VERTICAL else Gravity.LEFT
-
-        pluginNameView.isSingleLine = compactMode
-        subtitleView.isSingleLine = compactMode
-
-        val showImage = plugin.getPack() != null && plugin.getIndex() >= 0
-        val paddingRight =
-            if ((compactMode && !plugin.hasError()) || (!compactMode && !showImage && !plugin.hasError())) dp(
-                61f
-            ) else 0
-        pluginNameView.setPadding(0, 0, paddingRight, 0)
-        pluginNameView.post {
-            subtitleView.setPadding(0, 0, if (pluginNameView.lineCount > 1) 0 else paddingRight, 0)
-        }
-
-        requestLayout()
+    override fun updateColors() {
+        val colors = HomeColors(resourcesProvider, PageTint.PLUGINS)
+        plate.setColors(colors)
+        toggle.setColors(colors)
+        arrayOf(settingsButton, pinButton, shareButton, openInButton, deleteButton).forEach { it.setColors(colors) }
+        nameView.setTextColor(colors.ink)
+        val link = colors.readable(colors.a, if (colors.dark) .35f else .1f)
+        subtitleView.setTextColor(colors.sub)
+        subtitleView.setLinkTextColor(link)
+        descriptionView.setLinkTextColor(link)
+        descriptionView.setTextColor(if (plugin?.let { it.hasError() || it.isNotResponding() } == true) RED else colors.sub)
     }
 
     fun set(plugin: Plugin?, pluginCellDelegate: PluginCellDelegate?) {
-        if (plugin == null || pluginCellDelegate == null) {
-            return
-        }
-
-        this.pluginCellDelegate = pluginCellDelegate
+        if (plugin == null || pluginCellDelegate == null) return
+        val same = this.plugin?.getId() == plugin.getId()
+        delegate = pluginCellDelegate
         this.plugin = plugin
 
-        updatePluginIconOutlineProvider()
-        setPinned(PluginsController.isPluginPinned(plugin.getId()))
-
-        openInButton.visibility =
-            if (pluginCellDelegate.canOpenInExternalApp()) VISIBLE else GONE
-
-        val showImage = plugin.getPack() != null && plugin.getIndex() >= 0
-        imageView.visibility = if (showImage) VISIBLE else GONE
-
-        if (showImage) {
-            MediaDataController.getInstance(UserConfig.selectedAccount)
-                .setPlaceholderImageByIndex(
-                    imageView,
-                    plugin.getPack(),
-                    plugin.getIndex(),
-                    "100_100"
-                )
+        val broken = plugin.isNotResponding() || plugin.hasError()
+        val hasImage = plugin.getPack() != null && plugin.getIndex() >= 0
+        imageView.visibility = if (hasImage) VISIBLE else GONE
+        plate.visibility = if (hasImage) GONE else VISIBLE
+        if (hasImage) {
+            MediaDataController.getInstance(UserConfig.selectedAccount).setPlaceholderImageByIndex(imageView, plugin.getPack(), plugin.getIndex(), "100_100")
         } else {
             imageView.setImageDrawable(null)
+            plate.set(if (broken) PageIcon.BUG else PageIcon.PUZZLE, if (broken) RED else PluginScenes.colorOf(plugin.getId()))
         }
+        plate.setOn(plugin.isEnabled() || broken, same)
+        imageView.alpha = if (plugin.isEnabled() || broken) 1f else .5f
 
-        pluginNameView.text = plugin.getName()
-        subtitleView.text =
-            SpannableStringBuilder(if (compactMode) "v" else LocaleController.getString(R.string.PluginVersion) + " ")
-                .append(plugin.getVersion())
-                .append(" • ")
-                .append(LocaleUtils.formatWithUsernames(plugin.getAuthor()))
-
-        when {
-            plugin.isNotResponding() -> bindNotRespondingState()
-            plugin.hasError() -> bindErrorState()
-            else -> bindNormalState()
-        }
-
-        requirementsLayout.setRequirements(plugin.getRequirements())
-        updateLayout()
-
-        checkBox.setChecked(plugin.isEnabled(), false)
-        checkBox.setOnClickListener {
-            pluginCellDelegate.togglePlugin(this)
-        }
-
-        AndroidUtilities.updateViewVisibilityAnimated(
-            settingsButton,
-            plugin.isEnabled() && PluginsController.getInstance().hasPluginSettings(plugin.getId()),
-            0.5f,
-            true,
-            false,
-        )
-    }
-
-    private fun bindNotRespondingState() {
-        descriptionView.text = LocaleController.getString(R.string.PluginIsNotResponding)
-        descriptionView.setTextColor(Theme.getColor(Theme.key_text_RedRegular))
-        descriptionView.typeface =
-            AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MONO)
-        descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f)
-        descriptionView.setOnClickListener(null)
-        checkBox.visibility = GONE
-        updateDeleteButton()
-    }
-
-    private fun updateDeleteButton() {
-        val plugin = plugin ?: return
-        val notResponding = plugin.isNotResponding()
-        deleteButton.colorFilter = PorterDuffColorFilter(
-            Theme.getColor(if (!notResponding) Theme.key_text_RedRegular else Theme.key_windowBackgroundWhiteGrayIcon),
-            PorterDuff.Mode.MULTIPLY,
-        )
-        deleteButton.background = Theme.createSelectorDrawable(
-            if (!notResponding) Theme.multAlpha(
-                Theme.getColor(Theme.key_text_RedRegular),
-                0.12f
-            ) else Theme.getColor(Theme.key_dialogButtonSelector),
-            1,
-            dp(20f),
-        )
-        deleteButton.setImageResource(if (!notResponding) R.drawable.msg_delete else R.drawable.ic_ab_other)
-    }
-
-    private fun bindErrorState() {
-        val plugin = plugin ?: return
-        descriptionView.text = plugin.getError()?.localizedMessage
-        descriptionView.setTextColor(Theme.getColor(Theme.key_text_RedRegular))
-        descriptionView.typeface =
-            AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MONO)
-        descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12f)
-        descriptionView.setOnClickListener {
-            val errorMessage = AppUtils.stackTraceToString(plugin.getError())
-            if (AndroidUtilities.addToClipboard(errorMessage)) {
-                BulletinFactory.of(LaunchActivity.getSafeLastFragment())
-                    .createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show()
+        nameView.text = plugin.getName()
+        subtitleView.text = SpannableStringBuilder(plugin.getVersion() ?: "").apply {
+            plugin.getAuthor()?.takeIf { it.isNotEmpty() }?.let {
+                if (isNotEmpty()) append(" · ")
+                append(LocaleUtils.formatWithUsernames(it))
             }
         }
-        checkBox.visibility = GONE
-        updateDeleteButton()
-    }
+        subtitleView.visibility = if (TextUtils.isEmpty(subtitleView.text)) GONE else VISIBLE
 
-    private fun bindNormalState() {
-        val plugin = plugin ?: return
-        descriptionView.text = LocaleUtils.fullyFormatText(plugin.getDescription())
-        descriptionView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText))
-        descriptionView.typeface =
-            AndroidUtilities.regular()
-        descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
-        descriptionView.setOnClickListener(null)
-        checkBox.visibility = VISIBLE
-        updateDeleteButton()
-    }
-
-    fun setChecked(checked: Boolean, animated: Boolean) {
-        checkBox.setChecked(checked, animated)
-    }
-
-    fun setPinned(pinned: Boolean) {
-        pinButton.setImageResource(if (pinned) R.drawable.msg_unpin else R.drawable.msg_pin)
-    }
-
-    private fun createButton(
-        context: Context,
-        @DrawableRes iconResId: Int,
-        isRed: Boolean,
-        onClickListener: OnClickListener,
-    ): ImageView {
-        return ImageView(context).apply {
-            applyClickAnimation(this)
-            scaleType = ImageView.ScaleType.CENTER
-            setImageResource(iconResId)
-            colorFilter = PorterDuffColorFilter(
-                Theme.getColor(if (isRed) Theme.key_text_RedRegular else Theme.key_windowBackgroundWhiteGrayIcon),
-                PorterDuff.Mode.MULTIPLY,
-            )
-            background = Theme.createSelectorDrawable(
-                if (isRed) Theme.multAlpha(
-                    Theme.getColor(Theme.key_text_RedRegular),
-                    0.12f
-                ) else Theme.getColor(Theme.key_dialogButtonSelector),
-                1,
-                dp(20f),
-            )
-            setOnClickListener(onClickListener)
+        descriptionView.typeface = if (broken && !plugin.isNotResponding()) AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_MONO) else AndroidUtilities.regular()
+        descriptionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, if (broken && !plugin.isNotResponding()) 12f else 14f)
+        descriptionView.text = when {
+            plugin.isNotResponding() -> LocaleController.getString(R.string.PluginIsNotResponding)
+            plugin.hasError() -> plugin.getError()?.localizedMessage ?: plugin.getError()?.toString()
+            else -> LocaleUtils.fullyFormatText(plugin.getDescription())
         }
-    }
-
-    private fun applyClickAnimation(view: View) {
-        view.setOnTouchListener { v, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    v.isPressed = true
-                    v.animate()
-                        .scaleX(0.85f)
-                        .scaleY(0.85f)
-                        .setDuration(80)
-                        .start()
-                    true
+        descriptionView.visibility = if (TextUtils.isEmpty(descriptionView.text)) GONE else VISIBLE
+        if (plugin.hasError() && !plugin.isNotResponding()) {
+            descriptionView.setOnClickListener {
+                if (AndroidUtilities.addToClipboard(AppUtils.stackTraceToString(plugin.getError()))) {
+                    BulletinFactory.of(LaunchActivity.getSafeLastFragment()).createCopyBulletin(LocaleController.getString(R.string.TextCopied)).show()
                 }
-
-                MotionEvent.ACTION_UP -> {
-                    v.isPressed = false
-                    val isClick =
-                        event.x >= 0 && event.x <= v.width && event.y >= 0 && event.y <= v.height
-                    if (isClick) {
-                        v.performClick()
-                    }
-                    v.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(350)
-                        .setInterpolator(OvershootInterpolator(1.5f))
-                        .start()
-                    true
-                }
-
-                MotionEvent.ACTION_CANCEL -> {
-                    v.isPressed = false
-                    v.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(350)
-                        .setInterpolator(OvershootInterpolator(1.5f))
-                        .start()
-                    true
-                }
-
-                else -> false
             }
+        } else {
+            descriptionView.setOnClickListener(null)
+            descriptionView.isClickable = false
         }
+        requirementsView.setRequirements(plugin.getRequirements())
+
+        toggle.visibility = if (broken) GONE else VISIBLE
+        toggle.setChecked(plugin.isEnabled(), same)
+        toggle.contentDescription = plugin.getName()
+        settingsButton.visibility = if (plugin.isEnabled() && PluginsController.getInstance().hasPluginSettings(plugin.getId())) VISIBLE else GONE
+        openInButton.visibility = if (pluginCellDelegate.canOpenInExternalApp()) VISIBLE else GONE
+        setPinned(PluginsController.isPluginPinned(plugin.getId()), same)
+
+        // in the compact list a tap opens the rest of the card
+        val compact = pluginsCompactView && !broken
+        more.visibility = if (compact && plugin.getId() !in opened) GONE else VISIBLE
+        setOnClickListener(if (!compact) null else OnClickListener {
+            if (!opened.remove(plugin.getId())) opened.add(plugin.getId())
+            val open = plugin.getId() in opened
+            more.visibility = if (open) VISIBLE else GONE
+            if (open) {
+                more.alpha = 0f
+                more.animate().alpha(1f).setDuration(260).start()
+            }
+        })
+        isClickable = compact
+        updateColors()
     }
 
-    private fun getPluginIconRadiusDp(): Int {
-        return max(getSectionRadiusDp() - 16, 8)
-    }
-
-    private fun createPluginIconOutlineProvider() =
-        ViewOutlineProviderImpl.boundsWithRoundRect(dp(getPluginIconRadiusDp().toFloat()).toFloat())
-
-    private fun updatePluginIconOutlineProvider() {
-        imageView.outlineProvider = createPluginIconOutlineProvider()
-        imageView.invalidateOutline()
-    }
+    fun setPinned(pinned: Boolean, animated: Boolean = true) = pinButton.setActive(pinned, animated)
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        NotificationCenter.getGlobalInstance()
-            .addObserver(this, NotificationCenter.pluginSettingsRegistered)
-        NotificationCenter.getGlobalInstance()
-            .addObserver(this, NotificationCenter.pluginSettingsUnregistered)
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginSettingsRegistered)
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginSettingsUnregistered)
     }
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        NotificationCenter.getGlobalInstance()
-            .removeObserver(this, NotificationCenter.pluginSettingsRegistered)
-        NotificationCenter.getGlobalInstance()
-            .removeObserver(this, NotificationCenter.pluginSettingsUnregistered)
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pluginSettingsRegistered)
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pluginSettingsUnregistered)
     }
 
     override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
         val plugin = plugin ?: return
-        if (id == NotificationCenter.pluginSettingsRegistered || id == NotificationCenter.pluginSettingsUnregistered) {
-            val pluginId = args.firstOrNull() as? String ?: return
-            if (pluginId == plugin.getId()) {
-                AndroidUtilities.updateViewVisibilityAnimated(
-                    settingsButton,
-                    id == NotificationCenter.pluginSettingsRegistered && plugin.isEnabled(),
-                    0.5f,
-                    true,
-                    true,
-                )
+        if (args.firstOrNull() as? String != plugin.getId()) return
+        AndroidUtilities.runOnUIThread {
+            if (this.plugin === plugin) {
+                settingsButton.visibility = if (id == NotificationCenter.pluginSettingsRegistered && plugin.isEnabled()) VISIBLE else GONE
             }
         }
     }
@@ -571,7 +241,7 @@ class PluginCell(context: Context) : FrameLayout(context),
             currentAccount: Int,
             classGuid: Int,
             resourcesProvider: Theme.ResourcesProvider?,
-        ): PluginCell = PluginCell(context)
+        ): PluginCell = PluginCell(context, resourcesProvider)
 
         override fun bindView(
             view: View,
@@ -611,9 +281,17 @@ class PluginCell(context: Context) : FrameLayout(context),
                     `object` = plugin
                     object2 = pluginCellDelegate
                     intValue =
-                        (if (plugin.isNotResponding()) 1 else 0) or (if (plugin.isEnabled()) 2 else 0) or (if (plugin.hasError()) 4 else 0)
+                        (if (plugin.isNotResponding()) 1 else 0) or (if (plugin.isEnabled()) 2 else 0) or (if (plugin.hasError()) 4 else 0) or
+                            (if (pluginsCompactView) 8 else 0) or (if (PluginsController.isPluginPinned(plugin.getId())) 16 else 0)
                 }
             }
         }
+    }
+
+    private companion object {
+        const val RED = 0xFFFF3B30.toInt()
+
+        /** the cards that are open in the compact list */
+        val opened = HashSet<String>()
     }
 }

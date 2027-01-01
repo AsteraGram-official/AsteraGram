@@ -5682,6 +5682,10 @@ public class AndroidUtilities {
             return;
         }
         BaseFragment openingFragment = parentLayout.getFragmentStack().get(parentLayout.getFragmentStack().size() - 1);
+        if (openingFragment instanceof com.asteragram.messenger.preferences.chats.ChatToolsActivity) {
+            ((com.asteragram.messenger.preferences.chats.ChatToolsActivity) openingFragment).openRow(rowName);
+            return;
+        }
         try {
             Field listViewField = openingFragment.getClass().getDeclaredField("listView");
             listViewField.setAccessible(true);

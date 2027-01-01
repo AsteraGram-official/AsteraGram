@@ -168,6 +168,12 @@ public abstract class HomeScene extends View implements PageLive {
             invalidate();
         }
 
+        /** Is there at once. */
+        void jump(float value) {
+            from = to = value;
+            since = 0;
+        }
+
         float target() {
             return to;
         }

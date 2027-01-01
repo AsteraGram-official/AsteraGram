@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.LocaleController.formatPluralString;
 import static org.telegram.messenger.LocaleController.formatString;
@@ -3390,7 +3391,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 if (open_settings == 1) {
                     fragment = new SettingsActivity();
                 } else if (open_settings == 2) {
-                    fragment = new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC);
+                    fragment = new ChatToolsActivity();
                 } else if (open_settings == 3) {
                     fragment = new SessionsActivity(0);
                 } else if (open_settings == 4) {

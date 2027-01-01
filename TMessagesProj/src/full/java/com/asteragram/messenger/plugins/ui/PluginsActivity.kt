@@ -15,7 +15,6 @@ package com.asteragram.messenger.plugins.ui
 
 import android.content.Context
 import android.content.DialogInterface
-import android.text.TextUtils
 import android.view.View
 import android.widget.EditText
 import android.widget.TextView
@@ -24,25 +23,29 @@ import com.asteragram.messenger.editor
 import com.asteragram.messenger.pinnedPlugins
 import com.asteragram.messenger.plugins.Plugin
 import com.asteragram.messenger.plugins.PluginsController
-import com.asteragram.messenger.plugins.catalog.ui.PluginRepositoriesActivity
-import com.asteragram.messenger.plugins.ui.components.EmptyPluginsView
+import com.asteragram.messenger.plugins.catalog.ui.PluginCatalogActivity
 import com.asteragram.messenger.plugins.ui.components.PluginCell
 import com.asteragram.messenger.plugins.ui.components.PluginCellDelegate
 import com.asteragram.messenger.plugins.utils.PluginsWatchdog
+import com.asteragram.messenger.pluginsCompactView
 import com.asteragram.messenger.pluginsEngine
 import com.asteragram.messenger.preferences.BasePreferencesActivity
+import com.asteragram.messenger.preferences.home.PageChips
+import com.asteragram.messenger.preferences.home.PageEmpty
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PagePair
+import com.asteragram.messenger.preferences.home.PageText
+import com.asteragram.messenger.preferences.home.PageTint
+import com.asteragram.messenger.preferences.home.PluginScenes
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController
-import org.telegram.messenger.MediaDataController
 import org.telegram.messenger.MessagesController
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
-import org.telegram.messenger.UserConfig
 import org.telegram.ui.ActionBar.ActionBarMenuItem
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
-import org.telegram.ui.Cells.TextCheckCell
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -52,7 +55,11 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     private var query: String? = null
     private var searchItem: ActionBarMenuItem? = null
     private var infoItem: ActionBarMenuItem? = null
-    private var emptyView: EmptyPluginsView? = null
+    private lateinit var puzzle: PluginScenes.Puzzle
+    private lateinit var tiles: PagePair
+    private lateinit var compact: PageChips
+    private lateinit var nothing: PageEmpty
+    private lateinit var notFound: PageEmpty
     private var isSwitchingEngineState = false
     private var destroyed = false
     private val pendingPluginOperations = HashSet<String>()
@@ -93,7 +100,24 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
         )
     }
 
+    override val pageTint get() = PageTint.PLUGINS
+
     override fun createView(context: Context): View {
+        val colors = pageColors
+        puzzle = PluginScenes.Puzzle(context)
+        puzzle.setColors(colors)
+        puzzle.setTogether(pluginsEngine, false)
+        tiles = PagePair(context, colors)
+            .addLink(PluginScenes.Big(context, PageIcon.NEWS).apply { setColors(colors) }, LocaleController.getString(R.string.AsteraPluginsCatalog), LocaleController.getString(R.string.AsteraPluginsCatalogInfo)) { openCatalog() }
+            .addLink(PluginScenes.Big(context, PageIcon.SHIELD).apply { setColors(colors) }, LocaleController.getString(R.string.AsteraPluginsGuard), LocaleController.getString(R.string.AsteraPluginsGuardInfo)) { presentFragment(PluginsInfoActivity()) }
+        compact = PageChips(context, colors) { _, _ ->
+            pluginsCompactView = !pluginsCompactView
+            compact.setSelected(0, pluginsCompactView, true)
+            listView.adapter?.update(true)
+        }.add(LocaleController.getString(R.string.AsteraPluginsCompact))
+        compact.setSelected(0, pluginsCompactView, false)
+        nothing = PageEmpty(context, PageIcon.PUZZLE, LocaleController.getString(R.string.AsteraPluginsNone), LocaleController.getString(R.string.AsteraPluginsNoneInfo), colors)
+        notFound = PageEmpty(context, PageIcon.SEARCH, LocaleController.getString(R.string.AsteraPluginsNotFound), null, colors)
         val contentView = super.createView(context)
 
         searchItem = actionBar.menu
@@ -131,7 +155,8 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
             false,
         )
 
-        infoItem = actionBar.menu.addItem(1, R.drawable.msg_info)
+        infoItem = actionBar.menu.addItem(1, R.drawable.msg_settings)
+        infoItem?.contentDescription = LocaleController.getString(R.string.AsteraGuardTitle)
         infoItem?.setOnClickListener { presentFragment(PluginsInfoActivity()) }
 
         listView.setOnScrollListener(object : RecyclerView.OnScrollListener() {
@@ -151,100 +176,42 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         if (!searching) {
-            items.add(
-                UItem.asRippleCheck(
-                    0,
-                    LocaleController.getString(R.string.EnablePluginsEngine)
-                ).setChecked(pluginsEngine).also { it.checkRippleUntinted = true }
-            )
+            items.add(UItem.asCustomShadow(puzzle))
+            items.add(uSwitch(Item.ENGINE, PageIcon.PUZZLE, LocaleController.getString(R.string.AsteraPluginsOn), pluginsEngine, locked = isSwitchingEngineState, linkAlias = "pluginsEngine"))
+            items.add(PageText.Factory.gap())
+            items.add(UItem.asCustomShadow(tiles))
         }
-        if (!pluginsEngine) {
+        if (!pluginsEngine) return
+
+        val all = HashMap(PluginsController.getInstance().plugins)
+        val text = query?.trim()?.lowercase().orEmpty()
+        val shown = if (searching && text.isNotEmpty()) all.filterValues { it.getName().lowercase().contains(text) || it.getAuthor().orEmpty().lowercase().contains(text) } else all
+        if (shown.isEmpty()) {
+            items.add(PageText.Factory.gap())
+            items.add(UItem.asCustom(if (searching) notFound else nothing))
             return
         }
-
-        val plugins = HashMap(PluginsController.getInstance().plugins)
-
         if (!searching) {
-            items.add(UItem.asShadow())
-            items.add(uButton(CATALOG_ID, LocaleController.getString(R.string.PluginCatalog), R.drawable.settings_business, searchable = false, showDivider = false))
-            items.add(UItem.asShadow())
+            items.add(PageText.Factory.gap(4))
+            hosted(uSwitch(Item.COMPACT, PageIcon.SLIDERS, LocaleController.getString(R.string.AsteraPluginsCompact), pluginsCompactView, linkAlias = "pluginsCompactView"), COMPACT_HOST)
+            items.add(UItem.asCustomShadow(COMPACT_HOST, compact))
         }
+        val pinned = pinnedPlugins.mapNotNull { shown[it] }
+        val installed = shown.values
+            .filterNot { PluginsController.isPluginPinned(it.getId()) }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.getName() })
+        addPlugins(items, pinned, R.string.AsteraSettingsPinnedPlugins)
+        addPlugins(items, installed, R.string.AsteraSettingsInstalledPlugins)
+        items.add(PageText.Factory.gap(24))
+    }
 
-        items.add(UItem.asSpace(AndroidUtilities.dp(8f)).setTransparent(true))
-
-        if (searching && !TextUtils.isEmpty(query)) {
-            plugins.values.removeIf { plugin ->
-                !plugin.getName().lowercase().contains(query!!.lowercase())
-            }
+    private fun addPlugins(items: ArrayList<UItem>, plugins: List<Plugin>, title: Int) {
+        if (plugins.isEmpty()) return
+        if (!searching) items.add(PageText.Factory.section(LocaleController.getString(title)))
+        plugins.forEachIndexed { index, plugin ->
+            if (index > 0) items.add(PageText.Factory.gap())
+            items.add(createPluginItem(plugin))
         }
-
-        if (plugins.isEmpty()) {
-            if (emptyView == null) {
-                emptyView = EmptyPluginsView(context, resourceProvider)
-            }
-            val localEmptyView = emptyView ?: return
-
-            if (searching) {
-                if (localEmptyView.tag == null || localEmptyView.tag as Int != 1) {
-                    MediaDataController.getInstance(UserConfig.selectedAccount)
-                        .setPlaceholderImage(
-                            localEmptyView.backupImageView,
-                            "AnimatedEmojies",
-                            "\uD83D\uDD0E",
-                            "100_100"
-                        )
-                    localEmptyView.setTitle(null)
-                    localEmptyView.setText(LocaleController.getString(R.string.PluginsNotFound))
-                    localEmptyView.setButton(null, null)
-                    localEmptyView.tag = 1
-                }
-            } else {
-                if (localEmptyView.tag == null || localEmptyView.tag as Int != 2) {
-                    MediaDataController.getInstance(UserConfig.selectedAccount)
-                        .setPlaceholderImage(
-                            localEmptyView.backupImageView,
-                            "AnimatedEmojies",
-                            "\uD83D\uDCC2",
-                            "100_100"
-                        )
-                    localEmptyView.setTitle(LocaleController.getString(R.string.PluginsEmptyTitle))
-                    localEmptyView.setText(LocaleUtils.formatWithUsernames(LocaleController.getString(R.string.PluginsEmptyInfo)))
-                    localEmptyView.setButton(null, null)
-                    localEmptyView.tag = 2
-                }
-            }
-
-            items.add(
-                UItem.asFullscreenCustom(
-                    localEmptyView,
-                    AndroidUtilities.dp(if (searching) 148f else 128f),
-                    true
-                ).setTransparent(true)
-            )
-        } else {
-            val pinned = pinnedPlugins.mapNotNull { plugins[it] }
-            val installed = plugins.values
-                .filterNot { PluginsController.isPluginPinned(it.getId()) }
-                .sortedWith(Comparator.comparing(Plugin::getName))
-
-            if (!searching && pinned.isNotEmpty()) {
-                items.add(UItem.asHeader(LocaleController.getString(R.string.AsteraSettingsPinnedPlugins)))
-            }
-            pinned.forEach { plugin ->
-                items.add(createPluginItem(plugin))
-                items.add(UItem.asSpace(AndroidUtilities.dp(8f)))
-            }
-
-            if (!searching && installed.isNotEmpty()) {
-                items.add(UItem.asHeader(LocaleController.getString(R.string.AsteraSettingsInstalledPlugins)))
-            }
-            installed.forEach { plugin ->
-                items.add(createPluginItem(plugin))
-                items.add(UItem.asSpace(AndroidUtilities.dp(8f)))
-            }
-        }
-
-        items.add(UItem.asSpace(AndroidUtilities.dp(4f)).setTransparent(true))
     }
 
     private fun createPluginItem(plugin: Plugin): UItem {
@@ -348,9 +315,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
                 if (!isCurrentPlugin(plugin)) return
                 val isPinned = PluginsController.isPluginPinned(plugin.getId())
                 PluginsController.setPluginPinned(plugin.getId(), !isPinned)
-                (view as? PluginCell)?.setPinned(!isPinned)
-                refreshPlugins()
-                listView.smoothScrollToPosition(0)
+                if (isViewReady()) listView.adapter?.update(true)
             }
 
             override fun canOpenInExternalApp(): Boolean {
@@ -362,35 +327,17 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     }
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        if (!isViewReady() || listView.adapter?.getItem(position) !== item) return
-        when {
-            item.id == CATALOG_ID && pluginsEngine && !searching -> openCatalog()
-            item.viewType == UniversalAdapter.VIEW_TYPE_CHECKRIPPLE -> togglePluginsEngine(view, item)
-        }
+        if (isViewReady() && item.id == Item.ENGINE.ordinal + 1) togglePluginsEngine()
     }
 
-    private fun togglePluginsEngine(view: View, item: UItem) {
-        if (isSwitchingEngineState) {
-            return
-        }
-        val textCheckCell = view as? TextCheckCell ?: return
+    private fun togglePluginsEngine() {
+        if (isSwitchingEngineState) return
         isSwitchingEngineState = true
 
         pluginsEngine = !pluginsEngine
         editor.putBoolean("pluginsEngine", pluginsEngine).apply()
-
-        textCheckCell.isChecked = pluginsEngine.also { item.checked = it }
-        textCheckCell.setColors(
-            Theme.key_windowBackgroundWhiteBlackText,
-            Theme.key_switchTrackBlue,
-            Theme.key_switchTrackBlueChecked,
-            Theme.key_switchTrackBlueThumb,
-            Theme.key_switchTrackBlueThumbChecked
-        )
-        textCheckCell.setBackgroundColorAnimated(
-            pluginsEngine,
-            Theme.getColor(Theme.key_windowBackgroundWhite),
-        )
+        puzzle.setTogether(pluginsEngine, true)
+        listView.adapter?.update(true)
 
         val onDone = Runnable {
             AndroidUtilities.runOnUIThread {
@@ -417,7 +364,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
     }
 
     private fun openCatalog() {
-        presentFragment(PluginRepositoriesActivity())
+        presentFragment(PluginCatalogActivity())
     }
 
     override fun onFragmentCreate(): Boolean {
@@ -454,7 +401,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
                     refreshPlugins()
                 }
 
-                NotificationCenter.reloadInterface -> listView.invalidateViews()
+                NotificationCenter.reloadInterface -> refreshPlugins()
                 NotificationCenter.pluginIsNotResponding -> refreshPlugins()
             }
         }
@@ -470,7 +417,11 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
         return super.onBackPressed(invoked)
     }
 
-    companion object {
-        private const val CATALOG_ID = -100
+    private enum class Item {
+        ENGINE, COMPACT
+    }
+
+    private companion object {
+        const val COMPACT_HOST = -100
     }
 }

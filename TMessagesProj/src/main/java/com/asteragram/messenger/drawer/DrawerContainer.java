@@ -13,6 +13,7 @@
 
 package com.asteragram.messenger.drawer;
 
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
@@ -237,7 +238,7 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
             AndroidUtilities.runOnUIThread(() -> {
                 var fragment = getLastFragment();
                 if (fragment != null) {
-                    fragment.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                    fragment.presentFragment(new ChatToolsActivity());
                 }
             }, PROFILE_NAVIGATION_DELAY_MS);
         });

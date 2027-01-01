@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import static org.telegram.messenger.LocaleController.formatString;
 import static org.telegram.messenger.LocaleController.getString;
 import static org.telegram.messenger.MessagesController.findUpdatesAndRemove;
@@ -342,7 +343,7 @@ public class LinkManager {
 
         // legacy paths:
         if ("theme".equalsIgnoreCase(first) || "themes".equalsIgnoreCase(first)) { // open_settings = 2;
-            presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+            presentFragment(new ChatToolsActivity());
             return true;
         }
         if ("devices".equalsIgnoreCase(first)) { // open_settings = 3;
@@ -547,7 +548,7 @@ public class LinkManager {
 
         if ("chat".equalsIgnoreCase(first) && "browser".equalsIgnoreCase(second)) {
             if (TextUtils.isEmpty(third)) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ChatToolsActivity());
                 scrollTo("browserRow");
                 return true;
             }
@@ -1052,27 +1053,27 @@ public class LinkManager {
             }
 
             if ("pause-music".equalsIgnoreCase(second)) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ChatToolsActivity());
                 scrollTo("pauseOnMediaRow");
                 return true;
             }
             if ("pause-music-on-record".equalsIgnoreCase(second)) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ChatToolsActivity());
                 scrollTo("pauseOnRecordRow");
                 return true;
             }
             if ("raise-to-listen".equalsIgnoreCase(second)) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ChatToolsActivity());
                 scrollTo("raiseToListenRow");
                 return true;
             }
             if ("raise-to-speak".equalsIgnoreCase(second)) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ChatToolsActivity());
                 scrollTo("raiseToSpeakRow");
                 return true;
             }
             if ("show-18-contnet".equalsIgnoreCase(second)) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentFragment(new ChatToolsActivity());
                 scrollTo("sensitiveContentRow");
                 return true;
             }
@@ -1155,7 +1156,11 @@ public class LinkManager {
                 return true;
             }
 
-            presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+            if ("app-icon".equalsIgnoreCase(second)) {
+                presentFragment(new com.asteragram.messenger.appicons.ui.AppIconsActivity());
+                return true;
+            }
+            presentFragment(new ChatToolsActivity());
             if ("wallpaper".equalsIgnoreCase(second) || "wallpapers".equalsIgnoreCase(second)) {
                 scrollTo("backgroundRow");
             }
@@ -1174,8 +1179,6 @@ public class LinkManager {
                 scrollTo("liteModeRow");
             if ("stickers-and-emoji".equalsIgnoreCase(second))
                 scrollTo("stickersRow");
-            if ("app-icon".equalsIgnoreCase(second))
-                scrollTo("appIconSelectorRow");
             if ("tap-for-next-media".equalsIgnoreCase(second))
                 scrollTo("nextMediaTapRow");
 

@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -47110,7 +47111,7 @@ public class ChatActivity extends BaseFragment implements
                                         getMessagesController().setContentSettings(true);
                                         BulletinFactory.of(ChatActivity.this)
                                             .createSimpleBulletinDetail(R.raw.chats_infotip, AndroidUtilities.replaceArrows(AndroidUtilities.premiumText(getString(R.string.SensitiveContentSettingsToast), () -> {
-                                                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC).highlightSensitiveRow());
+                                                presentFragment(new ChatToolsActivity().highlightSensitive());
                                             }), true))
                                             .show(true);
                                         reveal.run(true);

@@ -27,7 +27,7 @@ public final class PageHead extends View implements Theme.Colorable {
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final CharSequence title;
+    private CharSequence title;
     private HomeColors colors;
     private StaticLayout layout;
     private float entrance = 1;
@@ -41,6 +41,15 @@ public final class PageHead extends View implements Theme.Colorable {
         setContentDescription(title);
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
             setAccessibilityHeading(true);
+        }
+    }
+
+    public void setTitle(CharSequence value) {
+        if (!android.text.TextUtils.equals(title, value)) {
+            title = value;
+            setContentDescription(value);
+            requestLayout();
+            invalidate();
         }
     }
 

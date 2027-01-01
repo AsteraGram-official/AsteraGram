@@ -186,7 +186,8 @@ public final class PageRow extends View implements Theme.Colorable {
         return look.kind == RowLook.SWITCH;
     }
 
-    private void setChecked(boolean value, boolean animated) {
+    /** The item of the list is changed by whoever calls this. */
+    public void setChecked(boolean value, boolean animated) {
         if (checked == value) {
             if (animator == null) {
                 thumb = shown = value ? 1 : 0;
@@ -293,6 +294,17 @@ public final class PageRow extends View implements Theme.Colorable {
             .setMaxLines(lines).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).setLineSpacing(dpf2(1), 1f).build();
     }
 
+    private static float longestWord(CharSequence text, TextPaint paint) {
+        float longest = 0;
+        for (int i = 0, from = 0; i <= text.length(); i++) {
+            if (i == text.length() || text.charAt(i) == ' ') {
+                longest = Math.max(longest, paint.measureText(text, from, i));
+                from = i + 1;
+            }
+        }
+        return longest;
+    }
+
     private void makeTexts(int width) {
         if (madeWidth == width) {
             return;
@@ -308,7 +320,8 @@ public final class PageRow extends View implements Theme.Colorable {
             final float word = titleText == null ? 0 : Layout.getDesiredWidth(titleText, titlePaint);
             // a short name leaves its room to the value
             final float most = Math.max(space * .45f, space - word - dpf2(12));
-            final float taken = Math.min(wanted, most);
+            // and its longest word is never cut in two
+            final float taken = Math.min(wanted, Math.max(most, Math.min(space * .6f, longestWord(valueText, valuePaint) + 1)));
             value = make(valueText, valuePaint, taken, 2, true);
             space -= taken + dpf2(10);
         }

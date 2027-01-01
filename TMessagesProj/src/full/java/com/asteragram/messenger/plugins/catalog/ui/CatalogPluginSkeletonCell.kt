@@ -55,11 +55,11 @@ class CatalogPluginSkeletonCell(
         updateColors()
         updateGradient()
         val paint = getPaint()
-        val textEnd = measuredWidth - dp(CatalogPluginCell.PADDING)
+        val textEnd = measuredWidth - dp(PADDING)
 
-        val padding = CatalogPluginCell.PADDING
-        val iconEnd = padding + CatalogPluginCell.ICON_SIZE
-        drawRect(canvas, padding, padding, dp(iconEnd).toFloat(), iconEnd, CatalogPluginCell.getIconRadius(), paint)
+        val padding = PADDING
+        val iconEnd = padding + ICON_SIZE
+        drawRect(canvas, padding, padding, dp(iconEnd).toFloat(), iconEnd, 15f, paint)
         drawRect(canvas, TEXT_START, 18f, min(dp(TEXT_START + TITLE_WIDTHS[variant % TITLE_WIDTHS.size]), textEnd).toFloat(), 26f, 4f, paint)
         drawRect(canvas, TEXT_START, 44f, min(dp(TEXT_START + 200f), textEnd).toFloat(), 52f, 4f, paint)
         drawRect(canvas, TEXT_START, 68f, min(dp(TEXT_START + 88f), textEnd).toFloat(), 76f, 4f, paint)
@@ -119,7 +119,9 @@ class CatalogPluginSkeletonCell(
 
     companion object {
         private const val HEIGHT = 91f
-        private const val TEXT_START = CatalogPluginCell.TEXT_START
+        private const val PADDING = 15f
+        private const val ICON_SIZE = 46f
+        private const val TEXT_START = PADDING + ICON_SIZE + 12f
         private val TITLE_WIDTHS = floatArrayOf(120f, 88f, 144f)
     }
 }

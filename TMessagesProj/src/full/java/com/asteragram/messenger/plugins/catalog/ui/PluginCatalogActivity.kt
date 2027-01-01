@@ -16,135 +16,126 @@ package com.asteragram.messenger.plugins.catalog.ui
 import android.content.Context
 import android.content.DialogInterface
 import android.graphics.Rect
+import android.os.Bundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
-import com.asteragram.messenger.TabIconsMode
-import com.asteragram.messenger.badges.BadgesController
 import com.asteragram.messenger.plugins.Plugin
 import com.asteragram.messenger.plugins.PluginsController
 import com.asteragram.messenger.plugins.catalog.CatalogPlugin
 import com.asteragram.messenger.plugins.catalog.GitPluginRepository
 import com.asteragram.messenger.plugins.catalog.PluginCatalogController
 import com.asteragram.messenger.plugins.catalog.PluginCategory
+import com.asteragram.messenger.plugins.catalog.PluginRepositoryLinks
 import com.asteragram.messenger.plugins.catalog.db.PluginRepositoryEntity
-import com.asteragram.messenger.plugins.ui.components.EmptyPluginsView
 import com.asteragram.messenger.plugins.utils.PluginsWatchdog
 import com.asteragram.messenger.preferences.BasePreferencesActivity
+import com.asteragram.messenger.preferences.home.PageChips
+import com.asteragram.messenger.preferences.home.PageEmpty
+import com.asteragram.messenger.preferences.home.PageField
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PageStrip
+import com.asteragram.messenger.preferences.home.PageText
+import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
+import org.telegram.messenger.AndroidUtilities.dp
+import org.telegram.messenger.ChatObject
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
-import org.telegram.messenger.MediaDataController
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
 import org.telegram.messenger.browser.Browser
+import org.telegram.tgnet.TLRPC
 import org.telegram.ui.ActionBar.ActionBar
 import org.telegram.ui.ActionBar.ActionBarMenuItem
 import org.telegram.ui.ActionBar.ActionBarPopupWindow
 import org.telegram.ui.ActionBar.AlertDialog
 import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.ChatActivity
-import org.telegram.ui.Components.AvatarDrawable
 import org.telegram.ui.Components.BulletinFactory
-import org.telegram.ui.Components.FilterTabsView
-import com.asteragram.messenger.utils.ui.ChatHeaderUiHelper
-import org.telegram.ui.Components.LayoutHelper
-import org.telegram.ui.Components.ChatAvatarContainer
+import org.telegram.ui.Components.EditTextBoldCursor
 import org.telegram.ui.Components.ItemOptions
+import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
-import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory
-import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl
+import org.telegram.ui.DialogsActivity
 import kotlin.math.min
 
-class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesActivity(),
+/** The catalog of plugins: the repositories are on top, the plugins of the chosen one are under them. */
+class PluginCatalogActivity(private var repositoryId: Long = NO_REPOSITORY) : BasePreferencesActivity(),
     NotificationCenter.NotificationCenterDelegate {
+
+    private var repositories: List<PluginRepositoryEntity> = emptyList()
+    private var repositoriesLoaded = false
+    private val syncRequested = HashSet<Long>()
     private var plugins: List<CatalogPlugin> = emptyList()
     private var sortedPlugins: List<CatalogPlugin> = emptyList()
     private var loaded = false
-    private var searching = false
-    private var query: String? = null
-    private var emptyView: EmptyPluginsView? = null
+    private var query = ""
     private val requested = HashSet<Int>()
     private val installing = HashSet<Int>()
-    private var repository: PluginRepositoryEntity? = null
-    private var otherItem: ActionBarMenuItem? = null
-    private var avatarContainer: ChatAvatarContainer? = null
-    private var filterTabsView: FilterTabsView? = null
-    private var tabCategories: List<PluginCategory?> = emptyList()
     private var selectedCategory: PluginCategory? = null
     private var sortOrder = PluginCatalogController.sortOrder
     private var refreshing = false
 
-    override val pinnedHeaderHeight = TABS_HEIGHT + TABS_PADDING * 2
-    override val pinnedHeaderMargin = 4f
-    override val pinnedHeaderGap = 0f
-
-    init {
-        setPinnedHeaderVisible(false, false)
-    }
+    private var otherItem: ActionBarMenuItem? = null
+    private var repositoryStrip: PageStrip? = null
+    private var shownRepositories: List<Pair<Long, String>>? = null
+    private var categoryStrip: PageStrip? = null
+    private var shownCategories: List<PluginCategory?>? = null
+    private lateinit var fieldBox: FrameLayout
+    private lateinit var notFound: PageEmpty
+    private lateinit var empty: PageEmpty
+    private lateinit var noRepositories: PageEmpty
 
     private val controller: PluginCatalogController
         get() = PluginCatalogController.getInstance(currentAccount)
 
-    override fun getTitle(): String =
-        messagesController.getChat(repositoryId)?.title ?: repository?.title ?: getString(R.string.PluginCatalog)
+    private val repository: PluginRepositoryEntity?
+        get() = repositories.firstOrNull { it.repositoryId == repositoryId }
+
+    override fun getTitle(): String = getString(R.string.AsteraCatalogTitle)
+
+    override val pageTint get() = PageTint.CATALOG
 
     override fun createView(context: Context): View {
-        val contentView = super.createView(context)
-
-        actionBar.menu
-            .addItem(SEARCH_ITEM_ID, R.drawable.outline_header_search)
-            .setIsSearchField(true)
-            .setActionBarMenuItemSearchListener(object : ActionBarMenuItem.ActionBarMenuItemSearchListener() {
-                override fun onSearchExpand() {
-                    searching = true
-                    setPinnedHeaderVisible(false, true)
-                    otherItem?.visibility = View.GONE
-                    avatarContainer?.visibility = View.GONE
-                    listView.adapter.update(true)
-                    listView.scrollToPosition(0)
+        val colors = pageColors
+        repositoryStrip = null
+        shownRepositories = null
+        categoryStrip = null
+        shownCategories = null
+        val field = PageField(context, getString(R.string.AsteraCatalogFind), colors)
+        field.setText(query)
+        field.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                val text = s?.toString()?.trim()?.lowercase().orEmpty()
+                if (text != query) {
+                    query = text
+                    updateList()
                 }
-
-                override fun onSearchCollapse() {
-                    searching = false
-                    query = null
-                    updateTabs(true)
-                    otherItem?.visibility = View.VISIBLE
-                    avatarContainer?.visibility = View.VISIBLE
-                    listView.adapter.update(true)
-                    listView.scrollToPosition(0)
-                }
-
-                override fun onTextChanged(editText: EditText) {
-                    query = editText.text.toString()
-                    listView.adapter.update(true)
-                    listView.scrollToPosition(0)
-                }
-            })
-            .apply {
-                setSearchPaddingStart(7)
-                setSearchFieldHint(getString(R.string.Search))
             }
-        avatarContainer = object : ChatAvatarContainer(context, null, false, resourceProvider) {
-            override fun useAnimatedSubtitle(): Boolean = true
-        }.apply {
-            ChatHeaderUiHelper.setupGlassAvatarContainer(this)
-            setOccupyStatusBar(!AndroidUtilities.isTablet())
-            isEnabled = false
+        })
+        fieldBox = FrameLayout(context).apply {
+            setPadding(dp(12f), 0, dp(12f), 0)
+            addView(field, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(50f)))
         }
-        actionBar.setTitle(null)
-        actionBar.addView(
-            avatarContainer,
-            0,
-            LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.MATCH_PARENT.toFloat(), Gravity.TOP or Gravity.LEFT, ChatHeaderUiHelper.getAvatarContainerLeftMargin(false) + HEADER_INSET, 0f, 100f + HEADER_INSET, 0f),
-        )
-        updateHeader()
+        notFound = PageEmpty(context, PageIcon.SEARCH, getString(R.string.AsteraPluginsNotFound), null, colors)
+        empty = PageEmpty(context, PageIcon.PUZZLE, getString(R.string.PluginCatalogEmpty), null, colors)
+        noRepositories = PageEmpty(context, PageIcon.NEWS, getString(R.string.AsteraCatalogNoRepositories), getString(R.string.AsteraCatalogNoRepositoriesInfo), colors)
+
+        val contentView = super.createView(context)
         otherItem = actionBar.menu.addItem(OTHER_ITEM_ID, R.drawable.ic_ab_other).apply {
             contentDescription = getString(R.string.AccDescrMoreOptions)
             setOpensMenuOnClick(true)
@@ -157,22 +148,333 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
                 }
             }
         })
-
-        listView.setOnScrollListener(object : RecyclerView.OnScrollListener() {
+        listView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                 if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
-                    AndroidUtilities.hideKeyboard(parentActivity.currentFocus)
+                    parentActivity?.currentFocus?.let(AndroidUtilities::hideKeyboard)
                 }
             }
         })
-
-        fragmentView = contentView
-        updateTabs(false)
         return contentView
     }
 
+    override fun onFragmentCreate(): Boolean {
+        notificationCenter.addObserver(this, NotificationCenter.pluginCatalogUpdated)
+        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginsUpdated)
+        reloadRepositories()
+        return super.onFragmentCreate()
+    }
+
+    override fun onFragmentDestroy() {
+        notificationCenter.removeObserver(this, NotificationCenter.pluginCatalogUpdated)
+        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pluginsUpdated)
+        super.onFragmentDestroy()
+    }
+
+    override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
+        when (id) {
+            NotificationCenter.pluginCatalogUpdated -> when (args.getOrNull(0) as? Long) {
+                PluginCatalogController.ALL_REPOSITORIES -> reloadRepositories()
+                repositoryId -> reloadCatalog()
+                else -> Unit
+            }
+
+            NotificationCenter.pluginsUpdated -> updateList()
+        }
+    }
+
+    // the repositories
+
+    private fun reloadRepositories() {
+        controller.loadRepositories { result ->
+            repositories = result.sortedBy { it.sortOrder }
+            repositoriesLoaded = true
+            if (repositories.none { it.repositoryId == repositoryId }) {
+                select(repositories.firstOrNull { it.repositoryId == lastRepository }?.repositoryId ?: repositories.firstOrNull()?.repositoryId ?: NO_REPOSITORY)
+            } else if (!loaded) {
+                select(repositoryId)
+            } else {
+                updateList()
+            }
+        }
+    }
+
+    private fun select(id: Long) {
+        if (repositoryId != id || id == NO_REPOSITORY) {
+            selectedCategory = null
+            plugins = emptyList()
+            sortedPlugins = emptyList()
+            installing.clear()
+            requested.clear()
+        }
+        repositoryId = id
+        loaded = false
+        refreshing = false
+        if (id != NO_REPOSITORY) {
+            lastRepository = id
+            reloadCatalog()
+            if (syncRequested.add(id)) controller.syncRepository(id, force = false, loadMetadata = true)
+        }
+        updateList()
+    }
+
+    /** A repository that has just been added: it is shown as soon as the list has it. */
+    private fun open(id: Long) {
+        if (repositoryId == id) return
+        plugins = emptyList()
+        sortedPlugins = emptyList()
+        selectedCategory = null
+        repositoryId = id
+        loaded = false
+        reloadRepositories()
+    }
+
+    private fun titleOf(repository: PluginRepositoryEntity): String =
+        messagesController.getChat(repository.repositoryId)?.title ?: repository.title ?: repository.username ?: repository.url?.substringAfterLast('/') ?: ""
+
+    private fun repositoryStrip(): PageStrip {
+        val wanted = repositories.map { it.repositoryId to titleOf(it) }
+        repositoryStrip?.takeIf { shownRepositories == wanted }?.let { strip ->
+            strip.chips().setSelected(wanted.indexOfFirst { it.first == repositoryId }, true)
+            return strip
+        }
+        shownRepositories = wanted
+        val chips = PageChips(context, pageColors) { index, chip ->
+            val chosen = wanted.getOrNull(index)
+            if (chosen == null) {
+                showAddOptions(chip)
+            } else if (chosen.first != repositoryId) {
+                select(chosen.first)
+                repositoryStrip?.show(index, true)
+            }
+        }
+        repositories.forEach { chips.add(titleOf(it), if (it.isGit) PageIcon.CODE else PageIcon.NEWS) }
+        chips.add(getString(R.string.AsteraCatalogAdd), PageIcon.PLUS)
+        repositories.forEachIndexed { index, repository ->
+            chips.chip(index).setOnLongClickListener {
+                showRepositoryOptions(repository, it)
+                true
+            }
+        }
+        val chosen = wanted.indexOfFirst { it.first == repositoryId }
+        chips.setSelected(chosen, false)
+        return PageStrip(context, chips).also {
+            it.show(chosen, false)
+            repositoryStrip = it
+        }
+    }
+
+    private fun showRepositoryOptions(repository: PluginRepositoryEntity, view: View) {
+        ItemOptions.makeOptions(this, view).apply {
+            val url = repository.url
+            if (url == null) {
+                add(R.drawable.msg_channel, getString(R.string.OpenChannel2)) {
+                    presentFragment(ChatActivity.of(-repository.repositoryId))
+                }
+            } else {
+                GitPluginRepository.getWebUrl(url, repository.homepage)?.let { webUrl ->
+                    add(R.drawable.msg_openin, getString(R.string.PluginCatalogOpenRepository)) { Browser.openUrl(parentActivity, webUrl) }
+                }
+            }
+            val username = messagesController.getChat(repository.repositoryId)?.let(ChatObject::getPublicUsername) ?: repository.username
+            val link = PluginRepositoryLinks.build(repository, username)
+            if (link != null) {
+                add(R.drawable.msg_share, getString(R.string.ShareLink)) { shareRepositoryLink(link) }
+                add(R.drawable.msg_copy, getString(R.string.CopyLink)) {
+                    if (AndroidUtilities.addToClipboard(link)) {
+                        BulletinFactory.of(this@PluginCatalogActivity).createCopyBulletin(getString(R.string.LinkCopied)).show()
+                    }
+                }
+            }
+            add(R.drawable.msg_delete, getString(R.string.PluginCatalogRemoveRepository), true) { removeRepository(repository) }
+            setGravity(if (LocaleController.isRTL) Gravity.RIGHT else Gravity.LEFT)
+            setDismissOnMoveOutside(true)
+            show()
+        }
+    }
+
+    private fun shareRepositoryLink(link: String) {
+        showShareLinkAlert(
+            link,
+            R.string.PluginRepositoryLinkToSavedMessages,
+            R.string.PluginRepositoryLinkToUser,
+            R.string.PluginRepositoryLinkToChats,
+        )
+    }
+
+    private fun showAddOptions(view: View) {
+        ItemOptions.makeOptions(this, view).apply {
+            add(R.drawable.msg_channel, getString(R.string.ChooseChannel)) { openChannelPicker() }
+            add(R.drawable.msg_link2, getString(R.string.PluginCatalogEnterLink)) {
+                showLinkDialog(getString(R.string.PluginCatalogLinkHint)) { input ->
+                    parseUsername(input)?.also(::resolveAndAdd)
+                }
+            }
+            add(R.drawable.msg_language, getString(R.string.PluginCatalogGitRepository)) {
+                showLinkDialog(getString(R.string.PluginCatalogGitLinkHint)) { input ->
+                    GitPluginRepository.normalizeUrl(input)?.also(::addGitRepository)
+                }
+            }
+            setGravity(if (LocaleController.isRTL) Gravity.LEFT else Gravity.RIGHT)
+            show()
+        }
+    }
+
+    private fun openChannelPicker() {
+        val args = Bundle().apply {
+            putBoolean("onlySelect", true)
+            putBoolean("checkCanWrite", false)
+            putBoolean("searchGlobalChannels", true)
+            putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_CHANNELS_ONLY)
+        }
+        val fragment = DialogsActivity(args)
+        fragment.setDelegate { dialogsFragment, dids, _, _, _, _, _, _ ->
+            val chat = dids.firstOrNull()?.let { messagesController.getChat(-it.dialogId) }
+            dialogsFragment.finishFragment()
+            if (chat != null) {
+                addRepository(chat)
+            }
+            true
+        }
+        presentFragment(fragment)
+    }
+
+    private fun showLinkDialog(hint: String, onSubmit: (String?) -> String?) {
+        val context = parentActivity ?: return
+        val editText = EditTextBoldCursor(context).apply {
+            lineYFix = true
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f)
+            setTextColor(Theme.getColor(Theme.key_dialogTextBlack, resourceProvider))
+            setHintColor(Theme.getColor(Theme.key_groupcreate_hintText, resourceProvider))
+            setHintText(hint)
+            isFocusable = true
+            isSingleLine = true
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            background = null
+            setLineColors(
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputField, resourceProvider),
+                Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourceProvider),
+                Theme.getColor(Theme.key_text_RedRegular, resourceProvider),
+            )
+            setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteInputFieldActivated, resourceProvider))
+            setPadding(0, AndroidUtilities.dp(8f), 0, AndroidUtilities.dp(8f))
+        }
+        val container = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(editText, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 24f, 0f, 24f, 12f))
+        }
+        val dialog = AlertDialog.Builder(context, resourceProvider).apply {
+            setTitle(getString(R.string.PluginCatalogAddRepository))
+            setView(container)
+            setWidth(AndroidUtilities.dp(292f))
+            setPositiveButton(getString(R.string.Add)) { dialogInterface, _ ->
+                if (onSubmit(editText.text?.toString()) == null) {
+                    AndroidUtilities.shakeView(editText)
+                    return@setPositiveButton
+                }
+                dialogInterface.dismiss()
+            }
+            setNegativeButton(getString(R.string.Cancel)) { dialogInterface, _ -> dialogInterface.dismiss() }
+        }.create().apply {
+            setOnDismissListener { AndroidUtilities.hideKeyboard(editText) }
+            setOnShowListener {
+                editText.requestFocus()
+                AndroidUtilities.showKeyboard(editText)
+            }
+            setDismissDialogByButtons(false)
+        }
+        showDialog(dialog)
+    }
+
+    private fun resolveAndAdd(username: String) {
+        val context = parentActivity ?: return
+        val progressDialog = AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER)
+        progressDialog.showDelayed(300)
+        messagesController.userNameResolver.resolve(username) { peerId ->
+            progressDialog.dismiss()
+            if (fragmentView == null) {
+                return@resolve
+            }
+            val chat = if (peerId != null && peerId < 0) messagesController.getChat(-peerId) else null
+            if (chat == null || !ChatObject.isChannel(chat)) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, getString(R.string.PluginCatalogChannelNotFound)).show()
+            } else {
+                addRepository(chat)
+            }
+        }
+    }
+
+    private fun removeRepository(repository: PluginRepositoryEntity) {
+        val chat = messagesController.getChat(repository.repositoryId)
+        controller.removeRepository(repository.repositoryId)
+        val title = chat?.title ?: repository.title ?: repository.username ?: ""
+        val text = LocaleController.formatString(R.string.PluginCatalogRepositoryRemoved, title)
+        val bulletinFactory = BulletinFactory.of(this)
+        val url = repository.url
+        val bulletin = if (url != null) {
+            bulletinFactory.createSimpleBulletin(R.raw.ic_delete, text, getString(R.string.Undo)) {
+                PluginRepositoryLinks.addGit(this, url) { added -> syncRequested.add(added.repositoryId) }
+            }
+        } else if (chat != null) {
+            bulletinFactory.createSimpleBulletin(R.raw.ic_delete, text, getString(R.string.Undo)) {
+                controller.addRepository(chat) { added ->
+                    if (added) {
+                        syncRequested.add(chat.id)
+                        controller.syncRepository(chat.id, force = true, loadMetadata = false)
+                    }
+                }
+            }
+        } else {
+            bulletinFactory.createSimpleBulletin(R.raw.ic_delete, text)
+        }
+        bulletin.show()
+    }
+
+    private fun addGitRepository(url: String) {
+        PluginRepositoryLinks.addGit(this, url) { repository ->
+            open(repository.repositoryId)
+            BulletinFactory.of(this).createSimpleBulletin(
+                R.raw.contact_check,
+                LocaleController.formatString(R.string.PluginCatalogRepositoryAdded, repository.title ?: url),
+            ).show()
+        }
+    }
+
+    private fun addRepository(chat: TLRPC.Chat) {
+        controller.addRepository(chat) { added ->
+            if (fragmentView == null) {
+                return@addRepository
+            }
+            if (added) {
+                open(chat.id)
+                BulletinFactory.of(this).createSimpleBulletin(
+                    R.raw.contact_check,
+                    LocaleController.formatString(R.string.PluginCatalogRepositoryAdded, chat.title),
+                ).show()
+            } else {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, getString(R.string.PluginCatalogRepositoryExists)).show()
+            }
+        }
+    }
+
+    private fun parseUsername(input: String?): String? {
+        var value = input?.trim() ?: return null
+        value = value.removePrefix("https://").removePrefix("http://")
+        for (host in listOf("t.me/", "telegram.me/", "telegram.dog/")) {
+            if (value.startsWith(host, ignoreCase = true)) {
+                value = value.substring(host.length)
+                break
+            }
+        }
+        value = value.removePrefix("@").substringBefore('/').substringBefore('?')
+        return value.takeIf { USERNAME_PATTERN.matches(it) }
+    }
+
+    // the menu
+
     private fun showMenu() {
         val anchor = otherItem ?: return
+        val current = repository
         val o = ItemOptions.makeOptions(this, anchor, true)
 
         val sort = o.makeSwipeback()
@@ -180,24 +482,24 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
         sort.addGap()
         val currentOrder = effectiveSortOrder
         SORT_TITLES.forEachIndexed { order, titleRes ->
-            if (order == SORT_POPULAR && PluginRepositoryEntity.isGitId(repositoryId)) {
-                return@forEachIndexed
-            }
+            if (order == SORT_POPULAR && PluginRepositoryEntity.isGitId(repositoryId)) return@forEachIndexed
             sort.addChecked(currentOrder == order, getString(titleRes)) {
                 o.dismiss()
                 setSortOrder(order)
             }
         }
-
         o.add(R.drawable.msg_filter, getString(R.string.SortBy), getString(SORT_TITLES.getOrElse(currentOrder) { SORT_TITLES[SORT_UPDATED] })) { o.openSwipeback(sort) }
         o.last?.setRightIcon(R.drawable.msg_arrowright)
         o.addGap()
-        o.add(R.drawable.msg_retry, getString(R.string.Refresh)) { refresh() }
-        if (!PluginRepositoryEntity.isGitId(repositoryId)) {
-            o.add(R.drawable.msg_channel, getString(R.string.OpenChannel2)) { presentFragment(ChatActivity.of(-repositoryId)) }
-        } else {
-            repository?.url?.let { GitPluginRepository.getWebUrl(it, repository?.homepage) }?.let { webUrl ->
-                o.add(R.drawable.msg_openin, getString(R.string.PluginCatalogOpenRepository)) { Browser.openUrl(parentActivity, webUrl) }
+        if (current != null) {
+            o.add(R.drawable.msg_retry, getString(R.string.Refresh)) { refresh() }
+            val url = current.url
+            if (url == null) {
+                o.add(R.drawable.msg_channel, getString(R.string.OpenChannel2)) { presentFragment(ChatActivity.of(-current.repositoryId)) }
+            } else {
+                GitPluginRepository.getWebUrl(url, current.homepage)?.let { webUrl ->
+                    o.add(R.drawable.msg_openin, getString(R.string.PluginCatalogOpenRepository)) { Browser.openUrl(parentActivity, webUrl) }
+                }
             }
         }
 
@@ -215,14 +517,11 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
         get() = if (sortOrder == SORT_POPULAR && PluginRepositoryEntity.isGitId(repositoryId)) SORT_UPDATED else sortOrder
 
     private fun setSortOrder(order: Int) {
-        if (effectiveSortOrder == order) {
-            return
-        }
+        if (effectiveSortOrder == order) return
         sortOrder = order
         PluginCatalogController.sortOrder = order
         sortedPlugins = sortPlugins(plugins)
-        listView.adapter.update(true)
-        listView.scrollToPosition(0)
+        updateList()
     }
 
     private fun sortPlugins(source: List<CatalogPlugin>): List<CatalogPlugin> = when (effectiveSortOrder) {
@@ -232,223 +531,131 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
         else -> source
     }
 
-    override fun createPinnedHeader(context: Context, glassFactory: BlurredBackgroundDrawableViewFactory): View =
-        FilterTabsView(context, resourceProvider).apply {
-            val background = glassFactory.create(this, BlurredBackgroundProviderImpl.topPanel(resourceProvider))
-            background.setRadius(AndroidUtilities.dp(18f).toFloat())
-            background.setPadding(AndroidUtilities.dp(6.666f))
-            setPadding(0, AndroidUtilities.dp(TABS_PADDING), 0, AndroidUtilities.dp(TABS_PADDING))
-            setBlurredBackground(background)
-            setFillWidth(true)
-            setForcedTabIcons(TabIconsMode.ICONS_AND_TITLES)
-            setDelegate(object : FilterTabsView.FilterTabsViewDelegate {
-                override fun onPageSelected(tab: FilterTabsView.Tab, forward: Boolean) {
-                    selectedCategory = tabCategories.getOrNull(tab.id)
-                    updateHeader()
-                    this@PluginCatalogActivity.listView.adapter.update(true)
-                    this@PluginCatalogActivity.listView.scrollToPosition(0)
-                }
-
-                override fun onPageScrolled(progress: Float) {}
-
-                override fun onSamePageSelected() {
-                    this@PluginCatalogActivity.listView.smoothScrollToPosition(0)
-                }
-
-                override fun getTabCounter(tabId: Int): Int = 0
-
-                override fun didSelectTab(tabView: FilterTabsView.TabView, selected: Boolean): Boolean = false
-
-                override fun isTabMenuVisible(): Boolean = false
-
-                override fun onDeletePressed(id: Int) {}
-
-                override fun onPageReorder(fromId: Int, toId: Int) {}
-
-                override fun canPerformActions(): Boolean = !searching
-            })
-        }.also { filterTabsView = it }
-
-    private fun updateTabs(animated: Boolean) {
-        val view = filterTabsView ?: return
-        val present = PluginCategory.entries.filter { category -> plugins.any { category in it.categories } }
-        if (selectedCategory !in present) {
-            selectedCategory = null
-        }
-        val categories = if (present.isEmpty()) emptyList() else listOf(null) + present
-        if (categories != tabCategories) {
-            tabCategories = categories
-            view.removeTabs()
-            categories.forEachIndexed { index, category ->
-                if (category == null) {
-                    view.addTab(index, 0, getString(R.string.FilterAllChatsShort), R.drawable.filter_plugins)
-                } else {
-                    view.addTab(index, category.ordinal + 1, getString(category.titleRes), category.iconRes)
-                }
-            }
-            view.selectTabWithStableId(selectedCategory?.let { it.ordinal + 1 } ?: 0)
-            view.finishAddingTabs(animated)
-        }
-        setPinnedHeaderVisible(categories.isNotEmpty() && !searching, animated)
-    }
-
-    override fun onFragmentCreate(): Boolean {
-        notificationCenter.addObserver(this, NotificationCenter.pluginCatalogUpdated)
-        NotificationCenter.getGlobalInstance().addObserver(this, NotificationCenter.pluginsUpdated)
-        reloadCatalog()
-        controller.loadRepositories { repositories ->
-            repository = repositories.firstOrNull { it.repositoryId == repositoryId }
-            updateList()
-        }
-        controller.syncRepository(repositoryId, force = false, loadMetadata = true)
-        return super.onFragmentCreate()
-    }
-
-    override fun onFragmentDestroy() {
-        notificationCenter.removeObserver(this, NotificationCenter.pluginCatalogUpdated)
-        NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.pluginsUpdated)
-        super.onFragmentDestroy()
-    }
-
-    override fun didReceivedNotification(id: Int, account: Int, vararg args: Any?) {
-        when (id) {
-            NotificationCenter.pluginCatalogUpdated -> {
-                if (args.getOrNull(0) == repositoryId) {
-                    reloadCatalog()
-                }
-            }
-
-            NotificationCenter.pluginsUpdated -> updateList()
-        }
-    }
+    // the plugins
 
     private fun reloadCatalog() {
-        controller.loadCatalog(repositoryId) { result ->
+        val id = repositoryId
+        controller.loadCatalog(id) { result ->
+            if (id != repositoryId) return@loadCatalog
             plugins = result
             sortedPlugins = sortPlugins(result)
-            val firstLoad = !loaded
             loaded = true
-            updateList(!firstLoad)
-            if (firstLoad) {
-                resumeDelayedFragmentAnimation()
-            }
+            updateList()
         }
     }
 
-    override fun needDelayOpenAnimation(): Boolean = true
-
     private fun refresh() {
-        if (refreshing) {
-            return
-        }
+        if (refreshing || repositoryId == NO_REPOSITORY) return
         refreshing = true
-        updateHeader()
-        controller.syncRepository(repositoryId, force = true, loadMetadata = true) { changed ->
-            refreshing = false
-            if (fragmentView == null) {
-                return@syncRepository
-            }
-            updateHeader()
-            val bulletin = when {
+        val id = repositoryId
+        controller.syncRepository(id, force = true, loadMetadata = true) { changed ->
+            if (id == repositoryId) refreshing = false
+            if (fragmentView == null) return@syncRepository
+            when {
                 changed == null -> BulletinFactory.of(this).createSimpleBulletin(R.raw.error, getString(R.string.PluginCatalogRefreshFailed))
                 changed == 0 -> BulletinFactory.of(this).createSimpleBulletin(R.raw.done, getString(R.string.PluginCatalogUpToDate))
                 else -> BulletinFactory.of(this).createSimpleBulletin(R.raw.done, LocaleController.formatPluralString("PluginCatalogNewVersions", changed))
-            }
-            bulletin.show()
+            }.show()
         }
     }
 
-    private fun updateHeader() {
-        val container = avatarContainer ?: return
-        val chat = messagesController.getChat(repositoryId)
-        if (chat != null) {
-            container.setTitle(chat.title, chat.scam, chat.fake, chat.verified, false, BadgesController.getBadge(chat), chat.emoji_status, false)
-            container.setChatAvatar(chat)
-        } else {
-            container.setTitle(getTitle())
-            container.avatarImageView.setImageDrawable(AvatarDrawable().apply { setInfo(repositoryId, getTitle(), null) })
-        }
-        val category = selectedCategory
-        val count = if (category == null) plugins.size else plugins.count { category in it.categories }
-        container.setSubtitle(if (loaded && !refreshing) LocaleController.formatPluralString("PluginCatalogPlugins", count) else getString(R.string.PluginCatalogUpdating))
+    private fun updateList() {
+        if (fragmentView != null) listView.adapter?.update(true)
     }
 
-    private fun updateList(animated: Boolean = true) {
-        if (fragmentView != null) {
-            updateTabs(animated)
-            updateHeader()
-            val atTop = !listView.canScrollVertically(-1)
-            listView.adapter.update(animated)
-            if (atTop) {
-                listView.scrollToPosition(0)
-            }
+    private fun categoryStrip(): PageStrip? {
+        val present = PluginCategory.entries.filter { category -> plugins.any { category in it.categories } }
+        if (selectedCategory !in present) selectedCategory = null
+        if (present.isEmpty()) return null
+        val wanted = listOf<PluginCategory?>(null) + present
+        categoryStrip?.takeIf { shownCategories == wanted }?.let { strip ->
+            strip.chips().setSelected(wanted.indexOf(selectedCategory), true)
+            return strip
         }
+        shownCategories = wanted
+        val chips = PageChips(context, pageColors) { index, _ ->
+            selectedCategory = wanted[index]
+            categoryStrip?.show(index, true)
+            updateList()
+        }
+        wanted.forEach { chips.add(if (it == null) getString(R.string.AsteraCatalogAll) else getString(it.titleRes), CatalogPluginCell.iconOf(it)) }
+        chips.setSelected(wanted.indexOf(selectedCategory), false)
+        return PageStrip(context, chips).also { categoryStrip = it }
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
+        if (!repositoriesLoaded) {
+            addSkeletons(items, MAX_SKELETONS)
+            return
+        }
+        items.add(UItem.asCustomShadow(REPOSITORIES_ID, repositoryStrip()))
+        items.add(PageText.Factory.gap())
+        if (repositories.isEmpty()) {
+            items.add(UItem.asCustom(noRepositories))
+            addInfo(items)
+            return
+        }
+        items.add(UItem.asCustomShadow(FIELD_ID, fieldBox))
+        items.add(PageText.Factory.gap())
+        categoryStrip()?.let {
+            items.add(UItem.asCustomShadow(CATEGORIES_ID, it))
+            items.add(PageText.Factory.gap())
+        }
+
         val detailsAvailable = controller.isMetadataAvailable()
-        val category = selectedCategory?.takeIf { !searching }
+        val category = selectedCategory
         val filtered = filterByQuery(sortedPlugins).filter { category == null || category in it.categories }
         val visible = if (detailsAvailable) filtered.filter { !it.isPending } else filtered
-        val skeletons = if (detailsAvailable && !searching && category == null) min(filtered.count { it.isPending }, MAX_SKELETONS) else 0
+        val skeletons = if (detailsAvailable && query.isEmpty() && category == null) min(filtered.count { it.isPending }, MAX_SKELETONS) else 0
         if (visible.isEmpty() && skeletons == 0) {
-            if (!searching && (!loaded || controller.isSyncing(repositoryId))) {
-                items.add(UItem.asHeader(getString(R.string.PluginCatalogAllPlugins)))
+            if (query.isEmpty() && (!loaded || controller.isSyncing(repositoryId))) {
                 addSkeletons(items, MAX_SKELETONS)
-                items.add(UItem.asShadow())
             } else {
-                items.add(UItem.asFullscreenCustom(getEmptyView(), AndroidUtilities.dp(if (searching) 148f else 74f), true).setTransparent(true))
+                items.add(UItem.asCustom(if (query.isEmpty()) empty else notFound))
             }
+            addInfo(items)
             return
         }
 
         val states = visible.associateWith(::getState)
-        val updates = if (searching) emptyList() else visible.filter { states[it] == CatalogPluginCell.STATE_UPDATE }
-        if (updates.isNotEmpty()) {
-            items.add(UItem.asHeader(getString(R.string.PluginCatalogUpdates)))
-            updates.forEach { items.add(createItem(it, CatalogPluginCell.STATE_UPDATE, detailsAvailable)) }
-            items.add(UItem.asShadow())
-        }
-        val installed = if (searching) emptyList() else visible.filter { states[it] == CatalogPluginCell.STATE_INSTALLED }
-        if (installed.isNotEmpty()) {
-            items.add(UItem.asHeader(getString(R.string.PluginCatalogInstalled)))
-            installed.forEach { items.add(createItem(it, CatalogPluginCell.STATE_INSTALLED, detailsAvailable)) }
-            items.add(UItem.asShadow())
-        }
-        val others = visible.filter { it !in updates && it !in installed }
-        if (others.isEmpty() && skeletons == 0) {
-            return
-        }
-        items.add(UItem.asHeader(category?.let { getString(it.titleRes) } ?: getString(R.string.PluginCatalogAllPlugins)))
-        for (plugin in others) {
+        // what has to be updated comes first
+        val ordered = visible.filter { states[it] == CatalogPluginCell.STATE_UPDATE } + visible.filter { states[it] != CatalogPluginCell.STATE_UPDATE }
+        ordered.forEachIndexed { index, plugin ->
+            if (index > 0) items.add(PageText.Factory.gap())
             items.add(createItem(plugin, states[plugin] ?: CatalogPluginCell.STATE_GET, detailsAvailable))
         }
-        addSkeletons(items, skeletons)
-        if (!detailsAvailable && others.any { it.isPending }) {
-            items.add(UItem.asShadow(getString(R.string.PluginCatalogEngineUnavailable)))
-        } else {
-            items.add(UItem.asShadow())
+        if (skeletons > 0) {
+            if (ordered.isNotEmpty()) items.add(PageText.Factory.gap())
+            addSkeletons(items, skeletons)
         }
+        if (!detailsAvailable && ordered.any { it.isPending }) {
+            items.add(PageText.Factory.note(getString(R.string.PluginCatalogEngineUnavailable)))
+        }
+        addInfo(items)
+    }
+
+    private fun addInfo(items: ArrayList<UItem>) {
+        items.add(PageText.Factory.note(getString(R.string.AsteraCatalogInfo)))
+        items.add(PageText.Factory.gap(24))
     }
 
     private fun addSkeletons(items: ArrayList<UItem>, count: Int) {
-        for (i in 0 until count) {
-            items.add(CatalogPluginSkeletonCell.Factory.of(SKELETON_ID_START + i, i))
-        }
+        for (i in 0 until count) items.add(CatalogPluginSkeletonCell.Factory.of(SKELETON_ID_START + i, i))
     }
 
     private fun createItem(plugin: CatalogPlugin, state: Int, detailsAvailable: Boolean): UItem {
         val version = plugin.metadata?.takeIf { it.error == null }?.version
-        val installed = plugin.pluginId?.let { PluginsController.getInstance().plugins[it] }
+        val installed = installedOf(plugin)
         val versionLabel = if (state == CatalogPluginCell.STATE_UPDATE && installed?.getVersion() != null && version != null) {
             LocaleUtils.replaceArrows(context, "${installed.getVersion()} -> $version", R.drawable.msg_mini_arrow_mediathin)
         } else {
             version
         }
-        val onDelete = installed?.let { target -> View.OnClickListener { confirmDelete(target) } }
         val isNew = state == CatalogPluginCell.STATE_GET && plugin.publishedAt >= connectionsManager.currentTime - NEW_PERIOD
-        return CatalogPluginCell.Factory.of(plugin, state, versionLabel, isNew, installing.contains(plugin.entryId), detailsAvailable, onDelete)
+        return CatalogPluginCell.Factory.of(plugin, state, versionLabel, isNew, installing.contains(plugin.entryId), detailsAvailable) { install(plugin) }
     }
+
+    private fun installedOf(plugin: CatalogPlugin): Plugin? = plugin.pluginId?.let { PluginsController.getInstance().plugins[it] }
 
     private fun confirmDelete(plugin: Plugin) {
         if (plugin.isNotResponding()) {
@@ -475,14 +682,10 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
     }
 
     private fun filterByQuery(source: List<CatalogPlugin>): List<CatalogPlugin> {
-        val text = query?.trim()?.lowercase()
-        if (!searching || text.isNullOrEmpty()) {
-            return source
-        }
+        if (query.isEmpty()) return source
         return source.filter { plugin ->
             val metadata = plugin.metadata
-            listOfNotNull(metadata?.name, metadata?.author, metadata?.description, plugin.fileName)
-                .any { it.lowercase().contains(text) }
+            listOfNotNull(metadata?.name, metadata?.author, metadata?.description, plugin.fileName).any { it.lowercase().contains(query) }
         }
     }
 
@@ -499,24 +702,11 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
         return if (newer) CatalogPluginCell.STATE_UPDATE else CatalogPluginCell.STATE_INSTALLED
     }
 
-    private fun getEmptyView(): EmptyPluginsView {
-        val view = emptyView ?: EmptyPluginsView(context, resourceProvider).also { emptyView = it }
-        val tag = if (searching) 1 else 2
-        if (view.tag != tag) {
-            MediaDataController.getInstance(currentAccount).setPlaceholderImage(
-                view.backupImageView,
-                "AnimatedEmojies",
-                if (searching) "🔎" else "📂",
-                "100_100",
-            )
-            view.setText(getString(if (searching) R.string.PluginsNotFound else R.string.PluginCatalogEmpty))
-            view.tag = tag
-        }
-        return view
+    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
+        install(item.`object` as? CatalogPlugin ?: return)
     }
 
-    override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
-        val plugin = item.`object` as? CatalogPlugin ?: return
+    private fun install(plugin: CatalogPlugin) {
         if (!requested.add(plugin.entryId)) {
             return
         }
@@ -551,12 +741,17 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
 
     override fun onLongClick(item: UItem, view: View, position: Int, x: Float, y: Float): Boolean {
         val plugin = item.`object` as? CatalogPlugin ?: return false
-        if (PluginRepositoryEntity.isGitId(repositoryId)) {
-            return false
-        }
+        val installed = installedOf(plugin)
+        val isGit = PluginRepositoryEntity.isGitId(repositoryId)
+        if (isGit && installed == null) return false
         ItemOptions.makeOptions(this, view).apply {
-            add(R.drawable.msg_message, getString(R.string.ViewInChat)) {
-                presentFragment(ChatActivity.of(-repositoryId, plugin.entryId))
+            if (!isGit) {
+                add(R.drawable.msg_message, getString(R.string.ViewInChat)) {
+                    presentFragment(ChatActivity.of(-plugin.repositoryId, plugin.entryId))
+                }
+            }
+            if (installed != null) {
+                add(R.drawable.msg_delete, getString(R.string.PluginDelete), true) { confirmDelete(installed) }
             }
             setScrimViewBackground(listView.getClipBackground(view))
             setGravity(if (LocaleController.isRTL) Gravity.LEFT else Gravity.RIGHT)
@@ -566,25 +761,19 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
         return true
     }
 
-    override fun onBackPressed(invoked: Boolean): Boolean {
-        if (searching) {
-            if (invoked) {
-                actionBar.closeSearchField()
-            }
-            return false
-        }
-        return super.onBackPressed(invoked)
-    }
-
     companion object {
-        private const val SEARCH_ITEM_ID = 0
+        const val NO_REPOSITORY = 0L
+
+        /** the one that was open the last time */
+        private var lastRepository = NO_REPOSITORY
+
         private const val OTHER_ITEM_ID = 3
+        private const val REPOSITORIES_ID = 10
+        private const val FIELD_ID = 11
+        private const val CATEGORIES_ID = 12
         private const val SKELETON_ID_START = 100
         private const val MAX_SKELETONS = 4
         private const val PROGRESS_DELAY = 300L
-        private const val HEADER_INSET = 6f
-        private const val TABS_HEIGHT = 36f
-        private const val TABS_PADDING = 7f
         private const val SORT_UPDATED = 0
         private const val SORT_POPULAR = 1
         private const val SORT_NEWEST = 2
@@ -596,6 +785,7 @@ class PluginCatalogActivity(private val repositoryId: Long) : BasePreferencesAct
             R.string.PluginCatalogSortName,
         )
         private val VERSION_NUMBER = Regex("\\d+(?:\\.\\d+)*")
+        private val USERNAME_PATTERN = Regex("^[a-zA-Z][a-zA-Z0-9_]{3,31}$")
         private const val NEW_PERIOD = 24 * 60 * 60
     }
 }

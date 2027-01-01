@@ -27,7 +27,6 @@ import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
-import org.telegram.ui.ThemeActivity
 import java.util.ArrayList
 
 class ChatsPreferencesActivity : BasePreferencesActivity() {
@@ -176,7 +175,7 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         when (ChatsItem.entries.getOrNull(item.id - 1) ?: return) {
-            ChatsItem.CHAT_SETTINGS -> presentFragment(ThemeActivity(ThemeActivity.THEME_TYPE_BASIC))
+            ChatsItem.CHAT_SETTINGS -> presentFragment(ChatToolsActivity())
             ChatsItem.REPLACE_EDITED_WITH_ICON -> {
                 toggleBooleanSettingAndRefresh(item) { replaceEditedWithIcon = it }
                 onLookChanged()

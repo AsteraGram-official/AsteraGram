@@ -298,6 +298,7 @@ abstract class BasePreferencesActivity : BaseFragment() {
         when (view) {
             is CheckBoxCell -> view.setChecked(newValue, true)
             is TextCheckCell -> view.isChecked = newValue
+            is PageRow -> view.setChecked(newValue, true)
         }
         listView.adapter?.update(true)
     }

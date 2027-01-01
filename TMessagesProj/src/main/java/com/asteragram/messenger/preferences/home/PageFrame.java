@@ -63,6 +63,13 @@ public final class PageFrame {
         return headItem;
     }
 
+    public void setTitle(CharSequence title) {
+        head.setTitle(title);
+        if (actionBar != null) {
+            actionBar.setTitle(title);
+        }
+    }
+
     public HomeColors colors() {
         return colors;
     }

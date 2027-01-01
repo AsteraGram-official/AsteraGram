@@ -8,6 +8,7 @@
 
 package org.telegram.messenger;
 
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import com.asteragram.messenger.preferences.ChatPrivacySettings;
 
 import org.telegram.messenger.simbinding.SimBindController;
@@ -21409,7 +21410,7 @@ public class MessagesController extends BaseController implements NotificationCe
                                     BulletinFactory.of(lastFragment2)
                                         .createSimpleBulletinDetail(R.raw.chats_infotip, AndroidUtilities.replaceArrows(AndroidUtilities.premiumText(getString(R.string.SensitiveContentSettingsToast), () -> {
                                             if (lastFragment2 != null) {
-                                                lastFragment2.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC).highlightSensitiveRow());
+                                                lastFragment2.presentFragment(new ChatToolsActivity().highlightSensitive());
                                             }
                                         }), true))
                                         .show(true);

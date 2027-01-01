@@ -1,5 +1,6 @@
 package org.telegram.ui.Components;
 
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
@@ -3132,7 +3133,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                                                     if (lastFragment2 != null) {
                                                         BulletinFactory.of(lastFragment2)
                                                             .createSimpleBulletinDetail(R.raw.chats_infotip, AndroidUtilities.replaceArrows(AndroidUtilities.premiumText(getString(R.string.SensitiveContentSettingsToast), () -> {
-                                                                lastFragment2.presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC).highlightSensitiveRow());
+                                                                lastFragment2.presentFragment(new ChatToolsActivity().highlightSensitive());
                                                             }), true))
                                                             .show(true);
                                                     }

@@ -1,5 +1,6 @@
 package org.telegram.ui;
 
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import com.asteragram.messenger.style.AsteraUserStyle;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.replaceSingleTag;
@@ -1028,7 +1029,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                 presentSettingFragment(new UserInfoActivity());
                 break;
             case 2:
-                presentSettingFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                presentSettingFragment(new ChatToolsActivity());
                 break;
             case 3:
                 presentSettingFragment(new PrivacySettingsActivity());

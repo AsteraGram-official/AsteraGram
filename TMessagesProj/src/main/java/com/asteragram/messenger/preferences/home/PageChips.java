@@ -34,6 +34,7 @@ public final class PageChips extends ViewGroup implements PageLive {
 
     private final Listener listener;
     private HomeColors colors;
+    private boolean single;
 
     public PageChips(Context context, HomeColors colors, Listener listener) {
         super(context);
@@ -51,6 +52,17 @@ public final class PageChips extends ViewGroup implements PageLive {
 
     public PageChips add(CharSequence title) {
         return add(title, null);
+    }
+
+    /** All in one line which is as wide as they need, see {@link PageStrip}. */
+    PageChips single() {
+        single = true;
+        setPadding(0, 0, 0, 0);
+        return this;
+    }
+
+    public View chip(int index) {
+        return getChildAt(index);
     }
 
     /** One of them. */
@@ -80,6 +92,16 @@ public final class PageChips extends ViewGroup implements PageLive {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (single) {
+            int wide = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                final View chip = getChildAt(i);
+                chip.measure(MeasureSpec.makeMeasureSpec(dp(280), MeasureSpec.AT_MOST), MeasureSpec.makeMeasureSpec(dp(HEIGHT_DP), MeasureSpec.EXACTLY));
+                wide += chip.getMeasuredWidth() + (i > 0 ? dp(GAP_DP) : 0);
+            }
+            setMeasuredDimension(Math.max(wide, getSuggestedMinimumWidth()), dp(HEIGHT_DP));
+            return;
+        }
         final int width = MeasureSpec.getSize(widthMeasureSpec), room = width - getPaddingLeft() - getPaddingRight(), gap = dp(GAP_DP);
         int x = 0, lines = getChildCount() == 0 ? 0 : 1;
         for (int i = 0; i < getChildCount(); i++) {
@@ -100,7 +122,7 @@ public final class PageChips extends ViewGroup implements PageLive {
         int x = 0, y = getPaddingTop();
         for (int i = 0; i < getChildCount(); i++) {
             final View chip = getChildAt(i);
-            if (x > 0 && x + chip.getMeasuredWidth() > room) {
+            if (!single && x > 0 && x + chip.getMeasuredWidth() > room) {
                 x = 0;
                 y += dp(HEIGHT_DP) + gap;
             }

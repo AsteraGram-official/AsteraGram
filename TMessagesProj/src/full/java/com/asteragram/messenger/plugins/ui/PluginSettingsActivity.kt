@@ -17,8 +17,11 @@ import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.text.InputType
+import android.text.Spanned
+import android.text.style.ClickableSpan
 import android.util.Log
 import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -39,6 +42,12 @@ import com.asteragram.messenger.plugins.models.TextSetting
 import com.asteragram.messenger.plugins.ui.components.PluginEditTextCell
 import com.asteragram.messenger.plugins.ui.components.PluginTranslateButton
 import com.asteragram.messenger.preferences.BasePreferencesActivity
+import com.asteragram.messenger.preferences.home.PageIcon
+import com.asteragram.messenger.preferences.home.PageRow
+import com.asteragram.messenger.preferences.home.PageText
+import com.asteragram.messenger.preferences.home.PageTint
+import com.asteragram.messenger.preferences.home.PluginScenes
+import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.preferences.utils.SettingsRegistry
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
@@ -46,8 +55,10 @@ import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.LocaleController.formatString
 import org.telegram.messenger.LocaleController.getString
+import org.telegram.messenger.MediaDataController
 import org.telegram.messenger.NotificationCenter
 import org.telegram.messenger.R
+import org.telegram.messenger.utils.ViewOutlineProviderImpl
 import org.telegram.ui.ActionBar.ActionBarMenu
 import org.telegram.ui.ActionBar.ActionBarMenuItem
 import org.telegram.ui.ActionBar.AlertDialog
@@ -56,8 +67,10 @@ import org.telegram.ui.Cells.NotificationsCheckCell
 import org.telegram.ui.Cells.RadioColorCell
 import org.telegram.ui.Cells.TextCell
 import org.telegram.ui.Cells.TextCheckCell
+import org.telegram.ui.Components.BackupImageView
 import org.telegram.ui.Components.BulletinFactory
 import org.telegram.ui.Components.EditTextBoldCursor
+import org.telegram.ui.Components.EffectsTextView
 import org.telegram.ui.Components.LayoutHelper
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
@@ -72,6 +85,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
     private var createSubFragmentCallback: PyObject? = null
     private var targetSettingName: String? = null
     private var resetItem: ActionBarMenuItem? = null
+    private var badge: View? = null
     private var targetSettingItemId: Int? = null
     private var settingsLinkPrefix: String? = null
     private val translation by lazy { PluginSettingsTranslation.of(plugin.getId()) }
@@ -127,6 +141,8 @@ class PluginSettingsActivity : BasePreferencesActivity,
     fun setSettingsLinkPrefix(settingsLinkPrefix: String?): PluginSettingsActivity = apply {
         this.settingsLinkPrefix = settingsLinkPrefix
     }
+
+    override val pageTint get() = PageTint.PLUGIN
 
     override fun getTitle(): String =
         translation.text(customTitle ?: plugin.getName()).orEmpty()
@@ -210,6 +226,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
     }
 
     override fun createView(context: Context): View {
+        badge = if (createSubFragmentCallback == null) createBadge(context) else null
         val contentView = super.createView(context)
 
         val menu: ActionBarMenu = actionBar.createMenu()
@@ -271,12 +288,43 @@ class PluginSettingsActivity : BasePreferencesActivity,
         return contentView
     }
 
+    /** The icon of the plugin, and what it is, under the title of its first page. */
+    private fun createBadge(context: Context): View {
+        val colors = pageColors
+        val box = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+        val pack = plugin.getPack()
+        if (pack != null && plugin.getIndex() >= 0) {
+            val image = BackupImageView(context).apply {
+                outlineProvider = ViewOutlineProviderImpl.boundsWithRoundRect(AndroidUtilities.dp(34f).toFloat())
+                clipToOutline = true
+                imageReceiver.setAutoRepeat(1)
+            }
+            MediaDataController.getInstance(currentAccount).setPlaceholderImageByIndex(image, pack, plugin.getIndex(), "200_200")
+            box.addView(image, LayoutHelper.createLinear(104, 104, Gravity.CENTER_HORIZONTAL, 0, 20, 0, 24))
+        } else {
+            val picture = PluginScenes.Badge(context, PageIcon.PUZZLE, PluginScenes.colorOf(plugin.getId()))
+            picture.setColors(colors)
+            box.addView(picture, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
+        }
+        plugin.getDescription()?.takeIf { it.isNotBlank() }?.let { text ->
+            box.addView(EffectsTextView(context).apply {
+                setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15f)
+                setTextColor(colors.sub)
+                setLinkTextColor(colors.readable(colors.a, .2f))
+                gravity = Gravity.CENTER
+                movementMethod = AndroidUtilities.LinkMovementMethodMy()
+                this.text = LocaleUtils.fullyFormatText(text)
+            }, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 26f, 0f, 26f, 14f))
+        }
+        return box
+    }
+
     override fun onTranslationChanged(failed: Boolean) {
         // Translation may complete before createView has assigned listView or after destruction.
         AndroidUtilities.runOnUIThread {
             if (!isViewReady() || !PluginsController.getInstance().isPluginActive(plugin)) return@runOnUIThread
             listView.adapter?.update(true)
-            actionBar?.setTitle(getTitle())
+            page?.setTitle(getTitle())
             updateTranslateItem(true)
             if (failed && isLastFragment)
                 BulletinFactory.of(this).createErrorBulletin(getString(R.string.TranslationFailedAlert2)).show()
@@ -329,6 +377,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
 
         visibleTexts.clear()
         tr(customTitle ?: plugin.getName())
+        badge?.let { items.add(UItem.asCustomShadow(it)) }
 
         var found = false
         for (settingDef in javaSettings) {
@@ -343,7 +392,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
                 when (settingDef) {
                     is HeaderSetting -> {
                         settingDef.text?.let { text ->
-                            UItem.asHeader(tr(text)).apply {
+                            PageText.Factory.section(tr(text)).apply {
                                 settingItem = settingDef
                             }
                         }
@@ -357,15 +406,8 @@ class PluginSettingsActivity : BasePreferencesActivity,
                             val currentValue = PluginsController.getInstance()
                                 .getPluginSettingBoolean(plugin.getId(), key, settingDef.defaultValue)
 
-                            UItem.asCheck(0, tr(text)).apply {
+                            row(RowLook.SWITCH, iconResId, text, tr(text), settingDef.subtext?.takeIf { it.isNotEmpty() }?.let(::tr), null).apply {
                                 setChecked(currentValue)
-                                drawLine = false
-                                settingDef.subtext?.let { subtext ->
-                                    textValue = tr(subtext)
-                                    multiline = true
-                                }
-                                if (iconResId != 0)
-                                    this.iconResId = iconResId
                                 object2 = key
                                 settingItem = settingDef
                             }
@@ -380,10 +422,8 @@ class PluginSettingsActivity : BasePreferencesActivity,
                             val currentValue = PluginsController.getInstance()
                                 .getPluginSettingString(plugin.getId(), key, settingDef.defaultValue)
 
-                            UItem.asButton(0, tr(text), currentValue).apply {
+                            row(RowLook.LINK, iconResId, text, tr(text), null, currentValue).apply {
                                 tr(settingDef.subtext)
-                                if (iconResId != 0)
-                                    this.iconResId = iconResId
                                 object2 = key
                                 settingItem = settingDef
                             }
@@ -410,11 +450,9 @@ class PluginSettingsActivity : BasePreferencesActivity,
                             }
 
                             val selectorItems = settingDef.items.map { tr(it).orEmpty() }.toTypedArray()
-                            UItem.asButton(0, tr(text), selectorItems[currentValue]).apply {
+                            row(RowLook.LINK, iconResId, text, tr(text), null, selectorItems[currentValue]).apply {
                                 texts = selectorItems
                                 intValue = currentValue
-                                if (iconResId != 0)
-                                    this.iconResId = iconResId
                                 object2 = key
                                 settingItem = settingDef
                             }
@@ -422,16 +460,11 @@ class PluginSettingsActivity : BasePreferencesActivity,
                     }
 
                     is TextSetting -> {
-                        UItem.asButton(0, tr(settingDef.text)).apply {
+                        val kind = if (settingDef.createSubFragmentCallback != null) RowLook.LINK else RowLook.PLAIN
+                        row(kind, iconResId, settingDef.text, tr(settingDef.text), settingDef.subtext?.takeIf { it.isNotEmpty() }?.let(::tr), null).apply {
                             settingItem = settingDef
-                            if (iconResId != 0)
-                                this.iconResId = iconResId
                             accent = settingDef.accent
                             red = settingDef.red
-                            if (!settingDef.subtext.isNullOrEmpty()) {
-                                subtext = tr(settingDef.subtext)
-                                intValue = 60
-                            }
                         }
                     }
 
@@ -439,7 +472,12 @@ class PluginSettingsActivity : BasePreferencesActivity,
                         val formattedText = tr(settingDef.text)?.let {
                             LocaleUtils.fullyFormatText(it, this, null)
                         } ?: ""
-                        UItem.asShadow(formattedText)
+                        val hasLinks = (formattedText as? Spanned)?.getSpans(0, formattedText.length, ClickableSpan::class.java)?.isNotEmpty() == true
+                        when {
+                            formattedText.isEmpty() -> PageText.Factory.gap()
+                            hasLinks -> UItem.asShadow(formattedText)
+                            else -> PageText.Factory.note(formattedText)
+                        }
                     }
 
                     is CustomSetting -> {
@@ -473,9 +511,18 @@ class PluginSettingsActivity : BasePreferencesActivity,
             targetSettingName = null
         }
 
+        items.add(PageText.Factory.note(getString(R.string.AsteraPluginPageInfo)))
+        items.add(PageText.Factory.gap(24))
+
         translation.check(visibleTexts)
         updateTranslateItem(true)
     }
+
+    private fun row(kind: Int, picture: Int, name: String?, title: String?, about: String?, value: String?): UItem =
+        PageRow.Factory.of(0, RowLook(kind).apply {
+            iconRes = picture
+            if (picture != 0) color = PluginScenes.colorOf(name)
+        }, title, about, value)
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {
         if (!isCurrentItem(item, view)) return
@@ -515,16 +562,28 @@ class PluginSettingsActivity : BasePreferencesActivity,
 
         val key = item.object2 as? String ?: return
 
-        when (view) {
-            is TextCheckCell -> toggleSwitch(item, key, !view.isChecked) { view.isChecked = it }
-            is NotificationsCheckCell -> toggleSwitch(item, key, !view.isChecked) { view.isChecked = it }
-            is TextCell -> {
-                when (item.settingItem) {
-                    is SelectorSetting -> showSelectorDialog(item, view, key)
-                    is InputSetting -> showStringInputDialog(item, view, key)
-                }
+        when (settingItem) {
+            is SwitchSetting -> when (view) {
+                is PageRow -> toggleSwitch(item, key, !item.checked) { view.setChecked(it, true) }
+                is TextCheckCell -> toggleSwitch(item, key, !view.isChecked) { view.isChecked = it }
+                is NotificationsCheckCell -> toggleSwitch(item, key, !view.isChecked) { view.isChecked = it }
             }
+
+            is SelectorSetting -> showSelectorDialog(item, view, key)
+            is InputSetting -> showStringInputDialog(item, view, key)
         }
+    }
+
+    /** The plugin has the new value: the rows show it, and the row that was changed does not wait for it. */
+    private fun showValue(item: UItem, view: View, value: String) {
+        if (!isCurrentItem(item, view)) return
+        if (view is TextCell) {
+            view.setValue(value, true)
+            return
+        }
+        item.textValue = value
+        val position = listView.getChildAdapterPosition(view)
+        if (position >= 0) listView.adapter?.notifyItemChanged(position)
     }
 
     private fun toggleSwitch(item: UItem, key: String, newValue: Boolean, setViewChecked: (Boolean) -> Unit) {
@@ -626,7 +685,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
             val text = editText.text?.toString().orEmpty()
             dialog?.dismiss()
             if (isCurrentItem(item)) {
-                if (isCurrentItem(item, view)) (view as? TextCell)?.setValue(text, true)
+                showValue(item, view, text)
                 val onChange = inputSetting.onChangeCallback
                 PluginsController.runOnPluginsQueue {
                     if (!PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
@@ -695,7 +754,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
             cell.setOnClickListener {
                 dialog?.dismiss()
                 if (!isCurrentItem(item)) return@setOnClickListener
-                if (isCurrentItem(item, view)) (view as? TextCell)?.setValue(selectorItems[i], true)
+                showValue(item, view, selectorItems[i])
                 val onChange = selectorSetting.onChangeCallback
                 PluginsController.runOnPluginsQueue {
                     if (!PluginsController.getInstance().isPluginActive(plugin)) return@runOnPluginsQueue
