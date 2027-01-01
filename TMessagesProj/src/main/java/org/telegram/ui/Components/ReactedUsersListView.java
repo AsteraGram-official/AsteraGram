@@ -118,7 +118,7 @@ public class ReactedUsersListView extends FrameLayout {
                         }
 
                         FrameLayout frameLayout = new FrameLayout(context);
-                        View gap = new View(context);
+                        View gap = new org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView(context);
                         ThemeBind.backgroundColor(gap, ThemeBind.multAlpha(Theme.key_actionBarDefaultSubmenuItem, 0.06f), resourcesProvider);
                         frameLayout.addView(gap, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 8));
                         frameLayout.addView(messageContainsEmojiButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0, 0, 8, 0, 0));

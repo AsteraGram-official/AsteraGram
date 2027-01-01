@@ -2072,6 +2072,11 @@ public class ViewPagerFixed extends FrameLayout {
         }
 
         @Override
+        protected void dispatchDraw(@androidx.annotation.NonNull Canvas canvas) {
+            bubbleDrag.draw(canvas, super::dispatchDraw, resourcesProvider);
+        }
+
+        @Override
         protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
             boolean result = super.drawChild(canvas, child, drawingTime);
             if (child == listView) {

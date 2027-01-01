@@ -999,6 +999,10 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
 
         @Override
         protected void dispatchDraw(@NonNull Canvas canvas) {
+            bubbleDrag.draw(canvas, this::drawStrip, lensResourcesProvider);
+        }
+
+        private void drawStrip(@NonNull Canvas canvas) {
             final boolean active = bubbleDrag.isActive();
             for (GlassTabView tab : tabs) {
                 tab.setSkipDrawSelector(active);
@@ -1006,8 +1010,8 @@ public class StarGiftPreviewSheet extends BottomSheetWithRecyclerListView {
             if (active) {
                 final GlassTabView selected = tabs[selectedTab];
                 AndroidUtilities.rectTmp.set(selected.getX(), linearLayout.getTop(), selected.getX() + selected.getWidth(), linearLayout.getBottom());
-                bubbleDrag.apply(AndroidUtilities.rectTmp);
                 AndroidUtilities.rectTmp.offset(linearLayout.getX(), 0);
+                bubbleDrag.apply(AndroidUtilities.rectTmp);
                 GlassTabView.drawSelector(canvas, AndroidUtilities.rectTmp, lensResourcesProvider);
             }
             super.dispatchDraw(canvas);

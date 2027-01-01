@@ -237,7 +237,7 @@ public class GiftMarketMorphMenu extends FrameLayout {
     }
 
     public GiftMarketMorphMenu addGap() {
-        final View gap = new View(getContext());
+        final View gap = new ActionBarPopupWindow.GapView(getContext());
         gap.setBackgroundColor(lightContent ? 0x1AFFFFFF : Theme.multAlpha(textColor, .06f));
         column.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
         return this;
@@ -282,7 +282,7 @@ public class GiftMarketMorphMenu extends FrameLayout {
         styleRow(back);
         back.setOnClickListener(v -> closePage());
         page.addView(back, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, heightDp));
-        final View gap = new View(getContext());
+        final View gap = new ActionBarPopupWindow.GapView(getContext());
         gap.setBackgroundColor(lightContent ? 0x1AFFFFFF : Theme.multAlpha(textColor, .06f));
         page.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
         for (int i = 0; i < rows.size(); i++) {

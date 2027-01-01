@@ -49,12 +49,7 @@ public class ChooseDownloadQualityLayout {
         backItem.setColors(0xfffafafa, 0xfffafafa);
         backItem.setSelectorColor(0x0fffffff);
 
-        FrameLayout gap = new FrameLayout(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            }
-        };
+        org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView gap = new org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView(context);
         gap.setMinimumWidth(dp(196));
         gap.setBackgroundColor(0xff181818);
         layout.addView(gap);

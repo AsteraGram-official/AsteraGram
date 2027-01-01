@@ -42,12 +42,7 @@ public class ChooseSpeedLayout {
         backItem.setColors(0xfffafafa, 0xfffafafa);
         backItem.setSelectorColor(0x0fffffff);
 
-        FrameLayout gap = new FrameLayout(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            }
-        };
+        org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView gap = new org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView(context);
         gap.setMinimumWidth(AndroidUtilities.dp(196));
         gap.setBackgroundColor(0xff181818);
         speedSwipeBackLayout.addView(gap);
@@ -70,12 +65,7 @@ public class ChooseSpeedLayout {
         });
         speedSwipeBackLayout.addView(slider, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
 
-        gap = new FrameLayout(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            }
-        };
+        gap = new org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView(context);
         gap.setMinimumWidth(AndroidUtilities.dp(196));
         gap.setBackgroundColor(0xff181818);
         speedSwipeBackLayout.addView(gap);

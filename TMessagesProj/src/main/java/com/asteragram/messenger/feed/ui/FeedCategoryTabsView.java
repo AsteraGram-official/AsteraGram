@@ -147,6 +147,10 @@ public class FeedCategoryTabsView extends FrameLayout {
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
+                bubbleDrag.draw(canvas, this::drawStrip, resourcesProvider);
+            }
+
+            private void drawStrip(@NonNull Canvas canvas) {
                 final float clipAlphaL = animatedClipL.set(canScrollHorizontally(-1));
                 final float clipAlphaR = animatedClipR.set(canScrollHorizontally(1));
                 final boolean needClip = clipAlphaL > 0 || clipAlphaR > 0;

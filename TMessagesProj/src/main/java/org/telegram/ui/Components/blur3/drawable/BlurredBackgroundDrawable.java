@@ -343,7 +343,8 @@ public class BlurredBackgroundDrawable extends GlassDrawable implements Theme.Co
         clearGlass = AsteraGlassTint.applies(stockColor);
         glassHold = 0;
         if (clearGlass) {
-            backgroundColor = AsteraGlassTint.tint(stockColor, shaderHolds);
+            backgroundColor = !shaderHolds && getUnwrappedSource() instanceof GlassSourceBitmap
+                ? AsteraGlassTint.menuTint(stockColor) : AsteraGlassTint.tint(stockColor, shaderHolds);
             glassHold = shaderHolds ? AsteraGlassTint.hold(stockColor) : 0;
         }
         shadowColor = drawShadow ? colorProvider.getShadowColor() : 0;

@@ -36,11 +36,29 @@ public final class AsteraGlassTint {
         return ColorUtils.calculateLuminance(color | 0xff000000) < 0.4;
     }
 
+    /** Whether the gap between two groups of a menu is a thin line on the glass: any gray gap, a solid or a clear one. */
+    public static boolean isGapLine(int color) {
+        return Theme.hasOwnServiceColors() && Color.alpha(color) != 0
+            && Math.max(Color.red(color), Math.max(Color.green(color), Color.blue(color)))
+            - Math.min(Color.red(color), Math.min(Color.green(color), Color.blue(color))) <= 40;
+    }
+
+    /** The color of that line. A solid gap is near to the color of its menu, a clear one is the opposite of it. */
+    public static int gapLine(int color) {
+        final boolean dark = Color.alpha(color) >= 0x80 ? isDark(color) : !isDark(color);
+        return dark ? 0x2EFFFFFF : 0x29000000;
+    }
+
     /** @param held the shader holds back the background, see {@link #hold}: the tint may be clearer */
     public static int tint(int color, boolean held) {
         final boolean dark = isDark(color);
         final float alpha = held ? (dark ? 0.32f : 0.36f) : (dark ? 0.62f : 0.68f);
         return ColorUtils.setAlphaComponent(color, Math.round(255 * alpha));
+    }
+
+    /** The glass of a menu: a blurred still picture is under it, nothing in it can be taken for the text of the menu. */
+    public static int menuTint(int color) {
+        return ColorUtils.setAlphaComponent(color, Math.round(255 * (isDark(color) ? 0.52f : 0.56f)));
     }
 
     /** Positive for a dark glass, negative for a light one. */

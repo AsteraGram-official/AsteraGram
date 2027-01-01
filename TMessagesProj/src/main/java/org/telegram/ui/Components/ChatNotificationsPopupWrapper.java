@@ -139,7 +139,7 @@ public class ChatNotificationsPopupWrapper {
             });
         });
 
-        gap = new FrameLayout(context);
+        gap = new org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView(context);
         ThemeBind.backgroundColor(gap, Theme.key_actionBarDefaultSubmenuSeparator, resourcesProvider);
         windowLayout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
 

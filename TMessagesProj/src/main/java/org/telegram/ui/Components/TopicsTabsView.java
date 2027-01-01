@@ -196,6 +196,10 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
+                bubbleDrag.draw(canvas, this::drawStrip, resourcesProvider);
+            }
+
+            private void drawStrip(Canvas canvas) {
                 final float clipAlphaL = animatedClipL.set(canScrollHorizontally(-1));
                 final float clipAlphaR = animatedClipR.set(canScrollHorizontally(1));
                 final boolean needClip = clipAlphaL > 0 || clipAlphaR > 0;

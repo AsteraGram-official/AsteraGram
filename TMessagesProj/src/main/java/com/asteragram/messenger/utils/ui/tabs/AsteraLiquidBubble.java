@@ -47,11 +47,22 @@ public final class AsteraLiquidBubble {
      * @param alpha visibility of the bubble, 0..1
      */
     public static void draw(Canvas canvas, RectF rect, float alpha, Theme.ResourcesProvider resourcesProvider) {
+        draw(canvas, rect, alpha, 0f, resourcesProvider);
+    }
+
+    /** @param lift 0..1, how far the bubble is off its panel: more light goes along the edge of a thicker glass */
+    public static void draw(Canvas canvas, RectF rect, float alpha, float lift, Theme.ResourcesProvider resourcesProvider) {
         if (alpha <= 0 || rect.width() <= 0 || rect.height() <= 0) {
             return;
         }
         final boolean dark = ColorUtils.calculateLuminance(Theme.getColor(Theme.key_windowBackgroundWhite, resourcesProvider) | 0xFF000000) < 0.5f;
         final float edge = dpf2(1.2f), glint = dpf2(1.4f);
+        if (lift > .02f) {
+            final float wide = dpf2(5f);
+            stroke(canvas, rect, edge + wide / 2f, wide,
+                Theme.multAlpha(Color.WHITE, (dark ? 0.20f : 0.50f) * Math.min(1f, lift) * alpha),
+                Theme.multAlpha(Color.WHITE, (dark ? 0.12f : 0.34f) * Math.min(1f, lift) * alpha), true);
+        }
         // the light lies just inside the edge, at the top left and, weaker, at the bottom right
         stroke(canvas, rect, edge + glint / 2f, glint,
                 Theme.multAlpha(Color.WHITE, (dark ? 0.45f : 0.95f) * alpha),

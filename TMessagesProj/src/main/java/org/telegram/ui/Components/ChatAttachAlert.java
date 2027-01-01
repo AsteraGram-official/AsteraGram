@@ -2708,6 +2708,10 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
+                bubbleDrag.draw(canvas, this::drawStrip, resourcesProvider);
+            }
+
+            private void drawStrip(@NonNull Canvas canvas) {
                 drawDraggedBubble(canvas);
                 mHasFadeLeft = mHasFadeRight = false;
                 super.dispatchDraw(canvas);

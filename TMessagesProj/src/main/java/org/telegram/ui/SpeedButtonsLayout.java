@@ -69,12 +69,7 @@ public class SpeedButtonsLayout extends LinearLayout {
         item.setSelectorColor(0x0fffffff);
         speedItems[4] = item;
 
-        FrameLayout gap = new FrameLayout(context) {
-            @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                super.onMeasure(widthMeasureSpec, heightMeasureSpec);
-            }
-        };
+        org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView gap = new org.telegram.ui.ActionBar.ActionBarPopupWindow.GapView(context);
         gap.setMinimumWidth(AndroidUtilities.dp(196));
         gap.setBackgroundColor(0xff181818);
         addView(gap);

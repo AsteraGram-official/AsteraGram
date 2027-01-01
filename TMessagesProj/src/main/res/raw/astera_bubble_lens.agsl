@@ -1,0 +1,36 @@
+// AsteraGram: the lifted bubble of a tab. What is under it is already magnified in img; here the rim of the glass bends it
+// and splits its colors a little. Nothing is added to it, where there is nothing under the glass it stays clear.
+uniform shader img;
+uniform float4 body;    // left, top, right, bottom
+uniform float radius;
+uniform float depth;    // how far from the edge the glass bends
+uniform float power;    // how strong
+uniform float split;    // the rainbow at the edge
+
+half4 main(float2 p) {
+  float2 c = (body.xy + body.zw) * 0.5;
+  float2 h = (body.zw - body.xy) * 0.5;
+  float2 q = p - c;
+  float2 s = float2(q.x < 0.0 ? -1.0 : 1.0, q.y < 0.0 ? -1.0 : 1.0);
+  float r = min(radius, min(h.x, h.y));
+  float2 d = abs(q) - h + r;
+  float2 m = max(d, 0.0);
+  float len = length(m);
+  float sd = min(max(d.x, d.y), 0.0) + len - r;
+  float cover = clamp(0.5 - sd, 0.0, 1.0);
+  if (cover <= 0.0) {
+    return half4(0.0);
+  }
+  float2 n = s * (len > 0.001 ? m / len : (d.x > d.y ? float2(1.0, 0.0) : float2(0.0, 1.0)));
+  float t = clamp(1.0 + sd / depth, 0.0, 1.0);
+  float bend = 1.0 - sqrt(max(1.0 - t * t, 0.0));
+  float2 uv = p - n * bend * power;
+  half4 color = img.eval(uv);
+  if (bend > 0.02 && split > 0.0) {
+    float2 off = n * bend * split;
+    half4 a = img.eval(uv - off);
+    half4 b = img.eval(uv + off);
+    color = half4(a.r, color.g, b.b, max(color.a, max(a.a, b.a)));
+  }
+  return color * half(cover);
+}

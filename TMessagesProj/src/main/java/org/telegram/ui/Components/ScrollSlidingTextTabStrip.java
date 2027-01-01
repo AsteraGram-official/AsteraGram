@@ -705,6 +705,10 @@ public class ScrollSlidingTextTabStrip extends HorizontalScrollView implements T
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        bubbleDrag.draw(canvas, this::drawStrip, resourcesProvider);
+    }
+
+    private void drawStrip(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
         canvas.save();
         if (backgroundDrawable != null) {
             if (rectT.set(1f) < 1) {

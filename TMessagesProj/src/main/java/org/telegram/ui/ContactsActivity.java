@@ -1462,6 +1462,10 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
             @Override
             protected void dispatchDraw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+                bubbleDrag.draw(canvas, this::drawStrip, getResourceProvider());
+            }
+
+            private void drawStrip(android.graphics.Canvas canvas) {
                 final android.view.View selected = getChildAt(0);
                 if (selected != null) {
                     bubble.set(selected.getLeft(), selected.getTop(), selected.getRight(), selected.getBottom());

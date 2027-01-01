@@ -174,6 +174,10 @@ public class HorizontalRoundTabsLayout extends HorizontalScrollView {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        bubbleDrag.draw(canvas, this::drawStrip, resourcesProvider);
+    }
+
+    private void drawStrip(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
         tmpRect.set(
                 selectorStartX.getValue(),
                 0,

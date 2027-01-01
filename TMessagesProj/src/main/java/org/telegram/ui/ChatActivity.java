@@ -45775,7 +45775,7 @@ public class ChatActivity extends BaseFragment implements
                 inputSet.add(ChatUtils.getInstance().getSetFrom(cell.getMessageObject(), cell.getCurrentUser()));
 
                 if (inputSet.get(0) != null) {
-                    View gap = new FrameLayout(contentView.getContext());
+                    View gap = new ActionBarPopupWindow.GapView(contentView.getContext());
                     gap.setBackgroundColor(getThemedColor(Theme.key_actionBarDefaultSubmenuSeparator));
                     popupLayout.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
 

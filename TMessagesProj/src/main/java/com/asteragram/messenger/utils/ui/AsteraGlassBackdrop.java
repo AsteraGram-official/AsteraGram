@@ -35,10 +35,10 @@ public final class AsteraGlassBackdrop {
 
     private static final float DOWNSCALE = 10f;
     private static final ColorMatrixColorFilter DIM = new ColorMatrixColorFilter(new float[] {
-        0.55f, 0, 0, 0, 0,  0, 0.55f, 0, 0, 0,  0, 0, 0.55f, 0, 0,  0, 0, 0, 1, 0
+        0.60f, 0, 0, 0, 0,  0, 0.60f, 0, 0, 0,  0, 0, 0.60f, 0, 0,  0, 0, 0, 1, 0
     });
     private static final ColorMatrixColorFilter LIFT = new ColorMatrixColorFilter(new float[] {
-        0.55f, 0, 0, 0, 115,  0, 0.55f, 0, 0, 115,  0, 0, 0.55f, 0, 115,  0, 0, 0, 1, 0
+        0.66f, 0, 0, 0, 86,  0, 0.66f, 0, 0, 86,  0, 0, 0.66f, 0, 86,  0, 0, 0, 1, 0
     });
 
     // several menus of a window opened together share a capture
@@ -129,12 +129,12 @@ public final class AsteraGlassBackdrop {
     }
 
     public static float menuDensity(int color) {
-        return AsteraGlassTint.isDark(color) ? 0.62f : 0.70f;
+        return AsteraGlassTint.isDark(color) ? 0.44f : 0.40f;
     }
 
     /** A sheet holds whole screens with fields and cards of their own: denser. */
     public static float sheetDensity(int color) {
-        return AsteraGlassTint.isDark(color) ? 0.74f : 0.78f;
+        return AsteraGlassTint.isDark(color) ? 0.64f : 0.66f;
     }
 
     public static float menuRadius() {

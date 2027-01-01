@@ -34,6 +34,7 @@ import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
 import org.telegram.ui.Components.glass.GlassTabView;
 
+import com.asteragram.messenger.utils.ui.tabs.AsteraBubbleLens;
 import com.asteragram.messenger.utils.ui.tabs.AsteraLiquidBubble;
 import com.asteragram.messenger.utils.ui.tabs.MainTabsUiHelper;
 
@@ -406,17 +407,20 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
             final float sWidth = getInterpolatedWidthByX(x, this);
             final float sHeight = getHeight() - getPaddingTop() - getPaddingBottom();
 
-            if (AsteraLiquidBubble.isEnabled(resourcesProvider)) {
-                drawLiquidSelector(canvas, x, sWidth, sHeight);
-            } else {
-                canvas.drawRoundRect(
+            if (!lens.isActive()) {
+                if (AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+                    // lies still in the panel, or the panel is drawn for a blur
+                    liquidRect.set(
                         x - sWidth / 2f, (getHeight() - sHeight) / 2f,
-                        x + sWidth / 2f, (getHeight() + sHeight) / 2f,
-                        sHeight / 2f, sHeight / 2f, selectorPaint);
+                        x + sWidth / 2f, (getHeight() + sHeight) / 2f);
+                    AsteraLiquidBubble.draw(canvas, liquidRect, 1f, resourcesProvider);
+                } else {
+                    canvas.drawRoundRect(
+                            x - sWidth / 2f, (getHeight() - sHeight) / 2f,
+                            x + sWidth / 2f, (getHeight() + sHeight) / 2f,
+                            sHeight / 2f, sHeight / 2f, selectorPaint);
+                }
             }
-        } else {
-            liquidHasLastX = false;
-            liquidVelocity = 0;
         }
 
         super.dispatchDraw(canvas);
@@ -430,45 +434,48 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
 
     // AsteraGram: liquid glass selector
     private final android.graphics.RectF liquidRect = new android.graphics.RectF();
-    private boolean liquidHasLastX;
-    private float liquidLastX;
-    private float liquidVelocity;
+    private final AsteraBubbleLens lens = new AsteraBubbleLens();
     private float longMoveOvershootX;
     private boolean selectorSlideInProgress;
 
-    private void drawLiquidSelector(Canvas canvas, float x, float sWidth, float sHeight) {
-        // follow the speed of the bubble: it stretches while moving and settles when it stops
-        final float dx = liquidHasLastX ? x - liquidLastX : 0;
-        liquidLastX = x;
-        liquidHasLastX = true;
-        liquidVelocity = lerp(liquidVelocity, dx, 0.35f);
-        final float stretch = Math.min(0.28f, Math.abs(liquidVelocity) / dp(48));
-
-        float width = sWidth * (1f + stretch);
-        float height = sHeight * (1f - stretch * 0.3f);
-        float left = x - width / 2f;
-        float right = x + width / 2f;
-        float top = (getHeight() - height) / 2f;
-        float bottom = (getHeight() + height) / 2f;
-
-        // when the finger goes past the first or last tab, the bubble reaches the edge of the panel
-        if (isInLongPress && longMoveOvershootX != 0) {
-            final float edgeGap = Math.max(0, getPaddingLeft() - MainTabsUiHelper.getBackgroundInset() - AndroidUtilities.dpf2(1));
-            final float pull = edgeGap * (1f - (float) Math.exp(-Math.abs(longMoveOvershootX) / dp(20)));
-            if (longMoveOvershootX < 0) {
-                left -= pull;
-            } else {
-                right += pull;
-            }
-            top -= pull;
-            bottom += pull;
+    /** The bubble in the hand is over the whole panel: the panel with its tabs is drawn around it, then closer in it. */
+    @Override
+    public void draw(@NonNull Canvas canvas) {
+        if (!lens.isActive()) {
+            super.draw(canvas);
+            return;
         }
+        if (!drawCustomSelector || !AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+            lens.reset();
+            checkLayerType();
+            super.draw(canvas);
+            return;
+        }
+        final float x = animatedLongSelectedViewCenterX + animatedLongSelectedViewOffsetX;
+        final boolean moves = lens.step(x);
+        final float width = getInterpolatedWidthByX(x, this);
+        liquidRect.set(x - width / 2f, getPaddingTop(), x + width / 2f, getHeight() - getPaddingBottom());
+        final int inset = MainTabsUiHelper.getBackgroundInset();
+        lens.shape(liquidRect, inset, getHeight() - inset, dp(7));
 
-        liquidRect.set(left, top, right, bottom);
-        AsteraLiquidBubble.draw(canvas, liquidRect, 1f, resourcesProvider);
-
-        if (Math.abs(liquidVelocity) > 0.3f) {
+        // when the finger goes past the first or the last tab, the bubble goes after it, slower and slower
+        if (isInLongPress && longMoveOvershootX != 0) {
+            final float pull = dp(16) * (1f - (float) Math.exp(-Math.abs(longMoveOvershootX) / dp(40)));
+            if (longMoveOvershootX < 0) {
+                liquidRect.offset(-pull * .55f, 0);
+                liquidRect.left -= pull * .45f;
+            } else {
+                liquidRect.offset(pull * .55f, 0);
+                liquidRect.right += pull * .45f;
+            }
+        }
+        lens.draw(canvas, liquidRect, super::draw, resourcesProvider);
+        if (moves) {
             invalidate();
+        } else if (!lens.isActive()) {
+            // the last frame is as the bubble at rest
+            invalidate();
+            checkLayerType();
         }
     }
 
@@ -490,6 +497,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         longMoveOvershootX = 0;
         selectorSlideInProgress = true;
         setSkipDrawSelector(true);
+        lens.setLifted(true);
+        checkLayerType();
         selectedTabPositionX.animateToFinalPosition(to.getX() + to.getWidth() / 2f);
     }
 
@@ -539,7 +548,9 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         selectedTabPositionX.addEndListener((animation, canceled, value, velocity) -> {
             if (this.selectorSlideInProgress && !canceled && !this.isInLongPress) {
                 this.selectorSlideInProgress = false;
-                AndroidUtilities.runOnUIThread(this.restoreDrawSelector, 60);
+                this.lens.setLifted(false);
+                this.invalidate();
+                AndroidUtilities.runOnUIThread(this.restoreDrawSelector, 460);
             }
         });
     }
@@ -650,6 +661,10 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         isInLongPress = true;
         AndroidUtilities.cancelRunOnUIThread(restoreDrawSelector);
         setSkipDrawSelector(true);
+        if (AsteraLiquidBubble.isEnabled(resourcesProvider)) {
+            lens.setLifted(true);
+            checkLayerType();
+        }
         checkLongMove(x, y, true, false);
         invalidate();
         animatorIsScaled.setValue(true, true);
@@ -660,7 +675,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         checkLongMove(x, y, false, true);
         isInLongPress = false;
         manuallyStartedLongMove = false;
-        AndroidUtilities.runOnUIThread(restoreDrawSelector, 450);
+        lens.setLifted(false);
+        AndroidUtilities.runOnUIThread(restoreDrawSelector, lens.isActive() ? 620 : 450);
         // the page under the finger was already opened while dragging; only click if it wasn't
         if (apply && lastLongSelectedView != null && lastLongSelectedView != dragOpenedView) {
             lastLongSelectedView.performClick();
@@ -747,7 +763,8 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
     }
 
     private void checkLayerType() {
-        final int layerType = Math.abs(getScaleX() - 1f) < 0.0001f && Math.abs(getScaleY() - 1f) < 0.0001f ?
+        // a layer would cut the bubble which is over the edges
+        final int layerType = lens != null && lens.isActive() || Math.abs(getScaleX() - 1f) < 0.0001f && Math.abs(getScaleY() - 1f) < 0.0001f ?
             View.LAYER_TYPE_NONE : View.LAYER_TYPE_HARDWARE;
 
         if (getLayerType() != layerType) {

@@ -1904,6 +1904,10 @@ public class FilterTabsView extends FrameLayout {
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        bubbleDrag.draw(canvas, this::drawStrip, resourcesProvider);
+    }
+
+    private void drawStrip(@NonNull Canvas canvas) {
         canvas.save();
         canvas.clipPath(clipPath);
         super.dispatchDraw(canvas);

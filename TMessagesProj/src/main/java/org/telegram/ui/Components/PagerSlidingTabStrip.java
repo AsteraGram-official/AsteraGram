@@ -308,6 +308,11 @@ public class PagerSlidingTabStrip extends HorizontalScrollView implements Theme.
         return bubbleDrag.dispatch(ev, super::dispatchTouchEvent);
     }
 
+    @Override
+    protected void dispatchDraw(@androidx.annotation.NonNull android.graphics.Canvas canvas) {
+        bubbleDrag.draw(canvas, super::dispatchDraw, resourcesProvider);
+    }
+
     private AnimatedFloat lineLeftAnimated = new AnimatedFloat(this, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
     private AnimatedFloat lineRightAnimated = new AnimatedFloat(this, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
 

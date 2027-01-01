@@ -1360,8 +1360,18 @@ public class ActionBarPopupWindow extends PopupWindow {
         Drawable shadowDrawable;
         boolean dividerVisible = true;
 
+        /* AsteraGram themes: the menu is one glass, its groups are parted by a thin line which doesn't reach the edges */
+        private boolean glassLine;
+        private int gapColor;
+        private Paint glassLinePaint;
+
         public GapView(Context context, Theme.ResourcesProvider resourcesProvider) {
             this(context, resourcesProvider, Theme.key_actionBarDefaultSubmenuSeparator);
+        }
+
+        /** A gap with no shadow in it. */
+        public GapView(Context context) {
+            super(context);
         }
 
         public GapView(Context context, int color, int shadowColor) {
@@ -1378,6 +1388,14 @@ public class ActionBarPopupWindow extends PopupWindow {
             setBackgroundColor(color);
         }
 
+        @Override
+        public void setBackgroundColor(int color) {
+            gapColor = color;
+            glassLine = AsteraGlassTint.isGapLine(color);
+            super.setBackgroundColor(glassLine ? 0 : color);
+            invalidate();
+        }
+
         public void setDividerVisible(boolean visible) {
             dividerVisible = visible;
             invalidate();
@@ -1386,6 +1404,15 @@ public class ActionBarPopupWindow extends PopupWindow {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
+            if (glassLine) {
+                if (glassLinePaint == null) {
+                    glassLinePaint = new Paint();
+                }
+                glassLinePaint.setColor(AsteraGlassTint.gapLine(gapColor));
+                final float top = (getHeight() - 1) / 2;
+                canvas.drawRect(dp(16), top, getWidth() - dp(16), top + Math.max(1, dp(0.66f)), glassLinePaint);
+                return;
+            }
             if (dividerVisible && shadowDrawable != null) {
                 shadowDrawable.setBounds(0, 0, getWidth(), getHeight());
                 shadowDrawable.draw(canvas);

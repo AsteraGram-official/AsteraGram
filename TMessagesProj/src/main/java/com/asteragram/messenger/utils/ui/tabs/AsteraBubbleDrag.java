@@ -15,6 +15,7 @@ import static org.telegram.messenger.AndroidUtilities.dp;
 import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.graphics.Canvas;
 import android.graphics.RectF;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -23,6 +24,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 
 public final class AsteraBubbleDrag {
@@ -92,7 +94,59 @@ public final class AsteraBubbleDrag {
 
     /** The bubble is not where the strip has it: it is dragged, or on its way back. */
     public boolean isActive() {
-        return dragging || release > 0f;
+        return dragging || release > 0f || lens.isActive();
+    }
+
+    // the bubble in the hand, see AsteraBubbleLens
+
+    private final AsteraBubbleLens lens = new AsteraBubbleLens();
+    private final RectF lensRect = new RectF();
+    private final RectF resting = new RectF();
+    private boolean hasResting;
+    private Theme.ResourcesProvider provider;
+
+    /**
+     * For {@link View#dispatchDraw} of the strip: while the bubble is in the hand, the strip is drawn around it and closer in
+     * it. The strip's own bubble is not drawn then, {@link #apply} leaves it empty. It is given to apply as it lies on this canvas.
+     */
+    public void draw(Canvas canvas, AsteraBubbleLens.Content content, Theme.ResourcesProvider resourcesProvider) {
+        provider = resourcesProvider;
+        if (!lens.isActive()) {
+            content.draw(canvas);
+            return;
+        }
+        final boolean placed = hasResting && resting.height() > 0;
+        if (!AsteraLiquidBubble.isEnabled(resourcesProvider) || !placed) {
+            lens.reset();
+            content.draw(canvas);
+            return;
+        }
+        if (dragging) {
+            place();
+            lensRect.set(heldLeft, resting.top, heldRight, resting.bottom);
+        } else if (hasDrawn) {
+            lensRect.set(AndroidUtilities.lerp(drawnLeft, heldLeft, release), resting.top, AndroidUtilities.lerp(drawnRight, heldRight, release), resting.bottom);
+        } else {
+            lensRect.set(heldLeft, resting.top, heldRight, resting.bottom);
+        }
+        final boolean moves = lens.step(lensRect.centerX());
+        final float top = view.getScrollY(), bottom = top + view.getHeight();
+        final float room = Math.max(0, Math.min(Math.min(resting.top - top, bottom - resting.bottom) - 1, dp(7)));
+        lens.shape(lensRect, resting.top, resting.bottom, room);
+        // the strip is cut by its parents
+        final float left = view.getScrollX() + 1, right = view.getScrollX() + view.getWidth() - 1;
+        if (lensRect.left < left) {
+            lensRect.right = Math.max(lensRect.right + (left - lensRect.left) * .5f, left + lensRect.height());
+            lensRect.left = left;
+        }
+        if (lensRect.right > right) {
+            lensRect.left = Math.min(lensRect.left - (lensRect.right - right) * .5f, right - lensRect.height());
+            lensRect.right = right;
+        }
+        lens.draw(canvas, lensRect, content, resourcesProvider);
+        if (moves || !lens.isActive()) {
+            view.postOnAnimation(host::redraw);
+        }
     }
 
     /** The tab under the dragged bubble, null without a drag. */
@@ -102,6 +156,20 @@ public final class AsteraBubbleDrag {
 
     /** Moves the bubble the strip is about to draw to where the finger has it. */
     public void apply(RectF bubble) {
+        if (bubble.height() > 0) {
+            resting.top = bubble.top;
+            resting.bottom = bubble.bottom;
+            hasResting = true;
+        }
+        if (lens.isActive() && hasResting) {
+            if (bubble.width() > 0) {
+                hasDrawn = true;
+                drawnLeft = bubble.left;
+                drawnRight = bubble.right;
+            }
+            bubble.left = bubble.right = bubble.centerX();
+            return;
+        }
         if (dragging) {
             place();
             bubble.left = heldLeft;
@@ -195,6 +263,9 @@ public final class AsteraBubbleDrag {
         touchX = ev.getX();
         grabOffset = center - host.toTabsX(startX);
         dragging = true;
+        if (AsteraLiquidBubble.isEnabled(provider)) {
+            lens.setLifted(true);
+        }
         if (view.getParent() != null) {
             view.getParent().requestDisallowInterceptTouchEvent(true);
         }
@@ -209,6 +280,7 @@ public final class AsteraBubbleDrag {
     private void finish(boolean open) {
         place();
         dragging = false;
+        lens.setLifted(false);
         swallow = true;
         view.removeCallbacks(frame);
         final View target = hovered, from = startedFrom;

@@ -35,7 +35,8 @@ public final class InterfaceFontStore {
         {"DejaVuSerif.ttf", "DejaVu Serif"},
         {"DejaVuMono.ttf", "DejaVu Mono"},
         {"Carlito.ttf", "Carlito"},
-        {"Caladea.ttf", "Caladea"},
+        // in the place of Caladea, which has no Cyrillic letters: half of a line was in another font
+        {"NotoSerif.ttf", "Noto Serif", "Caladea.ttf"},
         {"FreeSans.ttf", "FreeSans"},
         {"FreeMono.ttf", "FreeMono"},
     };
@@ -86,6 +87,7 @@ public final class InterfaceFontStore {
 
     public static synchronized String selectedId(Context context) {
         if (selected == null) {
+            replaceGivenUp(context);
             String value = prefs(context).getString(SELECTED, "");
             selected = validId(value) && new File(dir(context), value).isFile() ? value : "";
         }
@@ -161,24 +163,11 @@ public final class InterfaceFontStore {
             if (!dir.isDirectory() && !dir.mkdirs()) return;
             SharedPreferences p = prefs(context);
             for (String[] f : BUNDLED) {
-                String id = md5Hex(f[0]);
+                String id = md5Hex(f[f.length - 1]);
                 if (id == null) continue;
                 File dst = new File(dir, id);
-                if (!dst.isFile()) {
-                    File tmp = File.createTempFile("seed-", ".tmp", dir);
-                    boolean ok = false;
-                    try (InputStream in = context.getAssets().open("astera_fonts/" + f[0]);
-                            FileOutputStream out = new FileOutputStream(tmp)) {
-                        byte[] buf = new byte[8192];
-                        for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
-                        ok = true;
-                    } catch (Throwable t) {
-                        tmp.delete();
-                    }
-                    if (!ok || !tmp.renameTo(dst)) {
-                        tmp.delete();
-                        continue;
-                    }
+                if (!dst.isFile() && !copyBundled(context, f[0], dir, dst)) {
+                    continue;
                 }
                 if (!(p.getAll().get(FONT_PREFIX + id) instanceof String)) {
                     p.edit().putString(FONT_PREFIX + id, f[1]).apply();
@@ -186,6 +175,111 @@ public final class InterfaceFontStore {
             }
         } catch (Throwable ignore) {
         }
+    }
+
+    private static boolean copyBundled(Context context, String asset, File dir, File dst) throws IOException {
+        File tmp = File.createTempFile("seed-", ".tmp", dir);
+        boolean ok = false;
+        try (InputStream in = context.getAssets().open("astera_fonts/" + asset);
+                FileOutputStream out = new FileOutputStream(tmp)) {
+            byte[] buf = new byte[8192];
+            for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
+            ok = true;
+        } catch (Throwable ignore) {
+        }
+        if (!ok || !tmp.renameTo(dst)) {
+            tmp.delete();
+            return false;
+        }
+        return true;
+    }
+
+    /** A bundled font was given up for another: who has chosen it gets the new one under the same id. */
+    private static void replaceGivenUp(Context context) {
+        try {
+            SharedPreferences p = prefs(context);
+            for (String[] f : BUNDLED) {
+                if (f.length < 3) continue;
+                String id = md5Hex(f[2]);
+                Object name = id == null ? null : p.getAll().get(FONT_PREFIX + id);
+                if (!(name instanceof String) || f[1].equals(name)) continue;
+                File dir = dir(context);
+                if (copyBundled(context, f[0], dir, new File(dir, id))) {
+                    p.edit().putString(FONT_PREFIX + id, f[1]).apply();
+                }
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    /** Whether the font has Russian letters. Without them they come from the system's font, in the middle of a line. */
+    public static boolean hasCyrillic(Context context, String id) {
+        if (!validId(id)) return true;
+        try (RandomAccessFile font = new RandomAccessFile(new File(dir(context), id), "r")) {
+            return hasCodepoint(font, 0x0416) && hasCodepoint(font, 0x044F);
+        } catch (Throwable ignore) {
+            return true;
+        }
+    }
+
+    /** Looks the letter up in the font itself: the system says yes for its own fallback too. */
+    private static boolean hasCodepoint(RandomAccessFile font, int code) throws IOException {
+        font.seek(4);
+        int tables = font.readUnsignedShort();
+        long cmap = -1;
+        for (int i = 0; i < tables; ++i) {
+            font.seek(12 + 16L * i);
+            int tag = font.readInt();
+            font.readInt();
+            long offset = font.readInt() & 0xffffffffL;
+            if (tag == 0x636D6170) cmap = offset;
+        }
+        if (cmap < 0) return true;
+        font.seek(cmap + 2);
+        int count = font.readUnsignedShort();
+        boolean known = false;
+        for (int i = 0; i < count; ++i) {
+            font.seek(cmap + 4 + 8L * i + 4);
+            long start = cmap + (font.readInt() & 0xffffffffL);
+            font.seek(start);
+            int format = font.readUnsignedShort();
+            if (format == 4) {
+                known = true;
+                font.seek(start + 6);
+                int segments = font.readUnsignedShort() / 2;
+                long ends = start + 14, starts = ends + 2L * segments + 2;
+                long deltas = starts + 2L * segments, ranges = deltas + 2L * segments;
+                for (int s = 0; s < segments; ++s) {
+                    font.seek(ends + 2L * s);
+                    if (font.readUnsignedShort() < code) continue;
+                    font.seek(starts + 2L * s);
+                    int from = font.readUnsignedShort();
+                    if (from > code) break;
+                    font.seek(deltas + 2L * s);
+                    int delta = font.readUnsignedShort();
+                    font.seek(ranges + 2L * s);
+                    int range = font.readUnsignedShort();
+                    if (range == 0) {
+                        if (((code + delta) & 0xffff) != 0) return true;
+                    } else {
+                        font.seek(ranges + 2L * s + range + 2L * (code - from));
+                        if (font.readUnsignedShort() != 0) return true;
+                    }
+                    break;
+                }
+            } else if (format == 12) {
+                known = true;
+                font.seek(start + 12);
+                long groups = font.readInt() & 0xffffffffL;
+                for (long g = 0; g < Math.min(groups, 20000); ++g) {
+                    font.seek(start + 16 + 12 * g);
+                    long from = font.readInt() & 0xffffffffL, to = font.readInt() & 0xffffffffL;
+                    if (from > code) break;
+                    if (to >= code) return true;
+                }
+            }
+        }
+        return !known;
     }
 
     private static String md5Hex(String s) {
