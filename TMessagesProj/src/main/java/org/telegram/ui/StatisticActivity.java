@@ -636,6 +636,7 @@ public class StatisticActivity extends BaseFragment implements NotificationCente
         tabsViewWrapper.setOnClickListener(view -> {});
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 72, 81));
         tabsViewWrapper.setClipToPadding(false);
+        tabsViewWrapper.setClipChildren(false);
         for (int index = 0; index < tabs.length; index++) {
             final GlassTabView view = tabs[index];
             final int position = index;
