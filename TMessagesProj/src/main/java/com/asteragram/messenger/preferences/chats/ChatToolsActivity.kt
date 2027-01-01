@@ -278,20 +278,21 @@ class ChatToolsActivity : BasePreferencesActivity(), NotificationCenter.Notifica
 
         items.add(PageText.Factory.gap())
         items.add(uLink(Item.MORE, PageIcon.GEAR, getString(R.string.AsteraMore), getString(if (moreOpen) R.string.AsteraMoreHide else R.string.AsteraMoreShow), getString(R.string.AsteraMoreInfo), searchable = false))
-        if (moreOpen) {
-            items.add(uSwitch(Item.SHARE, PageIcon.SHARE, getString(R.string.AsteraToolsShare), SharedConfig.directShare))
-            items.add(uSwitch(Item.ENTER, PageIcon.RETURN, getString(R.string.AsteraToolsEnter), MessagesController.getGlobalMainSettings().getBoolean("send_by_enter", false)))
-            items.add(uLink(Item.COLOR, PageIcon.USER, getString(R.string.AsteraToolsColor), subtext = getString(R.string.AsteraToolsColorInfo)))
-            items.add(uLink(Item.MIC, PageIcon.BLUETOOTH, getString(R.string.AsteraToolsMic), microphones[if (SharedConfig.recordViaSco) 1 else 0]))
-            items.add(uLink(Item.DISTANCE, PageIcon.RULER, getString(R.string.AsteraToolsDistance), distances[SharedConfig.distanceSystemType.coerceIn(0, 2)]))
-            if (DictationAsr.isSupported()) {
-                items.add(uLink(Item.SPEECH, PageIcon.TYPING, getString(R.string.SpeechToTextPageTitle), subtext = getString(R.string.SpeechToTextDictationRowSubtitle)))
-            }
-            if (messagesController.contentSettings?.sensitive_can_change == true) {
-                items.add(uSwitch(Item.SENSITIVE, PageIcon.EYE, getString(R.string.ShowSensitiveContent), messagesController.showSensitiveContent(), getString(R.string.ShowSensitiveContentInfo)))
-            }
-            items.add(uLink(Item.RESET, PageIcon.RESET, getString(R.string.AsteraToolsReset), subtext = getString(R.string.AsteraToolsResetInfo), searchable = false))
+        // the search knows them while they are hidden
+        val rare = ArrayList<UItem>()
+        rare.add(uSwitch(Item.SHARE, PageIcon.SHARE, getString(R.string.AsteraToolsShare), SharedConfig.directShare))
+        rare.add(uSwitch(Item.ENTER, PageIcon.RETURN, getString(R.string.AsteraToolsEnter), MessagesController.getGlobalMainSettings().getBoolean("send_by_enter", false)))
+        rare.add(uLink(Item.COLOR, PageIcon.USER, getString(R.string.AsteraToolsColor), subtext = getString(R.string.AsteraToolsColorInfo)))
+        rare.add(uLink(Item.MIC, PageIcon.BLUETOOTH, getString(R.string.AsteraToolsMic), microphones[if (SharedConfig.recordViaSco) 1 else 0]))
+        rare.add(uLink(Item.DISTANCE, PageIcon.RULER, getString(R.string.AsteraToolsDistance), distances[SharedConfig.distanceSystemType.coerceIn(0, 2)]))
+        if (DictationAsr.isSupported()) {
+            rare.add(uLink(Item.SPEECH, PageIcon.TYPING, getString(R.string.SpeechToTextPageTitle), subtext = getString(R.string.SpeechToTextDictationRowSubtitle)))
         }
+        if (messagesController.contentSettings?.sensitive_can_change == true) {
+            rare.add(uSwitch(Item.SENSITIVE, PageIcon.EYE, getString(R.string.ShowSensitiveContent), messagesController.showSensitiveContent(), getString(R.string.ShowSensitiveContentInfo)))
+        }
+        rare.add(uLink(Item.RESET, PageIcon.RESET, getString(R.string.AsteraToolsReset), subtext = getString(R.string.AsteraToolsResetInfo), searchable = false))
+        if (moreOpen) items.addAll(rare)
         items.add(PageText.Factory.gap(24))
     }
 
@@ -377,10 +378,14 @@ class ChatToolsActivity : BasePreferencesActivity(), NotificationCenter.Notifica
             moreOpen = moreOpen || item.rare
             return
         }
-        if (item.rare && !moreOpen) {
+        scrollToItem(item.id)
+    }
+
+    override fun scrollToItem(itemId: Int) {
+        if (fragmentView != null && !moreOpen && Item.entries.getOrNull(itemId - 1)?.rare == true) {
             moreOpen = true
             listView.adapter?.update(false)
         }
-        scrollToItem(item.id)
+        super.scrollToItem(itemId)
     }
 }

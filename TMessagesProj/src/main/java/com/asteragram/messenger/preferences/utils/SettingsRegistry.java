@@ -23,7 +23,10 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity;
 import com.asteragram.messenger.preferences.GeneralPreferencesActivity;
 import com.asteragram.messenger.preferences.MainPreferencesActivity;
 import com.asteragram.messenger.preferences.appearance.AppearancePreferencesActivity;
+import com.asteragram.messenger.preferences.GhostPreferencesActivity;
+import com.asteragram.messenger.preferences.chats.ChatToolsActivity;
 import com.asteragram.messenger.preferences.chats.ChatsPreferencesActivity;
+import com.asteragram.messenger.preferences.chats.DeletedMessagesLookActivity;
 import com.asteragram.messenger.utils.text.LocaleUtils;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -56,6 +59,9 @@ public class SettingsRegistry {
             Map.entry(GeneralPreferencesActivity.class, R.drawable.msg_media),
             Map.entry(AppearancePreferencesActivity.class, R.drawable.msg_theme),
             Map.entry(ChatsPreferencesActivity.class, R.drawable.msg_discussion),
+            Map.entry(ChatToolsActivity.class, R.drawable.msg_discussion),
+            Map.entry(GhostPreferencesActivity.class, R.drawable.msg_secret),
+            Map.entry(DeletedMessagesLookActivity.class, R.drawable.msg_delete),
             Map.entry(PluginsInfoActivity.class, R.drawable.msg_plugins),
             Map.entry(FeedChannelsActivity.class, R.drawable.ic_feed)
     );
@@ -111,7 +117,7 @@ public class SettingsRegistry {
             ExteraConfig.getEditor().putString("newFeaturesShowedAt", ExteraConfig.getGSON().toJson(ExteraConfig.getNewFeaturesShowedAt())).apply();
         } else if (Math.abs(System.currentTimeMillis() - timestamp) > TimeUnit.DAYS.toMillis(1)) {
             ExteraConfig.getNewFeaturesShowedAt().remove(alias);
-            ExteraConfig.getEditor().putString("newFeaturesShowedAt", ExteraConfig.getGSON().toJson(ExteraConfig.getNewFeaturesShowedAt()));
+            ExteraConfig.getEditor().putString("newFeaturesShowedAt", ExteraConfig.getGSON().toJson(ExteraConfig.getNewFeaturesShowedAt())).apply();
 
             ExteraConfig.getDoNotMarkAsNew().add(alias);
             ExteraConfig.getEditor().putString("doNotMarkAsNew", ExteraConfig.getGSON().toJson(ExteraConfig.getDoNotMarkAsNew())).apply();
