@@ -112,7 +112,9 @@ public final class AsteraChannelBanner {
                     byte[] data = read(c.getInputStream(), MAX_DOWNLOAD);
                     e.bitmap = decode(data);
                     ttl = 3 * 60 * 1000L;
-                } else if (code != 404 && old != null) {
+                } else if (code == 404) {
+                    ttl = 3 * 60 * 1000L;
+                } else if (old != null) {
                     e.bitmap = old.bitmap;
                 }
             } catch (Throwable t) {

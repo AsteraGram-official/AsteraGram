@@ -1681,8 +1681,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             int position = indexToPosition(currentIndex);
             if (position < 0) position = getPositionChats();
             viewPager.currentPosition = position;
-            viewPager.rebuild(false);
-            selectTab(position, false);
+            // the views may be given up (the theme was changed in a page over this one): they will be made for the new order
+            setInitialFragmentPosition(BottomNavigationBar.hidden() ? 0 : position);
+            if (fragmentView != null) {
+                viewPager.rebuild(false);
+                selectTab(position, false);
+            }
         }
     }
 

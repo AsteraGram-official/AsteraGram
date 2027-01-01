@@ -195,7 +195,7 @@ public class BannerNet {
     public static void draw(View view, Canvas canvas, long userId, boolean self, int width, int height, float fade) {
         try {
             if (self) {
-                ProfileBanner.draw(view, canvas, width, height, fade);
+                ProfileBanner.draw(view, canvas, userId, width, height, fade);
                 return;
             }
             if (userId <= 0) {
@@ -376,7 +376,7 @@ public class BannerNet {
 
     /** done gets null on success or an error text. Call on the UI thread. */
     public static void publish(int account, Utilities.Callback<String> done) {
-        final Bitmap banner = ProfileBanner.get();
+        final Bitmap banner = ProfileBanner.get(UserConfig.getInstance(account).getClientUserId());
         if (banner == null) {
             done.run(str(R.string.AsteraBannerErrorNoPhoto));
             return;
@@ -499,7 +499,7 @@ public class BannerNet {
             if (code == 200) {
                 setPublished(self, banner != null);
                 markOwn(self, banner != null);
-                File video = banner != null ? ProfileBanner.getVideoFile() : null;
+                File video = banner != null ? ProfileBanner.getVideoFile(self) : null;
                 if (video != null) {
                     uploadVideo(initData, video, done);
                 } else {

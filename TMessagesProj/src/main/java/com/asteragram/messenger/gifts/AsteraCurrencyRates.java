@@ -17,7 +17,6 @@ import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
-import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.BillingUtilities;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.tl.TL_wallet;
@@ -201,7 +200,7 @@ public final class AsteraCurrencyRates {
             return;
         }
         loading = true;
-        ConnectionsManager.getInstance(currentAccount).sendRequestTyped(new TL_wallet.getCurrencyRates(), (res, err) -> Utilities.globalQueue.postRunnable(() -> {
+        ConnectionsManager.getInstance(currentAccount).sendRequestTyped(new TL_wallet.getCurrencyRates(), (res, err) -> new Thread(() -> {
             final HashMap<String, Double> loaded = new HashMap<>();
             if (res != null && res.rates != null) {
                 for (TL_wallet.currencyRate rate : res.rates) {
@@ -218,7 +217,7 @@ public final class AsteraCurrencyRates {
                 from = SOURCE_WEB;
             }
             apply(loaded, from);
-        }));
+        }, "AsteraCurrencyRates").start());
     }
 
     public void removeCallback(Runnable callback) {

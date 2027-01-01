@@ -780,6 +780,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuItem archive2Item;
     @Nullable
     private ActionBarMenuSubItem pin2Item;
+    private ActionBarMenuSubItem localPinItem;
     @Nullable
     private ActionBarMenuSubItem addToFolderItem;
     @Nullable
@@ -4584,13 +4585,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 } else if (id == local_pin) {
                     boolean anyUnpinned = false;
                     for (int a = 0; a < selectedDialogs.size(); a++) {
-                        if (!com.asteragram.messenger.ExteraConfig.isLocallyPinned(selectedDialogs.get(a))) {
+                        if (!com.asteragram.messenger.ExteraConfig.isLocallyPinned(currentAccount, selectedDialogs.get(a))) {
                             anyUnpinned = true;
                             break;
                         }
                     }
                     for (int a = 0; a < selectedDialogs.size(); a++) {
-                        com.asteragram.messenger.ExteraConfig.setLocallyPinned(selectedDialogs.get(a), anyUnpinned);
+                        com.asteragram.messenger.ExteraConfig.setLocallyPinned(currentAccount, selectedDialogs.get(a), anyUnpinned);
                     }
                     hideActionMode(true);
                     getMessagesController().sortDialogs(null);
@@ -7345,7 +7346,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         archiveItem = otherItem.addSubItem(archive, R.drawable.msg_archive, LocaleController.getString(R.string.Archive));
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
         if (com.asteragram.messenger.ExteraConfig.getLocalPinsEnabled()) {
-            otherItem.addSubItem(local_pin, R.drawable.msg_pin, LocaleController.getString(R.string.AsteraLocalPin));
+            localPinItem = otherItem.addSubItem(local_pin, R.drawable.msg_pin, LocaleController.getString(R.string.AsteraLocalPin));
         }
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
@@ -10330,7 +10331,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     for (int a = 0; a < count; a++) {
                         long did = selectedDialogs.get(a);
                         if (!DialogObject.isEncryptedDialog(did)) {
-                            com.asteragram.messenger.ExteraConfig.setLocallyPinned(did, true);
+                            com.asteragram.messenger.ExteraConfig.setLocallyPinned(currentAccount, did, true);
                         }
                     }
                     hideActionMode(true);
@@ -11063,6 +11064,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     readItem.setVisibility(View.GONE);
                 }
             }
+        }
+        if (localPinItem != null) {
+            boolean unpin = !selectedDialogs.isEmpty();
+            for (int a = 0; a < selectedDialogs.size() && unpin; a++) {
+                unpin = com.asteragram.messenger.ExteraConfig.isLocallyPinned(currentAccount, selectedDialogs.get(a));
+            }
+            localPinItem.setTextAndIcon(LocaleController.getString(unpin ? R.string.DialogUnpin : R.string.AsteraLocalPin), unpin ? R.drawable.msg_unpin : R.drawable.msg_pin);
         }
         if (pinItem != null && pin2Item != null) {
             if (canPinCount != 0) {

@@ -3596,7 +3596,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             drawPin = currentDialogFolderId == 0 && dialog.pinned;
                         }
                         // AsteraGram: locally-pinned chats show the pin too
-                        if (currentDialogFolderId == 0 && com.asteragram.messenger.ExteraConfig.localPinOrder(dialog.id) >= 0) {
+                        if (currentDialogFolderId == 0 && com.asteragram.messenger.ExteraConfig.localPinOrder(currentAccount, dialog.id) >= 0) {
                             drawPin = true;
                         }
                         if (message != null) {

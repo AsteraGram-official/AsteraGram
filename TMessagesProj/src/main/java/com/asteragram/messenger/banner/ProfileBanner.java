@@ -19,63 +19,157 @@ import android.view.View;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
+import java.util.ArrayList;
+import java.util.HashMap;
 
-/** Own profile banner (local copy on the phone) and banner drawing. */
+/** Own profile banner (local copy on the phone, one for every account) and banner drawing. */
 public class ProfileBanner {
 
-    private static Bitmap cache;
-    private static boolean loaded;
-    private static Boolean hasVideoCache;
-    private static volatile boolean decodingSelfVideo;
-    private static volatile long failedSelfVideo; // the clip that can't be shown: not to try at every frame
+    /** What is known of the banner of an account. */
+    private static final class Own {
+        final long userId;
+        volatile Bitmap picture;
+        volatile boolean loaded;
+        volatile boolean loading;
+        volatile boolean video;
+        volatile boolean decodingVideo;
+        volatile long failedVideo; // the clip that can't be shown: not to try at every frame
+
+        Own(long userId) {
+            this.userId = userId;
+        }
+
+        File file() {
+            return new File(ApplicationLoader.applicationContext.getFilesDir(), "asteragram_banner_" + userId + ".jpg");
+        }
+
+        File videoFile() {
+            return new File(ApplicationLoader.applicationContext.getFilesDir(), "asteragram_banner_" + userId + ".mp4");
+        }
+
+        /** Real Telegram user ids are positive: the clips of others are kept by them. */
+        long videoKey() {
+            return -userId;
+        }
+
+        synchronized void load() {
+            if (loaded) {
+                return;
+            }
+            takeOldFiles();
+            try {
+                if (file().exists()) {
+                    picture = BitmapFactory.decodeFile(file().getAbsolutePath());
+                }
+                video = videoFile().length() > 0;
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            loaded = true;
+        }
+    }
+
+    private static final HashMap<Long, Own> OWN = new HashMap<>();
+    private static boolean oldFilesTaken;
+
     private static final Paint PAINT = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final Paint SHADE = new Paint();
     private static final Rect SRC = new Rect();
     private static final RectF DST = new RectF();
 
-    private static File file() {
-        return new File(ApplicationLoader.applicationContext.getFilesDir(), "asteragram_banner.jpg");
+    private static Own own(long userId) {
+        synchronized (OWN) {
+            Own own = OWN.get(userId);
+            if (own == null) {
+                OWN.put(userId, own = new Own(userId));
+            }
+            return own;
+        }
     }
 
-    private static File videoFile() {
-        return new File(ApplicationLoader.applicationContext.getFilesDir(), "asteragram_banner.mp4");
+    private static Own loaded(long userId) {
+        final Own own = own(userId);
+        own.load();
+        return own;
+    }
+
+    /** There used to be one banner for all the accounts of the phone. It goes to who has published it, or to the current one. */
+    private static void takeOldFiles() {
+        synchronized (OWN) {
+            if (oldFilesTaken) {
+                return;
+            }
+            oldFilesTaken = true;
+            try {
+                final File dir = ApplicationLoader.applicationContext.getFilesDir();
+                final File picture = new File(dir, "asteragram_banner.jpg"), video = new File(dir, "asteragram_banner.mp4");
+                if (!picture.exists() && !video.exists()) {
+                    return;
+                }
+                final ArrayList<Long> owners = new ArrayList<>();
+                for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
+                    if (UserConfig.getInstance(account).isClientActivated() && BannerNet.published(account)) {
+                        owners.add(UserConfig.getInstance(account).getClientUserId());
+                    }
+                }
+                if (owners.isEmpty() && UserConfig.getInstance(UserConfig.selectedAccount).isClientActivated()) {
+                    owners.add(UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId());
+                }
+                for (long id : owners) {
+                    final Own own = new Own(id);
+                    if (picture.exists() && !own.file().exists()) {
+                        copy(picture, own.file());
+                    }
+                    if (video.exists() && !own.videoFile().exists()) {
+                        copy(video, own.videoFile());
+                    }
+                }
+                if (!owners.isEmpty()) {
+                    picture.delete();
+                    video.delete();
+                }
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        }
     }
 
     /** Video banner file for the upload, or null when no video is chosen. */
-    public static File getVideoFile() {
-        return hasVideo() ? videoFile() : null;
+    public static File getVideoFile(long userId) {
+        final Own own = loaded(userId);
+        return own.video ? own.videoFile() : null;
     }
 
-    public static synchronized boolean hasVideo() {
-        if (hasVideoCache == null) {
-            hasVideoCache = videoFile().exists() && videoFile().length() > 0;
-        }
-        return hasVideoCache;
+    public static boolean hasVideo(long userId) {
+        return loaded(userId).video;
     }
 
-    /** Copies the chosen clip and updates the still cover with its first frame. */
-    public static synchronized boolean saveVideo(File src) {
+    /** Copies the chosen clip and updates the still cover with its first frame. Not for the UI thread. */
+    public static boolean saveVideo(long userId, File src) {
         if (src == null || !src.exists()) {
             return false;
         }
+        final Own own = loaded(userId);
         try {
-            File dst = videoFile();
+            File dst = own.videoFile();
             File tmp = new File(dst.getAbsolutePath() + ".tmp");
             copy(src, tmp);
             if (!tmp.renameTo(dst)) {
                 tmp.delete();
                 return false;
             }
-            hasVideoCache = true;
-            BannerVideo.invalidate(BannerVideo.SELF_KEY);
+            own.video = true;
+            own.failedVideo = 0;
+            AndroidUtilities.runOnUIThread(() -> BannerVideo.invalidate(own.videoKey()));
             Bitmap poster = BannerVideo.posterFrame(dst);
             if (poster != null) {
-                save(poster);
+                save(own, poster);
             }
             return true;
         } catch (Throwable t) {
@@ -84,11 +178,11 @@ public class ProfileBanner {
         }
     }
 
-    public static synchronized void removeVideo() {
-        hasVideoCache = false;
-        BannerVideo.invalidate(BannerVideo.SELF_KEY);
+    private static void removeVideo(Own own) {
+        own.video = false;
+        AndroidUtilities.runOnUIThread(() -> BannerVideo.invalidate(own.videoKey()));
         try {
-            videoFile().delete();
+            own.videoFile().delete();
         } catch (Throwable t) {
             FileLog.e(t);
         }
@@ -104,43 +198,33 @@ public class ProfileBanner {
         }
     }
 
-    public static synchronized Bitmap get() {
-        if (!loaded) {
-            loaded = true;
-            try {
-                if (file().exists()) {
-                    cache = BitmapFactory.decodeFile(file().getAbsolutePath());
-                }
-            } catch (Throwable t) {
-                FileLog.e(t);
-            }
-        }
-        return cache;
+    public static Bitmap get(long userId) {
+        return loaded(userId).picture;
     }
 
-    /** Saves a photo banner. A new photo replaces an older video banner. */
-    public static synchronized boolean savePhoto(Bitmap b) {
+    /** Saves a photo banner. A new photo replaces an older video banner. Not for the UI thread. */
+    public static boolean savePhoto(long userId, Bitmap b) {
         if (b == null) {
             return false;
         }
-        removeVideo();
-        return save(b);
-    }
-
-    private static synchronized boolean save(Bitmap b) {
-        if (b == null) {
+        final Own own = loaded(userId);
+        if (!save(own, b)) {
             return false;
         }
+        removeVideo(own);
+        return true;
+    }
+
+    private static boolean save(Own own, Bitmap b) {
         try {
-            File tmp = new File(file().getAbsolutePath() + ".tmp");
+            File tmp = new File(own.file().getAbsolutePath() + ".tmp");
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 b.compress(Bitmap.CompressFormat.JPEG, 90, out);
             }
-            if (!tmp.renameTo(file())) {
+            if (!tmp.renameTo(own.file())) {
                 return false;
             }
-            cache = b;
-            loaded = true;
+            own.picture = b;
             return true;
         } catch (Throwable t) {
             FileLog.e(t);
@@ -148,23 +232,36 @@ public class ProfileBanner {
         }
     }
 
-    public static synchronized void remove() {
-        cache = null;
-        loaded = true;
+    public static void remove(long userId) {
+        final Own own = loaded(userId);
+        own.picture = null;
         try {
-            file().delete();
+            own.file().delete();
         } catch (Throwable t) {
             FileLog.e(t);
         }
-        removeVideo();
+        removeVideo(own);
     }
 
     /** Draws the own banner in the profile header; fade 0..1 is how much it is hidden under media. */
-    public static void draw(View view, Canvas canvas, int width, int height, float fade) {
-        if (hasVideo()) {
-            BannerVideo.Anim anim = BannerVideo.get(BannerVideo.SELF_KEY);
+    public static void draw(View view, Canvas canvas, long userId, int width, int height, float fade) {
+        final Own own = own(userId);
+        if (!own.loaded) {
+            if (!own.loading) {
+                own.loading = true;
+                Utilities.globalQueue.postRunnable(() -> {
+                    own.load();
+                    if (view != null) {
+                        AndroidUtilities.runOnUIThread(view::invalidate);
+                    }
+                });
+            }
+            return;
+        }
+        if (own.video) {
+            BannerVideo.Anim anim = BannerVideo.get(own.videoKey());
             if (anim == null) {
-                requestSelfDecode(view);
+                requestDecode(view, own);
             } else {
                 Bitmap frame = anim.frameFor(System.currentTimeMillis());
                 if (frame != null) {
@@ -176,31 +273,34 @@ public class ProfileBanner {
                 }
             }
         }
-        drawBitmap(canvas, get(), width, height, fade);
+        drawBitmap(canvas, own.picture, width, height, fade);
     }
 
-    private static void requestSelfDecode(final View view) {
-        if (decodingSelfVideo) {
+    private static void requestDecode(final View view, final Own own) {
+        if (own.decodingVideo) {
             return;
         }
-        final File f = videoFile();
+        final File f = own.videoFile();
         final long version = f.lastModified();
-        if (version != 0 && version == failedSelfVideo) {
+        if (version == 0 || version == own.failedVideo) {
             return;
         }
-        decodingSelfVideo = true;
-        Utilities.globalQueue.postRunnable(() -> {
+        own.decodingVideo = true;
+        BannerVideo.QUEUE.execute(() -> {
             BannerVideo.Anim a = BannerVideo.decode(f);
-            if (a == null) {
-                failedSelfVideo = version;
-            }
-            decodingSelfVideo = false;
-            if (a != null) {
-                BannerVideo.put(BannerVideo.SELF_KEY, a);
-                if (view != null) {
-                    AndroidUtilities.runOnUIThread(view::invalidate);
+            AndroidUtilities.runOnUIThread(() -> {
+                own.decodingVideo = false;
+                if (f.lastModified() == version) { // or else another clip was chosen meanwhile
+                    if (a == null) {
+                        own.failedVideo = version;
+                    } else {
+                        BannerVideo.put(own.videoKey(), a);
+                    }
                 }
-            }
+                if (view != null) {
+                    view.invalidate();
+                }
+            });
         });
     }
 

@@ -4,7 +4,6 @@ import android.util.Base64;
 
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.Utilities;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -13,6 +12,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * AsteraGram: free voice/video transcription through the user's own Supabase
@@ -34,11 +35,14 @@ public final class AsteraTranscription {
         void onError(String reason);
     }
 
+    // its own thread: the app's common queue would stand still while the server listens
+    private static final ExecutorService NET = Executors.newSingleThreadExecutor();
+
     private AsteraTranscription() {
     }
 
     public static void transcribe(final File file, final String mime, final String lang, final Callback callback) {
-        Utilities.globalQueue.postRunnable(() -> {
+        NET.execute(() -> {
             try {
                 if (file == null || !file.exists() || file.length() == 0) {
                     post(callback, null, "no_file");

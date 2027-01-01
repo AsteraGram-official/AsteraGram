@@ -32,6 +32,8 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * AsteraGram: the color of a user's name and the frame of the avatar. A user picks the own two colors, and everyone with
@@ -242,7 +244,7 @@ public final class AsteraUserStyle {
                 }
             }
         };
-        BannerNet.requestInitData(account, (bot, initData) -> Utilities.globalQueue.postRunnable(() -> {
+        BannerNet.requestInitData(account, (bot, initData) -> NET.execute(() -> {
             HttpURLConnection c = null;
             String error = LocaleController.getString(R.string.AsteraBannerErrorNetwork);
             try {
@@ -276,6 +278,9 @@ public final class AsteraUserStyle {
         }), finish);
     }
 
+    // its own thread: the app's common queue would wait for the server
+    private static final ExecutorService NET = Executors.newSingleThreadExecutor();
+
     private static HttpURLConnection open(String method) throws Exception {
         final HttpURLConnection c = (HttpURLConnection) new URL(URL_STYLE).openConnection();
         c.setRequestMethod(method);
@@ -299,7 +304,7 @@ public final class AsteraUserStyle {
         loading = true;
         final boolean first = nextCheck == 0;
         nextCheck = System.currentTimeMillis() + RETRY;
-        Utilities.globalQueue.postRunnable(() -> {
+        NET.execute(() -> {
             if (first) {
                 try (InputStream in = new FileInputStream(file())) {
                     apply(new String(read(in), "UTF-8"));

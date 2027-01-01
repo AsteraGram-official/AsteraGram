@@ -48,6 +48,7 @@ import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.BuildVars
 import org.telegram.messenger.FileLog
 import org.telegram.messenger.SharedConfig
+import org.telegram.messenger.UserConfig
 import org.telegram.ui.web.SearchEngine
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -200,32 +201,36 @@ var nowPlayingEnabled by BooleanPref(false)
 var asteraCustomAccent by IntegerPref(0)
 // AsteraGram local pins: pin as many chats as you like, kept only on this device
 var localPinsEnabled by BooleanPref(true)
+// one list for all the accounts, as it was: an account goes on from it until it changes its own
 private var localPinnedRaw by StringPref("")
-private var localPinCache: LinkedHashMap<Long, Int>? = null
 
-private fun localPinMap(): LinkedHashMap<Long, Int> {
-    localPinCache?.let { return it }
+private class LocalPins(val userId: Long, val order: LinkedHashMap<Long, Int>)
+
+private val localPinCache = arrayOfNulls<LocalPins>(UserConfig.MAX_ACCOUNT_COUNT)
+
+private fun localPinMap(account: Int): LinkedHashMap<Long, Int> {
+    val userId = UserConfig.getInstance(account).getClientUserId()
+    localPinCache[account]?.let { if (it.userId == userId) return it.order }
     val map = LinkedHashMap<Long, Int>()
-    var i = 0
-    for (part in localPinnedRaw.split(',')) {
+    for (part in (preferences.getString("localPinned_$userId", null) ?: localPinnedRaw).split(',')) {
         val id = part.trim().toLongOrNull() ?: continue
-        if (!map.containsKey(id)) map[id] = i++
+        if (!map.containsKey(id)) map[id] = map.size
     }
-    localPinCache = map
+    localPinCache[account] = LocalPins(userId, map)
     return map
 }
 
 /** Position of a locally-pinned chat (0 = top), or -1 when it is not pinned here. */
-fun localPinOrder(id: Long): Int = if (localPinsEnabled) localPinMap()[id] ?: -1 else -1
+fun localPinOrder(account: Int, id: Long): Int = if (localPinsEnabled) localPinMap(account)[id] ?: -1 else -1
 
-fun isLocallyPinned(id: Long): Boolean = localPinMap().containsKey(id)
+fun isLocallyPinned(account: Int, id: Long): Boolean = localPinMap(account).containsKey(id)
 
-fun setLocallyPinned(id: Long, pinned: Boolean) {
-    val ids = localPinMap().keys.toMutableList()
+fun setLocallyPinned(account: Int, id: Long, pinned: Boolean) {
+    val ids = localPinMap(account).keys.toMutableList()
     ids.remove(id)
     if (pinned) ids.add(0, id)
-    localPinnedRaw = ids.joinToString(",")
-    localPinCache = null
+    preferences.edit().putString("localPinned_${UserConfig.getInstance(account).getClientUserId()}", ids.joinToString(",")).apply()
+    localPinCache[account] = null
 }
 
 // AsteraGram deleted/edited message archive (local, received messages only)

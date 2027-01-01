@@ -1518,8 +1518,8 @@ public class MessagesController extends BaseController implements NotificationCe
         }
         // AsteraGram: locally-pinned chats sit above everything else, in their own order
         if (ExteraConfig.getLocalPinsEnabled()) {
-            final int lp1 = ExteraConfig.localPinOrder(dialog1.id);
-            final int lp2 = ExteraConfig.localPinOrder(dialog2.id);
+            final int lp1 = ExteraConfig.localPinOrder(currentAccount, dialog1.id);
+            final int lp2 = ExteraConfig.localPinOrder(currentAccount, dialog2.id);
             if (lp1 >= 0 && lp2 < 0) {
                 return -1;
             } else if (lp1 < 0 && lp2 >= 0) {

@@ -88,6 +88,10 @@ public class ProfileBannerActivity extends BaseFragment {
         return fragmentView;
     }
 
+    private long self() {
+        return getUserConfig().getClientUserId();
+    }
+
     private void rebuild() {
         if (content == null) {
             return;
@@ -95,8 +99,8 @@ public class ProfileBannerActivity extends BaseFragment {
         Context context = content.getContext();
         content.removeAllViews();
 
-        Bitmap banner = ProfileBanner.get();
-        boolean video = ProfileBanner.hasVideo();
+        Bitmap banner = ProfileBanner.get(self());
+        boolean video = ProfileBanner.hasVideo(self());
 
         FrameLayout stage = new FrameLayout(context);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{
@@ -166,7 +170,7 @@ public class ProfileBannerActivity extends BaseFragment {
                 if (BannerNet.published(currentAccount)) {
                     sync(false, true);
                 } else {
-                    ProfileBanner.remove();
+                    ProfileBanner.remove(self());
                     rebuild();
                 }
             });
@@ -219,7 +223,7 @@ public class ProfileBannerActivity extends BaseFragment {
         Utilities.Callback<String> done = error -> {
             busy = false;
             if (error == null && removeLocal) {
-                ProfileBanner.remove();
+                ProfileBanner.remove(self());
             }
             toast(error != null ? error : getString(publish ? R.string.AsteraBannerDone : R.string.AsteraBannerRemoved));
             rebuild();
@@ -244,7 +248,7 @@ public class ProfileBannerActivity extends BaseFragment {
             Utilities.globalQueue.postRunnable(() -> {
                 boolean ok = false;
                 try {
-                    ok = ProfileBanner.savePhoto(ImageLoader.loadBitmap(null, uri, 1440, 1440, true));
+                    ok = ProfileBanner.savePhoto(self(), ImageLoader.loadBitmap(null, uri, 1440, 1440, true));
                 } catch (Throwable t) {
                     FileLog.e(t);
                 }
@@ -272,7 +276,7 @@ public class ProfileBannerActivity extends BaseFragment {
                     if (error == null) {
                         error = BannerVideo.validate(tmp);
                     }
-                    if (error == null && !ProfileBanner.saveVideo(tmp)) {
+                    if (error == null && !ProfileBanner.saveVideo(self(), tmp)) {
                         error = getString(R.string.AsteraBannerErrorVideo);
                     }
                 } catch (Throwable t) {

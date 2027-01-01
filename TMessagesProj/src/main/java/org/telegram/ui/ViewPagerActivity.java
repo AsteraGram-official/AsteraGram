@@ -147,6 +147,11 @@ public abstract class ViewPagerActivity extends BaseFragment {
         fragmentsArr.put(position, new FragmentState(fragment));
     }
 
+    /** The pages have moved: where the pager opens when its views are made again. */
+    protected void setInitialFragmentPosition(int position) {
+        initialFragmentPosition = position;
+    }
+
     /**
      * Exchanges the pages at two positions, each keeping its fragment and state. The pager goes on showing the page it
      * shows, now at its new position, with no animation. Call it only while the pager rests (no drag, no scroll).

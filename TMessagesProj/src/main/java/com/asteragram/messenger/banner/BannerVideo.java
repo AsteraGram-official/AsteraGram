@@ -9,6 +9,9 @@
 package com.asteragram.messenger.banner;
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.media.MediaMetadataRetriever;
 import android.util.LruCache;
 
@@ -18,6 +21,8 @@ import org.telegram.messenger.R;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
  * Video banner: the clip is decoded once into a small set of downscaled frames
@@ -33,8 +38,8 @@ public class BannerVideo {
     private static final int FRAME_MAX_WIDTH = 400;
     private static final int MAX_FRAMES = (int) (MAX_DURATION_MS / FRAME_INTERVAL_MS);
 
-    /** Key of the own profile banner (real Telegram user ids are positive). */
-    public static final long SELF_KEY = -1L;
+    /** The clips are decoded one by one: it takes a second or two and all the cores. */
+    static final ExecutorService QUEUE = Executors.newSingleThreadExecutor();
 
     public static class Anim {
         Bitmap[] frames;
@@ -202,16 +207,17 @@ public class BannerVideo {
         }
     }
 
+    /** Small, and no higher than wide: the header shows the middle of the picture only, a tall clip would take the memory of three. */
     private static Bitmap downscale(Bitmap full) {
-        if (full.getWidth() <= FRAME_MAX_WIDTH) {
+        final int cropHeight = Math.min(full.getHeight(), full.getWidth());
+        if (full.getWidth() <= FRAME_MAX_WIDTH && cropHeight == full.getHeight()) {
             return full;
         }
-        int w = FRAME_MAX_WIDTH;
-        int h = Math.max(1, Math.round(full.getHeight() * (w / (float) full.getWidth())));
-        Bitmap small = Bitmap.createScaledBitmap(full, w, h, true);
-        if (small != full) {
-            full.recycle();
-        }
+        final float scale = Math.min(1f, FRAME_MAX_WIDTH / (float) full.getWidth());
+        final Bitmap small = Bitmap.createBitmap(Math.max(1, Math.round(full.getWidth() * scale)), Math.max(1, Math.round(cropHeight * scale)), Bitmap.Config.ARGB_8888);
+        final int top = (full.getHeight() - cropHeight) / 2;
+        new Canvas(small).drawBitmap(full, new Rect(0, top, full.getWidth(), top + cropHeight), new Rect(0, 0, small.getWidth(), small.getHeight()), new Paint(Paint.FILTER_BITMAP_FLAG));
+        full.recycle();
         return small;
     }
 }
