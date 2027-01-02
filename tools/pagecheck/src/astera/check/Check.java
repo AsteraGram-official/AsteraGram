@@ -120,6 +120,7 @@ public final class Check extends Instrumentation {
             sleep(3000);
             shot("home");
             state("home");
+            bubbles();
             if (page.equals("HOME")) {
                 home();
             } else if (page.startsWith("FAST_")) {
@@ -302,8 +303,13 @@ public final class Check extends Instrumentation {
 
     private void back(int depth) {
         for (int i = 0; i < 6 && depth() > depth; i++) {
+            final int before = depth();
             sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-            sleep(900);
+            // a slow emulator closes a page for seconds: a second press would close one more
+            for (int wait = 0; wait < 30 && depth() == before; wait++) {
+                sleep(150);
+            }
+            sleep(400);
         }
         log("back at " + name() + " depth " + depth());
     }
@@ -373,6 +379,10 @@ public final class Check extends Instrumentation {
     /** In a hurry, as on a video from a phone: a page is scrolled while it still comes, stands for a while, is left and opened again. */
     private void fast(String page, int base) {
         for (int round = 0; round < 9; round++) {
+            if (depth() <= base) {
+                open(HOME + "MainPreferencesActivity");
+                sleep(1500);
+            }
             if (!tile(page)) {
                 return;
             }
@@ -504,6 +514,14 @@ public final class Check extends Instrumentation {
     }
 
     // what is seen
+
+    /** Whether the drawings of the chats are made already. */
+    private void bubbles() {
+        main(() -> {
+            final Class<?> theme = cls("org.telegram.ui.ActionBar.Theme");
+            log("bubbles: " + field(theme, "chat_msgInDrawable").get(null) + ", " + call(null, theme, "getThemeDrawable", "drawableMsgIn") + ", media " + call(null, theme, "getThemeDrawable", "drawableMsgInMedia"));
+        });
+    }
 
     private void state(String label) {
         final Debug.MemoryInfo info = new Debug.MemoryInfo();

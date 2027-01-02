@@ -91,6 +91,8 @@ public class ThemePreviewMessagesCell extends LinearLayout {
     @SuppressLint("ClickableViewAccessibility")
     public ThemePreviewMessagesCell(Context context, INavigationLayout layout, int type, long dialogId, Theme.ResourcesProvider resourcesProvider) {
         super(context);
+        // AsteraGram: the bubbles are made when the first chat is opened, and this page may come before it
+        org.telegram.ui.ActionBar.Theme.createChatResources(context, false);
         this.type = type;
         int currentAccount = UserConfig.selectedAccount;
         parentLayout = layout;

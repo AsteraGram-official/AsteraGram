@@ -78,6 +78,8 @@ public class MessagesPreviewCell extends LinearLayout implements CustomPreferenc
 
     public MessagesPreviewCell(Context context, INavigationLayout layout, int type) {
         super(context);
+        // AsteraGram: the bubbles are made when the first chat is opened, and this page may come before it
+        org.telegram.ui.ActionBar.Theme.createChatResources(context, false);
 
         parentLayout = layout;
         this.type = type;
