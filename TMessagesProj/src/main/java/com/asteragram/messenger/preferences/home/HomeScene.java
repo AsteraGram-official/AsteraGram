@@ -246,7 +246,7 @@ public abstract class HomeScene extends View implements PageLive {
         return shader;
     }
 
-    /** A shape of one bright color with the light from above. */
+    /** A shape of one color with the light from above. */
     protected final Paint bright(int color, float left, float top, float right, float bottom) {
         return fill(HomeColors.lit(color), color | 0xFF000000, left, top, right, bottom);
     }

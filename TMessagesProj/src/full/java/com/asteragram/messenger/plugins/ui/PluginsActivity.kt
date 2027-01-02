@@ -35,7 +35,6 @@ import com.asteragram.messenger.preferences.home.PageEmpty
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PagePair
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.PluginScenes
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
@@ -100,7 +99,7 @@ class PluginsActivity : BasePreferencesActivity(), NotificationCenter.Notificati
         )
     }
 
-    override val pageTint get() = PageTint.PLUGINS
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         val colors = pageColors

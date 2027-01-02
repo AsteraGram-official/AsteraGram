@@ -80,7 +80,7 @@ public final class HomeTilesLayout extends ViewGroup implements Theme.Colorable 
         colors = new HomeColors(resourcesProvider);
         footer.setTextColor(colors.sub);
         for (int i = 0; i < tiles.size(); i++) {
-            tiles.get(i).setColors(new HomeColors(resourcesProvider, tiles.get(i).tint));
+            tiles.get(i).setColors(colors);
         }
         invalidate();
     }

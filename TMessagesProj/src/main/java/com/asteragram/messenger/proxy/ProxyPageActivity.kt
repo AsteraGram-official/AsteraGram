@@ -14,7 +14,6 @@ import com.asteragram.messenger.preferences.home.PageChips
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageRow
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.ProxyRadar
 import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.setProxyDisabledOn
@@ -75,7 +74,7 @@ open class ProxyPageActivity : BasePreferencesActivity(), NotificationCenter.Not
 
     override fun getTitle(): String = getString(R.string.Proxy)
 
-    override val pageTint get() = PageTint.PROXY
+    override val hasBigTitle get() = true
 
     override fun onFragmentCreate(): Boolean {
         controller.loadProxyList()
@@ -208,11 +207,9 @@ open class ProxyPageActivity : BasePreferencesActivity(), NotificationCenter.Not
 
     private fun row(id: Int, info: SharedConfig.ProxyInfo): UItem {
         val look = RowLook(RowLook.RADIO).icon(if (controller.isPinned(info)) PageIcon.PIN else PageIcon.SHIELD)
-        look.color = if (controller.isPinned(info)) 0 else PageTint.PROXY.a
         val works = info.available || isCurrent(info) && connected
         look.busy = info.checking
         look.bar = if (works && info.ping > 0) ProxyRadar.partOf(info.ping) else 0f
-        look.barColor = ProxyRadar.colorOf(info.ping)
         val value = when {
             info.checking -> "…"
             works -> if (info.ping > 0) formatString(R.string.AsteraProxyMs, info.ping) else getString(R.string.AsteraProxyWorks)

@@ -7456,6 +7456,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             updateTaskDescription();
         }
         LocationController.onAppResumed();
+        com.asteragram.messenger.debug.CrashReport.offer(this);
         checkWasMutedByAdmin(true);
         //FileLog.d("UI resume time = " + (SystemClock.elapsedRealtime() - ApplicationLoader.startTime));
         NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.startAllHeavyOperations, 4096);

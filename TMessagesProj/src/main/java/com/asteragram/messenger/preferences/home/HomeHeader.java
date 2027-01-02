@@ -228,11 +228,11 @@ public final class HomeHeader extends View implements Theme.Colorable {
         }
     }
 
-    private static final int[] HALO = { 0xFFFF2D78, 0xFFFF9A1F, 0xFFFFD02E, 0xFF2FD66F, 0xFF19C3FF, 0xFF1F6BFF, 0xFFFF2D78 };
+    private static final int[] HALO = { 0xFFFFFFFF, 0xFF8A8A90, 0xFFE6E6EA, 0xFF6E6E74, 0xFFFFFFFF };
     private final Paint haloPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
     private Bitmap halo;
 
-    /** A soft ring of all the colors turns behind the icon. It is blurred once, a small picture is enough for it. */
+    /** A soft ring of light turns behind the icon. It is blurred once, a small picture is enough for it. */
     private void drawHalo(Canvas canvas, float x, float y, float alpha) {
         if (alpha <= 0) {
             return;

@@ -29,7 +29,6 @@ import com.asteragram.messenger.pluginsCompactView
 import com.asteragram.messenger.preferences.home.HomeColors
 import com.asteragram.messenger.preferences.home.HomeToggle
 import com.asteragram.messenger.preferences.home.PageIcon
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.PageTool
 import com.asteragram.messenger.preferences.home.PluginScenes
 import com.asteragram.messenger.utils.AppUtils
@@ -127,7 +126,7 @@ class PluginCell(context: Context, private val resourcesProvider: Theme.Resource
     }
 
     override fun updateColors() {
-        val colors = HomeColors(resourcesProvider, PageTint.PLUGINS)
+        val colors = HomeColors(resourcesProvider)
         plate.setColors(colors)
         toggle.setColors(colors)
         arrayOf(settingsButton, pinButton, shareButton, openInButton, deleteButton).forEach { it.setColors(colors) }
@@ -153,7 +152,7 @@ class PluginCell(context: Context, private val resourcesProvider: Theme.Resource
             MediaDataController.getInstance(UserConfig.selectedAccount).setPlaceholderImageByIndex(imageView, plugin.getPack(), plugin.getIndex(), "100_100")
         } else {
             imageView.setImageDrawable(null)
-            plate.set(if (broken) PageIcon.BUG else PageIcon.PUZZLE, if (broken) RED else PluginScenes.colorOf(plugin.getId()))
+            plate.set(if (broken) PageIcon.BUG else PageIcon.PUZZLE, broken)
         }
         plate.setOn(plugin.isEnabled() || broken, same)
         imageView.alpha = if (plugin.isEnabled() || broken) 1f else .5f

@@ -128,7 +128,7 @@ public final class GhostScenes {
                 }
                 final float x = middle + PLACES[i][0] * spread * (1 - in), y = 128 + mix(PLACES[i][1], 22, in) - 5 * wave(now, 4200, i * .25f);
                 final float size = 52 * mix(1f, .16f, in), seen = clamp((1 - in) * 2.4f);
-                plate(canvas, ICONS[i], ICONS[i].color, x, y, size, size / 2f, seen);
+                plate(canvas, ICONS[i], colors.tone(i), x, y, size, size / 2f, seen);
             }
 
             final float sway = wave(now, 4600, 0), hem = wave(now, 4800, .2f), k = gulp.progress(), pale = gone.get();
@@ -140,7 +140,7 @@ public final class GhostScenes {
             canvas.translate(-60, -126 - 4 * sway);
             HomeScenes.Ghost.shape(body, hem);
             if (shine == null) {
-                shine = new LinearGradient(20, 14, 100, 120, new int[] { 0xF7FFFFFF, colors.b & 0xFFFFFF | 0xA6000000, colors.a & 0xFFFFFF | 0x8C000000 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
+                shine = new LinearGradient(20, 14, 100, 120, HomeScenes.Ghost.shine(colors.dark), new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
             }
             fill.setColor(0xFFFFFFFF);
             fill.setAlpha(Math.round(255 * mix(1f, .3f, pale)));
@@ -164,10 +164,7 @@ public final class GhostScenes {
                 open *= 1f - .9f * HomeMotion.frames(now % 5200 / 5200f, EASE, .94f, 0, .97f, 1, 1, 0);
             }
             final float ex = eyeX.get(), ey = eyeY.get(), half = Math.max(.9f, 7.5f * open);
-            fill(colors.glass ? (colors.dark ? 0xFFFFFFFF : 0xFF0C0C0D) : 0xFF141414);
-            if (colors.dark) {
-                fill(androidx.core.graphics.ColorUtils.blendARGB(colors.a, 0xFF000000, .78f));
-            }
+            fill(0xFF111111);
             rect.set(42 + ex, 57 + ey - half, 52 + ex, 57 + ey + half);
             canvas.drawOval(rect, fill);
             rect.offset(26, 0);
@@ -232,7 +229,7 @@ public final class GhostScenes {
                 step++;
                 say();
             }
-            plate(canvas, PageIcon.USER, 0xFF1E9BFF, 37, 39, 44, 22, 1f);
+            plate(canvas, PageIcon.USER, colors.tone(1), 37, 39, 44, 22, 1f);
             words(16, true, colors.ink);
             line(canvas, you, 70, 29, width - 90);
             final float t = clamp(turn.progress()), go = EASE.getInterpolation(t);
@@ -254,7 +251,7 @@ public final class GhostScenes {
             final float seen = ticks.get();
             canvas.save();
             canvas.clipRect(width - 84, 80, width - 84 + 13 + 7 * seen, 106);
-            icon(canvas, PageIcon.READ, width - 75, 93, 17, seen > .5f ? HomeColors.GREEN_LIGHT : alpha(colors.on, .7f), 2);
+            icon(canvas, PageIcon.READ, width - 75, 93, 17, seen > .5f ? colors.on : alpha(colors.on, .6f), 2);
             canvas.restore();
 
             final CharSequence letters = getString(R.string.AsteraSceneLetters);
@@ -262,7 +259,7 @@ public final class GhostScenes {
             avatar(canvas, letters.subSequence(2, 3), 3, 53, 148, 16);
             final float in = Math.max(0, viewer.get());
             if (in > 0) {
-                plate(canvas, PageIcon.USER, 0xFF1E9BFF, 75, 148, 32 * in, 16 * in, 1f);
+                plate(canvas, PageIcon.USER, colors.tone(1), 75, 148, 32 * in, 16 * in, 1f);
             }
             words(14, false, colors.sub);
             line(canvas, watched, 75 + 24 * Math.min(1, in), 148, width - 115);

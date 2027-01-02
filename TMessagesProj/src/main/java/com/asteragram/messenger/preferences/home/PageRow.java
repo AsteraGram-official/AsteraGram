@@ -35,7 +35,7 @@ import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalRecyclerView;
 
 /**
- * One row for all pages of the settings: an icon on a bright plate, a name with a line about it, and a green switch, a value
+ * One row for all pages of the settings: an icon on a gray plate, a name with a line about it, and a green switch, a value
  * or a mark at the end. Drawn in dp. The card under it is the list's.
  */
 @SuppressLint("ViewConstructor")
@@ -88,7 +88,7 @@ public final class PageRow extends View implements Theme.Colorable {
 
     @Override
     public void updateColors() {
-        setColors(new HomeColors(resourcesProvider, colors.a, colors.b));
+        setColors(new HomeColors(resourcesProvider));
     }
 
     public void bind(UItem item, boolean divider) {
@@ -174,7 +174,7 @@ public final class PageRow extends View implements Theme.Colorable {
             if (t < 1 && barFrom != barTo) {
                 postInvalidateOnAnimation();
             }
-            fill.setColor(look.barColor);
+            fill.setColor(colors.ink);
         }
         if (to > 0) {
             final float a = mirror ? 1 - to : from, b = mirror ? 1 - from : to;
@@ -369,9 +369,9 @@ public final class PageRow extends View implements Theme.Colorable {
             canvas.restore();
         }
 
-        final int titleColor = red ? (colors.dark ? 0xFFFF6B70 : 0xFFD3232F) : accent ? colors.readable(colors.a, .15f) : colors.ink;
+        final int titleColor = red ? (colors.dark ? 0xFFFF6B70 : 0xFFD3232F) : accent ? colors.solid : colors.ink;
         titlePaint.setColor(HomeScene.alpha(titleColor, look.locked ? .7f : off));
-        subPaint.setColor(HomeScene.alpha(look.badge ? colors.readable(0xFFFF8A00, .25f) : colors.sub, off));
+        subPaint.setColor(HomeScene.alpha(look.badge ? colors.ink : colors.sub, off));
         final float start = dpf2(textStart());
         final float y = (getHeight() - textHeight()) / 2f;
         drawText(canvas, title, mirror ? getWidth() - start - title.getWidth() : start, y);
@@ -422,7 +422,7 @@ public final class PageRow extends View implements Theme.Colorable {
     }
 
     private void drawPlate(Canvas canvas, float x, float y, float alpha) {
-        final int color = look.colorOr(colors.a);
+        final int color = red || look.icon == PageIcon.BIN ? HomeColors.RED : colors.tone(0);
         // a switch lights its plate up, a link is always lit
         final boolean turns = isSwitch() || look.kind == RowLook.RADIO;
         final float lit = turns ? shown : 1f;
@@ -438,10 +438,10 @@ public final class PageRow extends View implements Theme.Colorable {
         final float radius = isSwitch() ? HomeMotion.mix(11, 17, HomeMotion.clamp(thumb)) : 11;
         fill.setShader(null);
         if (lit < 1) {
-            fill.setColor(HomeScene.alpha(color, .2f * (1 - lit) * alpha));
+            fill.setColor(HomeScene.alpha(colors.soft, (1 - lit) * alpha));
             canvas.drawRoundRect(rect, radius, radius, fill);
             line.setShader(null);
-            line.setColor(HomeScene.alpha(color, .55f * (1 - lit) * alpha));
+            line.setColor(HomeScene.alpha(colors.line, (1 - lit) * alpha));
             line.setStrokeWidth(1.1f);
             rect.inset(.55f, .55f);
             canvas.drawRoundRect(rect, radius - .55f, radius - .55f, line);
@@ -462,7 +462,7 @@ public final class PageRow extends View implements Theme.Colorable {
             fill.setShader(null);
             canvas.restore();
         }
-        final int ink = HomeScene.alpha(ColorUtils.blendARGB(colors.readable(color, .2f), 0xFFFFFFFF, lit), alpha);
+        final int ink = HomeScene.alpha(ColorUtils.blendARGB(colors.ink, 0xFFFFFFFF, lit), alpha);
         canvas.rotate(turn, x, y);
         if (look.letters != null) {
             letterPaint.setTypeface(look.face != null ? look.face : AndroidUtilities.bold());

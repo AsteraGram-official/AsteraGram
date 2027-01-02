@@ -42,6 +42,7 @@ import androidx.work.Configuration.Provider;
 import com.asteragram.messenger.appicons.AppIconController;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.ProxyDisableCondition;
+import com.asteragram.messenger.debug.CrashReport;
 import com.asteragram.messenger.debug.FreezeMonitor;
 import com.asteragram.messenger.debug.HeapMonitor;
 import com.asteragram.messenger.debug.LoadMonitor;
@@ -429,6 +430,9 @@ public class ApplicationLoader extends Application implements Provider {
         }
 
         applicationHandler = new Handler(applicationContext.getMainLooper());
+        if (CrashReport.isMainProcess()) {
+            CrashReport.install();
+        }
 
         RemoteUtils.initCached();
         AndroidUtilities.runOnUIThread(ApplicationLoader::startPushService);

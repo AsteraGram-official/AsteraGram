@@ -4214,7 +4214,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
         // AsteraGram: the light of a settings' page stands still, the cards go through it
         final com.asteragram.messenger.preferences.home.HomeColors page = this instanceof UniversalRecyclerView ? ((UniversalRecyclerView) this).pageColors : null;
         if (page != null) {
-            AsteraGlassShell.light(canvas, rect, topRadius, bottomRadius, alpha * (!page.glass ? .12f : page.dark ? .5f : .36f), page.a, getWidth() * .84f, getHeight() * .2f);
+            AsteraGlassShell.light(canvas, rect, topRadius, bottomRadius, alpha * (!page.glass ? .08f : page.dark ? .13f : .5f), page.glass ? 0xFFFFFFFF : page.a, getWidth() * .84f, getHeight() * .2f);
         }
     }
 

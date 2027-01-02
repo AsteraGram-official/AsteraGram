@@ -21,7 +21,6 @@ import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PagePair
 import com.asteragram.messenger.preferences.home.PageSlider
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.style.AsteraPickRow
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.AndroidUtilities.dp
@@ -58,7 +57,7 @@ class DeletedMessagesLookActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.AsteraDeletedLook)
 
-    override val pageTint get() = PageTint.DELETED_LOOK
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         // whoever kept the deleted messages by the old setting has them on here
@@ -90,9 +89,7 @@ class DeletedMessagesLookActivity : BasePreferencesActivity() {
         scenes.forEach { it.setColors(colors) }
         pair = null
         show()
-        val view = super.createView(context)
-        tint()
-        return view
+        return super.createView(context)
     }
 
     private fun show() {
@@ -106,21 +103,9 @@ class DeletedMessagesLookActivity : BasePreferencesActivity() {
         words.setSelected(chosen, words.isAttachedToWindow)
     }
 
-    /** The page takes the color of the mark. */
-    private fun tint() {
-        val colors = DeletedScenes.tintOf(deletedMarkColor)
-        page?.setTint(colors[0], colors[1])
-        // those which are out of the screen now are not in the list
-        scenes.forEach { it.setColors(pageColors) }
-        words.setColors(pageColors)
-        slider.setColors(pageColors)
-        pair?.setColors(pageColors)
-    }
-
     private fun setColor(color: Int) {
         deletedMarkColor = color
         show()
-        tint()
     }
 
     private fun setText(text: String) {
@@ -178,7 +163,6 @@ class DeletedMessagesLookActivity : BasePreferencesActivity() {
         deletedMarkColor = 0
         slider.setValue(45)
         show()
-        tint()
     }
 
     private fun askText() {

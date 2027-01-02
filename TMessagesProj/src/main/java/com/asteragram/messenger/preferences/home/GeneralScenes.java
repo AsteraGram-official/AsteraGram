@@ -102,7 +102,7 @@ public final class GeneralScenes {
             canvas.restore();
             if (fast > 0) {
                 final float in = Math.max(0, SPRING.getInterpolation(fast));
-                plate(canvas, PageIcon.BOLT, 0xFFFFB300, x + 20, y - 18, 22 * in, 11 * in, 1f);
+                plate(canvas, PageIcon.BOLT, colors.tone(1), x + 20, y - 18, 22 * in, 11 * in, 1f);
             }
         }
     }
@@ -176,16 +176,16 @@ public final class GeneralScenes {
             if (in <= 0) {
                 return;
             }
-            words(14.5f, true, 0xFFFFFFFF);
+            words(14.5f, true, colors.onTint);
             final float wide = 48 + mix(text.measureText(action, 0, action.length()), text.measureText(back, 0, back.length()), t);
             canvas.save();
             canvas.scale(.7f + .3f * in, .7f + .3f * in, left, 58);
             rect.set(left, 56, left + wide, 90);
-            fill(0xFF1677FF, 0xFF2ECBFF, rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * in));
+            fill(colors.a, colors.b, rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * in));
             canvas.drawRoundRect(rect, 17, 17, fill);
-            icon(canvas, PageIcon.TRANSLATE, left + 21, 73, 19, alpha(0xFFFFFFFF, in), 2);
+            icon(canvas, PageIcon.TRANSLATE, left + 21, 73, 19, alpha(colors.onTint, in), 2);
             canvas.clipRect(rect);
-            words(14.5f, true, alpha(0xFFFFFFFF, in * Math.abs(1 - 2 * t)));
+            words(14.5f, true, alpha(colors.onTint, in * Math.abs(1 - 2 * t)));
             line(canvas, t < .5f ? action : back, left + 36, 73, 200);
             canvas.restore();
         }
@@ -253,7 +253,7 @@ public final class GeneralScenes {
                 // five pins are what Telegram gives, the rest needs the setting
                 final float in = i < 3 ? 1f : Math.max(0, SPRING.getInterpolation(part(on, (i - 3) * .15f, .55f + (i - 3) * .15f)));
                 if (in > 0) {
-                    plate(canvas, PageIcon.PIN, 0xFFFF3B5C, x + 15, y - 16, 19 * in, 9.5f * in, 1f);
+                    plate(canvas, PageIcon.PIN, colors.tone(1), x + 15, y - 16, 19 * in, 9.5f * in, 1f);
                 }
             }
         }
@@ -280,11 +280,11 @@ public final class GeneralScenes {
         protected void render(Canvas canvas, float width, float time, long now) {
             final float seen = .38f + .62f * on.get();
             rect.set(15, 14, width - 15, 70);
-            canvas.drawRoundRect(rect, 20, 20, fill(alpha(0xFF16B34A, (colors.dark ? .26f : .18f) * seen)));
-            canvas.drawRoundRect(rect, 20, 20, line(alpha(0xFF16B34A, .55f * seen), 1.1f));
+            canvas.drawRoundRect(rect, 20, 20, fill(alpha(colors.soft, seen)));
+            canvas.drawRoundRect(rect, 20, 20, line(alpha(colors.line, seen), 1.1f));
             canvas.save();
             canvas.rotate(on.target() > 0 ? 360 * cycle(now, 6000, 0) : 0, 43, 42);
-            plate(canvas, PageIcon.NOTE, 0xFF16B34A, 43, 42, 40, 20, seen);
+            plate(canvas, PageIcon.NOTE, colors.tone(0), 43, 42, 40, 20, seen);
             canvas.restore();
             words(15.5f, true, alpha(colors.ink, seen));
             line(canvas, song, 73, 33, width - 140);
@@ -293,7 +293,7 @@ public final class GeneralScenes {
             for (int i = 0; i < 4; i++) {
                 final float h = 5 + 19 * on.get() * (now == 0 ? .5f : wave(now, 700 + i * 130, i * .3f));
                 rect.set(width - 52 + i * 7, 53 - h, width - 52 + i * 7 + 4, 53);
-                canvas.drawRoundRect(rect, 2, 2, fill(alpha(0xFF16B34A, seen)));
+                canvas.drawRoundRect(rect, 2, 2, fill(alpha(colors.ink, seen)));
             }
         }
     }
@@ -302,7 +302,6 @@ public final class GeneralScenes {
     public static final class Panel extends PageScene {
 
         private static final PageIcon[] ICONS = { PageIcon.CHAT, PageIcon.NEWS, PageIcon.PEOPLE, PageIcon.GEAR, PageIcon.USER };
-        private static final int[] COLORS = { 0xFF16A34A, 0xFFFF5A1F, 0xFF0A9BD8, 0xFF5F7385, 0xFFFF2D78 };
         private final CharSequence[] names;
         private final Smooth[] shown = new Smooth[5];
         private final Smooth[] hit = new Smooth[5];
@@ -343,14 +342,14 @@ public final class GeneralScenes {
             for (int i = 0; i < 5; i++) {
                 final float in = Math.max(0, shown[i].get()), middle = x + cell * in / 2f;
                 if (in > .02f) {
-                    final int color = colors.readable(COLORS[i], colors.dark ? .22f : .08f);
+                    final int color = i == 0 ? colors.ink : colors.sub;
                     final float seen = HomeMotion.clamp(in), t = hit[i].progress();
                     canvas.save();
                     canvas.scale(seen, seen, middle, 47);
                     if (i == 0) {
                         rect.set(middle - cell / 2f, 18, middle + cell / 2f, 76);
-                        canvas.drawRoundRect(rect, 29, 29, fill(alpha(COLORS[0], .16f)));
-                        canvas.drawRoundRect(rect, 29, 29, line(alpha(COLORS[0], .5f), 1.1f));
+                        canvas.drawRoundRect(rect, 29, 29, fill(colors.soft));
+                        canvas.drawRoundRect(rect, 29, 29, line(colors.line, 1.1f));
                     }
                     final float size = 24 * bump(t, .35f);
                     icon(canvas, ICONS[i], middle, 39, size, alpha(color, seen), 2);
@@ -366,7 +365,6 @@ public final class GeneralScenes {
     /** Files fly into a folder. */
     public static final class Folder extends PageScene {
 
-        private static final int[] COLORS = { 0xFF1E9BFF, 0xFF16B34A, 0xFFFF2D78 };
         private static final PageIcon[] ICONS = { PageIcon.IMAGE, PageIcon.NOTE, PageIcon.PLAY };
         private final Path back = new Path(), lid = new Path();
 
@@ -395,7 +393,7 @@ public final class GeneralScenes {
             final float x = width / 2f - 62, y = 22;
             canvas.save();
             canvas.translate(x, y);
-            canvas.drawPath(back, fill(0xFFFFC53D));
+            canvas.drawPath(back, fill(colors.shade(colors.dark ? .62f : .44f)));
             canvas.restore();
             final float t = cycle(now, 4500, .1f);
             float open = 0;
@@ -409,7 +407,7 @@ public final class GeneralScenes {
                 final float px = width / 2f + mix(side * 96, side * 6, in), py = mix(38, 78, in * in) - 26 * (float) Math.sin(in * Math.PI);
                 canvas.save();
                 canvas.rotate(side * 18 * (1 - in), px, py);
-                plate(canvas, ICONS[i], COLORS[i], px, py, 36, 11, Math.min(1, go * 6));
+                plate(canvas, ICONS[i], colors.tone(i), px, py, 36, 11, Math.min(1, go * 6));
                 canvas.restore();
                 open = Math.max(open, (float) Math.sin(part(go, .45f, 1f) * Math.PI));
             }
@@ -419,7 +417,7 @@ public final class GeneralScenes {
             canvas.skew(-.22f * open, 0);
             canvas.scale(1, 1 - .16f * open);
             canvas.translate(-62, -94);
-            canvas.drawPath(lid, fill(0xFFFFB52E, 0xFFFF8A00, 6, 36, 118, 94));
+            canvas.drawPath(lid, fill(colors.shade(colors.dark ? .86f : .22f), colors.shade(colors.dark ? .7f : .34f), 6, 36, 118, 94));
             canvas.restore();
         }
     }

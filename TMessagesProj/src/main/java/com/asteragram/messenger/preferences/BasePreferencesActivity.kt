@@ -28,7 +28,6 @@ import com.asteragram.messenger.preferences.home.HomeColors
 import com.asteragram.messenger.preferences.home.PageFrame
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageRow
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.preferences.utils.SettingsRegistry
 import com.asteragram.messenger.utils.ui.ChatHeaderUiHelper
@@ -70,14 +69,14 @@ abstract class BasePreferencesActivity : BaseFragment() {
     private var headerFadeView: View? = null
     private var recyclerViewState: Parcelable? = null
 
-    /** The bright pair of a page that has the big title. Null for a page of the usual kind. */
-    protected open val pageTint: PageTint?
-        get() = null
+    /** Whether the page begins with its name in big letters. */
+    protected open val hasBigTitle: Boolean
+        get() = false
     internal var page: PageFrame? = null
         private set
     /** The colors of the page for the views it makes itself. */
     protected val pageColors: HomeColors
-        get() = page?.colors() ?: HomeColors(resourceProvider, pageTint ?: PageTint.NONE)
+        get() = page?.colors() ?: HomeColors(resourceProvider)
 
     protected open val pinnedHeaderHeight = 48f
     protected open val pinnedHeaderMargin = 7f
@@ -145,8 +144,8 @@ abstract class BasePreferencesActivity : BaseFragment() {
             }
         }
 
-        pageTint?.let {
-            page = PageFrame(listView, actionBar, getTitle(), it, resourceProvider)
+        if (hasBigTitle) {
+            page = PageFrame(listView, actionBar, getTitle(), resourceProvider)
             listView.adapter?.update(false)
         }
 
@@ -205,7 +204,7 @@ abstract class BasePreferencesActivity : BaseFragment() {
     private fun fillPage(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         page?.let { items.add(it.head()) }
         // the list asks for its items before the page is made: the views of the page need its colors
-        if (page != null || pageTint == null) fillItems(items, adapter)
+        if (page != null || !hasBigTitle) fillItems(items, adapter)
     }
 
     override fun onTransitionAnimationStart(isOpen: Boolean, backward: Boolean) {

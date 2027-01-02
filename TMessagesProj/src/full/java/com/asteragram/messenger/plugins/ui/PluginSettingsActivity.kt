@@ -45,7 +45,6 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageRow
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.PluginScenes
 import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.preferences.utils.SettingsRegistry
@@ -142,7 +141,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
         this.settingsLinkPrefix = settingsLinkPrefix
     }
 
-    override val pageTint get() = PageTint.PLUGIN
+    override val hasBigTitle get() = true
 
     override fun getTitle(): String =
         translation.text(customTitle ?: plugin.getName()).orEmpty()
@@ -302,7 +301,7 @@ class PluginSettingsActivity : BasePreferencesActivity,
             MediaDataController.getInstance(currentAccount).setPlaceholderImageByIndex(image, pack, plugin.getIndex(), "200_200")
             box.addView(image, LayoutHelper.createLinear(104, 104, Gravity.CENTER_HORIZONTAL, 0, 20, 0, 24))
         } else {
-            val picture = PluginScenes.Badge(context, PageIcon.PUZZLE, PluginScenes.colorOf(plugin.getId()))
+            val picture = PluginScenes.Badge(context, PageIcon.PUZZLE)
             picture.setColors(colors)
             box.addView(picture, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT))
         }
@@ -521,7 +520,6 @@ class PluginSettingsActivity : BasePreferencesActivity,
     private fun row(kind: Int, picture: Int, name: String?, title: String?, about: String?, value: String?): UItem =
         PageRow.Factory.of(0, RowLook(kind).apply {
             iconRes = picture
-            if (picture != 0) color = PluginScenes.colorOf(name)
         }, title, about, value)
 
     override fun onClick(item: UItem, view: View, position: Int, x: Float, y: Float) {

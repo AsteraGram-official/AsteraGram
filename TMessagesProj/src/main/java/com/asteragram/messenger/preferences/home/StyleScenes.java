@@ -270,7 +270,7 @@ public final class StyleScenes {
                 rect.set(x + 2, y - 8, x + 18, y + 8);
                 canvas.drawArc(rect, now == 0 ? 0 : now % 900 / 900f * 360, 265, false, line(colors.ink, 2.2f));
             } else {
-                final int color = failed ? 0xFFFF9500 : HomeColors.GREEN;
+                final int color = failed ? HomeColors.RED : colors.tone(0);
                 canvas.save();
                 canvas.scale(in, in, x + 10, y);
                 bright(color, x, y - 10, x + 20, y + 10);
@@ -286,7 +286,7 @@ public final class StyleScenes {
         }
     }
 
-    /** The letters of a font, each of its own color; with a new font they come flying. */
+    /** The letters of a font; with a new font they come flying. */
     public static final class Letters extends PageScene {
 
         private final String letters = getString(R.string.AsteraFontPreview);
@@ -323,13 +323,12 @@ public final class StyleScenes {
                 final float wide = text.measureText(letter);
                 if (letter.charAt(0) != ' ') {
                     final float t = HomeMotion.clamp((passed - i * 45) / 700f), go = 1 - HomeMotion.SPRING.getInterpolation(t);
-                    final int color = PageTint.RAINBOW[i % PageTint.RAINBOW.length];
                     canvas.save();
                     canvas.translate(x + wide / 2f, y + (i % 2 == 0 ? 70 : -70) * go - (now == 0 ? 0 : 5 * wave(now, 2800, -i * .09f)));
                     canvas.rotate((i * 37 % 100 - 50) * go, 0, -size * .35f);
                     final float scale = 1 - .6f * go;
                     canvas.scale(scale, scale, 0, -size * .35f);
-                    text.setColor(alpha(colors.glass || colors.dark ? HomeColors.lit(color) : color, HomeMotion.clamp(t * 3)));
+                    text.setColor(alpha(colors.ink, HomeMotion.clamp(t * 3)));
                     canvas.drawText(letter, -wide / 2f, 0, text);
                     canvas.restore();
                 }

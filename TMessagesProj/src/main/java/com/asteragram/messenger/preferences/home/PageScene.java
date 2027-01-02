@@ -16,8 +16,6 @@ import java.util.Arrays;
 @SuppressLint("ViewConstructor")
 public abstract class PageScene extends HomeScene {
 
-    /** the pairs of the people in the examples */
-    static final int[][] PEOPLE = { { 0xFFFF8A5C, 0xFFFF2D6F }, { 0xFF45C8FF, 0xFF1677FF }, { 0xFF9BE23F, 0xFF12A84E }, { 0xFFFFD02E, 0xFFFF7A1A } };
     static final int NONE = 0, LEFT = 1, RIGHT = 2;
 
     private final Path bubblePath = new Path();
@@ -76,9 +74,8 @@ public abstract class PageScene extends HomeScene {
     }
 
     final void avatar(Canvas canvas, CharSequence letter, int person, float x, float y, float radius, float corner, float alpha) {
-        final int[] pair = PEOPLE[person % PEOPLE.length];
         rect.set(x - radius, y - radius, x + radius, y + radius);
-        fill(pair[0], pair[1], rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * alpha));
+        bright(colors.tone(person), rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * alpha));
         final float r = Math.min(radius, corner);
         canvas.drawRoundRect(rect, r, r, fill);
         words(radius * .92f, true, alpha(0xFFFFFFFF, alpha));
@@ -89,7 +86,7 @@ public abstract class PageScene extends HomeScene {
         avatar(canvas, letter, person, x, y, radius, radius, 1f);
     }
 
-    /** A round or square plate of a bright color with an icon. */
+    /** A round or square plate with an icon. */
     final void plate(Canvas canvas, PageIcon icon, int color, float x, float y, float size, float corner, float alpha) {
         final float half = size / 2f;
         rect.set(x - half, y - half, x + half, y + half);

@@ -107,7 +107,7 @@ public final class PageTool extends View {
             paint.setColor(HomeScene.alpha(colors.a, on));
             canvas.drawRoundRect(rect, r, r, paint);
         }
-        final int still = icon == PageIcon.BIN ? 0xFFFF3B30 : colors.ink;
+        final int still = icon == PageIcon.BIN ? HomeColors.RED : colors.ink;
         paint.setColor(ColorUtils.blendARGB(still, colors.onTint, on));
         icon.draw(canvas, w / 2f, h / 2f, dpf2(20), paint);
         canvas.restore();

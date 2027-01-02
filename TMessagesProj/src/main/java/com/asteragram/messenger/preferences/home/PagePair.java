@@ -45,7 +45,7 @@ public final class PagePair extends ViewGroup implements PageLive {
         final HomeToggle toggle = new HomeToggle(getContext());
         toggle.setSmall();
         toggle.setChecked(checked, false);
-        final HomeTile tile = put(new HomeTile(getContext(), PageTint.NONE, HomeTile.SWITCH, 128, name, null, scene, toggle));
+        final HomeTile tile = put(new HomeTile(getContext(), HomeTile.SWITCH, 128, name, null, scene, toggle));
         toggle.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         toggle.setClickable(false);
         toggle.setFocusable(false);
@@ -61,7 +61,7 @@ public final class PagePair extends ViewGroup implements PageLive {
 
     /** A tile that opens something. */
     public PagePair addLink(HomeScene scene, CharSequence name, CharSequence about, OnClickListener listener) {
-        put(new HomeTile(getContext(), PageTint.NONE, HomeTile.ABOVE, 128, name, about, scene, null)).setOnClickListener(listener);
+        put(new HomeTile(getContext(), HomeTile.ABOVE, 128, name, about, scene, null)).setOnClickListener(listener);
         return this;
     }
 

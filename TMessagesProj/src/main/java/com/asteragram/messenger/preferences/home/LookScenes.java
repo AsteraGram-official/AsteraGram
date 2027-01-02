@@ -70,7 +70,7 @@ public final class LookScenes {
         void draw(Canvas canvas, PageScene scene, float width, float height, long now, float alpha) {
             final float dt = now == 0 || last == 0 ? 0 : Math.min(.05f, (now - last) / 1000f);
             last = now;
-            final int color = HomeScene.alpha(scene.colors.dark ? 0xFFFFFFFF : 0xFF8298B3, .9f * alpha);
+            final int color = HomeScene.alpha(scene.colors.dark ? 0xFFFFFFFF : 0xFF8E8E94, .9f * alpha);
             for (int i = 0; i < count; i++) {
                 y[i] += speed[i] * dt * 22 / height;
                 turn[i] += dt * speed[i];
@@ -93,8 +93,6 @@ public final class LookScenes {
         }
     }
 
-    private static final int[] BULBS = { 0xFFFF4D4D, 0xFFFFCF3A, 0xFF38D27A, 0xFF4AA8FF, 0xFFFF7AD0 };
-
     /** Lights on a wire, they blink in turn. */
     private static void garland(Canvas canvas, PageScene scene, Path wire, float width, long now, float in) {
         if (in <= 0) {
@@ -113,7 +111,7 @@ public final class LookScenes {
         for (int i = 0; i < spans; i++) {
             for (int k = 0; k < 3; k++) {
                 final float q = .2f + k * .3f, x = span * (i + q), y = 3 + 56 * q * (1 - q) + 4;
-                final int color = BULBS[(i * 3 + k * 2) % BULBS.length];
+                final int color = scene.colors.ink;
                 final float glow = now == 0 ? .6f : PageScene.wave(now, 1800, (i * 3 + k) * .37f);
                 canvas.drawCircle(x, y, 8.5f, scene.fill(HomeScene.alpha(color, .32f * glow)));
                 canvas.drawCircle(x, y, 4.2f, scene.fill(HomeScene.alpha(color, .55f + .45f * glow)));
@@ -270,8 +268,8 @@ public final class LookScenes {
         @Override
         protected void render(Canvas canvas, float width, float time, long now) {
             if (sun == null) {
-                sun = new RadialGradient(0, 0, 1.5f, new int[] { 0xFFFFE38A, 0xFFFF8A00, 0xFFFF2D55 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
-                sea = new RadialGradient(0, 0, 1.5f, new int[] { 0xFFA5F3FF, 0xFF1E9BFF, 0xFF1447D6 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
+                sun = new RadialGradient(0, 0, 1.5f, colors.dark ? new int[] { 0xFFFFFFFF, 0xFFA9A9B0, 0xFF55555A } : new int[] { 0xFFB9B9BF, 0xFF5B5B60, 0xFF1C1C1E }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
+                sea = new RadialGradient(0, 0, 1.5f, colors.dark ? new int[] { 0xFFD0D0D6, 0xFF7C7C83, 0xFF3A3A3E } : new int[] { 0xFFD5D5DA, 0xFF8C8C93, 0xFF44444A }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
             }
             canvas.save();
             canvas.clipRect(0, 0, width, 150);
@@ -328,7 +326,7 @@ public final class LookScenes {
                     continue;
                 }
                 words(46, faces[index] != null ? faces[index] : faces[0], 0xFFFFFFFF);
-                text.setShader(pair(0xFFFF6A1A, 0xFFFFC53D, 0, 12, 76, 52));
+                text.setShader(pair(colors.a, colors.b, 0, 12, 76, 52));
                 text.setAlpha(Math.round(255 * clamp(seen)));
                 canvas.drawText(sample, 0, sample.length(), 0, 47 + (i == 0 ? -54 * go : 54 * (1 - go)), text);
                 text.setShader(null);
@@ -398,7 +396,7 @@ public final class LookScenes {
         protected void render(Canvas canvas, float width, float time, long now) {
             final float falls = snowing.get();
             // drifts
-            final int drift = colors.dark ? 0xFFFFFFFF : 0xFF9FB4CC;
+            final int drift = colors.dark ? 0xFFFFFFFF : 0xFF9C9CA2;
             canvas.save();
             canvas.clipRect(0, 0, width, 96);
             canvas.drawCircle(width * .22f, 96 + 150, 176 - 8 * (1 - falls), fill(alpha(drift, .16f + .1f * falls)));
@@ -448,7 +446,7 @@ public final class LookScenes {
             fill(colors.a, colors.b, left, 16, left + 62, 130).setAlpha(Math.round(255 * seen));
             canvas.drawRoundRect(rect, 14, 14, fill);
             for (int i = 0; i < 3; i++) {
-                canvas.drawLine(left + 13, 34 + i * 18, left + 49 - i * 9, 34 + i * 18, line(alpha(0xFFFFFFFF, .85f * seen), 4));
+                canvas.drawLine(left + 13, 34 + i * 18, left + 49 - i * 9, 34 + i * 18, line(alpha(colors.onTint, .85f * seen), 4));
             }
             canvas.restore();
         }

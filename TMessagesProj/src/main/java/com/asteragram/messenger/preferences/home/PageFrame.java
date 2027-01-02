@@ -36,11 +36,11 @@ public final class PageFrame {
     private boolean resumed, entered;
     private ValueAnimator entrance;
 
-    public PageFrame(UniversalRecyclerView list, ActionBar actionBar, CharSequence title, PageTint tint, Theme.ResourcesProvider resourcesProvider) {
+    public PageFrame(UniversalRecyclerView list, ActionBar actionBar, CharSequence title, Theme.ResourcesProvider resourcesProvider) {
         this.list = list;
         this.actionBar = actionBar;
         this.resourcesProvider = resourcesProvider;
-        colors = new HomeColors(resourcesProvider, tint);
+        colors = new HomeColors(resourcesProvider);
         list.pageColors = colors;
         list.setSections(dp(12), dp(26), false);
         head = new PageHead(list.getContext(), title, colors, resourcesProvider);
@@ -74,17 +74,9 @@ public final class PageFrame {
         return colors;
     }
 
-    /** The page takes other colors, e.g. those the user picks on it. */
-    public void setTint(int a, int b) {
-        if (colors.a == (a | 0xFF000000) && colors.b == (b | 0xFF000000)) {
-            return;
-        }
-        apply(new HomeColors(resourcesProvider, a, b));
-    }
-
     /** The theme was changed. */
     public void updateColors() {
-        apply(new HomeColors(resourcesProvider, colors.a, colors.b));
+        apply(new HomeColors(resourcesProvider));
     }
 
     private void apply(HomeColors value) {

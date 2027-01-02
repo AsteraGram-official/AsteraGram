@@ -1961,7 +1961,7 @@
     <string name="AsteraMarkBanInfo">Не вышло</string>
     <string name="AsteraMarkEye">Глаз</string>
     <string name="AsteraMarkEyeInfo">Вы всё видели</string>
-    <string name="AsteraWheelInfo">Вся страница становится того же цвета</string>
+    <string name="AsteraWheelInfo">Для слова и значка рядом с ним</string>
     <string name="AsteraWheelNames">Как в теме, Красный, Оранжевый, Жёлтый, Зелёный, Бирюзовый, Голубой, Синий, Индиго, Фиолетовый, Розовый, Белый, Чёрный, Любой</string>
     <string name="AsteraDeletedResetInfo">Пометка снова обычная</string>
     <string name="AsteraDeletedClearInfo">Архив останется</string>
@@ -2056,4 +2056,12 @@
     <string name="AsteraCatalogNoRepositories">Репозиториев пока нет</string>
     <string name="AsteraCatalogNoRepositoriesInfo">Добавьте канал или Git-страницу с плагинами</string>
     <string name="AsteraPluginPageInfo">Что здесь есть, решает автор плагина</string>
+    <string name="AsteraCrashTitle">Приложение закрылось само</string>
+    <string name="AsteraCrashText">Вы можете отправить короткий отчёт, чтобы найти причину. В нём версия, модель телефона и место в коде. Сообщений и данных аккаунта в нём нет.</string>
+    <string name="AsteraCrashShare">Отправить отчёт</string>
+    <string name="AsteraCrashLater">Не сейчас</string>
+    <string name="AsteraCrashSection">Если приложение закрывается</string>
+    <string name="AsteraCrashReport">Отчёт о вылете</string>
+    <string name="AsteraCrashNone">Вылетов нет</string>
+    <string name="AsteraCrashInfo">Последний отчёт хранится только на этом телефоне, пока вы его не отправите. Сообщений и данных аккаунта в нём нет.</string>
 </resources>

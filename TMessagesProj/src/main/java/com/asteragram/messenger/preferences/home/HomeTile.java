@@ -49,11 +49,9 @@ public final class HomeTile extends ViewGroup {
 
     private float scrollAlpha = 1, scrollShift, scrollScale = 1, press, entrance = 1, entranceShift;
 
-    final PageTint tint;
 
-    HomeTile(Context context, PageTint tint, int kind, int minHeightDp, CharSequence name, CharSequence about, HomeScene scene, View control) {
+    HomeTile(Context context, int kind, int minHeightDp, CharSequence name, CharSequence about, HomeScene scene, View control) {
         super(context);
-        this.tint = tint;
         this.kind = kind;
         this.minHeightDp = minHeightDp;
         this.scene = scene;
@@ -254,7 +252,7 @@ public final class HomeTile extends ViewGroup {
         }
         rect.set(0, 0, getWidth(), getHeight());
         glass.draw(canvas, rect, getRadius(), colors.glass, colors.dark, colors.plain,
-            HomeMotion.mix(lightX, touchX, touched), HomeMotion.mix(lightY, touchY, touched), colors.a, colors.b);
+            HomeMotion.mix(lightX, touchX, touched), HomeMotion.mix(lightY, touchY, touched), colors.a);
         if (kind == LINE) {
             final boolean mirror = LocaleController.isRTL;
             final float middle = getHeight() / 2f;

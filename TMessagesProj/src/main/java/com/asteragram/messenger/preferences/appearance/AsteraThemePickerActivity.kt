@@ -6,7 +6,6 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.home.HomeSegment
 import com.asteragram.messenger.preferences.home.PageBox
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.ThemePhones
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController.getString
@@ -26,7 +25,7 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.AsteraThemePicker)
 
-    override val pageTint get() = PageTint.THEME
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         phones = ThemePhones(context, selected) { index ->

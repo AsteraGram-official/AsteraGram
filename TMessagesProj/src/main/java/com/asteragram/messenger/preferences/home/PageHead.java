@@ -61,7 +61,7 @@ public final class PageHead extends View implements Theme.Colorable {
 
     @Override
     public void updateColors() {
-        setColors(new HomeColors(resourcesProvider, colors.a, colors.b));
+        setColors(new HomeColors(resourcesProvider));
     }
 
     /** How far the page is scrolled, in pixels. */
@@ -121,8 +121,8 @@ public final class PageHead extends View implements Theme.Colorable {
             for (int i = 0; i < layout.getLineCount(); i++) {
                 wide = Math.max(wide, layout.getLineWidth(i));
             }
-            // the last letters go into the color of the page
-            final int end = ColorUtils.blendARGB(colors.ink, colors.a, .85f);
+            // the last letters are a bit lighter
+            final int end = ColorUtils.blendARGB(colors.ink, colors.b, .85f);
             final float from = LocaleController.isRTL ? layout.getWidth() : 0, to = LocaleController.isRTL ? layout.getWidth() - wide : wide;
             paint.setShader(new LinearGradient(from, 0, to, 0, new int[] { colors.ink, colors.ink, end }, new float[] { 0, .3f, 1 }, Shader.TileMode.CLAMP));
         }

@@ -31,7 +31,6 @@ import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PagePair
 import com.asteragram.messenger.preferences.home.PageSlider
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.NotificationCenter
@@ -125,7 +124,7 @@ class AppearancePreferencesActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.Appearance)
 
-    override val pageTint get() = PageTint.LOOK
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         val colors = pageColors

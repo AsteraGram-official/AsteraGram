@@ -5,7 +5,6 @@ import android.view.View
 import com.asteragram.messenger.preferences.home.GhostScenes
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
 import org.telegram.ui.Components.UItem
@@ -24,7 +23,7 @@ class GhostPreferencesActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.AsteraGhostMode)
 
-    override val pageTint get() = PageTint.GHOST
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         val hidden = ChatPrivacySettings.hidden(currentAccount)

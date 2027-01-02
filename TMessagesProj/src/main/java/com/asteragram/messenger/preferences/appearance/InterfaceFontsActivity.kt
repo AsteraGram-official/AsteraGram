@@ -9,7 +9,6 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageRow
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.preferences.home.StyleScenes
 import com.asteragram.messenger.useSystemFonts
@@ -33,7 +32,7 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.AsteraLookFont)
 
-    override val pageTint get() = PageTint.FONT
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         letters = StyleScenes.Letters(context)
@@ -54,14 +53,14 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
         val selected = InterfaceFontStore.selectedId(ctx)
 
         items.add(UItem.asCustomShadow(LETTERS, letters).setChecked(true))
-        items.add(row(ctx, SYSTEM, 0, null, getString(R.string.AsteraFontAndroid), getString(R.string.AsteraFontAndroidInfo), selected.isEmpty() && useSystemFonts))
-        items.add(row(ctx, BUILT_IN, 1, null, getString(R.string.AsteraFontBundled), null, selected.isEmpty() && !useSystemFonts))
+        items.add(row(ctx, SYSTEM, null, getString(R.string.AsteraFontAndroid), getString(R.string.AsteraFontAndroidInfo), selected.isEmpty() && useSystemFonts))
+        items.add(row(ctx, BUILT_IN, null, getString(R.string.AsteraFontBundled), null, selected.isEmpty() && !useSystemFonts))
 
         if (fonts.isNotEmpty()) {
             items.add(PageText.Factory.section(getString(R.string.AsteraFontImported)))
             fonts.forEachIndexed { index, font ->
                 val badge = if (InterfaceFontStore.isRussian(ctx, font.id)) null else getString(R.string.AsteraFontNoRussian)
-                items.add(row(ctx, FIRST_FONT + index, index, font.id, font.name, badge, font.id == selected, badge != null))
+                items.add(row(ctx, FIRST_FONT + index, font.id, font.name, badge, font.id == selected, badge != null))
             }
         }
         items.add(PageText.Factory.gap())
@@ -70,10 +69,10 @@ class InterfaceFontsActivity : BasePreferencesActivity() {
         items.add(PageText.Factory.gap(24))
     }
 
-    private fun row(context: Context, id: Int, index: Int, font: String?, name: CharSequence, info: CharSequence?, checked: Boolean, badge: Boolean = false): UItem {
+    private fun row(context: Context, id: Int, font: String?, name: CharSequence, info: CharSequence?, checked: Boolean, badge: Boolean = false): UItem {
         val look = RowLook(RowLook.RADIO)
         val face = font?.let { InterfaceFontStore.sample(context, it, true) }
-        look.letters("Aa", face ?: if (id == SYSTEM) Typeface.DEFAULT_BOLD else AndroidUtilities.bold(), PageTint.RAINBOW[index % PageTint.RAINBOW.size])
+        look.letters("Aa", face ?: if (id == SYSTEM) Typeface.DEFAULT_BOLD else AndroidUtilities.bold())
         look.titleFace = font?.let { InterfaceFontStore.sample(context, it, false) }
         look.badge = badge
         return PageRow.Factory.of(id, look, name, info, null).setChecked(checked)

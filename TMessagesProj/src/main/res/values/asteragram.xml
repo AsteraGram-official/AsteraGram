@@ -1929,7 +1929,7 @@
     <string name="AsteraMarkBanInfo">Didn\'t work out</string>
     <string name="AsteraMarkEye">Eye</string>
     <string name="AsteraMarkEyeInfo">You have seen it all</string>
-    <string name="AsteraWheelInfo">The whole page takes this color</string>
+    <string name="AsteraWheelInfo">For the word and its icon</string>
     <string name="AsteraWheelNames">As in the theme, Red, Orange, Yellow, Green, Turquoise, Light blue, Blue, Indigo, Purple, Pink, White, Black, Any</string>
     <string name="AsteraDeletedResetInfo">The mark is as usual again</string>
     <string name="AsteraDeletedClearInfo">The archive stays</string>
@@ -2024,4 +2024,12 @@
     <string name="AsteraCatalogNoRepositories">No repositories yet</string>
     <string name="AsteraCatalogNoRepositoriesInfo">Add a channel or a Git page with plugins</string>
     <string name="AsteraPluginPageInfo">What is here is up to the plugin\'s author</string>
+    <string name="AsteraCrashTitle">The app closed by itself</string>
+    <string name="AsteraCrashText">You can share a short report so that the reason can be found. It has the version, the phone model and the place in the code. There are no messages and no account data in it.</string>
+    <string name="AsteraCrashShare">Share report</string>
+    <string name="AsteraCrashLater">Not now</string>
+    <string name="AsteraCrashSection">If the app closes</string>
+    <string name="AsteraCrashReport">Crash report</string>
+    <string name="AsteraCrashNone">None</string>
+    <string name="AsteraCrashInfo">The last report stays on this phone until you send it. There are no messages and no account data in it.</string>
 </resources>

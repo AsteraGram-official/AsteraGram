@@ -29,7 +29,6 @@ import com.asteragram.messenger.plugins.catalog.PluginCategory
 import com.asteragram.messenger.preferences.home.HomeColors
 import com.asteragram.messenger.preferences.home.PageGet
 import com.asteragram.messenger.preferences.home.PageIcon
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.PluginScenes
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
@@ -102,7 +101,7 @@ class CatalogPluginCell(
     }
 
     override fun updateColors() {
-        val colors = HomeColors(resourcesProvider, PageTint.CATALOG)
+        val colors = HomeColors(resourcesProvider)
         plate.setColors(colors)
         get.setColors(colors)
         titleView.setTextColor(colors.ink)
@@ -120,7 +119,7 @@ class CatalogPluginCell(
         val metadata = plugin.metadata?.takeIf { it.error == null }
         val categories = plugin.categories
         val icon = metadata?.icon?.takeIf { ICON_PATTERN.matches(it) }
-        plate.set(iconOf(categories.firstOrNull()), PluginScenes.colorOf(plugin.pluginId ?: plugin.fileName))
+        plate.set(iconOf(categories.firstOrNull()), false)
         if (icon != null) loadIcon(icon) else showPlaceholder()
 
         titleView.text = metadata?.name ?: plugin.fileName.substringBeforeLast('.')

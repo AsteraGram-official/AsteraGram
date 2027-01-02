@@ -21,7 +21,6 @@ import com.asteragram.messenger.preferences.home.ChatScenes
 import com.asteragram.messenger.preferences.home.PageChips
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import org.telegram.messenger.LocaleController
 import org.telegram.messenger.LocaleController.getString
 import org.telegram.messenger.R
@@ -115,7 +114,7 @@ class ChatsPreferencesActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.SearchAllChatsShort)
 
-    override val pageTint get() = PageTint.CHATS
+    override val hasBigTitle get() = true
 
     private lateinit var talk: ChatScenes.Talk
     private lateinit var replies: PageChips

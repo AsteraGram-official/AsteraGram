@@ -20,11 +20,11 @@ import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
 import com.asteragram.messenger.*
+import com.asteragram.messenger.debug.CrashReport
 import com.asteragram.messenger.preferences.home.GeneralScenes
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PagePair
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import org.telegram.messenger.AndroidUtilities
 import org.telegram.messenger.ApplicationLoader
 import org.telegram.messenger.LocaleController
@@ -75,7 +75,8 @@ class GeneralPreferencesActivity : BasePreferencesActivity(), NotificationCenter
         CALLS_TAB,
         SMOOTH_TRANSITIONS,
         STYLE_COLORS,
-        NEWS_TAB;
+        NEWS_TAB,
+        CRASH_REPORT;
 
         val id: Int = ordinal + 1
     }
@@ -89,7 +90,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity(), NotificationCenter
 
     override fun getTitle(): String = getString(R.string.General)
 
-    override val pageTint get() = PageTint.GENERAL
+    override val hasBigTitle get() = true
 
     private lateinit var notifications: PagePair
     private lateinit var vibrationScene: GeneralScenes.Vibration
@@ -168,6 +169,11 @@ class GeneralPreferencesActivity : BasePreferencesActivity(), NotificationCenter
         items.add(PageText.Factory.section(getString(R.string.AsteraSavedFiles)))
         items.add(UItem.asCustom(folderScene))
         items.add(uLink(GeneralItem.CUSTOM_SAVE_PATH, PageIcon.DATA, getString(R.string.AsteraSaveFolder), customSavePathDisplayValue, customSavePathInfo, linkAlias = "customSavePath"))
+
+        items.add(PageText.Factory.section(getString(R.string.AsteraCrashSection)))
+        val crashed = CrashReport.getTime()
+        items.add(uLink(GeneralItem.CRASH_REPORT, PageIcon.BUG, getString(R.string.AsteraCrashReport), if (crashed == 0L) getString(R.string.AsteraCrashNone) else LocaleController.formatDateAudio(crashed / 1000, true), linkAlias = "crashReport"))
+        items.add(PageText.Factory.note(getString(R.string.AsteraCrashInfo)))
         items.add(PageText.Factory.gap(24))
     }
 
@@ -266,6 +272,7 @@ class GeneralPreferencesActivity : BasePreferencesActivity(), NotificationCenter
             GeneralItem.IN_APP_VIBRATION -> toggleBooleanSettingAndRefresh(item) { inAppVibration = it }
             GeneralItem.DISABLE_NOTIFICATION_DELAY -> toggleBooleanSettingAndRefresh(item) { disableNotificationDelay = it }
             GeneralItem.CUSTOM_SAVE_PATH -> showCustomSavePathDialog()
+            GeneralItem.CRASH_REPORT -> if (CrashReport.getTime() != 0L) CrashReport.share(parentActivity)
             else -> {}
         }
     }

@@ -701,6 +701,7 @@ public abstract class BaseFragment {
     @CallSuper
     public void onResume() {
         isPaused = false;
+        com.asteragram.messenger.debug.CrashReport.at(this);
         if (actionBar != null) {
             actionBar.onResume();
         }

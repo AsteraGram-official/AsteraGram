@@ -52,20 +52,15 @@ final class HomeScenes {
 
     // the own avatar and name
 
-    /** The own avatar in its frame and the name in its color. With no colors picked yet it goes through a few of them. */
+    /** The own avatar in its frame and the name in its color; both are of the page while no color is picked. */
     static final class Name extends HomeScene {
 
-        private static final int[][] SAMPLES = {
-            { 0xFF7A3CFF, 0xFFFF7FC8 }, { 0xFF0A84FF, 0xFF4FE0D0 }, { 0xFFFF4D3D, 0xFFFFB52E }, { 0xFF12A150, 0xFFB6E34A }, { 0xFFD6249F, 0xFF6F5CFF }
-        };
         private static final float SIZE = 62, AVATAR = 46;
 
         private final int account;
         private final ImageReceiver avatar = new ImageReceiver(this);
         private final Matrix matrix = new Matrix();
         private int nameColor, frameColor;
-        private int sample;
-        private int first, second, fromFirst, fromSecond;
         private SweepGradient ring;
         private LinearGradient flow;
         private int ringFirst, ringSecond, flowFirst, flowSecond;
@@ -73,7 +68,7 @@ final class HomeScenes {
         private float nameWidth;
 
         Name(Context context, int account) {
-            super(context, 108, SIZE, 900, true);
+            super(context, 108, SIZE, 0, true);
             this.account = account;
             text.setTypeface(AndroidUtilities.bold());
             text.setTextSize(15);
@@ -89,31 +84,7 @@ final class HomeScenes {
             final long id = UserConfig.getInstance(account).getClientUserId();
             nameColor = AsteraUserStyle.getNameColor(id);
             frameColor = AsteraUserStyle.getFrameColor(id);
-            first = fromFirst = SAMPLES[sample][0];
-            second = fromSecond = SAMPLES[sample][1];
             invalidate();
-        }
-
-        private boolean isSample() {
-            return nameColor == 0 && frameColor == 0;
-        }
-
-        @Override
-        boolean canPlay() {
-            return isSample();
-        }
-
-        @Override
-        boolean play() {
-            if (!isSample() || !super.play()) {
-                return false;
-            }
-            fromFirst = first;
-            fromSecond = second;
-            sample = (sample + 1) % SAMPLES.length;
-            first = SAMPLES[sample][0];
-            second = SAMPLES[sample][1];
-            return true;
         }
 
         @Override
@@ -130,8 +101,6 @@ final class HomeScenes {
 
         @Override
         protected void render(Canvas canvas, float width, float time, long now) {
-            final float t = time < 0 ? 1f : EASE.getInterpolation(part(time, 0, 900));
-            final int a = ColorUtils.blendARGB(fromFirst, first, t), b = ColorUtils.blendARGB(fromSecond, second, t);
             final float turn = now % 5000 / 5000f;
 
             // the avatar has the shape that is set for all avatars
@@ -147,8 +116,8 @@ final class HomeScenes {
             canvas.restore();
 
             line(colors.soft, 4);
-            if (isSample() || frameColor != 0) {
-                final int from = isSample() ? a : frameColor, to = isSample() ? b : ColorUtils.blendARGB(frameColor, 0xFFFFFFFF, .45f);
+            if (nameColor == 0 || frameColor != 0) {
+                final int from = frameColor == 0 ? colors.ink : frameColor, to = frameColor == 0 ? colors.shade(.3f) : ColorUtils.blendARGB(frameColor, 0xFFFFFFFF, .45f);
                 if (ring == null || ringFirst != from || ringSecond != to) {
                     ringFirst = from;
                     ringSecond = to;
@@ -183,10 +152,7 @@ final class HomeScenes {
                     .setMaxLines(word > space * 1.3f ? 1 : 2).setEllipsize(TextUtils.TruncateAt.END).setIncludePad(false).build();
             }
             final int from, to;
-            if (isSample()) {
-                from = AsteraUserStyle.readable(a, colors.dark);
-                to = AsteraUserStyle.readable(b, colors.dark);
-            } else if (nameColor != 0) {
+            if (nameColor != 0) {
                 from = AsteraUserStyle.readable(nameColor, colors.dark);
                 to = ColorUtils.blendARGB(from, colors.dark ? 0xFFFFFFFF : 0xFF000000, .3f);
             } else {
@@ -307,7 +273,6 @@ final class HomeScenes {
     static final class Ghost extends HomeScene {
 
         private static final HomeIcon[] BADGES = { HomeIcon.ONLINE, HomeIcon.READ, HomeIcon.EYE };
-        private static final int[] COLORS = { 0xFF16B34A, 0xFF1E9BFF, 0xFFFF8A00 };
         private static final float[][] PLACES = { { 156, 4 }, { 198, 29 }, { 160, 54 } };
 
         private final Path body = new Path();
@@ -325,6 +290,11 @@ final class HomeScenes {
         @Override
         protected void onColors() {
             shine = null;
+        }
+
+        /** White with a shadow, in every theme. */
+        static int[] shine(boolean dark) {
+            return dark ? new int[] { 0xF7FFFFFF, 0xDCE2E2E8, 0xA8B4B4BC } : new int[] { 0xF7FFFFFF, 0xE0E8E8EC, 0xC4BFBFC8 };
         }
 
         void setState(boolean online, boolean read, boolean stories, boolean all, boolean animated) {
@@ -385,7 +355,7 @@ final class HomeScenes {
                 final float size = 38 * (.2f + .8f * visible);
                 final float right = PLACES[i][0] - 38 / 2f - 40 * hidden[i];
                 final float x = mirror ? right : width - right, y = PLACES[i][1] + 19;
-                bright(COLORS[i], x - size / 2, y - size / 2, x + size / 2, y + size / 2).setAlpha(Math.round(255 * visible));
+                bright(colors.tone(i), x - size / 2, y - size / 2, x + size / 2, y + size / 2).setAlpha(Math.round(255 * visible));
                 canvas.drawCircle(x, y, size / 2f, fill);
                 line(alpha(0xFFFFFFFF, visible), 1);
                 BADGES[i].draw(canvas, x, y, size * 20 / 38f, line);
@@ -402,7 +372,7 @@ final class HomeScenes {
             shape(body, wave);
             final float solid = 1f - gone;
             if (shine == null) {
-                shine = new LinearGradient(20, 14, 100, 120, new int[] { 0xF2FFFFFF, colors.b & 0xFFFFFF | 0x8C000000, colors.a & 0xFFFFFF | 0x73000000 }, new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
+                shine = new LinearGradient(20, 14, 100, 120, shine(colors.dark), new float[] { 0, .55f, 1 }, Shader.TileMode.CLAMP);
             }
             fill(0xFFFFFFFF);
             fill.setAlpha(Math.round(255 * mix(1f, .3f, gone)));
@@ -424,7 +394,7 @@ final class HomeScenes {
             if (now != 0) {
                 open *= 1f - .9f * frames(now % 5200 / 5200f, EASE, .94f, 0, .97f, 1, 1, 0);
             }
-            fill(colors.glass || colors.dark ? colors.ink : 0xFF111111);
+            fill(0xFF111111);
             final float half = Math.max(.9f, 7.5f * open);
             rect.set(42, 57 - half, 52, 57 + half);
             canvas.drawOval(rect, fill);
@@ -497,7 +467,7 @@ final class HomeScenes {
                 canvas.scale(heart, heart);
                 canvas.rotate(-40 * (1f - Math.min(1f, heart)));
                 canvas.drawCircle(0, 0, 15.5f, fill(colors.glass ? colors.on : colors.plain));
-                canvas.drawCircle(0, 0, 13.5f, fill(0xFFFF3B5C));
+                canvas.drawCircle(0, 0, 13.5f, fill(colors.tone(0)));
                 HomeIcon.HEART.draw(canvas, 0, .5f, 15, fill(0xFFFFFFFF));
                 canvas.restore();
             }
@@ -520,8 +490,6 @@ final class HomeScenes {
             super(context, 126, 36, 2000, false);
         }
 
-        private static final int[] COLORS = { 0xFFFF3B30, 0xFF1677FF, 0xFFFF8A00 };
-
         private void cell(Canvas canvas, float left, int color) {
             rect.set(left, 0, left + 36, 36);
             canvas.drawRoundRect(rect, 12, 12, bright(color, left, 0, left + 36, 36));
@@ -530,7 +498,7 @@ final class HomeScenes {
         @Override
         protected void render(Canvas canvas, float width, float time, long now) {
             for (int i = 0; i < 3; i++) {
-                cell(canvas, i * 45, COLORS[i]);
+                cell(canvas, i * 45, colors.tone(i));
             }
             line(0xFFFFFFFF, 1);
             canvas.save();
@@ -587,10 +555,10 @@ final class HomeScenes {
             final float middle = width / 2f;
             wire(canvas, 36, middle - 19.5f, time, 0);
             wire(canvas, middle + 19.5f, width - 36, time, 250);
-            end(canvas, 16.5f, HomeIcon.PHONE, 0xFF0AA5E0);
-            end(canvas, width - 16.5f, HomeIcon.PLANE, 0xFF1E9BFF);
+            end(canvas, 16.5f, HomeIcon.PHONE, colors.tone(0));
+            end(canvas, width - 16.5f, HomeIcon.PLANE, colors.tone(0));
             rect.set(middle - 16.5f, 1.5f, middle + 16.5f, 34.5f);
-            canvas.drawRoundRect(rect, 12, 12, bright(0xFF12A84E, rect.left, rect.top, rect.right, rect.bottom));
+            canvas.drawRoundRect(rect, 12, 12, bright(colors.tone(1), rect.left, rect.top, rect.right, rect.bottom));
             final float beat = time < 0 || time >= 1500 ? 0 : (float) (1 - Math.cos(time % 500 / 500.0 * Math.PI * 2)) / 2f;
             HomeIcon.SHIELD.draw(canvas, middle, 18, 20 * (1 + .18f * beat), line(0xFFFFFFFF, 1));
         }
@@ -682,7 +650,7 @@ final class HomeScenes {
             final float knob = 12 + (width - 24) * frames(t, EASE, 0, .72f, .3f, .12f, .65f, 1, 1, .72f);
             canvas.drawCircle(knob, 58.5f, 11, fill(0x26000000));
             canvas.drawCircle(knob, 57.5f, 10, fill(0xFFFFFFFF));
-            canvas.drawCircle(knob, 57.5f, 3.6f, fill(colors.a));
+            canvas.drawCircle(knob, 57.5f, 3.6f, fill(colors.dot));
         }
     }
 
@@ -706,7 +674,6 @@ final class HomeScenes {
     static final class Plugins extends HomeScene {
 
         static final int[][] SIDES = { { 0, 1, -1, 0 }, { 0, 0, 1, -1 }, { 1, -1, 0, 0 }, { -1, 0, 0, 1 } };
-        static final int[] COLORS = { 0xFF1F6BFF, 0xFFFF2D78, 0xFF16B34A, 0xFFFFB300 };
         private final Path[] pieces = new Path[4];
 
         Plugins(Context context) {
@@ -753,7 +720,7 @@ final class HomeScenes {
             canvas.save();
             canvas.translate(push, push);
             for (int i = 0; i < 3; i++) {
-                canvas.drawPath(pieces[i], bright(COLORS[i], i % 2 * 42, i / 2 * 42, 46 + i % 2 * 42, 46 + i / 2 * 42));
+                canvas.drawPath(pieces[i], bright(colors.tone(i), i % 2 * 42, i / 2 * 42, 46 + i % 2 * 42, 46 + i / 2 * 42));
                 canvas.drawPath(pieces[i], line(0x8CFFFFFF, 1.5f));
             }
             canvas.restore();
@@ -761,7 +728,7 @@ final class HomeScenes {
             canvas.save();
             canvas.translate(22 * away, 14 * away);
             canvas.rotate(24 * away, 67, 67);
-            canvas.drawPath(pieces[3], bright(COLORS[3], 46, 46, 88, 88));
+            canvas.drawPath(pieces[3], bright(colors.tone(3), 46, 46, 88, 88));
             canvas.drawPath(pieces[3], line(0x8CFFFFFF, 1.5f));
             canvas.restore();
         }
@@ -804,7 +771,7 @@ final class HomeScenes {
             grow(canvas, trunkMeasure, colors.a, time < 0 ? 1f : EASE.getInterpolation(part(time, 100, 1500)));
             for (int i = 0; i < KNOTS.length; i++) {
                 final float in = time < 0 ? 1f : Math.max(0, SPRING.getInterpolation(part(time, KNOTS[i][2], KNOTS[i][2] + 620)));
-                canvas.drawCircle(KNOTS[i][0], KNOTS[i][1], 7 * in, fill(0xFFFFFFFF));
+                canvas.drawCircle(KNOTS[i][0], KNOTS[i][1], 7 * in, fill(colors.on));
                 canvas.drawCircle(KNOTS[i][0], KNOTS[i][1], 5 * in, fill(i == 2 ? colors.b : colors.a));
             }
         }
@@ -836,11 +803,11 @@ final class HomeScenes {
                 bubble.addRoundRect(rect, radii, Path.Direction.CW);
                 canvas.save();
                 canvas.scale(in, in, i == 1 ? right : left, bottom);
-                canvas.drawPath(bubble, i == 0 ? fill(colors.a, colors.b, left, top, right, bottom) : bright(i == 1 ? 0xFFFF8A00 : 0xFF16B34A, left, top, right, bottom));
+                canvas.drawPath(bubble, i == 0 ? fill(colors.a, colors.b, left, top, right, bottom) : bright(colors.tone(i), left, top, right, bottom));
                 final int dots = i == 2 ? 1 : 2;
                 for (int k = 0; k < dots; k++) {
                     rect.set(left + 11 + k * 22, top + 9.5f, k == dots - 1 ? right - 11 : left + 28 + k * 22, top + 13.5f);
-                    canvas.drawRoundRect(rect, 2, 2, fill(0xD9FFFFFF));
+                    canvas.drawRoundRect(rect, 2, 2, fill(i == 0 ? alpha(colors.onTint, .85f) : 0xD9FFFFFF));
                 }
                 canvas.restore();
             }

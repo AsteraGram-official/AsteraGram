@@ -57,7 +57,7 @@ public final class PageText extends View implements Theme.Colorable {
 
     @Override
     public void updateColors() {
-        setColors(new HomeColors(resourcesProvider, colors.a, colors.b));
+        setColors(new HomeColors(resourcesProvider));
     }
 
     private void bind(int kind, CharSequence text, int gap) {

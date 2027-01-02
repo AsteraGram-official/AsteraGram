@@ -242,7 +242,7 @@ public final class PageChips extends ViewGroup implements PageLive {
             final int ink = ColorUtils.blendARGB(colors.ink, colors.onTint, shown);
             float x = dpf2(15), room = w - dpf2(30);
             if (icon != null) {
-                paint.setColor(ColorUtils.blendARGB(colors.readable(icon.color, .15f), colors.onTint, shown));
+                paint.setColor(ColorUtils.blendARGB(colors.ink, colors.onTint, shown));
                 canvas.save();
                 final float size = dpf2(18), cx = LocaleController.isRTL ? w - x - size / 2 : x + size / 2;
                 icon.draw(canvas, cx, h / 2f, size, paint);

@@ -63,27 +63,26 @@ public final class ToolScenes {
     /** A chat that goes aside and shows what the swipe does. */
     public static final class Swipe extends PageScene {
 
-        private static final int[] COLORS = { 0xFF1677FF, 0xFF16A34A, 0xFFF57C00, 0xFF00998A, 0xFFFF3B30, 0xFF5F7385, 0xFF5F7385 };
 
         private final CharSequence name = getString(R.string.AsteraLookGroup), words = getString(R.string.AsteraLookGroupText);
         private final Smooth change = new Smooth(1, 420, SPRING_SOFT);
         private final Path clip = new Path();
         private CharSequence title = "", lastTitle = "";
         private PageIcon icon = PageIcon.ARCHIVE, lastIcon = PageIcon.ARCHIVE;
-        private int color = COLORS[0], lastColor = COLORS[0];
 
         public Swipe(Context context) {
             super(context, 260, 66);
         }
 
-        /** @param kind the place of the color and the icon, in the order of the chips */
-        public void setAction(int kind, PageIcon icon, CharSequence title, boolean animated) {
+        private int color(PageIcon icon) {
+            return icon == PageIcon.BIN ? HomeColors.RED : colors.tone(0);
+        }
+
+        public void setAction(PageIcon icon, CharSequence title, boolean animated) {
             lastTitle = this.title;
             lastIcon = this.icon;
-            lastColor = this.color;
             this.icon = icon;
             this.title = title;
-            this.color = COLORS[kind];
             change.jump(animated ? 0 : 1);
             change.set(1);
             invalidate();
@@ -103,7 +102,7 @@ public final class ToolScenes {
             clip.addRoundRect(rect, 18, 18, Path.Direction.CW);
             canvas.save();
             canvas.clipPath(clip);
-            final int main = ColorUtils.blendARGB(lastColor, color, seen);
+            final int main = ColorUtils.blendARGB(color(lastIcon), color(icon), seen);
             canvas.drawRect(rect, fill(main));
             canvas.drawRect(rect, fill(0x40FFFFFF, 0, rtl ? width : 0, 0, rtl ? 0 : width, 1));
             for (int i = 0; i < 2; i++) {

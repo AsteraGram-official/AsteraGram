@@ -123,11 +123,6 @@ public final class ProxyRadar extends PageScene {
         return false;
     }
 
-    /** From green to red. */
-    public static int colorOf(long ping) {
-        return ping < 120 ? 0xFF16B34A : ping < 300 ? 0xFFF59A00 : 0xFFFF3B30;
-    }
-
     /** How long the bar of a proxy is. */
     public static float partOf(long ping) {
         return Math.max(.08f, Math.min(1f, 1.06f - ping / 700f));
@@ -182,7 +177,7 @@ public final class ProxyRadar extends PageScene {
             for (int i = 0; i < 2; i++) {
                 final float px = x + (i == 0 ? -1 : 1) * (side - 70 * (1 - live)), r = 26 * (.3f + .7f * live);
                 rect.set(px - r, y - r, px + r, y + r);
-                fill(0xFF45C8FF, 0xFF1677FF, rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * shown));
+                bright(colors.tone(i), rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * shown));
                 canvas.drawCircle(px, y, r, fill);
                 icon(canvas, i == 0 ? PageIcon.PHONE : PageIcon.PLANE, px, y, r, alpha(0xFFFFFFFF, shown), 2);
             }
@@ -197,7 +192,7 @@ public final class ProxyRadar extends PageScene {
             canvas.drawRoundRect(rect, corner, corner, fill);
         }
         canvas.drawRoundRect(rect, corner, corner, line(alpha(colors.a, 1 - rounded), 1.5f));
-        icon(canvas, PageIcon.SHIELD, x, y, 33, androidx.core.graphics.ColorUtils.blendARGB(colors.readable(colors.a, .2f), 0xFFFFFFFF, rounded), 2);
+        icon(canvas, PageIcon.SHIELD, x, y, 33, androidx.core.graphics.ColorUtils.blendARGB(colors.a, colors.onTint, rounded), 2);
 
         drawBlips(canvas, x, y);
 
@@ -243,12 +238,11 @@ public final class ProxyRadar extends PageScene {
             if (blip.ping < 0) {
                 canvas.drawCircle(px, py, 4, fill(alpha(colors.sub, .55f * shown)));
             } else {
-                final int color = colorOf(blip.ping);
                 words(13, true, alpha(0xFFFFFFFF, shown));
                 final CharSequence value = LocaleController.formatString(R.string.AsteraProxyMs, blip.ping);
                 final float half = text.measureText(value, 0, value.length()) / 2f + 10;
                 rect.set(px - half, py - 14, px + half, py + 14);
-                bright(color, rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * shown));
+                bright(colors.tone(0), rect.left, rect.top, rect.right, rect.bottom).setAlpha(Math.round(255 * shown));
                 canvas.drawRoundRect(rect, 14, 14, fill);
                 center(canvas, value, px, py, 100);
             }

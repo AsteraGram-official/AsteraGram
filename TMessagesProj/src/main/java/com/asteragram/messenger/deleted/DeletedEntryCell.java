@@ -19,7 +19,6 @@ import com.asteragram.messenger.DeletedMessagesArchive;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.preferences.home.HomeColors;
 import com.asteragram.messenger.preferences.home.PageIcon;
-import com.asteragram.messenger.preferences.home.PageTint;
 import com.asteragram.messenger.style.AsteraUserStyle;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -150,9 +149,9 @@ public class DeletedEntryCell extends LinearLayout {
         textView.setText(entry.text == null ? "" : Emoji.replaceEmoji(entry.text, textView.getPaint().getFontMetricsInt(), false));
         timeView.setText(LocaleController.stringForMessageListDate(entry.messageDate / 1000L));
         final boolean edited = entry.kind == DeletedMessagesArchive.KIND_EDITED;
-        final HomeColors colors = new HomeColors(resourcesProvider, PageTint.DELETED);
+        final HomeColors colors = new HomeColors(resourcesProvider);
         tag.set(edited ? PageIcon.PEN : PageIcon.BIN, LocaleController.getString(edited ? R.string.AsteraEditedTag : R.string.AsteraDeletedTag),
-            colors.readable(edited ? 0xFFFF8A00 : 0xFFFF3B30, .1f));
+            edited ? colors.sub : colors.readable(HomeColors.RED, .1f));
 
         final int color = AsteraUserStyle.getNameColor(entry.senderId, resourcesProvider);
         nameView.setTextColor(color != 0 ? color : colors.ink);

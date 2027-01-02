@@ -7,7 +7,6 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageRow
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.preferences.home.StyleScenes
 import com.asteragram.messenger.style.AsteraOwnPhoto
@@ -39,7 +38,7 @@ class MyStyleActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.AsteraMyStyle)
 
-    override val pageTint get() = PageTint.NAME
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         val user = userConfig.currentUser

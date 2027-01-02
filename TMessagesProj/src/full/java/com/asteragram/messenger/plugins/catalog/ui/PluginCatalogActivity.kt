@@ -44,7 +44,6 @@ import com.asteragram.messenger.preferences.home.PageField
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageStrip
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.utils.AppUtils
 import com.asteragram.messenger.utils.text.LocaleUtils
 import org.telegram.messenger.AndroidUtilities
@@ -106,7 +105,7 @@ class PluginCatalogActivity(private var repositoryId: Long = NO_REPOSITORY) : Ba
 
     override fun getTitle(): String = getString(R.string.AsteraCatalogTitle)
 
-    override val pageTint get() = PageTint.CATALOG
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         val colors = pageColors

@@ -12,7 +12,6 @@ import com.asteragram.messenger.preferences.home.PageChips
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageSlider
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.ToolScenes
 import com.asteragram.messenger.utils.ui.PopupUtils
 import org.telegram.messenger.AndroidUtilities
@@ -99,7 +98,7 @@ class ChatToolsActivity : BasePreferencesActivity(), NotificationCenter.Notifica
 
     override fun getTitle(): String = getString(R.string.AsteraChatTools)
 
-    override val pageTint get() = PageTint.CHAT_TOOLS
+    override val hasBigTitle get() = true
 
     /** The link of Telegram to the content for adults. */
     fun highlightSensitive(): ChatToolsActivity = apply {
@@ -224,7 +223,6 @@ class ChatToolsActivity : BasePreferencesActivity(), NotificationCenter.Notifica
         swipeChips.setSelected(index, animated)
         val chosen = swipes.getOrNull(index)
         swipe.setAction(
-            index,
             chosen?.icon ?: if (hasFolders) PageIcon.DATA else PageIcon.ARROW,
             getString(chosen?.title ?: if (hasFolders) R.string.AsteraSwipeFolder else R.string.AsteraSwipeNothing),
             animated

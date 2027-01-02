@@ -24,7 +24,6 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.home.IconGrid
 import com.asteragram.messenger.preferences.home.PageButton
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.StyleScenes
 import org.telegram.messenger.AndroidUtilities.dp
 import org.telegram.messenger.LocaleController.getString
@@ -45,7 +44,7 @@ class AppIconsActivity : BasePreferencesActivity() {
 
     override fun getTitle(): String = getString(R.string.AppIcon)
 
-    override val pageTint get() = PageTint.ICON
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         applied = AppIconController.getSelectedIcon()

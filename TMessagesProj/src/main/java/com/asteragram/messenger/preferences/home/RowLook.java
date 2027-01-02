@@ -16,11 +16,8 @@ public final class RowLook {
     public Typeface face;
     /** the font of the title, where a row shows a font */
     public Typeface titleFace;
-    /** of the plate, 0: of the icon */
-    public int color;
     /** a bar under the title, 0..1; -1: none. Busy: it isn't known yet */
     public float bar = -1;
-    public int barColor;
     public boolean busy;
     /** the switch can't be turned yet */
     public boolean locked;
@@ -36,19 +33,14 @@ public final class RowLook {
         return this;
     }
 
-    public RowLook letters(CharSequence letters, Typeface face, int color) {
+    public RowLook letters(CharSequence letters, Typeface face) {
         this.letters = letters;
         this.face = face;
-        this.color = color;
         return this;
     }
 
     boolean hasPlate() {
         return icon != null || iconRes != 0 || letters != null;
-    }
-
-    int colorOr(int other) {
-        return color != 0 ? color : icon != null ? icon.color : other;
     }
 
     @Override
@@ -57,8 +49,8 @@ public final class RowLook {
             return false;
         }
         final RowLook other = (RowLook) object;
-        return kind == other.kind && icon == other.icon && iconRes == other.iconRes && color == other.color && locked == other.locked
-            && badge == other.badge && bar == other.bar && barColor == other.barColor && busy == other.busy && face == other.face && titleFace == other.titleFace && TextUtils.equals(letters, other.letters);
+        return kind == other.kind && icon == other.icon && iconRes == other.iconRes && locked == other.locked
+            && badge == other.badge && bar == other.bar && busy == other.busy && face == other.face && titleFace == other.titleFace && TextUtils.equals(letters, other.letters);
     }
 
     @Override

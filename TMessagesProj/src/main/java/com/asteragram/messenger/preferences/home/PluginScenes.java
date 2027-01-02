@@ -18,11 +18,6 @@ public final class PluginScenes {
     private PluginScenes() {
     }
 
-    /** One of the bright colors, always the same for a name. */
-    public static int colorOf(String name) {
-        return PageTint.RAINBOW[(name == null ? 0 : name.hashCode() & 0x7FFFFFFF) % PageTint.RAINBOW.length];
-    }
-
     /** Four pieces are together while the plugins are on. */
     public static final class Puzzle extends PageScene {
 
@@ -67,7 +62,7 @@ public final class PluginScenes {
                 canvas.translate(APART[i][0] * away, APART[i][1] * away - 3 * wave(now, 5000, i * .24f));
                 canvas.rotate(APART[i][2] * away, cx, cy);
                 final float seen = 1 - .4f * clamp(away);
-                bright(HomeScenes.Plugins.COLORS[i], i % 2 * 42, i / 2 * 42, 46 + i % 2 * 42, 46 + i / 2 * 42).setAlpha(Math.round(255 * seen));
+                bright(colors.tone(i), i % 2 * 42, i / 2 * 42, 46 + i % 2 * 42, 46 + i / 2 * 42).setAlpha(Math.round(255 * seen));
                 canvas.drawPath(pieces[i], fill);
                 canvas.drawPath(pieces[i], line(alpha(0x99FFFFFF, seen), 1.1f));
                 canvas.restore();
@@ -79,7 +74,7 @@ public final class PluginScenes {
                     final double angle = i * Math.PI * 2 / 18 + i % 3 * .2;
                     final float far = (70 + i % 4 * 22) * (1 - (1 - t) * (1 - t) * (1 - t));
                     canvas.drawCircle(width / 2f + (float) Math.cos(angle) * far, 103 + (float) Math.sin(angle) * far + 26 * t * t, (4.5f - i % 3) * (1 - t),
-                        fill(alpha(PageTint.RAINBOW[i % PageTint.RAINBOW.length], 1 - t * t)));
+                        fill(alpha(colors.ink, 1 - t * t)));
                 }
             }
         }
@@ -141,21 +136,19 @@ public final class PluginScenes {
     public static final class Badge extends PageScene {
 
         private final PageIcon icon;
-        private final int color;
 
-        public Badge(Context context, PageIcon icon, int color) {
+        public Badge(Context context, PageIcon icon) {
             super(context, 200, 158);
             this.icon = icon;
-            this.color = color;
         }
 
         @Override
         protected void render(Canvas canvas, float width, float time, long now) {
             final float p = cycle(now, 3000, 0), y = 79 - 4 * wave(now, 4600, 0);
-            canvas.drawOval(width / 2f - 44, 138, width / 2f + 44, 148, fill(alpha(color | 0xFF000000, .22f)));
+            canvas.drawOval(width / 2f - 44, 138, width / 2f + 44, 148, fill(alpha(colors.ink, .14f)));
             canvas.save();
             canvas.translate(width / 2f, y);
-            bright(color, -52, -52, 52, 52);
+            bright(colors.tone(0), -52, -52, 52, 52);
             rect.set(-52, -52, 52, 52);
             canvas.drawRoundRect(rect, 34, 34, fill);
             rect.inset(.7f, .7f);
@@ -187,7 +180,7 @@ public final class PluginScenes {
             canvas.save();
             canvas.translate(28, 32 - 2 * wave(now, 4200, 0));
             canvas.rotate(turn);
-            icon(canvas, icon, 0, 0, 54, icon.color, 1.9f);
+            icon(canvas, icon, 0, 0, 54, colors.ink, 1.9f);
             canvas.restore();
         }
     }
@@ -196,16 +189,16 @@ public final class PluginScenes {
     public static final class Plate extends PageScene {
 
         private PageIcon icon = PageIcon.PUZZLE;
-        private int color = PageTint.PLUGINS.a;
+        private boolean broken;
         private final Smooth on = new Smooth(1, 420, SPRING_SOFT);
 
         public Plate(Context context) {
             super(context, 46, 46);
         }
 
-        public void set(PageIcon icon, int color) {
+        public void set(PageIcon icon, boolean broken) {
             this.icon = icon;
-            this.color = color;
+            this.broken = broken;
             invalidate();
         }
 
@@ -227,7 +220,7 @@ public final class PluginScenes {
         @Override
         protected void render(Canvas canvas, float width, float time, long now) {
             final float t = on.get(), seen = .45f + .55f * clamp(t), turn = t < .5f ? 0 : turn(cycle(now, 3000, 0));
-            bright(color, 0, 0, 46, 46).setAlpha(Math.round(255 * seen));
+            bright(broken ? HomeColors.RED : colors.tone(0), 0, 0, 46, 46).setAlpha(Math.round(255 * seen));
             rect.set(0, 0, 46, 46);
             final float r = 23 - 8 * t;
             canvas.drawRoundRect(rect, r, r, fill);

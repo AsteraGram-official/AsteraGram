@@ -148,24 +148,15 @@ public final class DeletedScenes {
             line(canvas, about, 15, y + 20, room);
         }
 
-        /** The bubble of a deleted message takes the color of the page. */
+        /** The bubble of a deleted message stands out a bit. */
         final void bubbleOfPage(Canvas canvas, float left, float top, float right, float bottom, float radius, float alpha) {
             final float r = Math.min(radius, (bottom - top) / 2f);
             rect.set(left, top, right, bottom);
             final int base = colors.glass ? alpha(colors.a, .26f) : ColorUtils.blendARGB(colors.plain, colors.a, .2f);
             canvas.drawRoundRect(rect, r, r, fill(alpha(base, alpha)));
             rect.inset(.6f, .6f);
-            canvas.drawRoundRect(rect, r - .6f, r - .6f, line(alpha(colors.a, .7f * alpha), 1.2f));
+            canvas.drawRoundRect(rect, r - .6f, r - .6f, line(alpha(colors.a, .5f * alpha), 1.2f));
         }
-    }
-
-    /** The name of the page's colors: with a color of the mark the page takes it, and one that goes well with it. */
-    public static int[] tintOf(int color) {
-        if (color == 0 || (color & 0xFFFFFF) == 0xFFFFFF || (color & 0xFFFFFF) == 0) {
-            return new int[] { PageTint.DELETED_LOOK.a, PageTint.DELETED_LOOK.b };
-        }
-        final int r = color >> 16 & 0xFF, g = color >> 8 & 0xFF, b = color & 0xFF;
-        return new int[] { color | 0xFF000000, ColorUtils.blendARGB(color | 0xFF000000, b >= r && b >= g ? 0xFF46F0FF : 0xFFFFD650, .48f) };
     }
 
     /** On the page of the archive: a message falls apart and comes back. */
@@ -303,7 +294,7 @@ public final class DeletedScenes {
                 final float pop = SPRING.getInterpolation(bin);
                 canvas.scale(pop, pop, width - 36, 34);
                 canvas.rotate(-90 * (1 - bin) + (bin >= 1 ? 9 * (float) Math.sin(ms / 60f) : 0), width - 36, 34);
-                plate(canvas, PageIcon.BIN, 0xFFFF3B30, width - 36, 34, 42, 21, 1);
+                plate(canvas, PageIcon.BIN, HomeColors.RED, width - 36, 34, 42, 21, 1);
                 canvas.restore();
             }
             rect.set(0, 66, width, 67);
@@ -444,7 +435,7 @@ public final class DeletedScenes {
 
         private final CharSequence title = getString(R.string.AsteraDeletedOpacity), about = getString(R.string.AsteraThroughInfo);
         private final CharSequence[] words = { getString(R.string.AsteraThroughLow), getString(R.string.AsteraThroughMiddle), getString(R.string.AsteraThroughHigh) };
-        private static final int[][] BALLS = { { 0xFFFFF6C2, 0xFFFFB300, 0xFFFF5A1F }, { 0xFFC9F7FF, 0xFF1E9BFF, 0xFF1447D6 }, { 0xFFD9FFC9, 0xFF16B34A, 0xFF0B7A30 } };
+        private static final int[][] BALLS = { { 0xFFFFFFFF, 0xFFA9A9B0, 0xFF55555A }, { 0xFFD0D0D6, 0xFF7C7C83, 0xFF3A3A3E }, { 0xFFEDEDF1, 0xFF94949B, 0xFF48484D } };
         private static final float[] SIZES = { 56, 42, 32 };
         private final RadialGradient[] shaders = new RadialGradient[3];
         private final android.graphics.Matrix matrix = new android.graphics.Matrix();
@@ -684,7 +675,7 @@ public final class DeletedScenes {
         void onPick(int value);
     }
 
-    /** The icons in a row, a ball of the page's colors goes to the chosen one. */
+    /** The icons in a row, a ball goes to the chosen one. */
     public static final class MarkRow extends Marked {
 
         private static final int COUNT = PATHS.length;
@@ -831,7 +822,7 @@ public final class DeletedScenes {
         protected void render(Canvas canvas, float width, float time, long now) {
             final float x = width / 2f, step = 360f / count(), rotation = turn.get();
             if (ray == null) {
-                ray = new RadialGradient(0, 0, 1, alpha(colors.a, .44f), colors.a & 0xFFFFFF, Shader.TileMode.CLAMP);
+                ray = new RadialGradient(0, 0, 1, alpha(colors.a, colors.dark ? .26f : .1f), colors.a & 0xFFFFFF, Shader.TileMode.CLAMP);
             }
             final float glow = 98 * (1 + .1f * wave(now, 3400, 0));
             matrix.setScale(glow, glow);
@@ -953,7 +944,6 @@ public final class DeletedScenes {
     /** Everything goes back: an arrow makes a turn. */
     public static final class Back extends PageScene {
 
-        private static final int[] BARS = { 0xFFFFC53D, 0xFFFF8A00, 0xFFFF5A1F };
 
         public Back(Context context) {
             super(context, 130, 72);
@@ -964,14 +954,14 @@ public final class DeletedScenes {
             final float t = now == 0 ? 0 : now % 5000 / 5000f;
             canvas.save();
             canvas.rotate(-360 * EASE.getInterpolation(HomeMotion.part(t, .5f, .8f)), 30, 34);
-            icon(canvas, PageIcon.RESET, 30, 34, 56, colors.readable(0xFFFF8A00, .08f), 2);
+            icon(canvas, PageIcon.RESET, 30, 34, 56, colors.ink, 2);
             canvas.restore();
             final float[] wide = { 46, 30, 38 };
             for (int i = 0; i < 3; i++) {
                 final float go = (float) Math.sin(Math.PI * HomeMotion.part(t, .5f + i * .03f, .84f + i * .03f));
                 final float left = 74 + 24 * go;
                 rect.set(left, 13 + i * 16, left + wide[i], 22 + i * 16);
-                canvas.drawRoundRect(rect, 4.5f, 4.5f, fill(alpha(BARS[i], 1 - .8f * go)));
+                canvas.drawRoundRect(rect, 4.5f, 4.5f, fill(alpha(colors.tone(i), 1 - .8f * go)));
             }
         }
     }
@@ -979,7 +969,6 @@ public final class DeletedScenes {
     /** Messages fall into the bin. */
     public static final class Clean extends PageScene {
 
-        private static final int[] MESSAGES = { 0xFF1E9BFF, 0xFF16B34A, 0xFFFF8A00 };
 
         public Clean(Context context) {
             super(context, 130, 72);
@@ -997,11 +986,11 @@ public final class DeletedScenes {
                 }
                 final float cx = HomeMotion.mix(106, 30, go), cy = 32 - 26 * (float) Math.sin(Math.PI * go) + 4 * go, size = (1 - .7f * go) * SPRING.getInterpolation(in);
                 rect.set(cx - 22 * size, cy - 10 * size, cx + 22 * size, cy + 10 * size);
-                canvas.drawRoundRect(rect, 11 * size, 11 * size, fill(alpha(MESSAGES[i], HomeMotion.clamp(in * 2) * (1 - HomeMotion.part(go, .8f, 1)))));
+                canvas.drawRoundRect(rect, 11 * size, 11 * size, fill(alpha(colors.tone(i), HomeMotion.clamp(in * 2) * (1 - HomeMotion.part(go, .8f, 1)))));
             }
             canvas.save();
             canvas.rotate(8 * shake * (float) Math.sin(shake * 14), 30, 56);
-            icon(canvas, PageIcon.BIN, 30, 36, 54, colors.readable(0xFFFF3B30, .08f), 2);
+            icon(canvas, PageIcon.BIN, 30, 36, 54, colors.readable(HomeColors.RED, .08f), 2);
             canvas.restore();
         }
     }

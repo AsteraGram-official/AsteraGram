@@ -34,7 +34,6 @@ import com.asteragram.messenger.preferences.BasePreferencesActivity
 import com.asteragram.messenger.preferences.home.PageIcon
 import com.asteragram.messenger.preferences.home.PageRow
 import com.asteragram.messenger.preferences.home.PageText
-import com.asteragram.messenger.preferences.home.PageTint
 import com.asteragram.messenger.preferences.home.PluginScenes
 import com.asteragram.messenger.preferences.home.RowLook
 import com.asteragram.messenger.security.SensitiveRequestSwitch
@@ -73,7 +72,7 @@ class PluginsInfoActivity : BasePreferencesActivity(),
 
     override fun getTitle(): String = getString(R.string.AsteraGuardTitle)
 
-    override val pageTint get() = PageTint.ENGINE
+    override val hasBigTitle get() = true
 
     override fun createView(context: Context): View {
         scan = PluginScenes.Scan(context)

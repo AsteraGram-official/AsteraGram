@@ -68,7 +68,7 @@ public final class PageEmpty extends LinearLayout implements PageLive {
         protected void render(Canvas canvas, float width, float time, long now) {
             canvas.save();
             canvas.translate(0, -3 * wave(now, 4200, 0));
-            plate(canvas, icon, colors.a, width / 2f, 30, 54, 18, 1);
+            plate(canvas, icon, colors.tone(0), width / 2f, 30, 54, 18, 1);
             canvas.restore();
         }
     }

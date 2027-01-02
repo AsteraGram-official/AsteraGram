@@ -187,7 +187,7 @@ public final class PageSlider extends View implements PageLive {
         canvas.drawRoundRect(rect, half, half, paint);
         paint.setShader(null);
 
-        // the knob: white with a dot of the page's color, clear glass in the hand; it stretches as it goes
+        // the knob: white with a dot, clear glass in the hand; it stretches as it goes
         final float pull = Math.min(.3f, Math.abs(velocity) / 14f);
         canvas.save();
         canvas.translate(x, middle);
@@ -212,7 +212,7 @@ public final class PageSlider extends View implements PageLive {
             canvas.drawArc(rect, 200, 75, false, paint);
             paint.setStyle(Paint.Style.FILL);
         }
-        paint.setColor(HomeScene.alpha(colors.a, 1 - press));
+        paint.setColor(HomeScene.alpha(colors.dot, 1 - press));
         canvas.drawCircle(0, 0, dpf2(5), paint);
         canvas.restore();
         canvas.restore();

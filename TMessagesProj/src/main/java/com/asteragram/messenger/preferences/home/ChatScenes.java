@@ -29,7 +29,6 @@ public final class ChatScenes {
     /** A short talk: a reply, an edited message, reactions and the dot on the avatar. */
     public static final class Talk extends PageScene {
 
-        private static final int BLUE = 0xFF3D8BFF;
         private final CharSequence name = getString(R.string.AsteraSceneMaria), first = getString(R.string.AsteraChatTalk1), second = getString(R.string.AsteraChatTalk2), third = getString(R.string.AsteraChatTalk3), edited = getString(R.string.EditedMessage);
         private final Smooth pen = new Smooth(0, 460, SPRING_SOFT), dot = new Smooth(0, 460, SPRING), color = new Smooth(0, 400, EASE);
         private final Smooth emoji = new Smooth(0, 620, EASE), plate = new Smooth(0, 400, EASE), reactions = new Smooth(1, 480, EASE);
@@ -52,7 +51,7 @@ public final class ChatScenes {
             final float in = Math.max(0, dot.get());
             if (in > 0) {
                 canvas.drawCircle(43, y + 11, 6.4f * in, fill(colors.glass ? (colors.dark ? 0xFF1B1B1C : 0xFFF2F2F2) : colors.plain));
-                canvas.drawCircle(43, y + 11, 4.6f * in, fill(0xFF2FD66F));
+                canvas.drawCircle(43, y + 11, 4.6f * in, fill(colors.ink));
             }
         }
 
@@ -73,7 +72,7 @@ public final class ChatScenes {
             final float quote = text.measureText(first, 0, first.length()) + 16 + 62;
             final float right = width - 15, left = Math.max(40, right - Math.max(body, quote)), wide = right - left;
             bubble(canvas, left, 56, right, 131, 18, RIGHT, true, 1f);
-            final int accent = androidx.core.graphics.ColorUtils.blendARGB(colors.on, colors.glass ? BLUE : colors.on, color.get());
+            final int accent = androidx.core.graphics.ColorUtils.blendARGB(colors.on, colors.glass ? HomeColors.GREEN : colors.on, color.get());
             rect.set(left + 8, 63, right - 8, 101);
             canvas.save();
             final android.graphics.RectF area = rect;
@@ -125,7 +124,7 @@ public final class ChatScenes {
             if (p > 0) {
                 canvas.save();
                 canvas.rotate(-90 * (1 - pen.get()), end - 41, y + 3);
-                icon(canvas, PageIcon.PEN, end - 41, y + 3, 14 * (.3f + .7f * p), alpha(PageIcon.PEN.color, p), 2);
+                icon(canvas, PageIcon.PEN, end - 41, y + 3, 14 * (.3f + .7f * p), alpha(colors.sub, p), 2);
                 canvas.restore();
             }
             if (seen > 0) {
@@ -137,8 +136,8 @@ public final class ChatScenes {
                     canvas.scale(scale, scale, x, 183);
                     canvas.rotate(-30 * (1 - seen), x, 183);
                     rect.set(x - 23, 171, x + 23, 195);
-                    canvas.drawRoundRect(rect, 12, 12, fill(alpha(i == 0 ? 0xFFFF3B5C : 0xFFFFB300, .2f)));
-                    icon(canvas, i == 0 ? PageIcon.HEART : PageIcon.STAR, x - 8, 183, 15, i == 0 ? 0xFFFF3B5C : 0xFFF5A300, 2);
+                    canvas.drawRoundRect(rect, 12, 12, fill(colors.soft));
+                    icon(canvas, i == 0 ? PageIcon.HEART : PageIcon.STAR, x - 8, 183, 15, colors.ink, 2);
                     words(13, true, colors.ink);
                     line(canvas, i == 0 ? "2" : "1", x + 5, 183, 20);
                     canvas.restore();
@@ -240,7 +239,7 @@ public final class ChatScenes {
             if (isPressed()) {
                 canvas.scale(.95f, .95f, x, 53);
             }
-            final int color = androidx.core.graphics.ColorUtils.blendARGB(0xFFFF3B5C, 0xFF8D8D92, flat);
+            final int color = androidx.core.graphics.ColorUtils.blendARGB(colors.tone(1), colors.tone(2), flat);
             rect.set(.6f, .6f, width - .6f, 105.4f);
             canvas.drawRoundRect(rect, 20, 20, fill(alpha(color, .15f)));
             canvas.drawRoundRect(rect, 20, 20, line(alpha(color, .5f), 1.2f));
