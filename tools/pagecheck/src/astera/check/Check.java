@@ -110,6 +110,7 @@ public final class Check extends Instrumentation {
             log("start page=" + page + " theme=" + theme + " sdk=" + android.os.Build.VERSION.SDK_INT);
             login();
             launch();
+            listen();
             sleep(3500);
             shot("start");
             setTheme(theme);
@@ -177,6 +178,47 @@ public final class Check extends Instrumentation {
             final Object usual = call(null, extera, "getTransitionAnimation");
             call(null, extera, "setTransitionAnimation", call(null, ((Enum<?>) usual).getDeclaringClass(), "valueOf", "SPRING"));
         });
+    }
+
+    /** Like a phone with a service of the special abilities on, MacroDroid for one: it reads all views of the page again and again. */
+    private void listen() {
+        if (!args.getString("listen", "1").equals("1")) {
+            return;
+        }
+        final android.app.UiAutomation service = getUiAutomation();
+        final android.accessibilityservice.AccessibilityServiceInfo info = service.getServiceInfo();
+        info.eventTypes = android.view.accessibility.AccessibilityEvent.TYPES_ALL_MASK;
+        info.notificationTimeout = 0;
+        info.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS | android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+            | android.accessibilityservice.AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+        service.setServiceInfo(info);
+        final Thread reader = new Thread(() -> {
+            int most = 0;
+            while (true) {
+                try {
+                    final int count = read(service.getRootInActiveWindow(), 0);
+                    if (count > most) {
+                        log("the service reads " + (most = count) + " views");
+                    }
+                } catch (Throwable e) {
+                    log("the service: " + e);
+                }
+                sleep(250);
+            }
+        });
+        reader.setDaemon(true);
+        reader.start();
+    }
+
+    private static int read(android.view.accessibility.AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 40) {
+            return 0;
+        }
+        int count = 1;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            count += read(node.getChild(i), depth + 1);
+        }
+        return count;
     }
 
     private void launch() {
