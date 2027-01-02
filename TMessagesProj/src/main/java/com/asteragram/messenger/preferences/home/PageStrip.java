@@ -25,6 +25,7 @@ public final class PageStrip extends HorizontalScrollView {
         setClipToPadding(false);
         setClipChildren(false);
         setPadding(dp(12), dp(4), dp(12), dp(4));
+        org.telegram.messenger.AndroidUtilities.removeFromParent(chips);
         addView(chips, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
     }
 

@@ -18,7 +18,7 @@ keytool -genkeypair -keystore "$W/key.jks" -storepass android -keypass android -
 adb root >/dev/null; sleep 3; adb wait-for-device
 # no network: the made up account must not reach a server
 adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivity airplane-mode enable
-adb shell settings put secure immersive_mode_confirmations confirmed
+adb shell settings put secure immersive_mode_confirmations confirmed; adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 1; adb shell settings put global animator_duration_scale 1
 adb logcat -G 16M
 alive() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ]; }

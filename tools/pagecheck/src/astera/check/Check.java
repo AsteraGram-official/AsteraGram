@@ -165,6 +165,7 @@ public final class Check extends Instrumentation {
             field(c, "phone").set(user, "10000000000");
             field(c, "self").setBoolean(user, true);
             field(c, "flags").setInt(user, 2 | 16 | 1024);
+            field(c, "premium").setBoolean(user, true);
             call(own, config, "setCurrentUser", user);
             call(own, config, "saveConfig", true);
             final Class<?> messages = cls("org.telegram.messenger.MessagesController");
@@ -173,6 +174,8 @@ public final class Check extends Instrumentation {
             call(null, extera, "setShowFallingCapsuleSnow", true);
             call(null, extera, "setFallingCapsuleSnowStyle", 2);
             call(null, extera, "setShowChatHeaderGarland", true);
+            final Object usual = call(null, extera, "getTransitionAnimation");
+            call(null, extera, "setTransitionAnimation", call(null, ((Enum<?>) usual).getDeclaringClass(), "valueOf", "SPRING"));
         });
     }
 
@@ -333,7 +336,7 @@ public final class Check extends Instrumentation {
             sleep(1100);
         }
         shot(label + "-bottom");
-        sleep(4200);
+        sleep(7500);
         state(label + " bottom");
         for (int i = 0; i < 5; i++) {
             fling(false);

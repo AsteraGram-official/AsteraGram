@@ -19,6 +19,7 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
     private val order = listOf(AsteraThemePreset.NOIR, AsteraThemePreset.CLOUD, AsteraThemePreset.TELEGRAM)
     private lateinit var phones: ThemePhones
     private lateinit var segment: HomeSegment
+    private lateinit var choice: PageBox
 
     private val selected: Int
         get() = order.indexOf(AsteraThemePreset.selected())
@@ -40,12 +41,14 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
         }
         segment.setColors(pageColors)
         segment.setSelected(selected, false)
+        // one for all fillings of the list: the segment can't be put into another box
+        choice = PageBox(context, null, segment, pageColors)
         return super.createView(context)
     }
 
     override fun fillItems(items: ArrayList<UItem>, adapter: UniversalAdapter) {
         items.add(UItem.asCustomShadow(PHONES, phones).setChecked(true))
-        items.add(UItem.asCustomShadow(SEGMENT, PageBox(context, null, segment, pageColors)).setChecked(true))
+        items.add(UItem.asCustomShadow(SEGMENT, choice).setChecked(true))
         items.add(PageText.Factory.note(getString(R.string.AsteraThemePickerInfo)))
         items.add(PageText.Factory.gap(24))
     }

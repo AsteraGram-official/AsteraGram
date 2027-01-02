@@ -45,6 +45,7 @@ public final class PageBox extends FrameLayout implements PageLive {
         if (control instanceof PageChips) {
             control.setPadding(0, 0, 0, 0); // the box has its own
         }
+        AndroidUtilities.removeFromParent(control);
         addView(control, params);
     }
 
