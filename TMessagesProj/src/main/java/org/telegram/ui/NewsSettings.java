@@ -40,12 +40,17 @@ public class NewsSettings {
 
     private static final String CACHE_KEY = "news_settings_cache";
     private static final String INTERESTS_KEY = "news_interests_cache";
+    /** AsteraGram: the hidden channels while News are filled on the device (NewsFallback): no server keeps them then */
+    private static final String OWN_HIDDEN_KEY = "news_own_hidden";
     private static final NewsSettings[] instances = new NewsSettings[UserConfig.MAX_ACCOUNT_COUNT];
 
     private static NewsSettings get(int account) {
         if (instances[account] == null) {
             instances[account] = new NewsSettings();
             instances[account].read(account);
+            if (NewsFallback.isNeeded(account)) {
+                instances[account].hidden.addAll(NewsFallback.parseIds(MessagesController.getMainSettings(account).getString(OWN_HIDDEN_KEY, null)));
+            }
         }
         return instances[account];
     }
@@ -134,6 +139,11 @@ public class NewsSettings {
         NotificationCenter.getInstance(account).postNotificationName(NotificationCenter.newsSettingsUpdated);
     }
 
+    private static void writeOwnHidden(int account) {
+        if (!NewsFallback.isNeeded(account)) return;
+        MessagesController.getMainSettings(account).edit().putString(OWN_HIDDEN_KEY, TextUtils.join(",", get(account).hidden)).apply();
+    }
+
     public static TL_feed.FeedSettings settingsOf(TL_feed.FeedMessages response) {
         if (response instanceof TL_feed.TL_feedMessages) return ((TL_feed.TL_feedMessages) response).settings;
         if (response instanceof TL_feed.TL_feedMessagesNotModified) return ((TL_feed.TL_feedMessagesNotModified) response).settings;
@@ -144,6 +154,7 @@ public class NewsSettings {
 
     /** News opens: the full settings from the server. */
     public static void load(int account) {
+        if (NewsFallback.isNeeded(account)) return;
         ConnectionsManager.getInstance(account).sendRequest(new TL_feed.TL_feed_getSettings(), (response, error) -> {
             if (response instanceof TL_feed.FeedSettings) apply(account, (TL_feed.FeedSettings) response);
         });
@@ -151,6 +162,10 @@ public class NewsSettings {
 
     /** Saves Added's sources as cached (a one-post feed.getFeed carries them); done gets whether the server took them. */
     public static void saveSources(int account, Utilities.Callback<Boolean> done) {
+        if (NewsFallback.isNeeded(account)) { // the cache is all there is
+            if (done != null) done.run(true);
+            return;
+        }
         NewsSettings s = get(account);
         TL_feed.TL_feed_getFeed req = new TL_feed.TL_feed_getFeed();
         req.filter_id = 0;
@@ -167,6 +182,10 @@ public class NewsSettings {
 
     /** Saves For you's translation as cached: the target while it is on, and the Don't translate list. */
     public static void saveForYou(int account, Utilities.Callback<Boolean> done) {
+        if (NewsFallback.isNeeded(account)) {
+            if (done != null) done.run(true);
+            return;
+        }
         NewsSettings s = get(account);
         TL_feed.TL_feed_setForYouSettings req = new TL_feed.TL_feed_setForYouSettings();
         if (s.translateEnabled) req.translate_to_lang = NewsTranslator.target(account);
@@ -184,6 +203,7 @@ public class NewsSettings {
         if (s.openAdded == added) return;
         s.openAdded = added;
         s.write(account);
+        if (NewsFallback.isNeeded(account)) return;
         TL_feed.TL_feed_setSelectedTab req = new TL_feed.TL_feed_setSelectedTab();
         req.open_added = added;
         ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> {
@@ -195,6 +215,10 @@ public class NewsSettings {
     public static void setChannelHidden(int account, long chatId, boolean hide, Utilities.Callback<TLRPC.TL_error> done) {
         if (hide) addHiddenChannel(account, chatId);
         else removeHiddenChannel(account, chatId);
+        if (NewsFallback.isNeeded(account)) {
+            if (done != null) done.run(null);
+            return;
+        }
         MessagesController controller = MessagesController.getInstance(account);
         if (controller.getChat(chatId) == null) {
             // after a restart the channel may only be in the local database
@@ -392,6 +416,7 @@ public class NewsSettings {
         ArrayList<Long> hidden = get(account).hidden;
         hidden.remove(chatId);
         hidden.add(0, chatId);
+        writeOwnHidden(account);
     }
 
     public static void setHiddenChannels(int account, List<Long> chatIds) {
@@ -402,6 +427,7 @@ public class NewsSettings {
 
     public static void removeHiddenChannel(int account, long chatId) {
         get(account).hidden.remove(chatId);
+        writeOwnHidden(account);
     }
 
     // MARK: interests

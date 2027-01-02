@@ -48,8 +48,6 @@ import com.asteragram.messenger.holiday.AsteraHolidayVisuals;
 import com.asteragram.messenger.ExteraConfig;
 import com.asteragram.messenger.config.BottomNavigationBar;
 import com.asteragram.messenger.feed.FeedController;
-import com.asteragram.messenger.feed.ui.FeedActivity;
-import com.asteragram.messenger.feed.ui.FeedChannelsActivity;
 import com.asteragram.messenger.drawer.MainMenuItem;
 import com.asteragram.messenger.utils.chats.ChatUtils;
 import com.asteragram.messenger.drawer.MainMenuHelper;
@@ -1266,14 +1264,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private BaseFragment createFeedFragment() {
-        return nativeNewsShown ? new NewsActivity() : new FeedActivity();
+        // AsteraGram: one News page for everyone; without the server's feed (no Premium) NewsFallback fills it
+        return new NewsActivity();
     }
 
     private void openNewsSettings() {
-        if (!nativeNewsShown) {
-            presentFragment(new FeedChannelsActivity());
-            return;
-        }
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
             final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
             if (fragment instanceof NewsActivity) {

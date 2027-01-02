@@ -82,6 +82,10 @@ public class NewsHiddenChannelsActivity extends UniversalFragment {
             endReached = false;
         }
         if (loading || endReached) return;
+        if (NewsFallback.isNeeded(currentAccount)) {
+            showOwnHidden();
+            return;
+        }
         loading = true;
         final String q = TextUtils.isEmpty(query) ? null : query;
         TL_feed.TL_feed_getHiddenChannels req = new TL_feed.TL_feed_getHiddenChannels();
@@ -116,6 +120,27 @@ public class NewsHiddenChannelsActivity extends UniversalFragment {
             if (listView != null) listView.adapter.update(true);
             updateSearchVisibility();
         }));
+    }
+
+    /** AsteraGram: News filled on the device: so is the list of hidden channels. */
+    private void showOwnHidden() {
+        final String q = TextUtils.isEmpty(query) ? null : query.toLowerCase();
+        final java.util.ArrayList<Long> all = NewsSettings.getHiddenChannels(currentAccount);
+        hidden.clear();
+        for (long chatId : all) {
+            org.telegram.tgnet.TLRPC.Chat chat = getMessagesController().getChat(chatId);
+            if (chat == null) {
+                // after a restart the channel may only be in the local database
+                chat = getMessagesStorage().getChatSync(chatId);
+                if (chat != null) getMessagesController().putChat(chat, true);
+            }
+            if (chat == null || q != null && (chat.title == null || !chat.title.toLowerCase().contains(q))) continue;
+            hidden.add(chatId);
+        }
+        endReached = loaded = true;
+        if (q == null) count = hidden.size();
+        if (listView != null) listView.adapter.update(true);
+        updateSearchVisibility();
     }
 
     @Override

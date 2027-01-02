@@ -252,8 +252,12 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     // [NEWS-ADS] For you's and Added's ads (feed.getSponsoredMessages, for_you as the tab); search has none.
     private final NewsAds.Queue[] adQueues = new NewsAds.Queue[2];
 
+    // AsteraGram: fills the page on the device when the server doesn't give this user its feed (no Premium); else null
+    private NewsFallback own;
+
     @Override public boolean onFragmentCreate() {
         if (!super.onFragmentCreate()) return false;
+        if (NewsFallback.isNeeded(currentAccount)) own = new NewsFallback(currentAccount, classGuid);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.channelNewsUpdated);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.didReceiveNewMessages);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.newsSettingsUpdated);
@@ -1064,21 +1068,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         state.error = false;
         update(state);
         if (refresh) requestAds(page);
-        TLObject request;
-        if (page == 0 || page == SEARCH) {
-            TL_feed.TL_feed_getForYou req = new TL_feed.TL_feed_getForYou();
-            req.limit = PAGE_SIZE;
-            if (page == SEARCH) req.query = query;
-            req.refresh = page == 0 && refresh && state.pulled;
-            state.pulled = false;
-            request = req;
-        } else {
-            TL_feed.TL_feed_getFeed req = new TL_feed.TL_feed_getFeed();
-            req.limit = PAGE_SIZE;
-            req.offset_position = refresh ? null : state.offset;
-            request = req;
-        }
-        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+        NewsFallback.Done onFeed = response -> {
             if (destroyed) return;
             if (response instanceof TL_feed.FeedMessages) NewsSettings.apply(currentAccount, NewsSettings.settingsOf((TL_feed.FeedMessages) response));
             state.loading = false;
@@ -1183,7 +1173,29 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                 placeAds(page);
                 translateVisible(page);
             });
-        }));
+        };
+        if (own != null) {
+            state.pulled = false;
+            if (page == SEARCH) own.search(query, onFeed);
+            else if (page == 0) own.forYou(refresh, onFeed);
+            else own.added(refresh ? null : state.offset, PAGE_SIZE, onFeed);
+            return;
+        }
+        TLObject request;
+        if (page == 0 || page == SEARCH) {
+            TL_feed.TL_feed_getForYou req = new TL_feed.TL_feed_getForYou();
+            req.limit = PAGE_SIZE;
+            if (page == SEARCH) req.query = query;
+            req.refresh = page == 0 && refresh && state.pulled;
+            state.pulled = false;
+            request = req;
+        } else {
+            TL_feed.TL_feed_getFeed req = new TL_feed.TL_feed_getFeed();
+            req.limit = PAGE_SIZE;
+            req.offset_position = refresh ? null : state.offset;
+            request = req;
+        }
+        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> onFeed.run(response)));
         getConnectionsManager().bindRequestToGuid(requestId, classGuid);
     }
 
@@ -1261,6 +1273,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         state.readPosition = position;
         getMessagesStorage().updateNewsFeedState(1, state.offset, state.readPosition);
         updateNewPostsPill(1, true);
+        if (own != null) return; // the read position is the device's
         if (state.readRunnable != null) AndroidUtilities.cancelRunOnUIThread(state.readRunnable);
         AndroidUtilities.runOnUIThread(state.readRunnable = () -> {
             state.readRunnable = null;
@@ -1339,7 +1352,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     }
 
     private void loadCategories() {
-        if (categoriesLoading || destroyed) return;
+        if (categoriesLoading || destroyed || own != null) return;
         categoriesLoading = true;
         categoriesError = false;
         int id = getConnectionsManager().sendRequest(new TL_feed.TL_feed_getInterestCategories(), (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -2135,6 +2148,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         destroyed = true;
         AndroidUtilities.cancelRunOnUIThread(telemetryTick);
         timed.close();
+        if (own != null) own.destroy();
         for (FeedReports.Reads r : reads) r.finish();
         mode.cancel();
         for (MorphValue value : rowModes.values()) value.cancel();
@@ -2312,6 +2326,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     private void sendFeedback(int page, MessageObject message, boolean interesting) {
         report(feedEvent(page, message, interesting ? FeedTelemetry.Event.LIKE : FeedTelemetry.Event.DISLIKE, null));
         if (interesting) {
+            if (own != null) own.like(message.getDialogId());
             // [NEWS-PREVIEW] Filled thumbs that nod in (Lottie made from filled_reactions).
             BulletinFactory.of(this).createSimpleBulletin(R.raw.news_thumb_up, getString(R.string.NewsInterestingDone)).show();
             return;
@@ -2496,7 +2511,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
     // MARK: [NEWS-ADS] sponsored posts from the server
 
     private NewsAds.Queue adQueue(int page) {
-        if (page < 0 || page >= adQueues.length) return null;
+        if (own != null || page < 0 || page >= adQueues.length) return null;
         if (adQueues[page] == null) adQueues[page] = new NewsAds.Queue(currentAccount, page == 0);
         return adQueues[page];
     }
@@ -3161,7 +3176,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
             counting |= on;
             if (on) markAdsViewed(page);
             updateReads(page);
-            reads[page].tracker.setActive(on);
+            reads[page].tracker.setActive(on && own == null);
             reads[page].tracker.tick();
         }
         AndroidUtilities.runOnUIThread(telemetryTick, counting || active ? 100 : 400);
@@ -3243,12 +3258,14 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
 
     /** An action with no duration; the timed one still waiting ends first. */
     private void report(FeedTelemetry.Event event) {
+        if (own != null) return; // the reports are for the server's feed
         timed.end();
         FeedReports.event(currentAccount, event);
     }
 
     /** An action timed until the user is back (FeedTelemetry.Timed; leaving the tab ends it too). */
     private void beginTimed(FeedTelemetry.Event event, boolean media, String ivUrl) {
+        if (own != null) return;
         timed.begin(event, media, PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible());
         FeedReports.hold(currentAccount, event, ivUrl); // a kill sends it untimed
     }
@@ -4171,18 +4188,7 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
         FeedState state = feeds[page];
         if (state.openRefreshInFlight || state.loading) return;
         state.openRefreshInFlight = true;
-        TLObject request;
-        if (page == 0) {
-            TL_feed.TL_feed_getForYou req = new TL_feed.TL_feed_getForYou();
-            req.limit = PAGE_SIZE;
-            request = req;
-        } else {
-            TL_feed.TL_feed_getFeed req = new TL_feed.TL_feed_getFeed();
-            req.limit = PAGE_SIZE;
-            req.offset_position = null;
-            request = req;
-        }
-        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+        NewsFallback.Done onFeed = response -> {
             if (destroyed) return;
             if (response instanceof TL_feed.FeedMessages) NewsSettings.apply(currentAccount, NewsSettings.settingsOf((TL_feed.FeedMessages) response));
             state.openRefreshInFlight = false;
@@ -4304,7 +4310,24 @@ public class NewsActivity extends BaseFragment implements MainTabsActivity.TabFr
                     }
                 }
             }
-        }));
+        };
+        if (own != null) {
+            if (page == 0) own.forYou(true, onFeed);
+            else own.added(null, PAGE_SIZE, onFeed);
+            return;
+        }
+        TLObject request;
+        if (page == 0) {
+            TL_feed.TL_feed_getForYou req = new TL_feed.TL_feed_getForYou();
+            req.limit = PAGE_SIZE;
+            request = req;
+        } else {
+            TL_feed.TL_feed_getFeed req = new TL_feed.TL_feed_getFeed();
+            req.limit = PAGE_SIZE;
+            req.offset_position = null;
+            request = req;
+        }
+        int requestId = getConnectionsManager().sendRequest(request, (response, error) -> AndroidUtilities.runOnUIThread(() -> onFeed.run(response)));
         getConnectionsManager().bindRequestToGuid(requestId, classGuid);
     }
 

@@ -94,7 +94,7 @@ public class NewsSettingsActivity extends UniversalFragment implements Notificat
         else skipped.addAll(NewsSettings.defaultSkippedLanguages(currentAccount));
         loadHiddenCount();
         // the cached interests show at once; the server's answer then updates them
-        TL_feed.TL_interestCategories cachedInterests = NewsSettings.getInterests(currentAccount);
+        TL_feed.TL_interestCategories cachedInterests = NewsFallback.isNeeded(currentAccount) ? null : NewsSettings.getInterests(currentAccount);
         if (cachedInterests != null) showInterests(cachedInterests);
         // opened without News too (the tab's long press): the server's settings replace the cached ones
         NewsSettings.load(currentAccount);
@@ -124,6 +124,10 @@ public class NewsSettingsActivity extends UniversalFragment implements Notificat
     }
 
     private void loadHiddenCount() {
+        if (NewsFallback.isNeeded(currentAccount)) {
+            hiddenCount = NewsSettings.getHiddenChannels(currentAccount).size();
+            return;
+        }
         TL_feed.TL_feed_getHiddenChannels req = new TL_feed.TL_feed_getHiddenChannels();
         req.limit = 1;
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -137,6 +141,7 @@ public class NewsSettingsActivity extends UniversalFragment implements Notificat
     }
 
     private void loadCategories() {
+        if (NewsFallback.isNeeded(currentAccount)) return; // the topics are the server feed's
         getConnectionsManager().sendRequest(new TL_feed.TL_feed_getInterestCategories(), (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (!(response instanceof TL_feed.TL_interestCategories)) return;
             TL_feed.TL_interestCategories result = (TL_feed.TL_interestCategories) response;

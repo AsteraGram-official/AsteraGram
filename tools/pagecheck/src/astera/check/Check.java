@@ -116,6 +116,14 @@ public final class Check extends Instrumentation {
             setTheme(theme);
             sleep(1500);
             final int base = depth();
+            if (page.startsWith("NEWS")) {
+                news();
+                state("end");
+                log("DONE page=" + page + " theme=" + theme);
+                result.putString("result", "ok");
+                finish(Activity.RESULT_OK, result);
+                return;
+            }
             open(HOME + "MainPreferencesActivity");
             sleep(3000);
             shot("home");
@@ -169,7 +177,7 @@ public final class Check extends Instrumentation {
             field(c, "phone").set(user, "10000000000");
             field(c, "self").setBoolean(user, true);
             field(c, "flags").setInt(user, 2 | 16 | 1024);
-            field(c, "premium").setBoolean(user, true);
+            field(c, "premium").setBoolean(user, !args.getString("page", "HOME").equals("NEWS"));
             call(own, config, "setCurrentUser", user);
             call(own, config, "saveConfig", true);
             final Class<?> messages = cls("org.telegram.messenger.MessagesController");
@@ -483,6 +491,76 @@ public final class Check extends Instrumentation {
         }
         shot(label + "-pressed");
         state(label + " pressed");
+    }
+
+    private Object tabPage() throws Exception {
+        final Object tabs = top();
+        return call(tabs, tabs.getClass(), "getCurrentVisibleFragment");
+    }
+
+    /** The News tab: NEWS without Premium, NEWS_PREMIUM with it. Which page comes, and how it looks with made up posts. */
+    private void news() {
+        final View[] tab = new View[1];
+        main(() -> tab[0] = ((View[]) field(top().getClass(), "tabs").get(top()))[5]);
+        tap(tab[0], .5f, .5f);
+        sleep(3000);
+        main(() -> log("NEWS TAB shows " + tabPage().getClass().getName()));
+        shot("tab");
+        main(() -> {
+            final Object page = tabPage();
+            final Class<?> c = page.getClass();
+            if (!c.getSimpleName().equals("NewsActivity")) {
+                return;
+            }
+            final Object[] feeds = (Object[]) field(c, "feeds").get(page);
+            final Class<?> messages = cls("org.telegram.messenger.MessagesController");
+            final Object controller = call(null, messages, "getInstance", 0);
+            for (int i = 0; i < 2; i++) {
+                for (int n = 0; n < 12; n++) {
+                    final Object chat = cls("org.telegram.tgnet.TLRPC$TL_channel").getDeclaredConstructor().newInstance();
+                    field(chat.getClass(), "id").setLong(chat, 5000 + n % 5);
+                    field(chat.getClass(), "title").set(chat, "Channel " + n % 5);
+                    field(chat.getClass(), "broadcast").setBoolean(chat, true);
+                    field(chat.getClass(), "photo").set(chat, cls("org.telegram.tgnet.TLRPC$TL_chatPhotoEmpty").getDeclaredConstructor().newInstance());
+                    call(controller, messages, "putChat", chat, false);
+                    final Object peer = cls("org.telegram.tgnet.TLRPC$TL_peerChannel").getDeclaredConstructor().newInstance();
+                    field(peer.getClass(), "channel_id").setLong(peer, 5000 + n % 5);
+                    final Object message = cls("org.telegram.tgnet.TLRPC$TL_message").getDeclaredConstructor().newInstance();
+                    field(message.getClass(), "id").setInt(message, 900 - n);
+                    field(message.getClass(), "date").setInt(message, (int) (System.currentTimeMillis() / 1000) - n * 1800);
+                    field(message.getClass(), "peer_id").set(message, peer);
+                    field(message.getClass(), "from_id").set(message, peer);
+                    field(message.getClass(), "post").setBoolean(message, true);
+                    field(message.getClass(), "views").setInt(message, 1200 + n);
+                    field(message.getClass(), "message").set(message, "Made up post " + n + ". It is long enough to take a few lines of the card, so that the page looks as it does with real channels.");
+                    field(message.getClass(), "media").set(message, cls("org.telegram.tgnet.TLRPC$TL_messageMediaEmpty").getDeclaredConstructor().newInstance());
+                    call(page, c, "addMessage", feeds[i], message);
+                }
+                for (String name : new String[] { "loaded", "cacheLoaded", "endReached" }) {
+                    field(feeds[i].getClass(), name).setBoolean(feeds[i], true);
+                }
+                field(feeds[i].getClass(), "loading").setBoolean(feeds[i], false);
+                call(page, c, "update", feeds[i]);
+            }
+        });
+        sleep(2500);
+        shot("posts");
+        for (int i = 0; i < 4; i++) {
+            fling(i < 2);
+            sleep(1200);
+        }
+        final float w = width(), h = height();
+        drag(w * .9f, h * .5f, w * .1f, h * .5f, 12, 0);
+        sleep(2500);
+        shot("second");
+        main(() -> log("NEWS TAB now " + tabPage().getClass().getName()));
+        main(() -> call(top(), top().getClass(), "openNewsSettings"));
+        sleep(2500);
+        log("the settings of the tab: " + name());
+        shot("settings");
+        sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        sleep(1500);
+        state("news");
     }
 
     /** The switch of the themes: taps and a drag of the bubble, with the spreading colors. */
