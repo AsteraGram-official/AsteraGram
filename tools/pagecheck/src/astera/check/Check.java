@@ -1,0 +1,466 @@
+package astera.check;
+
+import android.app.Activity;
+import android.app.Instrumentation;
+import android.content.Context;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.os.Bundle;
+import android.os.Debug;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Goes through the settings of AsteraGram as a finger does, in the release build itself: a made up account and no network.
+ * Everything is reached by name, so nothing of the app is needed to compile it.
+ */
+public final class Check extends Instrumentation {
+
+    private static final String TAG = "CHECK";
+    private static final String HOME = "com.asteragram.messenger.preferences.";
+
+    private Bundle args;
+    private ClassLoader loader;
+    private Activity activity;
+    private int shots;
+
+    @Override
+    public void onCreate(Bundle arguments) {
+        super.onCreate(arguments);
+        args = arguments;
+        start();
+    }
+
+    private interface Code {
+        void run() throws Exception;
+    }
+
+    private static void log(String text) {
+        Log.i(TAG, text);
+    }
+
+    private void main(Code code) {
+        final Throwable[] error = new Throwable[1];
+        runOnMainSync(() -> {
+            try {
+                code.run();
+            } catch (Throwable e) {
+                error[0] = e;
+            }
+        });
+        if (error[0] != null) {
+            Log.e(TAG, "step failed", error[0]);
+        }
+    }
+
+    private Class<?> cls(String name) throws Exception {
+        return Class.forName(name, true, loader);
+    }
+
+    private static Field field(Class<?> c, String name) throws Exception {
+        for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+            try {
+                final Field f = k.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (NoSuchFieldException ignore) {
+            }
+        }
+        throw new NoSuchFieldException(c + "." + name);
+    }
+
+    private static Object call(Object target, Class<?> c, String name, Object... values) throws Exception {
+        for (Class<?> k = c; k != null; k = k.getSuperclass()) {
+            next:
+            for (Method m : k.getDeclaredMethods()) {
+                if (!m.getName().equals(name) || m.getParameterTypes().length != values.length) {
+                    continue;
+                }
+                final Class<?>[] types = m.getParameterTypes();
+                for (int i = 0; i < types.length; i++) {
+                    if (values[i] != null && !types[i].isPrimitive() && !types[i].isInstance(values[i])) {
+                        continue next;
+                    }
+                }
+                m.setAccessible(true);
+                return m.invoke(target, values);
+            }
+        }
+        throw new NoSuchMethodException(c + "." + name);
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        final Bundle result = new Bundle();
+        try {
+            loader = getTargetContext().getClassLoader();
+            final String page = args.getString("page", "HOME"), theme = args.getString("theme", "NOIR");
+            log("start page=" + page + " theme=" + theme + " sdk=" + android.os.Build.VERSION.SDK_INT);
+            login();
+            launch();
+            sleep(3500);
+            shot("start");
+            setTheme(theme);
+            sleep(1500);
+            final int base = depth();
+            open(HOME + "MainPreferencesActivity");
+            sleep(3000);
+            shot("home");
+            state("home");
+            if (page.equals("HOME")) {
+                home();
+            } else if (page.contains(".")) {
+                open(page);
+                sleep(2200);
+                walk(page);
+            } else {
+                for (int round = 0; round < 2; round++) {
+                    if (!tile(page)) {
+                        break;
+                    }
+                    sleep(2200);
+                    walk(page + round);
+                    back(base + 1);
+                    sleep(1500);
+                }
+            }
+            state("end");
+            log("DONE page=" + page + " theme=" + theme);
+            result.putString("result", "ok");
+        } catch (Throwable e) {
+            Log.e(TAG, "FAILED", e);
+            result.putString("result", "failed " + e);
+        }
+        finish(Activity.RESULT_OK, result);
+    }
+
+    private static void sleep(long ms) {
+        SystemClock.sleep(ms);
+    }
+
+    // the start
+
+    private void login() {
+        main(() -> {
+            call(null, cls("org.telegram.messenger.ApplicationLoader"), "postInitApplication");
+            final Class<?> config = cls("org.telegram.messenger.UserConfig");
+            final Object own = call(null, config, "getInstance", 0);
+            call(own, config, "loadConfig");
+            final Object user = cls("org.telegram.tgnet.TLRPC$TL_user").getDeclaredConstructor().newInstance();
+            final Class<?> c = user.getClass();
+            field(c, "id").setLong(user, 777000123L);
+            field(c, "first_name").set(user, "Test");
+            field(c, "phone").set(user, "10000000000");
+            field(c, "self").setBoolean(user, true);
+            field(c, "flags").setInt(user, 2 | 16 | 1024);
+            call(own, config, "setCurrentUser", user);
+            call(own, config, "saveConfig", true);
+            final Class<?> messages = cls("org.telegram.messenger.MessagesController");
+            call(call(null, messages, "getInstance", 0), messages, "putUser", user, true);
+            final Class<?> extera = cls("com.asteragram.messenger.ExteraConfig");
+            call(null, extera, "setShowFallingCapsuleSnow", true);
+            call(null, extera, "setFallingCapsuleSnowStyle", 2);
+            call(null, extera, "setShowChatHeaderGarland", true);
+        });
+    }
+
+    private void launch() {
+        final ActivityMonitor monitor = addMonitor("org.telegram.ui.LaunchActivity", null, false);
+        final Context context = getTargetContext();
+        context.startActivity(new Intent().setClassName(context, "org.telegram.ui.LaunchActivity").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        activity = waitForMonitorWithTimeout(monitor, 40_000);
+        log("activity " + activity);
+    }
+
+    private void setTheme(String name) {
+        main(() -> {
+            final Class<?> c = cls(HOME + "appearance.AsteraThemePreset");
+            final Object fragment = top();
+            final View view = (View) call(fragment, fragment.getClass(), "getFragmentView");
+            log("theme " + name + ": " + call(call(null, c, "valueOf", name), c, "apply", fragment, view));
+        });
+    }
+
+    // the pages
+
+    private Object top() throws Exception {
+        return call(null, cls("org.telegram.ui.LaunchActivity"), "getLastFragment");
+    }
+
+    private List<?> stack() throws Exception {
+        final Object fragment = top();
+        if (fragment == null) {
+            return new ArrayList<>();
+        }
+        final Object layout = call(fragment, fragment.getClass(), "getParentLayout");
+        return layout == null ? new ArrayList<>() : (List<?>) call(layout, layout.getClass(), "getFragmentStack");
+    }
+
+    private int depth() {
+        final int[] size = new int[1];
+        main(() -> size[0] = stack().size());
+        return size[0];
+    }
+
+    private String name() {
+        final String[] name = new String[] { "?" };
+        main(() -> name[0] = top() == null ? "none" : top().getClass().getSimpleName());
+        return name[0];
+    }
+
+    private void open(String name) {
+        main(() -> {
+            final Object fragment = top();
+            log("open " + name + " from " + fragment + ": " + call(fragment, fragment.getClass(), "presentFragment", cls(name).getDeclaredConstructor().newInstance()));
+        });
+    }
+
+    /** Presses the tile of a page on the main page. */
+    private boolean tile(String page) {
+        final View[] found = new View[1];
+        main(() -> {
+            final Object fragment = top();
+            final Object tiles = field(fragment.getClass(), "tiles").get(fragment);
+            final Class<?> pages = cls(HOME + "home.HomeTiles$Page");
+            found[0] = (View) call(tiles, tiles.getClass(), "get", call(null, pages, "valueOf", page));
+            if (found[0] != null) {
+                final View list = (View) field(fragment.getClass(), "listView").get(fragment);
+                final int[] at = new int[2];
+                found[0].getLocationOnScreen(at);
+                call(list, list.getClass(), "scrollBy", 0, at[1] - list.getHeight() / 3);
+            }
+        });
+        if (found[0] == null) {
+            log("no tile " + page);
+            return false;
+        }
+        sleep(500);
+        log("tap tile " + page);
+        // by the top: the middle may be a switch
+        tap(found[0], .2f, .12f);
+        return true;
+    }
+
+    private void back(int depth) {
+        for (int i = 0; i < 6 && depth() > depth; i++) {
+            sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            sleep(900);
+        }
+        log("back at " + name() + " depth " + depth());
+    }
+
+    // the finger
+
+    private void touch(int action, long down, float x, float y) {
+        final MotionEvent event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x, y, 0);
+        try {
+            sendPointerSync(event);
+        } catch (Throwable e) {
+            log("touch refused " + e);
+        }
+        event.recycle();
+    }
+
+    private void tap(float x, float y) {
+        final long down = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, down, x, y);
+        sleep(60);
+        touch(MotionEvent.ACTION_UP, down, x, y);
+    }
+
+    private void tap(View view, float partX, float partY) {
+        final int[] at = new int[2];
+        main(() -> view.getLocationOnScreen(at));
+        tap(at[0] + view.getWidth() * partX, at[1] + view.getHeight() * partY);
+    }
+
+    private void drag(float fromX, float fromY, float toX, float toY, int steps, long hold) {
+        final long down = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, down, fromX, fromY);
+        for (int i = 1; i <= steps; i++) {
+            sleep(8);
+            touch(MotionEvent.ACTION_MOVE, down, fromX + (toX - fromX) * i / steps, fromY + (toY - fromY) * i / steps);
+        }
+        sleep(hold);
+        touch(MotionEvent.ACTION_UP, down, toX, toY);
+    }
+
+    private float width() {
+        return activity.getWindow().getDecorView().getWidth();
+    }
+
+    private float height() {
+        return activity.getWindow().getDecorView().getHeight();
+    }
+
+    private void fling(boolean further) {
+        final float w = width(), h = height();
+        drag(w * .97f, h * (further ? .78f : .30f), w * .97f, h * (further ? .30f : .78f), 9, 0);
+    }
+
+    private View list() {
+        final View[] found = new View[1];
+        main(() -> {
+            final Object fragment = top();
+            try {
+                found[0] = (View) field(fragment.getClass(), "listView").get(fragment);
+            } catch (NoSuchFieldException e) {
+                found[0] = null;
+            }
+        });
+        return found[0];
+    }
+
+    /** From the top to the bottom and back with pauses, and then every row is pressed. */
+    private void walk(String label) {
+        log("walk " + label + " on " + name());
+        shot(label + "-top");
+        state(label);
+        for (int i = 0; i < 5; i++) {
+            fling(true);
+            sleep(1100);
+        }
+        shot(label + "-bottom");
+        sleep(4200);
+        state(label + " bottom");
+        for (int i = 0; i < 5; i++) {
+            fling(false);
+            sleep(500);
+        }
+        if (args.getString("press", "1").equals("0")) {
+            return;
+        }
+        final int depth = depth();
+        final String own = name();
+        for (int screen = 0; screen < 7; screen++) {
+            final View list = list();
+            if (!(list instanceof ViewGroup)) {
+                log("no list on " + name());
+                return;
+            }
+            final ArrayList<int[]> places = new ArrayList<>();
+            final ArrayList<String> names = new ArrayList<>();
+            main(() -> {
+                final ViewGroup group = (ViewGroup) list;
+                final int[] at = new int[2];
+                for (int i = 0; i < group.getChildCount(); i++) {
+                    final View child = group.getChildAt(i);
+                    child.getLocationOnScreen(at);
+                    final int middle = at[1] + child.getHeight() / 2;
+                    if (middle < height() * .14f || middle > height() * .93f) {
+                        continue;
+                    }
+                    View inner = child;
+                    while (inner instanceof ViewGroup && ((ViewGroup) inner).getChildCount() == 1) {
+                        inner = ((ViewGroup) inner).getChildAt(0);
+                    }
+                    for (float x : inner == child ? new float[] { .5f } : new float[] { .2f, .5f, .8f }) {
+                        places.add(new int[] { (int) (at[0] + child.getWidth() * x), middle });
+                        names.add(inner.getClass().getSimpleName() + " " + inner.getContentDescription());
+                    }
+                }
+            });
+            for (int i = 0; i < places.size(); i++) {
+                log("press " + names.get(i) + " at " + places.get(i)[0] + "," + places.get(i)[1]);
+                tap(places.get(i)[0], places.get(i)[1]);
+                sleep(650);
+                if (depth() > depth) {
+                    log("came to " + name());
+                    sleep(1300);
+                    fling(true);
+                    sleep(700);
+                    back(depth);
+                    sleep(700);
+                } else if (!activity.hasWindowFocus()) {
+                    log("a window is open");
+                    shot(label + "-window" + i);
+                    sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                    sleep(600);
+                }
+                if (!own.equals(name())) {
+                    log("lost the page: " + name());
+                    return;
+                }
+            }
+            final float w = width(), h = height();
+            drag(w * .97f, h * .80f, w * .97f, h * .32f, 30, 250);
+            sleep(600);
+        }
+        shot(label + "-pressed");
+        state(label + " pressed");
+    }
+
+    /** The switch of the themes: taps and a drag of the bubble, with the spreading colors. */
+    private void home() {
+        final View[] segment = new View[1];
+        main(() -> {
+            final Object fragment = top();
+            final Object tiles = field(fragment.getClass(), "tiles").get(fragment);
+            segment[0] = (View) field(tiles.getClass(), "themes").get(tiles);
+        });
+        for (int round = 0; round < 3; round++) {
+            for (float x : new float[] { .5f, .84f, .16f, .84f, .5f, .16f }) {
+                log("theme tap " + x);
+                tap(segment[0], x, .5f);
+                sleep(1500);
+            }
+            final int[] at = new int[2];
+            main(() -> segment[0].getLocationOnScreen(at));
+            final float y = at[1] + segment[0].getHeight() / 2f, w = segment[0].getWidth();
+            log("theme drag");
+            drag(at[0] + w * .16f, y, at[0] + w * .84f, y, 60, 300);
+            sleep(1600);
+            drag(at[0] + w * .84f, y, at[0] + w * .16f, y, 60, 300);
+            sleep(1600);
+            shot("segment" + round);
+            state("segment" + round);
+        }
+        for (int i = 0; i < 12; i++) {
+            fling(i % 6 < 3);
+            sleep(900);
+        }
+        sleep(6000);
+        state("home later");
+    }
+
+    // what is seen
+
+    private void state(String label) {
+        final Debug.MemoryInfo info = new Debug.MemoryInfo();
+        Debug.getMemoryInfo(info);
+        final Runtime runtime = Runtime.getRuntime();
+        final String[] files = new File("/proc/self/fd").list(), threads = new File("/proc/self/task").list();
+        log("state " + label + ": java " + (runtime.totalMemory() - runtime.freeMemory()) / 1048576 + " of " + runtime.maxMemory() / 1048576
+            + " MB, native " + Debug.getNativeHeapAllocatedSize() / 1048576 + " MB, graphics " + info.getMemoryStat("summary.graphics")
+            + " KB, total " + info.getTotalPss() / 1024 + " MB, files " + (files == null ? -1 : files.length) + ", threads " + (threads == null ? -1 : threads.length));
+    }
+
+    private void shot(String label) {
+        try {
+            final Bitmap full = getUiAutomation().takeScreenshot();
+            if (full == null) {
+                return;
+            }
+            final Bitmap small = Bitmap.createScaledBitmap(full.copy(Bitmap.Config.ARGB_8888, false), full.getWidth() / 3, full.getHeight() / 3, true);
+            final File folder = new File(getTargetContext().getExternalFilesDir(null), "shots");
+            folder.mkdirs();
+            try (FileOutputStream out = new FileOutputStream(new File(folder, args.getString("page", "HOME") + "_" + args.getString("theme", "NOIR") + "_" + (10 + shots++) + "_" + label.replaceAll("[^A-Za-z0-9-]", "") + ".jpg"))) {
+                small.compress(Bitmap.CompressFormat.JPEG, 70, out);
+            }
+        } catch (Throwable e) {
+            log("no picture " + e);
+        }
+    }
+}
