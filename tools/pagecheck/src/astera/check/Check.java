@@ -178,6 +178,11 @@ public final class Check extends Instrumentation {
             call(null, extera, "setShowFallingCapsuleSnow", true);
             call(null, extera, "setFallingCapsuleSnowStyle", 2);
             call(null, extera, "setShowChatHeaderGarland", true);
+            // all the glass of a fast phone: an emulator counts as a slow one and gets none of it
+            final Class<?> shared = cls("org.telegram.messenger.SharedConfig"), lite = cls("org.telegram.messenger.LiteMode");
+            call(null, shared, "overrideDevicePerformanceClass", 2);
+            call(null, lite, "setAllFlags", field(lite, "PRESET_HIGH").getInt(null) | 1 << 18 | 256 | 32);
+            log("lite mode " + call(null, lite, "getValue") + ", glass " + call(null, lite, "isEnabled", 1 << 18));
             final Object usual = call(null, extera, "getTransitionAnimation");
             call(null, extera, "setTransitionAnimation", call(null, ((Enum<?>) usual).getDeclaringClass(), "valueOf", "SPRING"));
         });
