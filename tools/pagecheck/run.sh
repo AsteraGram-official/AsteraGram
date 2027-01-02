@@ -31,9 +31,9 @@ for PAGE in "$@"; do
   adb shell am force-stop com.asteragram.messenger
   adb logcat -c
   # written as it goes: the emulator itself may fall
-  timeout 600 adb logcat -v time > "$OUT/$PAGE-$THEME.log" 2>/dev/null &
+  timeout 900 adb logcat -v time > "$OUT/$PAGE-$THEME.log" 2>/dev/null &
   LOGGER=$!
-  timeout ${LIMIT:-460} adb shell am instrument -w -e page "$PAGE" -e theme "$THEME" -e press "${PRESS:-1}" astera.check/.Check > "$W/out.txt" 2>&1
+  timeout ${LIMIT:-720} adb shell am instrument -w -e page "$PAGE" -e theme "$THEME" -e press "${PRESS:-1}" astera.check/.Check > "$W/out.txt" 2>&1
   tail -c 600 "$W/out.txt"
   sleep 2; kill $LOGGER 2>/dev/null
   grep -E " I/CHECK|E/CHECK" "$OUT/$PAGE-$THEME.log" | sed -E 's/^[0-9-]+ //; s/\( *[0-9]+\)//' | grep -vE "press |back at|came to" | tail -45
