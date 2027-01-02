@@ -605,8 +605,7 @@
     <string name="AsteraWinterSnow">Sníh</string>
     <string name="AsteraWinterGarland">Světelný řetěz v záhlaví chatů</string>
     <string name="AsteraThemePicker">Motiv</string>
-    <string name="AsteraThemePickerSummary">Černý, bílý nebo výchozí motiv Telegramu</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Černý / Bílý</string>
     <string name="AsteraThemePickerNoir">Černý</string>
     <string name="AsteraThemePickerCloud">Bílý</string>
     <string name="AsteraThemePickerInfo">Klepnutím motiv použijete. Výběrem černého nebo bílého motivu vypnete automatický noční režim.</string>

@@ -599,8 +599,7 @@
     <string name="AsteraWinterSnow">Snö</string>
     <string name="AsteraWinterGarland">Ljusslinga överst i chattarna</string>
     <string name="AsteraThemePicker">Tema</string>
-    <string name="AsteraThemePickerSummary">Svart, vitt eller Telegrams vanliga tema</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Svart / Vitt</string>
     <string name="AsteraThemePickerNoir">Svart</string>
     <string name="AsteraThemePickerCloud">Vitt</string>
     <string name="AsteraThemePickerInfo">Tryck på ett tema för att använda det. Svart eller vitt stänger av automatiskt nattläge.</string>

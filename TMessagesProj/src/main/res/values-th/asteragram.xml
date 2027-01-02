@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">หิมะ</string>
     <string name="AsteraWinterGarland">ไฟประดับด้านบนของแชต</string>
     <string name="AsteraThemePicker">ธีม</string>
-    <string name="AsteraThemePickerSummary">ธีมสีดำ สีขาว หรือธีมปกติของ Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">สีดำ / สีขาว</string>
     <string name="AsteraThemePickerNoir">สีดำ</string>
     <string name="AsteraThemePickerCloud">สีขาว</string>
     <string name="AsteraThemePickerInfo">แตะธีมเพื่อนำไปใช้ การเลือกธีมสีดำหรือสีขาวจะปิดโหมดกลางคืนอัตโนมัติ</string>

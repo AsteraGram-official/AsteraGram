@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">Ձյուն</string>
     <string name="AsteraWinterGarland">Լույսերի շղթա զրույցների վերնամասում</string>
     <string name="AsteraThemePicker">Թեմա</string>
-    <string name="AsteraThemePickerSummary">Սև, սպիտակ կամ Telegram-ի սովորական թեման</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Սև / Սպիտակ</string>
     <string name="AsteraThemePickerNoir">Սև</string>
     <string name="AsteraThemePickerCloud">Սպիտակ</string>
     <string name="AsteraThemePickerInfo">Հպեք թեմային՝ այն կիրառելու համար։ Սև կամ սպիտակ թեման ընտրելիս գիշերային ինքնաշխատ ռեժիմն անջատվում է։</string>

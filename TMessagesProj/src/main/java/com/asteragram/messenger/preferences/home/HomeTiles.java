@@ -22,7 +22,7 @@ public final class HomeTiles {
     public enum Page { THEME, STYLE, APPEARANCE, GHOST, CHATS, GENERAL, PROXY, ARCHIVE, DELETED_LOOK, PLUGINS, CHANNEL, REPOSITORY, FORUM }
 
     /** The order on the switch of the themes. */
-    public static final int THEME_BLACK = 0, THEME_WHITE = 1, THEME_TELEGRAM = 2;
+    public static final int THEME_BLACK = 0, THEME_WHITE = 1;
 
     public interface Delegate {
         void onOpen(Page page, HomeTile tile);
@@ -49,7 +49,7 @@ public final class HomeTiles {
         layout = new HomeTilesLayout(context, version, resourcesProvider);
 
         themes = new HomeSegment(context, new CharSequence[] {
-            getString(R.string.AsteraThemePickerNoir), getString(R.string.AsteraThemePickerCloud), getString(R.string.AsteraThemePickerTelegram)
+            getString(R.string.AsteraThemePickerNoir), getString(R.string.AsteraThemePickerCloud)
         }, true, 54, resourcesProvider, delegate::onThemePicked);
         ghost = new HomeScenes.Ghost(context);
         ghostToggle = new HomeToggle(context);

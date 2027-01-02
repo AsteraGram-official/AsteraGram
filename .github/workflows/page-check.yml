@@ -10,6 +10,9 @@ on:
       run:
         description: Or a run of the release workflow
         default: ''
+      old:
+        description: A run of the release workflow with an older build, for the themes UPDATE_*
+        default: ''
       apis:
         description: JSON list of Android API levels
         default: '[34, 36]'
@@ -21,8 +24,8 @@ on:
         default: '1'
 
       parts:
-        description: JSON list of a name, a theme (NOIR, CLOUD, TELEGRAM) and pages; each part has an emulator of its own
-        default: '[{"name":"look","theme":"NOIR","pages":"APPEARANCE"},{"name":"theme","theme":"NOIR","pages":"THEME HOME"},{"name":"chats","theme":"NOIR","pages":"CHATS GENERAL"},{"name":"tools","theme":"NOIR","pages":"com.asteragram.messenger.preferences.chats.ChatToolsActivity STYLE GHOST"},{"name":"proxy","theme":"NOIR","pages":"PROXY ARCHIVE DELETED_LOOK"},{"name":"plugins","theme":"NOIR","pages":"PLUGINS com.asteragram.messenger.preferences.appearance.InterfaceFontsActivity com.asteragram.messenger.appicons.ui.AppIconsActivity"},{"name":"white","theme":"CLOUD","pages":"APPEARANCE THEME"},{"name":"usual","theme":"TELEGRAM","pages":"APPEARANCE THEME"}]'
+        description: JSON list of a name, a theme (NOIR, CLOUD, or UPDATE_ and the key of a theme of the older build) and pages; each part has an emulator of its own
+        default: '[{"name":"look","theme":"NOIR","pages":"APPEARANCE"},{"name":"theme","theme":"NOIR","pages":"THEME HOME"},{"name":"chats","theme":"NOIR","pages":"CHATS GENERAL"},{"name":"tools","theme":"NOIR","pages":"com.asteragram.messenger.preferences.chats.ChatToolsActivity STYLE GHOST"},{"name":"proxy","theme":"NOIR","pages":"PROXY ARCHIVE DELETED_LOOK"},{"name":"plugins","theme":"NOIR","pages":"PLUGINS com.asteragram.messenger.preferences.appearance.InterfaceFontsActivity com.asteragram.messenger.appicons.ui.AppIconsActivity"},{"name":"white","theme":"CLOUD","pages":"APPEARANCE THEME"},{"name":"white2","theme":"CLOUD","pages":"PROXY CHATS HOME"},{"name":"swipe","theme":"NOIR","pages":"SWIPE DAYNIGHT"},{"name":"swipew","theme":"CLOUD","pages":"SWIPE"},{"name":"news","theme":"NOIR","pages":"NEWS NEWS_PREMIUM"}]'
 
 permissions:
   contents: read
@@ -56,6 +59,10 @@ jobs:
           fi
           find /tmp/app -name '*.apk'
           cp "$(find /tmp/app -iname '*full*.apk' | head -1)" /tmp/full.apk
+          if [ -n "${{ inputs.old }}" ] && [[ "${{ matrix.part.theme }}" == UPDATE_* ]]; then
+            gh run download "${{ inputs.old }}" -n asteragram-release-apks -D /tmp/before
+            cp "$(find /tmp/before -iname '*full*.apk' | head -1)" /tmp/old.apk
+          fi
       - name: Hardware for the emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -65,6 +72,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           PRESS: ${{ inputs.press }}
+          OLD: /tmp/old.apk
         with:
           api-level: ${{ matrix.api }}
           target: google_apis

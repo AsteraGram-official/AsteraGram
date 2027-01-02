@@ -22,13 +22,23 @@ adb shell settings put secure immersive_mode_confirmations confirmed; adb shell 
 adb shell settings put global window_animation_scale 1; adb shell settings put global animator_duration_scale 1
 adb logcat -G 16M
 alive() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ]; }
-adb install -r -g "$APK" | tail -1
 adb install -r -g "$W/aligned.apk" | tail -1
+if [[ "$THEME" == UPDATE_* ]]; then
+  # an older build with one of Telegram's themes, and the new one over it
+  adb install -r -g "${OLD:?an older build is needed}" | tail -1
+  timeout 300 adb shell am instrument -w -e page START -e theme "RAW_${THEME#UPDATE_}" astera.check/.Check | tail -3
+  adb logcat -d -s CHECK | grep -E "THEME" | tail -3
+  adb shell am force-stop com.asteragram.messenger
+  THEME=KEEP
+fi
+adb install -r -g "$APK" | tail -1
 adb shell getprop ro.build.version.release; adb shell wm size; adb shell wm density
 FAILED=0
 for PAGE in "$@"; do
   echo "##### $PAGE $THEME $(date +%T)"
   adb shell am force-stop com.asteragram.messenger
+  # a page of its own account
+  if [[ "$PAGE" == NEWS* ]]; then adb pull /sdcard/Android/data/com.asteragram.messenger/files/shots "$OUT/" >/dev/null 2>&1; adb shell pm clear com.asteragram.messenger; adb install -r -g "$APK" | tail -1; fi
   adb logcat -c
   # written as it goes: the emulator itself may fall
   timeout 900 adb logcat -v time > "$OUT/$PAGE-$THEME.log" 2>/dev/null &
@@ -44,6 +54,11 @@ for PAGE in "$@"; do
     grep -nE "FATAL EXCEPTION|Fatal signal|ANR in com.asteragram|JNI DETECTED" "$OUT/$PAGE-$THEME.log" | head -5
     grep -A45 -m1 -E "FATAL EXCEPTION|JNI DETECTED|AsteraCrash" "$OUT/$PAGE-$THEME.log" | cut -c1-240
     grep -A70 -m1 -E "Fatal signal" "$OUT/$PAGE-$THEME.log" | grep -E "DEBUG|libc" | cut -c1-240 | head -60
+  fi
+  if alive && ! grep -q "result=ok" "$W/out.txt"; then
+    FAILED=1
+    echo "!!!!! $PAGE $THEME has not come to the end:"
+    grep -A12 -E "E/CHECK" "$OUT/$PAGE-$THEME.log" | head -30 | cut -c1-240
   fi
   if ! alive; then
     FAILED=1

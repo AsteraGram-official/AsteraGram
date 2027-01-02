@@ -1100,9 +1100,7 @@ public class LinkManager {
 
         if ("appearance".equalsIgnoreCase(first)) {
             if ("themes".equalsIgnoreCase(second) || "theme".equalsIgnoreCase(second)) {
-                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_THEMES_BROWSER));
-                if ("create".equalsIgnoreCase(third))
-                    scrollTo("createNewThemeRow");
+                presentFragment(new com.asteragram.messenger.preferences.appearance.AsteraThemePickerActivity());
                 return true;
             }
             if (!TextUtils.isEmpty(third) && ("wallpaper".equalsIgnoreCase(second) || "wallpapers".equalsIgnoreCase(second))) {

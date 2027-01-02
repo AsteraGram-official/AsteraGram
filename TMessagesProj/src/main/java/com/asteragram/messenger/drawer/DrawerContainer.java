@@ -194,20 +194,20 @@ public class DrawerContainer extends FrameLayout implements NotificationCenter.N
             var pos = headerView.getThemeTogglePosition();
 
             var preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
-            var dayThemeName = preferences.getString("lastDayTheme", "Blue");
+            var dayThemeName = preferences.getString("lastDayTheme", Theme.ASTERA_CLOUD);
             if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-                dayThemeName = "Blue";
+                dayThemeName = Theme.ASTERA_CLOUD;
             }
-            var nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
+            var nightThemeName = preferences.getString("lastDarkTheme", Theme.ASTERA_NOIR);
             if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-                nightThemeName = "Dark Blue";
+                nightThemeName = Theme.ASTERA_NOIR;
             }
             var themeInfo = Theme.getActiveTheme();
             if (dayThemeName.equals(nightThemeName)) {
-                if (themeInfo.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
-                    dayThemeName = "Blue";
+                if (themeInfo.isDark() || dayThemeName.equals(Theme.ASTERA_NOIR)) {
+                    dayThemeName = Theme.ASTERA_CLOUD;
                 } else {
-                    nightThemeName = "Dark Blue";
+                    nightThemeName = Theme.ASTERA_NOIR;
                 }
             }
 

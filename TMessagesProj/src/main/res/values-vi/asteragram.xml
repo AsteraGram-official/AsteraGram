@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">Tuyết</string>
     <string name="AsteraWinterGarland">Dây đèn trang trí ở đầu mục trò chuyện</string>
     <string name="AsteraThemePicker">Chủ đề</string>
-    <string name="AsteraThemePickerSummary">Chủ đề đen, trắng hoặc mặc định của Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Đen / Trắng</string>
     <string name="AsteraThemePickerNoir">Đen</string>
     <string name="AsteraThemePickerCloud">Trắng</string>
     <string name="AsteraThemePickerInfo">Chạm vào một chủ đề để áp dụng. Chọn chủ đề đen hoặc trắng sẽ tắt chế độ ban đêm tự động.</string>

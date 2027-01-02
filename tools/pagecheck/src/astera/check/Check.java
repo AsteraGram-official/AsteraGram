@@ -28,6 +28,7 @@ import java.util.List;
 public final class Check extends Instrumentation {
 
     private static final String TAG = "CHECK";
+    private static final int SETTINGS_TAB = 2;
     private static final String HOME = "com.asteragram.messenger.preferences.";
 
     private Bundle args;
@@ -116,8 +117,14 @@ public final class Check extends Instrumentation {
             setTheme(theme);
             sleep(1500);
             final int base = depth();
-            if (page.startsWith("NEWS")) {
-                news();
+            if (page.startsWith("NEWS") || page.equals("START") || page.equals("DAYNIGHT") || page.equals("SWIPE")) {
+                if (page.startsWith("NEWS")) {
+                    news();
+                } else if (page.equals("DAYNIGHT")) {
+                    dayNight();
+                } else if (page.equals("SWIPE")) {
+                    swipe(base);
+                }
                 state("end");
                 log("DONE page=" + page + " theme=" + theme);
                 result.putString("result", "ok");
@@ -245,7 +252,23 @@ public final class Check extends Instrumentation {
         log("activity " + activity);
     }
 
+    /** NOIR, CLOUD; RAW_ and the key of any theme, for old builds; KEEP: what the app has chosen itself, which must be one of the two. */
     private void setTheme(String name) {
+        if (name.equals("KEEP")) {
+            final String key = theme();
+            log("THEME KEPT " + key);
+            need(key.startsWith("AsteraGram "), "the theme is " + key);
+            return;
+        }
+        if (name.startsWith("RAW_")) {
+            main(() -> {
+                final Class<?> c = cls("org.telegram.ui.ActionBar.Theme");
+                call(null, c, "applyTheme", call(null, c, "getTheme", name.substring(4).replace('_', ' ')));
+            });
+            sleep(1500);
+            log("THEME SET " + theme());
+            return;
+        }
         main(() -> {
             final Class<?> c = cls(HOME + "appearance.AsteraThemePreset");
             final Object fragment = top();
@@ -561,6 +584,154 @@ public final class Check extends Instrumentation {
         sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         sleep(1500);
         state("news");
+    }
+
+    private static void need(boolean value, String otherwise) {
+        if (!value) {
+            throw new IllegalStateException(otherwise);
+        }
+    }
+
+    private String theme() {
+        final String[] key = new String[1];
+        main(() -> {
+            final Class<?> c = cls("org.telegram.ui.ActionBar.Theme");
+            final Object theme = call(null, c, "getActiveTheme");
+            key[0] = (String) call(theme, theme.getClass(), "getKey");
+        });
+        return key[0];
+    }
+
+    private String string(String name) {
+        final String[] text = new String[1];
+        main(() -> text[0] = (String) call(null, cls("org.telegram.messenger.LocaleController"), "getString",
+            field(cls("org.telegram.messenger.R$string"), name).getInt(null)));
+        return text[0];
+    }
+
+    private boolean press(String text) {
+        for (int i = 0; i < 20; i++) {
+            final android.view.accessibility.AccessibilityNodeInfo root = getUiAutomation().getRootInActiveWindow();
+            final List<android.view.accessibility.AccessibilityNodeInfo> found = root == null ? new ArrayList<>() : root.findAccessibilityNodeInfosByText(text);
+            if (!found.isEmpty()) {
+                final android.graphics.Rect at = new android.graphics.Rect();
+                found.get(0).getBoundsInScreen(at);
+                tap(at.centerX(), at.centerY());
+                return true;
+            }
+            sleep(200);
+        }
+        return false;
+    }
+
+    /** The switch in the menu of the Settings tab: only between the black theme and the white one. */
+    private void dayNight() {
+        for (int i = 0; i < 4; i++) {
+            final String before = theme();
+            final View[] tab = new View[1];
+            main(() -> tab[0] = ((View[]) field(top().getClass(), "tabs").get(top()))[SETTINGS_TAB]);
+            final int[] at = new int[2];
+            main(() -> tab[0].getLocationOnScreen(at));
+            final float x = at[0] + tab[0].getWidth() / 2f, y = at[1] + tab[0].getHeight() / 2f;
+            drag(x, y, x, y, 2, 900);
+            sleep(900);
+            shot("menu" + i);
+            need(press(string(before.contains("Noir") ? "SwitchThemeToDay" : "SwitchThemeToNight")), "no switch in the menu");
+            sleep(2500);
+            shot("switched" + i);
+            log("DAY AND NIGHT " + before + " -> " + theme());
+            need(theme().equals(before.contains("Noir") ? "AsteraGram Cloud.attheme" : "AsteraGram Noir.attheme"), "switched to " + theme());
+        }
+    }
+
+    // the archive of the deleted messages
+
+    private static final String ARCHIVE = "com.asteragram.messenger.DeletedMessagesArchive";
+
+    private int count(boolean hidden) {
+        final int[] count = new int[1];
+        main(() -> count[0] = hidden ? ((java.util.Collection<?>) field(top().getClass(), "hidden").get(top())).size()
+            : ((List<?>) call(null, cls(ARCHIVE), "copyEntries", 0)).size());
+        return count[0];
+    }
+
+    private float[] message() {
+        final float[] place = new float[2];
+        final ViewGroup list = (ViewGroup) list();
+        main(() -> {
+            final int[] at = new int[2];
+            for (int i = 0; i < list.getChildCount() && place[1] == 0; i++) {
+                final View child = list.getChildAt(i);
+                child.getLocationOnScreen(at);
+                if (child.getClass().getSimpleName().equals("DeletedEntryCell") && at[1] > height() * .2f && at[1] < height() * .8f) {
+                    place[0] = at[0];
+                    place[1] = at[1] + child.getHeight() / 2f;
+                }
+            }
+        });
+        need(place[1] > 0, "no message on the page");
+        return place;
+    }
+
+    /** A message goes to the right: back from half the way, away from further, back again by the button, and for good after it. */
+    private void swipe(int base) {
+        final String page = HOME + "chats.DeletedMessagesActivity";
+        main(() -> {
+            for (int i = 0; i < 9; i++) {
+                call(null, cls(ARCHIVE), "storeRaw", 0, 42420L + i % 3, 700 + i, 42420L + i % 3, "Made up message " + i + ", which somebody has deleted.", i % 4 == 3 ? 1 : 0, System.currentTimeMillis() - i * 3600_000L);
+            }
+        });
+        final int all = count(false);
+        need(all >= 9, "only " + all + " messages");
+        open(page);
+        sleep(2500);
+        fling(true);
+        sleep(1500);
+        final float w = width();
+        float y = message()[1];
+        shot("messages");
+        drag(w * .3f, y, w * .5f, y, 20, 300);
+        sleep(900);
+        need(count(true) == 0, "a short swipe has erased it");
+        final long down = SystemClock.uptimeMillis();
+        touch(MotionEvent.ACTION_DOWN, down, w * .2f, y);
+        for (int i = 1; i <= 24; i++) {
+            sleep(12);
+            touch(MotionEvent.ACTION_MOVE, down, w * (.2f + .025f * i), y);
+            if (i == 9) {
+                shot("half");
+            }
+        }
+        sleep(400);
+        shot("armed");
+        touch(MotionEvent.ACTION_UP, down, w * .8f, y);
+        sleep(900);
+        shot("gone");
+        need(count(true) == 1 && count(false) == all && name().equals("DeletedMessagesActivity"), "hidden " + count(true) + ", in the archive " + count(false) + " on " + name());
+        need(press(string("AsteraDeletedUndo")), "no button");
+        sleep(1200);
+        shot("back");
+        need(count(true) == 0 && count(false) == all, "it has not come back");
+        sleep(7000);
+        need(count(false) == all, "it was erased after it had come back");
+        drag(w * .2f, y, w * .8f, y, 20, 100);
+        sleep(9000);
+        shot("erased");
+        need(count(true) == 0 && count(false) == all - 1, "hidden " + count(true) + ", in the archive " + count(false) + " of " + all);
+        log("SWIPE erased one");
+        drag(w * .2f, y, w * .8f, y, 20, 100);
+        sleep(700);
+        back(base);
+        sleep(1500);
+        need(count(false) == all - 2, "the page was closed, in the archive " + count(false) + " of " + all);
+        open(page);
+        sleep(2500);
+        drag(w * .05f, y, w * .85f, y, 14, 0);
+        sleep(2000);
+        log("SWIPE from the edge: " + name() + ", in the archive " + count(false));
+        need(count(false) == all - 2, "the way back has erased a message");
+        final int depth = depth();
+        need(depth == base, "the way back has not closed the page");
     }
 
     /** The switch of the themes: taps and a drag of the bubble, with the spreading colors. */

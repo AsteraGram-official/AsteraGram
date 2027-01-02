@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">Niyebe</string>
     <string name="AsteraWinterGarland">Mga ilaw sa itaas ng mga chat</string>
     <string name="AsteraThemePicker">Tema</string>
-    <string name="AsteraThemePickerSummary">Itim, puti, o karaniwang tema ng Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Itim / Puti</string>
     <string name="AsteraThemePickerNoir">Itim</string>
     <string name="AsteraThemePickerCloud">Puti</string>
     <string name="AsteraThemePickerInfo">I-tap ang tema para ilapat ito. Kapag pinili ang itim o puting tema, mao-off ang awtomatikong night mode.</string>

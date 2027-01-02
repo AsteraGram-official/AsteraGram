@@ -115,7 +115,6 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
             override fun getSelectedTheme(): Int = when (AsteraThemePreset.selected()) {
                 AsteraThemePreset.NOIR -> HomeTiles.THEME_BLACK
                 AsteraThemePreset.CLOUD -> HomeTiles.THEME_WHITE
-                AsteraThemePreset.TELEGRAM -> HomeTiles.THEME_TELEGRAM
             }
         })
         val contentView = super.createView(context) as FrameLayout
@@ -272,11 +271,7 @@ class MainPreferencesActivity : BasePreferencesActivity(), NotificationCenter.No
     }
 
     private fun pickTheme(index: Int, from: View) {
-        val preset = when (index) {
-            HomeTiles.THEME_BLACK -> AsteraThemePreset.NOIR
-            HomeTiles.THEME_WHITE -> AsteraThemePreset.CLOUD
-            else -> AsteraThemePreset.TELEGRAM
-        }
+        val preset = if (index == HomeTiles.THEME_BLACK) AsteraThemePreset.NOIR else AsteraThemePreset.CLOUD
         // the bubble gets to its place first: the old colors stay under the new ones as a still picture
         AndroidUtilities.runOnUIThread({
             if (!from.isAttachedToWindow || !preset.apply(this, from)) {

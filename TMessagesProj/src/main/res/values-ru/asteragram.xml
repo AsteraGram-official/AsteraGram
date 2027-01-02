@@ -1519,8 +1519,7 @@
     <string name="AsteraBannerErrorVideoRejected">Фото опубликовано, но видео сервер не принял</string>
     <string name="AsteraBannerErrorVideoUpload">Фото опубликовано, но видео не загрузилось</string>
     <string name="AsteraThemePicker">Тема</string>
-    <string name="AsteraThemePickerSummary">Чёрная, белая или обычная тема Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Чёрная или белая</string>
     <string name="AsteraThemePickerNoir">Чёрная</string>
     <string name="AsteraThemePickerCloud">Белая</string>
     <string name="AsteraNowPlayingTitle">Сейчас слушает</string>
@@ -1888,7 +1887,6 @@
     <string name="AsteraSnowDensity">Густота</string>
     <string name="AsteraThemeNoirInfo">Белое стекло на чёрном</string>
     <string name="AsteraThemeCloudInfo">Чёрные буквы на светлом стекле</string>
-    <string name="AsteraThemeTelegramInfo">Обычные цвета Telegram</string>
     <string name="AsteraThemeTalk1">Видели новую тему?</string>
     <string name="AsteraThemeTalk2">Да, только что включил</string>
     <string name="AsteraThemeTalk3">И как вам?</string>
@@ -1967,6 +1965,9 @@
     <string name="AsteraDeletedClearInfo">Архив останется</string>
     <string name="AsteraDeletedEmptyTitle">Пока ничего нет</string>
     <string name="AsteraDeletedEmptyInfo">Удалённое и изменённое появится здесь само.</string>
+    <string name="AsteraDeletedErased">Сообщение удалено</string>
+    <string name="AsteraDeletedUndo">Вернуть</string>
+    <string name="AsteraDeletedSwipeInfo">Смахните сообщение вправо, чтобы удалить его.</string>
     <string name="AsteraDeletedKeepInfo">И изменённые тоже. Только чужие сообщения и только на этом телефоне</string>
     <string name="AsteraDeletedTag">Удалено</string>
     <string name="AsteraEditedTag">До правки</string>
@@ -1976,8 +1977,6 @@
     <string name="AsteraToolsWallpaperInfo">Фото или цвет за сообщениями</string>
     <string name="AsteraToolsNight">Ночной режим</string>
     <string name="AsteraToolsNightInfo">По времени или по яркости</string>
-    <string name="AsteraToolsThemes">Темы Telegram</string>
-    <string name="AsteraToolsThemesInfo">Готовые и свои</string>
     <string name="AsteraToolsOff">Выключен</string>
     <string name="AsteraToolsOn">Включён</string>
     <string name="AsteraToolsTwoLines">Две строки</string>

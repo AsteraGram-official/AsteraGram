@@ -7292,13 +7292,13 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             return;
         }
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
-        String dayThemeName = preferences.getString("lastDayTheme", "Blue");
+        String dayThemeName = preferences.getString("lastDayTheme", Theme.ASTERA_CLOUD);
         if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-            dayThemeName = "Blue";
+            dayThemeName = Theme.ASTERA_CLOUD;
         }
-        String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
+        String nightThemeName = preferences.getString("lastDarkTheme", Theme.ASTERA_NOIR);
         if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-            nightThemeName = "Dark Blue";
+            nightThemeName = Theme.ASTERA_NOIR;
         }
         final boolean toDark = "night".equals(mode) || !"day".equals(mode) && !Theme.getActiveTheme().isDark();
         final Theme.ThemeInfo themeInfo = Theme.getTheme(toDark ? nightThemeName : dayThemeName);
@@ -8375,12 +8375,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     }
 
     private void openThemeAccentPreview(TLRPC.TL_theme t, TLRPC.TL_wallPaper wallPaper, Theme.ThemeInfo info) {
-        int lastId = info.lastAccentId;
-        Theme.ThemeAccent accent = info.createNewAccent(t, currentAccount);
-        info.prevAccentId = info.currentAccentId;
-        info.setCurrentAccentId(accent.id);
-        accent.pattern = wallPaper;
-        presentFragment(new ThemePreviewActivity(info, lastId != info.lastAccentId, ThemePreviewActivity.SCREEN_TYPE_PREVIEW, false, false));
+        // AsteraGram: colors for one of Telegram's built-in themes, which are gone: the black and the white ones instead
+        presentFragment(new com.asteragram.messenger.preferences.appearance.AsteraThemePickerActivity());
     }
 
     private void onThemeLoadFinish() {

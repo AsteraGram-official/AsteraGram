@@ -13,10 +13,10 @@ import org.telegram.messenger.R
 import org.telegram.ui.Components.UItem
 import org.telegram.ui.Components.UniversalAdapter
 
-/** AsteraGram: picks between the usual Telegram theme and the bundled black and white themes. */
+/** AsteraGram: picks between the black and the white themes. */
 class AsteraThemePickerActivity : BasePreferencesActivity() {
 
-    private val order = listOf(AsteraThemePreset.NOIR, AsteraThemePreset.CLOUD, AsteraThemePreset.TELEGRAM)
+    private val order = listOf(AsteraThemePreset.NOIR, AsteraThemePreset.CLOUD)
     private lateinit var phones: ThemePhones
     private lateinit var segment: HomeSegment
     private lateinit var choice: PageBox
@@ -55,7 +55,7 @@ class AsteraThemePickerActivity : BasePreferencesActivity() {
 
     private fun apply(index: Int, from: View) {
         val option = order[index]
-        if (isFinished || option == AsteraThemePreset.selected() || segment.selected != index) return
+        if (isFinished || option == AsteraThemePreset.active() || segment.selected != index) return
         if (!option.apply(this, from)) show()
     }
 

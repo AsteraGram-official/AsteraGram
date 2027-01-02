@@ -38,8 +38,8 @@ public final class HomeSegment extends ViewGroup implements PageLive {
     }
 
     private static final int INSET_DP = 3;
-    // black, white, the blue of Telegram: the light side and the dark side of the balls
-    private static final int[][] BALLS = { { 0xFF777777, 0xFF000000 }, { 0xFFFFFFFF, 0xFFD2D2D2 }, { 0xFF7CC9FF, 0xFF1F86DC } };
+    // black and white: the light side and the dark side of the balls
+    private static final int[][] BALLS = { { 0xFF777777, 0xFF000000 }, { 0xFFFFFFFF, 0xFFD2D2D2 } };
 
     private final Theme.ResourcesProvider resourcesProvider;
     private final Delegate delegate;
@@ -59,7 +59,7 @@ public final class HomeSegment extends ViewGroup implements PageLive {
     private boolean tracking, dragging;
     private float downX, downY, startX;
 
-    /** @param balls the little balls of the three themes before the words */
+    /** @param balls the little balls of the themes before the words */
     public HomeSegment(Context context, CharSequence[] titles, boolean balls, int heightDp, Theme.ResourcesProvider resourcesProvider, Delegate delegate) {
         super(context);
         this.balls = balls;

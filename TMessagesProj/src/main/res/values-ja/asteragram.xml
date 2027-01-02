@@ -615,8 +615,7 @@
     <string name="AsteraWinterSnow">雪</string>
     <string name="AsteraWinterGarland">チャット画面上部のイルミネーション</string>
     <string name="AsteraThemePicker">テーマ</string>
-    <string name="AsteraThemePickerSummary">黒、白、または標準のTelegramテーマ</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">黒 / 白</string>
     <string name="AsteraThemePickerNoir">黒</string>
     <string name="AsteraThemePickerCloud">白</string>
     <string name="AsteraThemePickerInfo">テーマをタップして適用します。黒または白を選ぶと、自動ナイトモードがオフになります。</string>

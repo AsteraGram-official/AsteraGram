@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">Sneg</string>
     <string name="AsteraWinterGarland">Niz lučk v glavi klepetov</string>
     <string name="AsteraThemePicker">Tema</string>
-    <string name="AsteraThemePickerSummary">Črna, bela ali običajna tema Telegrama</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Črna / Bela</string>
     <string name="AsteraThemePickerNoir">Črna</string>
     <string name="AsteraThemePickerCloud">Bela</string>
     <string name="AsteraThemePickerInfo">Tapnite temo, da jo uporabite. Črna ali bela tema izklopi samodejni nočni način.</string>

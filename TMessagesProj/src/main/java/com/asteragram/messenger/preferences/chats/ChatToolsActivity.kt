@@ -250,7 +250,9 @@ class ChatToolsActivity : BasePreferencesActivity(), NotificationCenter.Notifica
         items.add(PageText.Factory.gap())
         items.add(uLink(Item.WALLPAPER, PageIcon.IMAGE, getString(R.string.AsteraToolsWallpaper), subtext = getString(R.string.AsteraToolsWallpaperInfo), linkAlias = "wallpaper"))
         items.add(uLink(Item.NIGHT, PageIcon.MOON, getString(R.string.AsteraToolsNight), nightValue(), getString(R.string.AsteraToolsNightInfo), linkAlias = "nightMode"))
-        items.add(uLink(Item.THEMES, PageIcon.PEN, getString(R.string.AsteraToolsThemes), subtext = getString(R.string.AsteraToolsThemesInfo), linkAlias = "telegramThemes"))
+        if (Theme.hasInstalledThemes()) {
+            items.add(uLink(Item.THEMES, PageIcon.PEN, getString(R.string.BrowseThemes), linkAlias = "installedThemes"))
+        }
 
         items.add(PageText.Factory.section(getString(R.string.ChatList)))
         items.add(UItem.asCustom(Item.LINES.id, linesBox))

@@ -601,8 +601,7 @@
     <string name="AsteraWinterSnow">Neve</string>
     <string name="AsteraWinterGarland">Ghirlanda luminosa nell’intestazione delle chat</string>
     <string name="AsteraThemePicker">Tema</string>
-    <string name="AsteraThemePickerSummary">Tema nero, bianco o predefinito di Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Nero / Bianco</string>
     <string name="AsteraThemePickerNoir">Nero</string>
     <string name="AsteraThemePickerCloud">Bianco</string>
     <string name="AsteraThemePickerInfo">Tocca un tema per applicarlo. I temi nero e bianco disattivano la modalità notturna automatica.</string>

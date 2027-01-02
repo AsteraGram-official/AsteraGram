@@ -9,31 +9,24 @@ import org.telegram.ui.ActionBar.Theme
 import org.telegram.ui.Components.BulletinFactory
 import java.io.File
 
-/** AsteraGram: the usual Telegram theme and the bundled black and white ones, for every page that switches them. */
-internal enum class AsteraThemePreset(val asset: String?, val themeName: String?, val title: Int) {
-    TELEGRAM(null, null, R.string.AsteraThemePickerTelegram),
+/** AsteraGram: the black and the white themes, for every page that switches them. */
+internal enum class AsteraThemePreset(val asset: String, val themeName: String, val title: Int) {
     NOIR("asteragram_noir.attheme", "AsteraGram Noir", R.string.AsteraThemePickerNoir),
     CLOUD("asteragram_cloud.attheme", "AsteraGram Cloud", R.string.AsteraThemePickerCloud);
 
-    private val themeKey: String? get() = themeName?.let { "$it.attheme" }
+    private val themeKey: String get() = "$themeName.attheme"
 
     /** Switches the app to this theme; the new colors spread from the view. False if it could not be done. */
     fun apply(fragment: BaseFragment, from: View): Boolean {
         val context = fragment.context ?: return false
         try {
-            val themeInfo = if (asset == null) {
-                Theme.getTheme("Blue")
-            } else {
-                val tmp = File(context.cacheDir, asset)
-                context.assets.open("astera_themes/$asset").use { input ->
-                    tmp.outputStream().use { output -> input.copyTo(output) }
-                }
-                Theme.installBundledThemeFile(tmp, themeName!!)
+            val tmp = File(context.cacheDir, asset)
+            context.assets.open("astera_themes/$asset").use { input ->
+                tmp.outputStream().use { output -> input.copyTo(output) }
             }
+            val themeInfo = Theme.installBundledThemeFile(tmp, themeName)
             if (themeInfo != null) {
-                if (asset != null) {
-                    Theme.turnOffAutoNight(fragment)
-                }
+                Theme.turnOffAutoNight(fragment)
                 if (themeInfo != Theme.getActiveTheme()) {
                     Theme.switchThemeWithReveal(themeInfo, false, -1, from)
                 }
@@ -47,9 +40,13 @@ internal enum class AsteraThemePreset(val asset: String?, val themeName: String?
     }
 
     companion object {
-        fun selected(): AsteraThemePreset {
+        /** The theme that is on; null for one the user installed. */
+        fun active(): AsteraThemePreset? {
             val key = Theme.getActiveTheme()?.getKey()
-            return entries.firstOrNull { it.themeKey != null && it.themeKey == key } ?: TELEGRAM
+            return entries.firstOrNull { it.themeKey == key }
         }
+
+        /** The one shown as chosen: an installed theme counts as the one it is closer to. */
+        fun selected(): AsteraThemePreset = active() ?: if (Theme.isCurrentThemeDark()) NOIR else CLOUD
     }
 }

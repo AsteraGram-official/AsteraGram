@@ -591,8 +591,7 @@
     <string name="AsteraWinterSnow">Sneeuw</string>
     <string name="AsteraWinterGarland">Lichtslinger bovenaan de chats</string>
     <string name="AsteraThemePicker">Thema</string>
-    <string name="AsteraThemePickerSummary">Zwart, wit of het standaardthema van Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Zwart / Wit</string>
     <string name="AsteraThemePickerNoir">Zwart</string>
     <string name="AsteraThemePickerCloud">Wit</string>
     <string name="AsteraThemePickerInfo">Tik op een thema om het toe te passen. Het zwarte of witte thema schakelt de automatische nachtmodus uit.</string>

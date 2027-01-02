@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">برف</string>
     <string name="AsteraWinterGarland">چیٹس کے اوپر سجاوٹی روشنیاں</string>
     <string name="AsteraThemePicker">تھیم</string>
-    <string name="AsteraThemePickerSummary">سیاہ، سفید یا ٹیلیگرام کی معمول کی تھیم</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">سیاہ / سفید</string>
     <string name="AsteraThemePickerNoir">سیاہ</string>
     <string name="AsteraThemePickerCloud">سفید</string>
     <string name="AsteraThemePickerInfo">تھیم لگانے کے لیے اسے ٹیپ کریں۔ سیاہ یا سفید تھیم منتخب کرنے سے خودکار نائٹ موڈ بند ہو جاتا ہے۔</string>

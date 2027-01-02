@@ -3906,6 +3906,7 @@ public class Theme {
         }
 
         replaceAsteraSilverTheme(themeConfig);
+        replaceTelegramThemes(themeConfig, remoteVersion == 0);
         restoreChosenTheme(themeConfig);
         sortThemes();
 
@@ -4130,11 +4131,9 @@ public class Theme {
             FileLog.e(e);
             throw new RuntimeException(e);
         }
-        if (applyingTheme == null) {
-            applyingTheme = defaultTheme;
-        } else {
-            currentDayTheme = applyingTheme;
-        }
+        // AsteraGram: only the black and the white themes, and those the user installed
+        currentDayTheme = applyingTheme = ownTheme(applyingTheme == null ? defaultTheme : applyingTheme);
+        currentNightTheme = ownTheme(currentNightTheme);
 
         if (preferences.contains("overrideThemeWallpaper") || preferences.contains("selectedBackground2")) {
             boolean override = preferences.getBoolean("overrideThemeWallpaper", false);
@@ -4174,7 +4173,107 @@ public class Theme {
         AndroidUtilities.runOnUIThread(Theme::checkAutoNightThemeConditions);
     }
 
-    private static final String ASTERA_NOIR = "AsteraGram Noir.attheme", ASTERA_CLOUD = "AsteraGram Cloud.attheme";
+    /** AsteraGram: the keys of the black and the white themes, for the night and for the day. */
+    public static final String ASTERA_NOIR = "AsteraGram Noir.attheme", ASTERA_CLOUD = "AsteraGram Cloud.attheme";
+
+    /**
+     * AsteraGram: Telegram's built-in themes are gone from the app. They stay in the list only because the themes of single
+     * chats are made of them; on its own each gives way to the black or to the white theme.
+     */
+    private static ThemeInfo ownTheme(ThemeInfo theme) {
+        if (theme == null || theme.assetName == null) {
+            return theme;
+        }
+        final ThemeInfo own = themesDict.get(theme.isDark() ? ASTERA_NOIR : ASTERA_CLOUD);
+        return own != null ? own : theme;
+    }
+
+    /** Whether the user installed themes besides the black and the white ones. */
+    public static boolean hasInstalledThemes() {
+        for (int a = 0; a < otherThemes.size(); a++) {
+            final String key = otherThemes.get(a).getKey();
+            if (!ASTERA_NOIR.equals(key) && !ASTERA_CLOUD.equals(key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Whether the key is one of Telegram's built-in themes, by its name now or by an old one. */
+    private static boolean isTelegramThemeKey(String key) {
+        if ("Default".equals(key) || "Dark".equals(key)) {
+            return true;
+        }
+        final ThemeInfo theme = key == null ? null : themesDict.get(key);
+        return theme != null && theme.assetName != null;
+    }
+
+    private static boolean isTelegramThemeDark(String key) {
+        final ThemeInfo theme = themesDict.get(key);
+        return theme != null ? theme.isDark() : "Dark".equals(key);
+    }
+
+    /**
+     * Whoever had one of Telegram's themes gets the black or the white one, as theirs was dark or light, with their
+     * wallpaper and with the automatic night mode as it was. Runs at each start, before anything is applied.
+     */
+    private static void replaceTelegramThemes(SharedPreferences themeConfig, boolean firstStart) {
+        try {
+            if (installAsteraTheme(ASTERA_NOIR, themeConfig) == null || installAsteraTheme(ASTERA_CLOUD, themeConfig) == null) {
+                return;
+            }
+            final SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+            final SharedPreferences.Editor main = preferences.edit(), config = themeConfig.edit();
+            final String saved = preferences.getString("theme", null), night = preferences.getString("nighttheme", null);
+            final String chosen = themeConfig.getString("astera_chosen_theme", saved);
+            if (chosen == null || isTelegramThemeKey(chosen) || themesDict.get(chosen) == null && (saved == null || isTelegramThemeKey(saved))) {
+                // "Blue" was the theme of those who never chose any; a new user gets what the phone has now
+                final String old = isTelegramThemeKey(chosen) ? chosen : isTelegramThemeKey(saved) ? saved : "Blue";
+                final boolean dark = firstStart && chosen == null
+                    ? (ApplicationLoader.applicationContext.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                    : isTelegramThemeDark(old);
+                final String own = dark ? ASTERA_NOIR : ASTERA_CLOUD;
+                main.putString("theme", own);
+                config.putString("astera_chosen_theme", own).putBoolean("astera_auto_night_checked", true);
+                moveWallpaper(themeConfig, old, own);
+            }
+            if (night == null || isTelegramThemeKey(night)) {
+                main.putString("nighttheme", ASTERA_NOIR);
+                if (preferences.getInt("selectedAutoNightType", AUTO_NIGHT_TYPE_NONE) != AUTO_NIGHT_TYPE_NONE) {
+                    moveWallpaper(themeConfig, night == null ? "Dark Blue" : night, ASTERA_NOIR);
+                }
+            }
+            for (String key : new String[] { "lastDayTheme", "lastDayCustomTheme" }) {
+                if (isTelegramThemeKey(themeConfig.getString(key, null))) {
+                    config.putString(key, ASTERA_CLOUD);
+                }
+            }
+            for (String key : new String[] { "lastDarkTheme", "lastDarkCustomTheme" }) {
+                if (isTelegramThemeKey(themeConfig.getString(key, null))) {
+                    config.putString(key, ASTERA_NOIR);
+                }
+            }
+            main.apply();
+            config.apply();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    /** The user's own wallpaper of a theme that is gone goes to the one in its place, unless that has one. */
+    private static void moveWallpaper(SharedPreferences themeConfig, String from, String to) {
+        final ThemeInfo old = themesDict.get("Default".equals(from) ? "Blue" : "Dark".equals(from) ? "Dark Blue" : from), own = themesDict.get(to);
+        if (old == null || own == null || themeConfig.contains(to + "_owp")) {
+            return;
+        }
+        final int accent = themeConfig.getInt("accent_current_" + old.assetName, old.firstAccentIsDefault ? DEFALT_THEME_ACCENT_ID : 0);
+        final String wallpaper = themeConfig.getString(old.name + "_" + accent + "_owp", themeConfig.getString(old.name + "_owp", null));
+        if (TextUtils.isEmpty(wallpaper) || wallpaper.contains("\"" + DEFAULT_BACKGROUND_SLUG + "\"")) {
+            return;
+        }
+        themeConfig.edit().putString(to + "_owp", wallpaper).commit();
+        own.loadWallpapers(themeConfig);
+    }
 
     /** AsteraGram: the bundled black or white theme, put in its place again if its file is gone. */
     private static ThemeInfo installAsteraTheme(String key, SharedPreferences themeConfig) {
@@ -4261,7 +4360,7 @@ public class Theme {
     }
 
     private static boolean isStockThemeKey(String key) {
-        return key == null || "Blue".equals(key) || "Default".equals(key) || "Dark Blue".equals(key) || "Dark".equals(key);
+        return key == null || isTelegramThemeKey(key) || themesDict.get(key) == null;
     }
 
     /** The day and night buttons, and the automatic night mode, go between the two themes and not to the stock ones. */
@@ -5769,7 +5868,12 @@ public class Theme {
     }
 
     public static ThemeInfo getTheme(String key) {
-        return themesDict.get(key);
+        final ThemeInfo theme = themesDict.get(key);
+        if (theme == null && (ASTERA_NOIR.equals(key) || ASTERA_CLOUD.equals(key))) {
+            // no room on the phone for its file
+            return themesDict.get(ASTERA_NOIR.equals(key) ? "Dark Blue" : "Blue");
+        }
+        return theme;
     }
 
     public static void applyTheme(ThemeInfo themeInfo) {
@@ -5791,7 +5895,8 @@ public class Theme {
     /** bumped by every theme apply: a background apply that finishes after a newer apply must not overwrite it */
     private static int applyThemeGeneration;
 
-    private static void applyTheme(ThemeInfo themeInfo, boolean save, boolean removeWallpaperOverride, final boolean nightTheme) {
+    private static void applyTheme(ThemeInfo theme, boolean save, boolean removeWallpaperOverride, final boolean nightTheme) {
+        final ThemeInfo themeInfo = ownTheme(theme);
         if (themeInfo == null) {
             return;
         }
@@ -5916,7 +6021,8 @@ public class Theme {
         }
     }
 
-    private static void applyThemeInBackground(ThemeInfo themeInfo, boolean save, boolean removeWallpaperOverride, final boolean nightTheme, Runnable onDone) {
+    private static void applyThemeInBackground(ThemeInfo theme, boolean save, boolean removeWallpaperOverride, final boolean nightTheme, Runnable onDone) {
+        final ThemeInfo themeInfo = ownTheme(theme);
         if (themeInfo == null) {
             if (onDone != null) {
                 onDone.run();
@@ -7271,7 +7377,7 @@ public class Theme {
             if (dayTheme != null && dayTheme.isDark() && selectedAutoNightType != AUTO_NIGHT_TYPE_NONE && defaultTheme != null) {
                 // AsteraGram: the white theme for the days of the black one, not the stock blue one
                 final ThemeInfo cloud = ASTERA_NOIR.equals(dayTheme.getKey()) ? themesDict.get(ASTERA_CLOUD) : null;
-                dayTheme = cloud != null ? cloud : defaultTheme;
+                dayTheme = cloud != null ? cloud : ownTheme(defaultTheme);
             }
             if (currentTheme != dayTheme && (currentTheme == null || dayTheme != null && currentTheme.isDark() != dayTheme.isDark())) {
                 isInNigthMode = false;
@@ -7289,11 +7395,11 @@ public class Theme {
         }
         boolean currentThemeDeleted = false;
         if (currentTheme == themeInfo) {
-            applyTheme(defaultTheme, true, false, false);
+            applyTheme(themesDict.get(themeInfo.isDark() ? "Dark Blue" : "Blue"), true, false, false);
             currentThemeDeleted = true;
         }
         if (themeInfo == currentNightTheme) {
-            currentNightTheme = themesDict.get("Dark Blue");
+            currentNightTheme = ownTheme(themesDict.get("Dark Blue"));
         }
 
         themeInfo.removeObservers();
@@ -7660,9 +7766,9 @@ public class Theme {
                         file.delete();
                         boolean isNightTheme = false;
                         if (currentDayTheme == info) {
-                            currentDayTheme = defaultTheme;
+                            currentDayTheme = ownTheme(defaultTheme);
                         } else if (currentNightTheme == info) {
-                            currentNightTheme = themesDict.get("Dark Blue");
+                            currentNightTheme = ownTheme(themesDict.get("Dark Blue"));
                             isNightTheme = true;
                         }
                         if (currentTheme == info) {
@@ -10713,7 +10819,8 @@ public class Theme {
      * Switches the app theme with the soft circular reveal (LaunchActivity) starting at the center of {@code from}, or at the
      * top middle of the screen when there is no tap to start from (automatic night mode, reloaded theme files).
      */
-    public static void switchThemeWithReveal(ThemeInfo theme, boolean nightTheme, int accentId, View from) {
+    public static void switchThemeWithReveal(ThemeInfo newTheme, boolean nightTheme, int accentId, View from) {
+        final ThemeInfo theme = ownTheme(newTheme);
         final int[] pos = new int[2];
         if (from != null && from.isAttachedToWindow()) {
             from.getLocationInWindow(pos);

@@ -371,7 +371,7 @@ public class ThemeSetUrlActivity extends BaseFragment implements NotificationCen
                 ArrayList<Theme.ThemeInfo> themes = new ArrayList<>();
                 for (int a = 0, N = Theme.themes.size(); a < N; a++) {
                     Theme.ThemeInfo themeInfo = Theme.themes.get(a);
-                    if (themeInfo.info != null && themeInfo.info.document == null) {
+                    if (themeInfo.pathToFile == null || themeInfo.info != null && themeInfo.info.document == null) {
                         continue;
                     }
                     themes.add(themeInfo);

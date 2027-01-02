@@ -179,7 +179,7 @@ public final class ProfileColorDebugActivity extends UniversalFragment {
 
     private static void switchTheme() {
         final boolean toDark = !Theme.isCurrentThemeDark();
-        final Theme.ThemeInfo theme = Theme.getTheme(toDark ? "Night" : "Blue");
+        final Theme.ThemeInfo theme = Theme.getTheme(toDark ? Theme.ASTERA_NOIR : Theme.ASTERA_CLOUD);
         if (theme == null) {
             return;
         }

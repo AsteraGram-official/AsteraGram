@@ -722,8 +722,7 @@
     <string name="AsteraWinterSnow">Śnieg</string>
     <string name="AsteraWinterGarland">Girlanda świetlna w nagłówku czatów</string>
     <string name="AsteraThemePicker">Motyw</string>
-    <string name="AsteraThemePickerSummary">Czarny, biały lub domyślny motyw Telegrama</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Czarny / Biały</string>
     <string name="AsteraThemePickerNoir">Czarny</string>
     <string name="AsteraThemePickerCloud">Biały</string>
     <string name="AsteraThemePickerInfo">Stuknij motyw, aby go zastosować. Czarny lub biały motyw wyłącza automatyczny tryb nocny.</string>

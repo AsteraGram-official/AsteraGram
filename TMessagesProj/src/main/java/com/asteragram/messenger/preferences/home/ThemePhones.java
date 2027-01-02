@@ -16,9 +16,8 @@ import android.view.accessibility.AccessibilityNodeInfo;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
-import org.telegram.ui.ActionBar.Theme;
 
-/** Three phones, one for each theme: turned with the finger like cards, the one in front is chosen. */
+/** Two phones, one for each theme: turned with the finger like cards, the one in front is chosen. */
 @SuppressLint("ViewConstructor")
 public final class ThemePhones extends PageScene {
 
@@ -27,18 +26,17 @@ public final class ThemePhones extends PageScene {
     }
 
     private static final float WIDTH = 198, HEIGHT = 372, STEP = 142;
-    private static final int COUNT = 3;
+    private static final int COUNT = 2;
     private static final long TALK = 9000;
 
     /** a theme as it is on its phone */
     private static final class Look {
-        final int top, bottom, edge, bar, ink, sub, in, inInk, inLine, out, outInk, send, arrow;
+        final int top, bottom, edge, ink, sub, in, inInk, inLine, out, outInk, send, arrow;
 
-        Look(int top, int bottom, int edge, int bar, int ink, int sub, int in, int inInk, int inLine, int out, int outInk, int send, int arrow) {
+        Look(int top, int bottom, int edge, int ink, int sub, int in, int inInk, int inLine, int out, int outInk, int send, int arrow) {
             this.top = top;
             this.bottom = bottom;
             this.edge = edge;
-            this.bar = bar;
             this.ink = ink;
             this.sub = sub;
             this.in = in;
@@ -52,12 +50,11 @@ public final class ThemePhones extends PageScene {
     }
 
     private final Look[] looks = {
-        new Look(0xFF404044, 0xFF050506, 0xFF6E6E74, 0, 0xFFFFFFFF, 0xFFB4B4BA, 0x26FFFFFF, 0xFFFFFFFF, 0x57FFFFFF, 0xFFFFFFFF, 0xFF0C0C0D, 0xFFFFFFFF, 0xFF0C0C0D),
-        new Look(0xFFF6F6F7, 0xFFC9C9CC, 0xFF2A2A2C, 0, 0xFF0C0C0D, 0xFF5A5A60, 0x8CFFFFFF, 0xFF0C0C0D, 0x2E000000, 0xFF0C0C0D, 0xFFFFFFFF, 0xFF0C0C0D, 0xFFFFFFFF),
-        new Look(0xFFCFE2EE, 0xFFA9CBB8, 0xFF2A2A2C, Theme.getDefaultColor(Theme.key_actionBarDefault) | 0xFF000000, 0xFFFFFFFF, 0xFFD5E8F7, 0xFFFFFFFF, 0xFF1B1B1D, 0, 0xFFE4FCCF, 0xFF1B1B1D, 0xFF2E9BEA, 0xFFFFFFFF),
+        new Look(0xFF404044, 0xFF050506, 0xFF6E6E74, 0xFFFFFFFF, 0xFFB4B4BA, 0x26FFFFFF, 0xFFFFFFFF, 0x57FFFFFF, 0xFFFFFFFF, 0xFF0C0C0D, 0xFFFFFFFF, 0xFF0C0C0D),
+        new Look(0xFFF6F6F7, 0xFFC9C9CC, 0xFF2A2A2C, 0xFF0C0C0D, 0xFF5A5A60, 0x8CFFFFFF, 0xFF0C0C0D, 0x2E000000, 0xFF0C0C0D, 0xFFFFFFFF, 0xFF0C0C0D, 0xFFFFFFFF),
     };
-    private final CharSequence[] names = { getString(R.string.AsteraThemePickerNoir), getString(R.string.AsteraThemePickerCloud), getString(R.string.AsteraThemePickerTelegram) };
-    private final CharSequence[] abouts = { getString(R.string.AsteraThemeNoirInfo), getString(R.string.AsteraThemeCloudInfo), getString(R.string.AsteraThemeTelegramInfo) };
+    private final CharSequence[] names = { getString(R.string.AsteraThemePickerNoir), getString(R.string.AsteraThemePickerCloud) };
+    private final CharSequence[] abouts = { getString(R.string.AsteraThemeNoirInfo), getString(R.string.AsteraThemeCloudInfo) };
     private final CharSequence[] talk = { getString(R.string.AsteraThemeTalk1), getString(R.string.AsteraThemeTalk2), getString(R.string.AsteraThemeTalk3), getString(R.string.AsteraLookFriendText) };
     private final CharSequence friend = getString(R.string.AsteraLookFriend), online = getString(R.string.Online), hint = getString(R.string.TypeMessage);
     private final Listener listener;
@@ -172,13 +169,6 @@ public final class ThemePhones extends PageScene {
         rect.set(6, 6, WIDTH - 6, HEIGHT - 6);
         canvas.drawRoundRect(rect, 32, 32, fill(look.top, look.bottom, 6, 6, WIDTH * .7f, HEIGHT * .9f));
 
-        if (look.bar != 0) {
-            canvas.save();
-            canvas.clipRect(0, 0, WIDTH, 62);
-            rect.set(6, 6, WIDTH - 6, 120);
-            canvas.drawRoundRect(rect, 32, 32, fill(look.bar));
-            canvas.restore();
-        }
         avatar(canvas, friend.subSequence(0, 1), 0, 32, 39, 14);
         words(13, true, look.ink);
         line(canvas, friend, 53, 32, 110);
@@ -206,12 +196,12 @@ public final class ThemePhones extends PageScene {
 
         final float bottom = HEIGHT - 16;
         rect.set(14, bottom - 34, WIDTH - 14, bottom);
-        canvas.drawRoundRect(rect, 17, 17, fill(look.bar != 0 ? 0xFFFFFFFF : look.in));
+        canvas.drawRoundRect(rect, 17, 17, fill(look.in));
         if (look.inLine != 0) {
             rect.inset(.5f, .5f);
             canvas.drawRoundRect(rect, 16.5f, 16.5f, line(look.inLine, 1f));
         }
-        words(12, false, look.bar != 0 ? 0xFF8E9399 : look.sub);
+        words(12, false, look.sub);
         line(canvas, hint, 27, bottom - 17, 106);
         canvas.drawCircle(WIDTH - 31, bottom - 17, 13, fill(look.send));
         icon(canvas, PageIcon.SEND, WIDTH - 31, bottom - 17, 16, look.arrow, 2);

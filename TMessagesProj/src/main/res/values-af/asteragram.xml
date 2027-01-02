@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">Sneeu</string>
     <string name="AsteraWinterGarland">Liggies boaan kletse</string>
     <string name="AsteraThemePicker">Tema</string>
-    <string name="AsteraThemePickerSummary">Swart, wit of die gewone Telegram-tema</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Swart / Wit</string>
     <string name="AsteraThemePickerNoir">Swart</string>
     <string name="AsteraThemePickerCloud">Wit</string>
     <string name="AsteraThemePickerInfo">Tik op ’n tema om dit toe te pas. Swart of wit skakel outomatiese nagmodus af.</string>

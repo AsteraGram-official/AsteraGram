@@ -602,8 +602,7 @@
     <string name="AsteraWinterSnow">Zăpadă</string>
     <string name="AsteraWinterGarland">Ghirlandă luminoasă în antetul conversațiilor</string>
     <string name="AsteraThemePicker">Temă</string>
-    <string name="AsteraThemePickerSummary">Temă neagră, albă sau tema obișnuită Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Neagră / Albă</string>
     <string name="AsteraThemePickerNoir">Neagră</string>
     <string name="AsteraThemePickerCloud">Albă</string>
     <string name="AsteraThemePickerInfo">Atinge o temă pentru a o aplica. Tema neagră sau albă dezactivează modul de noapte automat.</string>

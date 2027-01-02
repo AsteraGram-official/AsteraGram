@@ -1565,8 +1565,7 @@
     <string name="AsteraBannerErrorVideoRejected">The photo is published, but the server did not accept the video</string>
     <string name="AsteraBannerErrorVideoUpload">The photo is published, but the video did not upload</string>
     <string name="AsteraThemePicker">Theme</string>
-    <string name="AsteraThemePickerSummary">Black, white or the usual Telegram theme</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Black or white</string>
     <string name="AsteraThemePickerNoir">Black</string>
     <string name="AsteraThemePickerCloud">White</string>
     <string name="AsteraNowPlayingTitle">Now playing</string>
@@ -1856,7 +1855,6 @@
     <string name="AsteraSnowDensity">Density</string>
     <string name="AsteraThemeNoirInfo">White glass on black</string>
     <string name="AsteraThemeCloudInfo">Black letters on light glass</string>
-    <string name="AsteraThemeTelegramInfo">The usual colors of Telegram</string>
     <string name="AsteraThemeTalk1">Seen the new theme?</string>
     <string name="AsteraThemeTalk2">Yes, I have just turned it on</string>
     <string name="AsteraThemeTalk3">How do you like it?</string>
@@ -1935,6 +1933,9 @@
     <string name="AsteraDeletedClearInfo">The archive stays</string>
     <string name="AsteraDeletedEmptyTitle">Nothing here yet</string>
     <string name="AsteraDeletedEmptyInfo">What is deleted or edited will appear here by itself.</string>
+    <string name="AsteraDeletedErased">Message deleted</string>
+    <string name="AsteraDeletedUndo">Undo</string>
+    <string name="AsteraDeletedSwipeInfo">Swipe a message to the right to delete it.</string>
     <string name="AsteraDeletedKeepInfo">Edited ones too. Only those of others, and only on this phone</string>
     <string name="AsteraDeletedTag">Deleted</string>
     <string name="AsteraEditedTag">Before the edit</string>
@@ -1944,8 +1945,6 @@
     <string name="AsteraToolsWallpaperInfo">A photo or a color behind the messages</string>
     <string name="AsteraToolsNight">Night mode</string>
     <string name="AsteraToolsNightInfo">By the clock or by the light</string>
-    <string name="AsteraToolsThemes">Telegram themes</string>
-    <string name="AsteraToolsThemesInfo">Ready ones and your own</string>
     <string name="AsteraToolsOff">Off</string>
     <string name="AsteraToolsOn">On</string>
     <string name="AsteraToolsTwoLines">Two lines</string>

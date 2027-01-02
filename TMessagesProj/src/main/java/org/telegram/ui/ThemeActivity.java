@@ -748,19 +748,15 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     continue;
                 }
             }
-            if (themeInfo.pathToFile != null) {
-                darkThemes.add(themeInfo);
-            } else {
-                defaultThemes.add(themeInfo);
+            // AsteraGram: Telegram's built-in themes are not offered any more, and at night only dark ones are
+            if (themeInfo.pathToFile == null || currentType == THEME_TYPE_NIGHT && !themeInfo.isDark()) {
+                continue;
             }
+            darkThemes.add(themeInfo);
         }
         Collections.sort(defaultThemes, (o1, o2) -> Integer.compare(o1.sortIndex, o2.sortIndex));
 
         if (currentType == THEME_TYPE_THEMES_BROWSER) {
-            selectThemeHeaderRow = rowCount++; // TYPE_HEADER
-            themeListRow2 = rowCount++;
-            chatListInfoRow = rowCount++;
-
             themePreviewRow = rowCount++;
             themeHeaderRow = rowCount++;
             themeListRow = rowCount++;
@@ -786,12 +782,6 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             backgroundRow = rowCount++;
             changeUserColor = rowCount++;
             newThemeInfoRow = rowCount++;
-            themeHeaderRow = rowCount++;
-
-            themeListRow2 = rowCount++;
-            browseThemesRow = rowCount++;
-            themeInfoRow = rowCount++;
-
             bubbleRadiusHeaderRow = rowCount++;
             bubbleRadiusRow = rowCount++;
             bubbleRadiusInfoRow = rowCount++;
@@ -858,7 +848,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 automaticBrightnessRow = rowCount++;
                 automaticBrightnessInfoRow = rowCount++;
             }
-            if (Theme.selectedAutoNightType != Theme.AUTO_NIGHT_TYPE_NONE) {
+            if (Theme.selectedAutoNightType != Theme.AUTO_NIGHT_TYPE_NONE && darkThemes.size() > 1) { // else the night is black
                 preferedHeaderRow = rowCount++;
                 themeListRow = rowCount++;
                 hasThemeAccents = Theme.getCurrentNightTheme().hasAccentColors();
@@ -1151,30 +1141,6 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                             listAdapter.notifyItemChanged(textSizeRow, new Object());
                             listAdapter.notifyItemChanged(bubbleRadiusRow, new Object());
                         }
-                        if (themesHorizontalListCell != null) {
-                            Theme.ThemeInfo themeInfo = Theme.getTheme("Blue");
-                            Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
-                            Theme.ThemeAccent accent = themeInfo.themeAccentsMap.get(Theme.DEFALT_THEME_ACCENT_ID);
-                            if (accent != null) {
-                                Theme.OverrideWallpaperInfo info = new Theme.OverrideWallpaperInfo();
-                                info.slug = Theme.DEFAULT_BACKGROUND_SLUG;
-                                info.fileName = "Blue_99_wp.jpg";
-                                info.originalFileName = "Blue_99_wp.jpg";
-                                accent.overrideWallpaper = info;
-                                themeInfo.setOverrideWallpaper(info);
-                            }
-                            if (themeInfo != currentTheme) {
-                                themeInfo.setCurrentAccentId(Theme.DEFALT_THEME_ACCENT_ID);
-                                Theme.saveThemeAccents(themeInfo, true, false, true, false);
-                                themesHorizontalListCell.selectTheme(themeInfo);
-                                themesHorizontalListCell.smoothScrollToPosition(0);
-                            } else if (themeInfo.currentAccentId != Theme.DEFALT_THEME_ACCENT_ID) {
-                                Theme.switchThemeWithReveal(currentTheme, currentType == THEME_TYPE_NIGHT, Theme.DEFALT_THEME_ACCENT_ID, null);
-                                listAdapter.notifyItemChanged(themeAccentListRow);
-                            } else {
-                                Theme.reloadWallpaper(true);
-                            }
-                        }
                     });
                     builder1.setNegativeButton(getString("Cancel", R.string.Cancel), null);
                     AlertDialog alertDialog = builder1.create();
@@ -1185,20 +1151,20 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                     }
                 } else if (id == day_night_switch) {
                     SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
-                    String dayThemeName = preferences.getString("lastDayTheme", "Blue");
+                    String dayThemeName = preferences.getString("lastDayTheme", Theme.ASTERA_CLOUD);
                     if (Theme.getTheme(dayThemeName) == null || Theme.getTheme(dayThemeName).isDark()) {
-                        dayThemeName = "Blue";
+                        dayThemeName = Theme.ASTERA_CLOUD;
                     }
-                    String nightThemeName = preferences.getString("lastDarkTheme", "Dark Blue");
+                    String nightThemeName = preferences.getString("lastDarkTheme", Theme.ASTERA_NOIR);
                     if (Theme.getTheme(nightThemeName) == null || !Theme.getTheme(nightThemeName).isDark()) {
-                        nightThemeName = "Dark Blue";
+                        nightThemeName = Theme.ASTERA_NOIR;
                     }
                     Theme.ThemeInfo themeInfo = Theme.getActiveTheme();
                     if (dayThemeName.equals(nightThemeName)) {
-                        if (themeInfo.isDark() || dayThemeName.equals("Dark Blue") || dayThemeName.equals("Night")) {
-                            dayThemeName = "Blue";
+                        if (themeInfo.isDark() || dayThemeName.equals(Theme.ASTERA_NOIR)) {
+                            dayThemeName = Theme.ASTERA_CLOUD;
                         } else {
-                            nightThemeName = "Dark Blue";
+                            nightThemeName = Theme.ASTERA_NOIR;
                         }
                     }
 

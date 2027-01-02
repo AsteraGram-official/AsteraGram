@@ -5,12 +5,16 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.text.TextUtils;
+
 import androidx.collection.LongSparseArray;
 
 import com.asteragram.messenger.ExteraConfig;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
@@ -18,8 +22,11 @@ import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.SerializedData;
+import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.ui.ChatActivity;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -156,6 +163,69 @@ public final class KeptMessages {
     /** The chat or its history is deleted. */
     public static void onDialogDeleted(int account, long dialogId) {
         remove(account, dialogId);
+    }
+
+    /** One message goes for good: from its chat, whether it is open or not, from the cache, and with its files. */
+    public static void erase(int account, long dialogId, int id) {
+        final long me = me(account);
+        Utilities.globalQueue.postRunnable(() -> {
+            final ArrayList<File> files = files(account, me, dialogId, id);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (me(account) != me) {
+                    return; // signed out meanwhile
+                }
+                final ArrayList<Integer> ids = new ArrayList<>();
+                ids.add(id);
+                // the same way as for the messages the user deletes in a chat, but only here: nothing is sent
+                MessagesController.getInstance(account).deleteMessages(ids, null, null, dialogId, 0, false, ChatActivity.MODE_DEFAULT, true);
+                FileLoader.getInstance(account).deleteFiles(files, 0);
+            });
+        });
+    }
+
+    /** The files of a kept message which are its own. Those of stickers and GIFs are common for many messages. */
+    private static ArrayList<File> files(int account, long me, long dialogId, int id) {
+        final ArrayList<File> files = new ArrayList<>();
+        try (Cursor cursor = db().rawQuery("SELECT data FROM kept WHERE me = " + me + " AND uid = " + dialogId + " AND mid = " + id, null)) {
+            if (!cursor.moveToNext()) {
+                return files;
+            }
+            final SerializedData data = new SerializedData(cursor.getBlob(0));
+            final TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+            data.cleanup();
+            if (message == null || message.media == null) {
+                return files;
+            }
+            final FileLoader loader = FileLoader.getInstance(account);
+            final ArrayList<TLObject> attaches = new ArrayList<>();
+            if (message.media instanceof TLRPC.TL_messageMediaPhoto && message.media.photo != null) {
+                attaches.addAll(message.media.photo.sizes);
+            } else if (message.media instanceof TLRPC.TL_messageMediaDocument && message.media.document != null) {
+                for (TLRPC.DocumentAttribute attribute : message.media.document.attributes) {
+                    if (attribute instanceof TLRPC.TL_documentAttributeSticker || attribute instanceof TLRPC.TL_documentAttributeCustomEmoji
+                            || attribute instanceof TLRPC.TL_documentAttributeAnimated) {
+                        return files;
+                    }
+                }
+                attaches.add(message.media.document);
+                attaches.addAll(message.media.document.thumbs);
+            }
+            for (TLObject attach : attaches) {
+                if (attach instanceof TLRPC.PhotoSize && ((TLRPC.PhotoSize) attach).location == null
+                        || attach instanceof TLRPC.Document && !TextUtils.isEmpty(((TLRPC.Document) attach).localPath)) {
+                    continue;
+                }
+                for (int i = 0; i < 2; i++) {
+                    final File file = loader.getPathToAttach(attach, i == 1);
+                    if (file != null && !files.contains(file) && (file.isFile() || new File(file.getPath() + ".enc").isFile())) {
+                        files.add(file);
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return files;
     }
 
     /** All the kept messages of a dialog, or of the account when it is 0. */

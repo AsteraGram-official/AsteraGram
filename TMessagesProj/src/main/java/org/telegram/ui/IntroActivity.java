@@ -214,8 +214,8 @@ public class IntroActivity extends BaseFragment implements NotificationCenter.No
             DialogsActivity.switchingTheme = true;
 
             // TODO: Generify this part, currently it's a clone of another theme switch toggle
-            String dayThemeName = "Blue";
-            String nightThemeName = "Night";
+            String dayThemeName = Theme.ASTERA_CLOUD;
+            String nightThemeName = Theme.ASTERA_NOIR;
 
             Theme.ThemeInfo themeInfo;
             boolean toDark;

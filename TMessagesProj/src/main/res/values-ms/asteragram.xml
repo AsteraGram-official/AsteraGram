@@ -602,8 +602,7 @@
     <string name="AsteraWinterSnow">Salji</string>
     <string name="AsteraWinterGarland">Rantaian lampu di bahagian atas sembang</string>
     <string name="AsteraThemePicker">Tema</string>
-    <string name="AsteraThemePickerSummary">Tema hitam, putih atau tema lalai Telegram</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Hitam / Putih</string>
     <string name="AsteraThemePickerNoir">Hitam</string>
     <string name="AsteraThemePickerCloud">Putih</string>
     <string name="AsteraThemePickerInfo">Ketik tema untuk menggunakannya. Memilih tema hitam atau putih mematikan mod malam automatik.</string>

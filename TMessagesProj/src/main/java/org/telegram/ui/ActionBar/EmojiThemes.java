@@ -175,7 +175,7 @@ public class EmojiThemes {
         String lastDayCustomTheme = preferences.getString("lastDayCustomTheme", null);
         int dayAccentId = preferences.getInt("lastDayCustomThemeAccentId", -1);
         if (lastDayCustomTheme == null || Theme.getTheme(lastDayCustomTheme) == null) {
-            lastDayCustomTheme = preferences.getString("lastDayTheme", "Blue");
+            lastDayCustomTheme = preferences.getString("lastDayTheme", Theme.ASTERA_CLOUD);
             Theme.ThemeInfo themeInfo = Theme.getTheme(lastDayCustomTheme);
             if (themeInfo == null) {
                 lastDayCustomTheme = "Blue";
@@ -198,7 +198,7 @@ public class EmojiThemes {
         String lastDarkCustomTheme = preferences.getString("lastDarkCustomTheme", null);
         int darkAccentId = preferences.getInt("lastDarkCustomThemeAccentId", -1);
         if (lastDarkCustomTheme == null || Theme.getTheme(lastDarkCustomTheme) == null) {
-            lastDarkCustomTheme = preferences.getString("lastDarkTheme", "Dark Blue");
+            lastDarkCustomTheme = preferences.getString("lastDarkTheme", Theme.ASTERA_NOIR);
             Theme.ThemeInfo themeInfo = Theme.getTheme(lastDarkCustomTheme);
             if (themeInfo == null) {
                 lastDarkCustomTheme = "Dark Blue";
@@ -675,11 +675,11 @@ public class EmojiThemes {
         if (isDark != themeInfo.isDark()) {
             SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
             String lastThemeName = isDark
-                    ? preferences.getString("lastDarkTheme", "Dark Blue")
-                    : preferences.getString("lastDayTheme", "Blue");
+                    ? preferences.getString("lastDarkTheme", Theme.ASTERA_NOIR)
+                    : preferences.getString("lastDayTheme", Theme.ASTERA_CLOUD);
             themeInfo = Theme.getTheme(lastThemeName);
             if (themeInfo == null) {
-                themeInfo = Theme.getTheme(isDark ? "Dark Blue" : "Blue");
+                themeInfo = Theme.getTheme(isDark ? Theme.ASTERA_NOIR : Theme.ASTERA_CLOUD);
             }
         }
         return new Theme.ThemeInfo(themeInfo);

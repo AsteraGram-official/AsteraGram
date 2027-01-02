@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.text.TextUtils;
 
+import com.asteragram.messenger.deleted.KeptMessages;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
@@ -17,6 +19,7 @@ import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -125,6 +128,33 @@ public final class DeletedMessagesArchive {
             }
             prefs().edit().putString(KEY, arr.toString()).apply();
         } catch (Exception ignore) {
+        }
+    }
+
+    // those the user has erased: their last traces go from the chat after them, and must not bring them here again
+    private static final HashSet<String> erased = new HashSet<>();
+
+    private static String key(int account, long dialogId, int messageId) {
+        return UserConfig.getInstance(account).getClientUserId() + "_" + dialogId + "_" + messageId;
+    }
+
+    /**
+     * Erases one entry for good. A deleted message goes with everything that is left of it on this device: the copy that is
+     * shown in the chat, the message in the cache and its files. Of an edited one only the old text goes, the message itself
+     * is in the chat as it was. Nothing is sent to the server.
+     */
+    public static void erase(int account, Entry entry) {
+        final boolean message = entry.kind == KIND_DELETED && entry.messageId > 0;
+        synchronized (DeletedMessagesArchive.class) {
+            if (message) {
+                erased.add(key(account, entry.dialogId, entry.messageId));
+            }
+            if (getEntries().remove(entry)) {
+                persist();
+            }
+        }
+        if (message) {
+            KeptMessages.erase(account, entry.dialogId, entry.messageId);
         }
     }
 
@@ -348,6 +378,9 @@ public final class DeletedMessagesArchive {
                                               String text, int kind, long messageDate) {
         try {
             if (TextUtils.isEmpty(text)) {
+                return;
+            }
+            if (kind == KIND_DELETED && erased.contains(key(account, dialogId, messageId))) {
                 return;
             }
             List<Entry> list = getEntries();

@@ -18,8 +18,7 @@
     <string name="AsteraWinterSnow">Sniegs</string>
     <string name="AsteraWinterGarland">Gaismiņu virtene sarunu galvenē</string>
     <string name="AsteraThemePicker">Motīvs</string>
-    <string name="AsteraThemePickerSummary">Melns, balts vai ierastais Telegram motīvs</string>
-    <string name="AsteraThemePickerTelegram">Telegram</string>
+    <string name="AsteraThemePickerSummary">Melns / Balts</string>
     <string name="AsteraThemePickerNoir">Melns</string>
     <string name="AsteraThemePickerCloud">Balts</string>
     <string name="AsteraThemePickerInfo">Pieskarieties motīvam, lai to lietotu. Melns vai balts motīvs izslēdz automātisko nakts režīmu.</string>
