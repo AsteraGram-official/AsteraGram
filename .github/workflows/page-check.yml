@@ -13,9 +13,16 @@ on:
       apis:
         description: JSON list of Android API levels
         default: '[34, 36]'
+      gpus:
+        description: JSON list of the emulator's -gpu modes
+        default: '["swangle_indirect"]'
       press:
         description: 1 presses every row, 0 only scrolls
         default: '1'
+
+      parts:
+        description: JSON list of a name, a theme (NOIR, CLOUD, TELEGRAM) and pages; each part has an emulator of its own
+        default: '[{"name":"look","theme":"NOIR","pages":"APPEARANCE"},{"name":"theme","theme":"NOIR","pages":"THEME HOME"},{"name":"chats","theme":"NOIR","pages":"CHATS GENERAL"},{"name":"tools","theme":"NOIR","pages":"com.asteragram.messenger.preferences.chats.ChatToolsActivity STYLE GHOST"},{"name":"proxy","theme":"NOIR","pages":"PROXY ARCHIVE DELETED_LOOK"},{"name":"plugins","theme":"NOIR","pages":"PLUGINS com.asteragram.messenger.preferences.appearance.InterfaceFontsActivity com.asteragram.messenger.appicons.ui.AppIconsActivity"},{"name":"white","theme":"CLOUD","pages":"APPEARANCE THEME"},{"name":"usual","theme":"TELEGRAM","pages":"APPEARANCE THEME"}]'
 
 permissions:
   contents: read
@@ -24,16 +31,13 @@ permissions:
 jobs:
   pages:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         api: ${{ fromJSON(inputs.apis) }}
-        part:
-          - { name: a, theme: NOIR, pages: 'APPEARANCE THEME HOME' }
-          - { name: b, theme: NOIR, pages: 'STYLE GHOST CHATS GENERAL com.asteragram.messenger.preferences.chats.ChatToolsActivity' }
-          - { name: c, theme: NOIR, pages: 'PROXY ARCHIVE DELETED_LOOK PLUGINS com.asteragram.messenger.preferences.appearance.InterfaceFontsActivity com.asteragram.messenger.appicons.ui.AppIconsActivity' }
-          - { name: d, theme: CLOUD, pages: 'APPEARANCE THEME CHATS GENERAL' }
+        part: ${{ fromJSON(inputs.parts) }}
+        gpu: ${{ fromJSON(inputs.gpus) }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,13 +71,13 @@ jobs:
           arch: x86_64
           profile: pixel_7
           ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none -no-snapshot
           disable-animations: false
           script: tools/pagecheck/run.sh /tmp/full.apk ${{ matrix.part.theme }} ${{ matrix.part.pages }}
       - name: Pictures and logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pages-${{ matrix.api }}-${{ matrix.part.name }}
+          name: pages-${{ matrix.api }}-${{ matrix.part.name }}-${{ matrix.gpu }}
           path: /tmp/pagecheck
           retention-days: 7

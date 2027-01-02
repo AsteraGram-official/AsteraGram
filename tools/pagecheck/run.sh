@@ -21,17 +21,21 @@ adb shell svc wifi disable; adb shell svc data disable; adb shell cmd connectivi
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell settings put global window_animation_scale 1; adb shell settings put global animator_duration_scale 1
 adb logcat -G 16M
+alive() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ]; }
 adb install -r -g "$APK" | tail -1
 adb install -r -g "$W/aligned.apk" | tail -1
 adb shell getprop ro.build.version.release; adb shell wm size; adb shell wm density
 FAILED=0
 for PAGE in "$@"; do
-  echo "##### $PAGE $THEME"
+  echo "##### $PAGE $THEME $(date +%T)"
   adb shell am force-stop com.asteragram.messenger
   adb logcat -c
-  timeout 420 adb shell am instrument -w -e page "$PAGE" -e theme "$THEME" -e press "${PRESS:-1}" astera.check/.Check > "$W/out.txt" 2>&1
+  # written as it goes: the emulator itself may fall
+  timeout 400 adb logcat -v time > "$OUT/$PAGE-$THEME.log" 2>/dev/null &
+  LOGGER=$!
+  timeout ${LIMIT:-260} adb shell am instrument -w -e page "$PAGE" -e theme "$THEME" -e press "${PRESS:-1}" astera.check/.Check > "$W/out.txt" 2>&1
   tail -c 600 "$W/out.txt"
-  adb logcat -d -v time > "$OUT/$PAGE-$THEME.log"
+  sleep 2; kill $LOGGER 2>/dev/null
   grep -E " I/CHECK|E/CHECK" "$OUT/$PAGE-$THEME.log" | sed -E 's/^[0-9-]+ //; s/\( *[0-9]+\)//' | grep -vE "press |back at|came to" | tail -45
   if grep -qE "FATAL EXCEPTION|Fatal signal|ANR in com.asteragram|JNI DETECTED|lowmemorykiller.*asteragram" "$OUT/$PAGE-$THEME.log"; then
     FAILED=1
@@ -41,9 +45,15 @@ for PAGE in "$@"; do
     grep -A45 -m1 -E "FATAL EXCEPTION|JNI DETECTED" "$OUT/$PAGE-$THEME.log" | cut -c1-240
     grep -A70 -m1 -E "Fatal signal" "$OUT/$PAGE-$THEME.log" | grep -E "DEBUG|libc" | cut -c1-240 | head -60
   fi
+  if ! alive; then
+    FAILED=1
+    echo "!!!!! the emulator has fallen on $PAGE $THEME, the last lines:"
+    tail -60 "$OUT/$PAGE-$THEME.log" | cut -c1-220
+    break
+  fi
   # what was caught by the app itself
   grep -E "tmessages|FileLog|System.err" "$OUT/$PAGE-$THEME.log" | grep -iE "exception|error" | sort | uniq -c | sort -rn | head -5 | cut -c1-220
 done
-adb pull /sdcard/Android/data/com.asteragram.messenger/files/shots "$OUT/" >/dev/null 2>&1
+timeout 60 adb pull /sdcard/Android/data/com.asteragram.messenger/files/shots "$OUT/" >/dev/null 2>&1
 ls "$OUT/shots" | wc -l
 exit $FAILED

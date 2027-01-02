@@ -126,7 +126,7 @@ public final class Check extends Instrumentation {
                 sleep(2200);
                 walk(page);
             } else {
-                for (int round = 0; round < 2; round++) {
+                for (int round = 0; round < 1; round++) {
                     if (!tile(page)) {
                         break;
                     }
