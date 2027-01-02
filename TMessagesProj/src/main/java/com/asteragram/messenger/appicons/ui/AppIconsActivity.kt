@@ -54,7 +54,7 @@ class AppIconsActivity : BasePreferencesActivity() {
         big.setColors(pageColors)
         button = PageButton(context, "", pageColors, ::onButton)
         grid = IconGrid(context, pageColors) { look(icons[it]) }
-        for (icon in icons) grid.add(AppIconPreviewDrawable(icon, dp(IconGrid.SIZE.toFloat())), icon.title)
+        for (icon in icons) grid.add(AppIconPreviewDrawable(icon, dp(IconGrid.SIZE.toFloat())), icon.getTitle())
         show(false)
         return super.createView(context)
     }
@@ -64,7 +64,7 @@ class AppIconsActivity : BasePreferencesActivity() {
         val picture = AppIconPreviewDrawable(icon, dp(StyleScenes.BigIcon.SIZE.toFloat()))
         // its color is known when the picture is ready
         picture.setOnPreviewReady { if (shown === icon) big.setGlow(AppIconPreviewLoader.getAccent(icon)) }
-        big.setIcon(picture, icon.title, icon.description ?: icon.author, animated)
+        big.setIcon(picture, icon.getTitle(), icon.getDescription() ?: icon.author, animated)
         big.setGlow(AppIconPreviewLoader.getAccent(icon))
         grid.setSelected(icons.indexOf(icon), animated)
         button.setTitle(getString(if (icon === applied) R.string.AppIconsKeep else R.string.Select))

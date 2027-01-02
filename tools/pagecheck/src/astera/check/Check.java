@@ -122,6 +122,8 @@ public final class Check extends Instrumentation {
             state("home");
             if (page.equals("HOME")) {
                 home();
+            } else if (page.startsWith("FAST_")) {
+                fast(page.substring(5), base);
             } else if (page.contains(".")) {
                 open(page);
                 sleep(2200);
@@ -366,6 +368,27 @@ public final class Check extends Instrumentation {
             }
         });
         return found[0];
+    }
+
+    /** In a hurry, as on a video from a phone: a page is scrolled while it still comes, stands for a while, is left and opened again. */
+    private void fast(String page, int base) {
+        for (int round = 0; round < 9; round++) {
+            if (!tile(page)) {
+                return;
+            }
+            sleep(700);
+            for (int i = 0; i < 3; i++) {
+                fling(true);
+                sleep(260);
+            }
+            sleep(4200);
+            fling(false);
+            fling(false);
+            sleep(200);
+            back(base + 1);
+            sleep(500);
+            state("fast " + round);
+        }
     }
 
     /** From the top to the bottom and back with pauses, and then every row is pressed. */

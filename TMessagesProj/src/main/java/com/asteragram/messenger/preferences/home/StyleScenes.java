@@ -374,7 +374,7 @@ public final class StyleScenes {
             before = icon;
             icon = drawable;
             icon.setCallback(this);
-            this.title = title;
+            this.title = title == null ? "" : title;
             this.about = about == null ? "" : about;
             changedAt = animated && HomeMotion.isAllowed() ? android.os.SystemClock.uptimeMillis() : 0;
             invalidate();

@@ -63,6 +63,9 @@ public abstract class PageScene extends HomeScene {
     }
 
     final float center(Canvas canvas, CharSequence value, float x, float y, float room) {
+        if (value == null || room <= 0) {
+            return 0;
+        }
         final CharSequence shown = TextUtils.ellipsize(value, text, room, TextUtils.TruncateAt.END);
         final float width = text.measureText(shown, 0, shown.length());
         canvas.drawText(shown, 0, shown.length(), x - width / 2f, y - (text.ascent() + text.descent()) / 2f, text);
