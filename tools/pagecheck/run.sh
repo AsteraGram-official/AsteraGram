@@ -37,12 +37,12 @@ for PAGE in "$@"; do
   tail -c 600 "$W/out.txt"
   sleep 2; kill $LOGGER 2>/dev/null
   grep -E " I/CHECK|E/CHECK" "$OUT/$PAGE-$THEME.log" | sed -E 's/^[0-9-]+ //; s/\( *[0-9]+\)//' | grep -vE "press |back at|came to" | tail -45
-  if grep -qE "FATAL EXCEPTION|Fatal signal|ANR in com.asteragram|JNI DETECTED|lowmemorykiller.*asteragram" "$OUT/$PAGE-$THEME.log"; then
+  if grep -qE "FATAL EXCEPTION|Fatal signal|ANR in com.asteragram|JNI DETECTED|AsteraCrash|lowmemorykiller.*asteragram" "$OUT/$PAGE-$THEME.log"; then
     FAILED=1
     echo "!!!!! $PAGE $THEME CRASHED, the last steps:"
     grep -E "I/CHECK" "$OUT/$PAGE-$THEME.log" | tail -6
     grep -nE "FATAL EXCEPTION|Fatal signal|ANR in com.asteragram|JNI DETECTED" "$OUT/$PAGE-$THEME.log" | head -5
-    grep -A45 -m1 -E "FATAL EXCEPTION|JNI DETECTED" "$OUT/$PAGE-$THEME.log" | cut -c1-240
+    grep -A45 -m1 -E "FATAL EXCEPTION|JNI DETECTED|AsteraCrash" "$OUT/$PAGE-$THEME.log" | cut -c1-240
     grep -A70 -m1 -E "Fatal signal" "$OUT/$PAGE-$THEME.log" | grep -E "DEBUG|libc" | cut -c1-240 | head -60
   fi
   if ! alive; then

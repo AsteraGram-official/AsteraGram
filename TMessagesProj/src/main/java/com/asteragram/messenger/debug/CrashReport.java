@@ -94,6 +94,26 @@ public final class CrashReport {
         }
     }
 
+    /** A mistake the app has lived through. It is written down without a question to the user, and never over a fall not seen yet. */
+    public static void caught(Throwable e) {
+        FileLog.e(e);
+        final String where = page;
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                if (!preferences().getBoolean(SEEN, true)) {
+                    return;
+                }
+                final StringBuilder text = head(System.currentTimeMillis(), where);
+                text.append("The app went on\n\n");
+                append(text, e, 0);
+                android.util.Log.e("AsteraCrash", text.toString());
+                write(text, System.currentTimeMillis());
+                preferences().edit().putBoolean(SEEN, true).apply();
+            } catch (Throwable ignore) {
+            }
+        });
+    }
+
     /** The page that is open now: its name only. */
     public static void at(BaseFragment fragment) {
         final String name = fragment.getClass().getSimpleName();

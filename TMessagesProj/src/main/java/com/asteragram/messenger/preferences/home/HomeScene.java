@@ -9,6 +9,8 @@ import android.os.SystemClock;
 import android.text.TextPaint;
 import android.view.View;
 
+import com.asteragram.messenger.debug.CrashReport;
+
 import org.telegram.messenger.AndroidUtilities;
 
 /**
@@ -32,6 +34,7 @@ public abstract class HomeScene extends View implements PageLive {
 
     private long startedAt;
     private boolean running;
+    private boolean broken;
 
     HomeScene(Context context, float minWidthDp, float heightDp, long duration, boolean endless) {
         super(context);
@@ -48,6 +51,7 @@ public abstract class HomeScene extends View implements PageLive {
     @Override
     public void setColors(HomeColors colors) {
         this.colors = colors;
+        broken = false;
         onColors();
         invalidate();
     }
@@ -97,7 +101,7 @@ public abstract class HomeScene extends View implements PageLive {
 
     @Override
     protected final void onDraw(Canvas canvas) {
-        if (colors == null || getWidth() == 0) {
+        if (colors == null || getWidth() == 0 || broken) {
             return;
         }
         final long now = SystemClock.uptimeMillis();
@@ -112,15 +116,24 @@ public abstract class HomeScene extends View implements PageLive {
         }
         float scale = AndroidUtilities.density;
         float width = getWidth() / scale;
-        canvas.save();
+        final int saved = canvas.save();
         if (width < minWidthDp) {
             scale *= width / minWidthDp;
             width = minWidthDp;
         }
         canvas.scale(scale, scale);
         again = false;
-        render(canvas, width, time, endless && running ? now : 0);
-        canvas.restore();
+        try {
+            render(canvas, width, time, endless && running ? now : 0);
+        } catch (Exception e) {
+            // a drawing is not worth the whole app: this one stays as it is, and the report has the reason
+            broken = true;
+            CrashReport.caught(e);
+        }
+        canvas.restoreToCount(saved);
+        if (broken) {
+            return;
+        }
         if (time >= 0 || again) {
             postInvalidateOnAnimation();
         } else if (endless && running) {
